@@ -1,0 +1,1879 @@
+package motyrev.controllers;
+
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import lombok.RequiredArgsConstructor;
+import net.rgielen.fxweaver.core.FxControllerAndView;
+import net.rgielen.fxweaver.core.FxWeaver;
+import net.rgielen.fxweaver.core.FxmlView;
+import org.controlsfx.control.CheckComboBox;
+import org.controlsfx.control.ToggleSwitch;
+import motyrev.code.*;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.text.DecimalFormat;
+import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.util.*;
+
+import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
+import static motyrev.controllers.AlertController.*;
+import static motyrev.controllers.AlertController.AlertType.*;
+import static motyrev.controllers.FxmlViewAccessController.getTranslatedValue;
+
+@RequiredArgsConstructor
+@Component
+@FxmlView("main.fxml")
+public class MainController {
+    @FXML
+    public ToolBar toolbar;
+    @FXML
+    public TreeItem rootItem;
+    @FXML
+    public MenuItem editCalendar;
+    @FXML
+    public MenuItem editAccess;
+    private List<String> columnList = new ArrayList<>();
+    @FXML
+    public VBox mainVBox;
+
+    GregorianCalendar date = new GregorianCalendar();
+    GregorianCalendar date2 = new GregorianCalendar();
+    GregorianCalendar current = new GregorianCalendar();
+    SimpleDateFormat sdf = new SimpleDateFormat("MMMM");
+    SimpleDateFormat sdf2 = new SimpleDateFormat("yyyy-MM");
+    SimpleDateFormat sdf3 = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss");
+    SimpleDateFormat sdf4 = new SimpleDateFormat("yyyy");
+    SimpleDateFormat sdf5 = new SimpleDateFormat("MM");
+    SimpleDateFormat sdf6 = new SimpleDateFormat("dd.MM.yyyy");
+
+    FxControllerAndView<AlertController, VBox> alertDialog;
+
+    //основные массивы заполнения данных
+    private ObservableList<TableColumnController> data = FXCollections.observableArrayList();
+    private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
+
+    //массивы заполнения филтров перспективы задач
+    private ObservableList<ObservableList> customers = FXCollections.observableArrayList();
+    private ObservableList<ObservableList> contracts = FXCollections.observableArrayList();
+    private ObservableList<ObservableList> projects = FXCollections.observableArrayList();
+
+    //ключи основной фильтрации
+    private ObservableList<ObservableList> filterKeys = FXCollections.observableArrayList();
+
+    //массивы основной фильтрации
+    private ObservableList<TableColumnController> backupList = FXCollections.observableArrayList();
+    private ObservableList<TableColumnController> filteredBackup = FXCollections.observableArrayList();
+
+    //ключи фильтрации перспективы задач
+    private ObservableList taskfilterKeys = FXCollections.observableArrayList();
+
+    private Stage mainStage;
+
+    private String prevNode = "";
+    private String searchNode = "";
+    private String sql = "";
+    private String tableColName;
+    private String workNumber;
+    private String workName;
+    private String workId;
+    private String exemp;
+
+    public static String role;
+    public static String who;
+    private String root;
+
+    private Integer count;
+
+    @FXML
+    private TableView<TableColumnController> dataView;
+    @FXML
+    private TreeView<String> treeView;
+    @FXML
+    private Label lblQty;
+    @FXML
+    private Label systemLabel;
+    @FXML
+    private TextField fldSearch;
+    @FXML
+    private ToolBar sheetTools;
+    @FXML
+    private ToolBar emplTools;
+    @FXML
+    private ComboBox taskStatusBox;
+    @FXML
+    private CheckComboBox siteFilterBox;
+    @FXML
+    private CheckComboBox roleFilterBox;
+    @FXML
+    private CheckComboBox stateFilterBox;
+    @FXML
+    private CheckComboBox customerFilterBox;
+    @FXML
+    private CheckComboBox contractFilterBox;
+    @FXML
+    private CheckComboBox projectFilterBox;
+    @FXML
+    private ToggleSwitch inDetails;
+    @FXML
+    private Button backBtn;
+    @FXML
+    private Button forwardBtn;
+    @FXML
+    private ComboBox<String> yearBox;
+    @FXML
+    private ComboBox<String> monthBox;
+    @FXML
+    private Button editButton;
+    @FXML
+    private Button btnEditLinks;
+    @FXML
+    private Button viewButton;
+    @FXML
+    private Button deleteButton;
+    @FXML
+    private MenuButton mBtnCreate;
+    @FXML
+    private MenuButton mBtnReports;
+    @FXML
+    private MenuItem menuAccess;
+    @FXML
+    private MenuItem menuClose;
+    @FXML
+    private MenuItem menuChangePass;
+    @FXML
+    private Label stateLabel;
+    @FXML
+    private Label siteFilterLabel;
+    @FXML
+    private Label roleFilterLabel;
+
+    MenuItem menuEditRow = new MenuItem("Редактировать запись");
+
+    DBconnection dBconnection = new DBconnection();
+    private final FxWeaver fxWeaver;
+
+    String[] months = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
+    ResultSet resultSet;
+    ArrayList<Integer> holidays = new ArrayList();
+    ArrayList<Integer> workdays = new ArrayList();
+    private static final DecimalFormat df = new DecimalFormat("0.0");
+    public static Map<String, Integer> authorities;
+    private Stage stage;
+    private final TimeSheetController timeSheetController2;
+
+    @FXML
+    private void initialize() {
+        stage = new Stage();
+        stage.setTitle("АСУ ПД v 1.0.6");
+        stage.setMinHeight(600);
+        stage.setMinWidth(800);
+        stage.setScene(new Scene(mainVBox));
+        stage.initModality(Modality.WINDOW_MODAL);
+        FxmlViewAccessController.resolveAccess(mainVBox);
+        monthBox.getItems().addAll(months);
+        yearBox.getItems().addAll("2018", "2019", "2020", "2021", "2022");
+        if (role.equalsIgnoreCase("super_user")) {
+            editAccess.setVisible(true);
+            editCalendar.setVisible(true);
+        } else {
+            editAccess.setVisible(false);
+            editCalendar.setVisible(false);
+        }
+        inDetails.selectedProperty().addListener(observable -> {
+            holidays.clear();
+            workdays.clear();
+            yearBox.setValue(String.valueOf(LocalDate.now().getYear()));
+            monthBox.setValue(months[LocalDate.now().getMonth().ordinal()]);
+            yearBox.setVisible(inDetails.isSelected());
+            monthBox.setVisible(inDetails.isSelected());
+            backBtn.setVisible(inDetails.isSelected());
+            forwardBtn.setVisible(inDetails.isSelected());
+            siteFilterBox.setVisible(!inDetails.isSelected());
+            siteFilterLabel.setVisible(!inDetails.isSelected());
+            roleFilterBox.setVisible(!inDetails.isSelected());
+            roleFilterLabel.setVisible(!inDetails.isSelected());
+            tableShowContent("Табель", true);
+        });
+        yearBox.valueProperty().addListener((observable, oldValue, newValue) -> {
+            monthBox.setValue(months[LocalDate.now().getMonth().ordinal()]);
+            date.set(Integer.parseInt(yearBox.getValue()), timeSheetController2.returnMonth(monthBox.getValue()), date.getActualMaximum(Calendar.MONTH));
+            tableShowContent("Табель", true);
+        });
+        monthBox.valueProperty().addListener((observable, oldValue, newValue) -> {
+            // yearBox.setValue(String.valueOf(LocalDate.now().getYear()));
+            date.set(Integer.parseInt(yearBox.getValue()), timeSheetController2.returnMonth(monthBox.getValue()), date.getActualMaximum(Calendar.MONTH));
+            tableShowContent("Табель", true);
+        });
+        // tableShowContent("Заказчики", false);
+        treeView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+
+            fldSearch.clear();
+
+            systemLabel.setTextFill(Color.RED);
+            systemLabel.setText("Фильтр не применен");
+            if (newValue.getValue().contains("Табель")) {
+                inDetails.setVisible(true);
+            } else {
+                inDetails.setVisible(false);
+            }
+            if (newValue.getValue().contains("Мои задачи") || newValue.getValue().contains("В работе") || newValue.getValue().contains("Выполнено") ||
+                    newValue.getValue().contains("Проверено") || newValue.getValue().contains("Утверждено") || newValue.getValue().contains("В ожидании")) {
+                sheetTools.setVisible(true);
+
+                customerFilterBox.getCheckModel().clearChecks();
+                contractFilterBox.getCheckModel().clearChecks();
+                projectFilterBox.getCheckModel().clearChecks();
+                taskStatusBox.getItems().clear();
+                customerFilterBox.getItems().clear();
+                contractFilterBox.getItems().clear();
+                projectFilterBox.getItems().clear();
+                customers.clear();
+                contracts.clear();
+                projects.clear();
+
+                taskStatusBox.getItems().addAll(data("SELECT status_name FROM public.status s " +
+                        "join public.status_type st on st.status_type_id = s.status_type " +
+                        "WHERE st.status_type_name = 'tasks'"));
+
+                customers = data("SELECT customer_name FROM public.customer ORDER BY customer_name");
+                customerFilterBox.getItems().addAll(customers);
+
+                filteredFill(contracts, "SELECT cr.customer_name, c.contract_number FROM public.contract c " +
+                        "join public.customer cr on cr.customer_id = c.customer_id " +
+                        "ORDER BY cr.customer_name, c.contract_number");
+
+                for (ObservableList contract : contracts) {
+                    contractFilterBox.getItems().add(contract.get(1));
+                }
+
+                filteredFill(projects, "SELECT cr.customer_name, c.contract_number, p.project_name FROM public.project p " +
+                        "join public.contract_project cp on cp.project_id = p.project_id " +
+                        "join public.contract c on c.contract_id = cp.contract_id " +
+                        "join public.customer cr on cr.customer_id = c.customer_id " +
+                        "ORDER BY cr.customer_name, c.contract_number, p.project_name");
+
+                for (ObservableList project : projects) {
+                    projectFilterBox.getItems().add(project.get(2));
+                }
+            } else {
+                sheetTools.setVisible(false);
+            }
+
+            if (newValue.getValue().contains("Сотрудники") || newValue.getValue().contains("Табель")) {
+                emplTools.setVisible(true);
+
+                siteFilterBox.getCheckModel().clearChecks();
+                roleFilterBox.getCheckModel().clearChecks();
+                stateFilterBox.getCheckModel().clearChecks();
+
+                siteFilterBox.getItems().clear();
+                roleFilterBox.getItems().clear();
+                stateFilterBox.getItems().clear();
+
+                siteFilterBox.getItems().addAll(data("SELECT site_name FROM public.site ORDER BY site_id"));
+                roleFilterBox.getItems().addAll(data(
+                        "SELECT user_role_name FROM public.user_role WHERE user_role_name != 'Super_user' AND user_role_name != 'Admin' ORDER BY user_role_name"));
+                stateFilterBox.getItems().addAll(data("SELECT user_activity_name FROM public.user_activity ORDER BY user_activity_id"));
+                if (newValue.getValue().contains("Табель")) {
+                    stateFilterBox.setVisible(false);
+                    stateLabel.setVisible(false);
+                } else {
+                    stateFilterBox.setVisible(true);
+                    stateLabel.setVisible(true);
+                }
+            } else {
+                emplTools.setVisible(false);
+            }
+
+            if (newValue.getValue().contains("Заявки") || newValue.getValue().contains("Табель") || newValue.getValue().contains("Мои задачи")) {
+                viewButton.setDisable(false);
+            } else {
+                viewButton.setDisable(true);
+            }
+
+            if (newValue.getValue().contains("Мои задачи")) {
+                deleteButton.setDisable(false);
+            } else {
+                deleteButton.setDisable(true);
+            }
+            dataView.getSelectionModel().clearSelection();
+            checkEditAccesses(newValue.getValue());
+            tableShowContent(newValue.getValue(), false);
+        });
+        customerFilterBox.getCheckModel().getCheckedItems().addListener((ListChangeListener<String>) c -> {
+            taskfilterKeys = customerFilterBox.getCheckModel().getCheckedItems();
+
+            contractFilterBox.getItems().clear();
+            projectFilterBox.getItems().clear();
+
+            if (!customerFilterBox.getCheckModel().isEmpty()) {
+                for (Object customer : taskfilterKeys) {
+
+                    for (ObservableList contract : contracts) {
+                        if (customer.toString().replace("[", "").replace("]", "").equalsIgnoreCase(contract.get(0).toString())) {
+                            contractFilterBox.getItems().add(contract.get(1));
+                        }
+                    }
+
+                    for (ObservableList project : projects) {
+                        if (customer.toString().replace("[", "").replace("]", "").equalsIgnoreCase(project.get(0).toString())) {
+                            projectFilterBox.getItems().add(project.get(2));
+                        }
+                    }
+                }
+            } else {
+
+                for (ObservableList contract : contracts) {
+                    contractFilterBox.getItems().add(contract.get(1));
+                }
+
+                for (ObservableList project : projects) {
+                    projectFilterBox.getItems().add(project.get(2));
+                }
+            }
+
+            contractFilterBox.autosize();
+            projectFilterBox.autosize();
+        });
+
+        contractFilterBox.getCheckModel().getCheckedItems().addListener((ListChangeListener<String>) c -> {
+            taskfilterKeys = contractFilterBox.getCheckModel().getCheckedItems();
+
+            projectFilterBox.getItems().clear();
+
+            if (!contractFilterBox.getCheckModel().isEmpty()) {
+                for (Object contract : taskfilterKeys) {
+                    for (ObservableList project : projects) {
+                        if (contract.toString().replace("[", "").replace("]", "").equalsIgnoreCase(project.get(1).toString())) {
+                            projectFilterBox.getItems().add(project.get(2));
+                        }
+                    }
+                }
+            } else {
+                for (ObservableList project : projects) {
+                    projectFilterBox.getItems().add(project.get(2));
+                }
+            }
+
+            projectFilterBox.autosize();
+        });
+
+        data.addListener((ListChangeListener) c -> lblQty.setText("Количество записей: " + data.size()));
+
+        dataView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+            if (!dataView.getSelectionModel().isEmpty()) {
+                checkEditAccesses(prevNode);
+                if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
+                        prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
+                    for (int i = 0; i <= data.size() - 1; i++) {
+                        if (data.get(i) == dataView.getSelectionModel().getSelectedItem()) {
+                            workNumber = data.get(i).getTask_number();
+                            System.out.println("workNumber: " + workNumber);
+                        }
+                    }
+                }
+
+                if (prevNode.equals("Заказчики") || prevNode.equals("Мои проекты") || prevNode.equals("Сотрудники") || prevNode.equals("Площадки") ||
+                        prevNode.equals("Контракты") || prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") ||
+                        prevNode.equals("Проверено") || prevNode.equals("Утверждено") || prevNode.equals("В ожидании") || prevNode.equals("Заявки")) {
+                    for (int i = 0; i <= data.size() - 1; i++) {
+                        if (data.get(i) == dataView.getSelectionModel().getSelectedItem()) {
+                            if (prevNode.equals("Сотрудники")) {
+                                exemp = data.get(i).getUser_id_number();
+                            } else if (prevNode.equals("Заказчики")) {
+                                exemp = data.get(i).getCustomer_id();
+                            } else if (prevNode.equals("Заявки")) {
+                                exemp = data.get(i).getRequest_id();
+                            } else if (prevNode.equals("Площадки")) {
+                                exemp = data.get(i).getSite_id();
+                            } else if (prevNode.equals("Мои проекты")) {
+                                exemp = data.get(i).getProject_id();
+                            } else if (prevNode.equals("Контракты")) {
+                                exemp = data.get(i).getContract_id();
+                            } else {
+                                exemp = data.get(i).getTask_id();
+                            }
+
+                            System.out.println("exemp: " + exemp);
+                        }
+                    }
+                }
+            }
+
+            /*if (newValue.equals(null)) {
+                menuEditRow.setVisible(false);
+            } else {
+                menuEditRow.setVisible(true);
+            }*/
+        });
+
+        dataView.setOnMouseClicked(event -> {
+            Object src = event.getSource();
+            if (!(src instanceof TableView)) {
+                return;
+            }
+
+            if (event.getClickCount() == 2) {
+                if (prevNode.equals("Мои проекты") || prevNode.equals("Сотрудники") || prevNode.equals("Мои задачи") || prevNode.equals("В работе") ||
+                        prevNode.equals("Выполнено") || prevNode.equals("Проверено") || prevNode.equals("Утверждено") || prevNode.equals("В ожидании") ||
+                        prevNode.equals("Заявки")) {
+                    for (String key : ContextController.authorities.keySet()) {
+                        if (getTranslatedValue(prevNode) != null && key.contains(getTranslatedValue(prevNode)) && key.startsWith("assign")) {
+                            System.out.println("key: " + key);
+                            int accessType = ContextController.authorities.get(key);
+                            System.out.println("accessType: " + accessType);
+                            if (accessType == 1) {
+                                editObjectLinks();
+                                break;
+                            }
+                        }
+                    }
+
+                } else {
+                    editObjectLinks();
+                }
+            }
+        });
+
+        fldSearch.textProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue.equals("")) {
+                dataView.getItems().clear();
+                searchNode = prevNode;
+                prevNode = "";
+                tableShowContent(searchNode, false);
+            }
+        });
+
+        fldSearch.setOnKeyPressed(e -> {
+            if (e.getCode().equals(KeyCode.ENTER)) {
+                actionSearch();
+            }
+        });
+
+        menuEditRow.setOnAction((ActionEvent event) -> {
+            if (prevNode.equals("Заказчики")) {
+                setCustomerStage("Изменить");
+            }
+        });
+
+        /*ContextMenu menu = new ContextMenu();
+        menuEditRow.setGraphic(new ImageView(new Image("/ru/ctp/motyrev/images/pensil.png")));
+        menu.getItems().add(menuEditRow);
+        dataView.setContextMenu(menu);
+        menuEditRow.setVisible(false);*/
+
+
+        sheetTools.setVisible(false);
+        emplTools.setVisible(false);
+
+        root = who + " (" + role + ")";
+        rootItem.setValue(root);
+
+        InputStream image = null;
+        try {
+            image = this.getClass().getResource("/images/newObject.png").openStream();
+            Image createImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/edit.png").openStream();
+            Image editImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/links.png").openStream();
+            Image linksImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/report.png").openStream();
+            Image reportImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/view.png").openStream();
+            Image viewImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/delete.png").openStream();
+            Image deleteImage = new Image(image);
+            image.close();
+            mBtnCreate.graphicProperty().setValue(new ImageView(createImage));
+            editButton.graphicProperty().setValue(new ImageView(editImage));
+            btnEditLinks.graphicProperty().setValue(new ImageView(linksImage));
+            mBtnReports.graphicProperty().setValue(new ImageView(reportImage));
+            viewButton.graphicProperty().setValue(new ImageView(viewImage));
+            deleteButton.graphicProperty().setValue(new ImageView(deleteImage));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+
+    }
+
+    private void fillTableColumnList(int columnSize) throws SQLException {
+        int count = 0;
+        System.out.println("columnSize: " + columnSize);
+        while (dBconnection.getRs().next()) {
+            int passedWorkDays = 0;
+            int filledWorkDays = 0;
+            TableColumnController c = null;
+
+            for (int i = 1; i <= columnSize; i++) {
+                String value = dBconnection.getRs().getString(i);
+                String column = dBconnection.getRs().getMetaData().getColumnName(i);
+                if (count == 0) {
+                    columnList.add(column);
+                }
+
+                if (i == 1) {
+                    c = new TableColumnController(column, value);
+                } else {
+                    c.setTableColValue(column, value);
+                }
+                if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
+                    if (i > 3) {
+                        if (date.getActualMaximum(Calendar.DAY_OF_MONTH) >= (i - 3)) {
+                            date.set(Calendar.DAY_OF_MONTH, i - 3);
+                            if (date.before(current)) {
+                                if (!holidays.contains(i - 3) && date.get(Calendar.DAY_OF_WEEK) != Calendar.SATURDAY &&
+                                        date.get(Calendar.DAY_OF_WEEK) != Calendar.SUNDAY) {
+                                    passedWorkDays++;
+                                    if (value != null && !value.equals("")) {
+                                        filledWorkDays++;
+                                    }
+                                }
+                            }
+                        } else {
+                            break;
+                        }
+                    }
+                }
+
+            }
+
+            if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
+                if (filledWorkDays == 0) {
+                    c.setTableColValue("percentage", "0 %");
+                } else {
+                    double percentage = (double) passedWorkDays / filledWorkDays;
+                    c.setTableColValue("percentage", df.format(100 / percentage) + " %");
+                }
+            }
+            data.add(c);
+            ++count;
+        }
+        dBconnection.queryClose();
+        dBconnection.closeDB();
+        //Добавление данных в TableView
+        System.out.println(data);
+        dataView.setItems(data);
+
+    }
+
+    private void checkEditAccesses(String nodeName) {
+        if (!dataView.getSelectionModel().isEmpty()) {
+            for (String key : authorities.keySet()) {
+                if (key.startsWith("view" + getTranslatedValue(nodeName))) {
+                    int accessType = authorities.get(key);
+                    if (accessType == 4) {
+                        viewButton.setDisable(true);
+                    } else if (accessType == 1) {
+                        viewButton.setDisable(false);
+                    }
+                } else if (key.startsWith("edit" + getTranslatedValue(nodeName))) {
+                    int accessType = authorities.get(key);
+                    if (accessType == 4) {
+                        editButton.setDisable(true);
+                    } else if (accessType == 1) {
+                        editButton.setDisable(false);
+                    }
+                } else if (key.startsWith("delete" + getTranslatedValue(nodeName))) {
+                    int accessType = authorities.get(key);
+                    if (accessType == 4) {
+                        deleteButton.setDisable(true);
+                    } else if (accessType == 1) {
+                        deleteButton.setDisable(false);
+                    }
+                }
+            }
+        } else {
+            viewButton.setDisable(true);
+            editButton.setDisable(true);
+            deleteButton.setDisable(true);
+        }
+    }
+
+
+    private ResultSet getCalendarData() {
+        System.out.println("getCalendarData");
+        dBconnection = new DBconnection();
+        dBconnection.openDB();
+        try {
+            resultSet = dBconnection.getC().prepareStatement("SELECT day, type FROM public.calendar where year =" + yearBox.getValue() + " and month= " +
+                            (timeSheetController2.returnMonth(monthBox.getValue()) + 1), ResultSet.TYPE_SCROLL_SENSITIVE, ResultSet.CONCUR_UPDATABLE)
+                    .executeQuery();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return resultSet;
+    }
+
+
+    private void editObjectLinks() {
+        if (prevNode.equals("Табель")) {
+            setTimeSheetStage();
+        } else if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
+                prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
+            if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user") ||
+                    role.equalsIgnoreCase("Менеджер проекта")) {
+                setExecutorStage();
+            } else {
+                setAlertStage("Ошибка доступа", null,
+                        "Недостаточно прав для выполнения действия", INFO);
+            }
+        } else if (prevNode.equals("Мои проекты")) {
+            if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user") ||
+                    role.equalsIgnoreCase("Менеджер проекта")) {
+                setProjectAccessStage();
+            } else {
+                setAlertStage("Ошибка доступа", null,
+                        "Недостаточно прав для выполнения действия", INFO);
+            }
+        } else if (prevNode.equals("Сотрудники")) {
+            if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user") ||
+                    role.equalsIgnoreCase("Менеджер проекта")) {
+                setUserAccessStage();
+            } else {
+                setAlertStage("Ошибка доступа", null,
+                        "Недостаточно прав для выполнения действия", INFO);
+            }
+        } else if (prevNode.equals("Заявки")) {
+            if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user") ||
+                    role.equalsIgnoreCase("Менеджер проекта")) {
+                if (!dataView.getSelectionModel().getSelectedItem().toString().contains("Согласовано")) {
+                    setRequestLinkStage();
+                } else {
+                    setAlertStage("Ошибка редактирования", null,
+                            "Невозможно расширить согласованную заявку", INFO);
+                }
+            } else {
+                setAlertStage("Ошибка доступа", null,
+                        "Недостаточно прав для выполнения действия", INFO);
+            }
+        } else {
+            setAlertStage("Нет подходящих объектов", null,
+                    "В данной перспективе связи не доступны", INFO);
+        }
+    }
+
+    public void actionButtonPressed(ActionEvent actionEvent) throws SQLException {
+        String node = "";
+
+        Object source = actionEvent.getSource();
+        if (!(source instanceof Button)) {
+            return;
+        }
+        Button clickedButton = (Button) source;
+        switch (clickedButton.getId()) {
+            case "btnOpenSheet":
+                setSheetStage();
+                break;
+            case "editButton":
+                System.out.println("prevNode: " + prevNode);
+                if (prevNode.equals("Контракты")) {
+                    setContractStage("Изменить");
+                    clearSelectedItemAndUpdateView();
+                } else if (prevNode.equals("Заказчики")) {
+                    setCustomerStage("Изиенить");
+                    clearSelectedItemAndUpdateView();
+                } else if (prevNode.equals("Площадки")) {
+                    setSiteStage("Изиенить");
+                    clearSelectedItemAndUpdateView();
+                } else if (prevNode.equals("Сотрудники")) {
+                    setUserStage("Редактировать сотрудника");
+                    clearSelectedItemAndUpdateView();
+                } else if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
+                        prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
+                    setTaskStage("Изменить");
+                    clearSelectedItemAndUpdateView();
+                } else if (prevNode.equalsIgnoreCase("Табель")) {
+                    setTimeSheetStage();
+                    clearSelectedItemAndUpdateView();
+                } else if (prevNode.equals("Заявки")) {
+                    setRequestStage("Изменить");
+                    clearSelectedItemAndUpdateView();
+                } else if (prevNode.equals("Мои проекты")) {
+                    setProjectStage("Изменить");
+                    clearSelectedItemAndUpdateView();
+                }
+                break;
+            case "btnStatusChange":
+                if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user") ||
+                        role.equalsIgnoreCase("Менеджер проекта") || role.equalsIgnoreCase("Начальник отдела")) {
+                    if (!dataView.getSelectionModel().isEmpty() & !taskStatusBox.getSelectionModel().isEmpty()) {
+                        dBconnection.openDB();
+                        dBconnection.getStmt().executeUpdate("UPDATE public.task SET status_id = " +
+                                "(SELECT s.status_id FROM public.status s " +
+                                "join public.status_type st on st.status_type_id = s.status_type " +
+                                "WHERE st.status_type_name = 'tasks' AND s.status_name = '" +
+                                taskStatusBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "') " +
+                                "WHERE task_number = '" + workNumber + "'");
+                        dBconnection.getC().commit();
+                        dBconnection.closeDB();
+                    } else if (taskStatusBox.getSelectionModel().isEmpty() & !dataView.getSelectionModel().isEmpty()) {
+                        setAlertStage("Ошибка выбора", null,
+                                "Выберите статус", INFO);
+
+                    } else if (dataView.getSelectionModel().isEmpty() & !taskStatusBox.getSelectionModel().isEmpty()) {
+                        setAlertStage("Ошибка выбора", null,
+                                "Выберите задачу", INFO);
+                    } else {
+                        setAlertStage("Ошибка выбора", null,
+                                "Не выбраны данные для изменения статуса", INFO);
+                    }
+                    node = prevNode;
+                    prevNode = "";
+                    tableShowContent(node, false);
+                } else {
+                    setAlertStage("Ошибка доступа", null,
+                            "Недостаточно прав для выполнения действия", INFO);
+
+                }
+                break;
+            case "btnEditLinks":
+                editObjectLinks();
+                break;
+            case "viewButton":
+                if (prevNode.equals("Заявки")) {
+                    setRequestViewStage();
+                } else if (prevNode.equals("Табель")) {
+                    setTimeSheetStage();
+                } else if (prevNode.equals("Мои задачи")) {
+                    setTaskViewStage();
+                }
+                break;
+            case "deleteButton":
+                if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
+                        prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
+                    deleteItem(workNumber);
+                }
+                break;
+        }
+    }
+
+    public void actionMenuItemPressed(ActionEvent actionEvent) throws SQLException {
+
+        Object source = actionEvent.getSource();
+        if (!(source instanceof MenuItem)) {
+            return;
+        }
+
+        MenuItem clickedMenuItem = (MenuItem) source;
+
+        switch (clickedMenuItem.getId()) {
+            case "editCalendar":
+                setCalendarStage();
+                break;
+            case "editAccess":
+                setAccessStage();
+                break;
+            case "menuClose":
+                System.exit(0);
+                break;
+            case "createProject":
+                setProjectStage("Добавить");
+                break;
+            case "createTask":
+                setTaskStage("Добавить");
+                break;
+            case "menuPeriodReport":
+                setPeriodReportStage("Добавить");
+                break;
+            case "reportResource":
+                setResourceReportStage("Добавить");
+                break;
+            case "reportEff":
+                effectivityReportDetail();
+                break;
+            case "reportAsupd1c":
+                importOneCReportDetail();
+                break;
+            case "createCustomer":
+                setCustomerStage("Добавить заказчика");
+                break;
+            case "createSite":
+                setSiteStage("Добавить площадку");
+                break;
+            case "createEmployee":
+                setUserStage("Добавить сотрудника");
+                break;
+            case "createContract":
+                setContractStage("Добавить контракт");
+                break;
+            case "createRequest":
+                setRequestStage("Добавить заявку");
+                break;
+            case "menuAccess":
+                setAccessToolStage();
+                break;
+            case "menuChangePass":
+                setPassChangeStage("Изменить пароль");
+                break;
+        }
+    }
+
+    public void actionMenuAbout(ActionEvent actionEvent) {
+        setAlertStage("О программе", "АСУ ПД, 2018-2022 г.", "v 1.0.6", INFO);
+    }
+
+    private void setPeriodReportStage(String title) {
+        fxWeaver.loadController(PeriodReportController.class).show(title);
+    }
+
+    private void setResourceReportStage(String title) {
+        fxWeaver.loadController(ResourceReportController.class).show(title);
+    }
+
+    private void setSheetStage() {
+        fxWeaver.loadController(SheetController.class).show("", prevNode, workId);
+        updateTableView();
+    }
+
+    private void setTimeSheetStage() {
+        fxWeaver.loadController(TimeSheetController.class).show("Табель учета рабочего времени", dataView.getSelectionModel().getSelectedItem().getUser_id_number() + ", " + dataView.getSelectionModel().getSelectedItem().getUser_fullname() + ", " +
+                dataView.getSelectionModel().getSelectedItem().getUser_role_name(), date);
+    }
+
+    private void setExecutorStage() {
+        fxWeaver.loadController(ExecutorController.class).show("Исполнители", workNumber);
+    }
+
+    private void setCustomerStage(String title) {
+        fxWeaver.loadController(CustomerController.class).show(title, exemp);
+    }
+
+    private void setCalendarStage() {
+        fxWeaver.loadController(CalendarController.class).show();
+    }
+
+    private void setAccessStage() {
+        fxWeaver.loadController(AccessController.class).show("");
+    }
+
+    private void effectivityReportDetail() {
+        fxWeaver.loadController(EffectivityReportController.class).show("Отчет по эффективности");
+    }
+
+    private void importOneCReportDetail() {
+        fxWeaver.loadController(ImportOneCReportController.class).show("Отчёт табелей АСУ ПД vs 1С");
+    }
+
+    private void setSiteStage(String title) {
+        fxWeaver.loadController(SiteController.class).show(title, exemp);
+        // updateTableView();
+    }
+
+    private void setUserStage(String title) {
+        fxWeaver.loadController(UserController.class).show(title, exemp);
+        //updateTableView();
+    }
+
+    private void setTaskStage(String title) {
+        fxWeaver.loadController(TaskController.class).show(title, exemp);
+
+    }
+
+    private void setProjectStage(String title) {
+        fxWeaver.loadController(ProjectController.class).show(title, exemp);
+    }
+
+    private void setContractStage(String title) {
+        fxWeaver.loadController(ContractController.class).show(title);
+    }
+
+    private void setRequestStage(String title) {
+        fxWeaver.loadController(RequestController.class).show(title, exemp);
+    }
+
+    private void setProjectAccessStage() {
+        fxWeaver.loadController(ProjectAccessController.class).show("Доступ к проекту", exemp);
+
+    }
+
+    private void setUserAccessStage() {
+        fxWeaver.loadController(UserAccessController.class).show("Подчиненность сотрудников", exemp);
+
+    }
+
+    private void setAccessToolStage() {
+        fxWeaver.loadController(AccessToolController.class).show("Изменить права доступа");
+    }
+
+    private void setRequestLinkStage() {
+        fxWeaver.loadController(RequestLinkController.class).show("Привязка задач", exemp);
+    }
+
+    private void setPassChangeStage(String title) {
+        fxWeaver.loadController(PassChangeController.class).show(title);
+    }
+
+    private void setRequestViewStage() {
+        fxWeaver.loadController(RequestViewController.class).show("Перспектива 'Заявка'", exemp);
+
+    }
+
+    private void setTaskViewStage() {
+        fxWeaver.loadController(TaskViewController.class).show("Перспектива 'Задача'", workNumber);
+    }
+
+    private void clearSelectedItemAndUpdateView() {
+        int rowIndex = dataView.getSelectionModel().getSelectedIndex();
+        if (rowIndex > 0) {
+            updateTableView();
+            dataView.getSelectionModel().clearAndSelect(rowIndex);
+        }
+
+
+    }
+
+    private void updateTableView() {
+        prevNode = "";
+        tableShowContent(treeView.getSelectionModel().getSelectedItem().getValue(), false);
+
+        if (treeView.getSelectionModel().getSelectedItem().getValue().equalsIgnoreCase("Сотрудники")) {
+            if (!siteFilterBox.getCheckModel().isEmpty() || !roleFilterBox.getCheckModel().isEmpty() || !stateFilterBox.getCheckModel().isEmpty()) {
+                actionFilter();
+            } else if (!fldSearch.getText().equalsIgnoreCase("")) {
+                actionSearch();
+            }
+        } else if (treeView.getSelectionModel().getSelectedItem().getValue().equalsIgnoreCase("Мои задачи") ||
+                treeView.getSelectionModel().getSelectedItem().getValue().equalsIgnoreCase("В работе") ||
+                treeView.getSelectionModel().getSelectedItem().getValue().equalsIgnoreCase("Выполнено") ||
+                treeView.getSelectionModel().getSelectedItem().getValue().equalsIgnoreCase("Проверено") ||
+                treeView.getSelectionModel().getSelectedItem().getValue().equalsIgnoreCase("Утверждено") ||
+                treeView.getSelectionModel().getSelectedItem().getValue().equalsIgnoreCase("В ожидании")) {
+
+            if (!customerFilterBox.getCheckModel().isEmpty() || !contractFilterBox.getCheckModel().isEmpty() || !projectFilterBox.getCheckModel().isEmpty()) {
+                actionFilter();
+            } else if (!fldSearch.getText().equalsIgnoreCase("")) {
+                actionSearch();
+            }
+        }
+    }
+
+    private void tableShowContent(String nodeName, boolean isNewRequest) {
+        System.out.println("nodeName: " + nodeName);
+        System.out.println("prevNode: " + prevNode);
+        if (nodeName != prevNode || isNewRequest) {
+
+            if (!nodeName.equals(who)) {
+                prevNode = nodeName;
+
+                /*dataView.getContextMenu().hide();*/
+
+                if (nodeName.equalsIgnoreCase(root)) {
+                    sql = "";
+                }
+                if (nodeName.equals("Табель") && inDetails.isSelected()) {
+                    holidays.clear();
+                    workdays.clear();
+                    resultSet = getCalendarData();
+                    try {
+                        while (resultSet.next()) {
+                            String type = resultSet.getString(CalendarController.TYPE);
+                            int d = resultSet.getInt(CalendarController.DAY);
+                            if (type.equals("holiday")) {
+                                holidays.add(d);
+                            } else {
+                                workdays.add(d);
+                            }
+                        }
+                    } catch (SQLException e) {
+                        e.printStackTrace();
+                    }
+                    System.out.println("holidays: " + holidays);
+                    System.out.println("workdays: " + workdays);
+                }
+                // Проверка выделенного узла
+                switch (nodeName) {
+                    case "Менеджмент":
+                        sql = "";
+                        break;
+                    case "Мои проекты":
+                        if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user")) {
+                            sql = "SELECT p.project_id, cr.customer_name, c.contract_number, p.project_name FROM public.project p " +
+                                    "join public.contract_project cp on cp.project_id = p.project_id " +
+                                    "join public.contract c on c.contract_id = cp.contract_id " +
+                                    "join public.customer cr on cr.customer_id = p.customer_id " +
+                                    "ORDER BY cr.customer_name, c.contract_number, p.project_name";
+                        } else if (role.equalsIgnoreCase("Менеджер проекта")) {
+                            sql = "SELECT p.project_id, cr.customer_name, c.contract_number, p.project_name FROM public.project p " +
+                                    "join public.contract_project cp on cp.project_id = p.project_id " +
+                                    "join public.contract c on c.contract_id = cp.contract_id " +
+                                    "join public.customer cr on cr.customer_id = p.customer_id " +
+                                    "join public.project_manager pm on pm.project_id = p.project_id " +
+                                    "join public.user u on u.user_id = pm.user_id " +
+                                    "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
+                                    "ORDER BY cr.customer_name, c.contract_number, p.project_name";
+                        } else {
+                            sql = "";
+                        }
+                        break;
+                    case "Мои задачи":
+                        if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user")) {
+                            sql =
+                                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name FROM public.task t " +
+                                            "join public.project p on p.project_id = t.project_id " +
+                                            "left join public.request r on r.request_id = t.request_id " +
+                                            "join public.customer cr on cr.customer_id = p.customer_id " +
+                                            "join public.contract_project cp on cp.project_id = p.project_id " +
+                                            "join public.contract c on c.contract_id = cp.contract_id " +
+                                            "join public.status s on s.status_id = t.status_id " +
+                                            "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
+                        } else if (role.equalsIgnoreCase("Менеджер проекта")) {
+                            sql =
+                                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name FROM public.task t " +
+                                            "join public.project p on p.project_id = t.project_id " +
+                                            "left join public.request r on r.request_id = t.request_id " +
+                                            "join public.customer cr on cr.customer_id = p.customer_id " +
+                                            "join public.contract_project cp on cp.project_id = p.project_id " +
+                                            "join public.contract c on c.contract_id = cp.contract_id " +
+                                            "join public.status s on s.status_id = t.status_id " +
+                                            "left join public.project_manager pm on pm.project_id = p.project_id " +
+                                            "left join public.user u on u.user_id = pm.user_id " +
+                                            "left join public.task_executor te on te.task_id = t.task_id " +
+                                            "left join public.user ute on ute.user_id = te.user_id " +
+                                            "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                                            "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
+                                            "') OR ute.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
+                                            "') OR ute.user_id IN (SELECT us_su.user_sub_id FROM public.user_subordination us_su join public.user usr on usr.user_id = us_su.user_id WHERE usr.user_fullname = '" +
+                                            who + "') " +
+                                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name " +
+                                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
+                        } else {
+                            sql =
+                                    "SELECT t.task_id, cr.customer_name, t.task_number, t.task_name, t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, s.status_name FROM public.task t " +
+                                            "join public.project p on p.project_id = t.project_id " +
+                                            "left join public.request r on r.request_id = t.request_id " +
+                                            "join public.customer cr on cr.customer_id = p.customer_id " +
+                                            "join public.contract_project cp on cp.project_id = p.project_id " +
+                                            "join public.contract c on c.contract_id = cp.contract_id " +
+                                            "join public.status s on s.status_id = t.status_id " +
+                                            "join public.task_executor te on te.task_id = t.task_id " +
+                                            "join public.user u on u.user_id = te.user_id " +
+                                            "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                                            "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
+                                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
+                        }
+                        break;
+                    case "В работе":
+                        worksGen("в работе");
+                        break;
+                    case "Выполнено":
+                        worksGen("выполнено");
+                        break;
+                    case "Проверено":
+                        worksGen("проверено");
+                        break;
+                    case "Утверждено":
+                        worksGen("утверждено");
+                        break;
+                    case "В ожидании":
+                        worksGen("в ожидании");
+                        break;
+                    case "Заказчики":
+                        if (role.equalsIgnoreCase("Сотрудник")) {
+                            sql = "";
+                        } else {
+                            sql = "SELECT * FROM public.customer ORDER BY customer_name";
+                        }
+                        break;
+                    case "Площадки":
+                        if (role.equalsIgnoreCase("Сотрудник")) {
+                            sql = "";
+                        } else {
+                            sql = "SELECT * FROM public.site ORDER BY site_id";
+                        }
+                        break;
+                    case "Контракты":
+                        if (role.equalsIgnoreCase("Super_user") || role.equalsIgnoreCase("Admin") || role.equalsIgnoreCase("АУП")) {
+                            sql = "SELECT ct.contract_id, cr.customer_name, ct.contract_number, ct.contract_name FROM public.contract ct " +
+                                    "join public.customer cr on cr.customer_id = ct.customer_id " +
+                                    "ORDER BY cr.customer_name, ct.contract_number";
+                        } else if (role.equalsIgnoreCase("Менеджер проекта")) {
+                            sql = "SELECT ct.contract_id, cr.customer_name, ct.contract_number, ct.contract_name FROM public.contract ct " +
+                                    "join public.customer cr on cr.customer_id = ct.customer_id " +
+                                    "join public.contract_project cp on cp.contract_id = ct.contract_id " +
+                                    "join public.project p on p.project_id = cp.project_id " +
+                                    "join public.project_manager pm on pm.project_id = p.project_id " +
+                                    "join public.user u on u.user_id = pm.user_id " +
+                                    "WHERE u.user_fullname = '" + who + "' " +
+                                    "GROUP BY ct.contract_id, cr.customer_name, ct.contract_number, ct.contract_name " +
+                                    "ORDER BY cr.customer_name, ct.contract_number";
+                        } else {
+                            sql = "";
+                        }
+                        break;
+                    case "Заявки":
+                        if (role.equalsIgnoreCase("Super_user") || role.equalsIgnoreCase("Admin") || role.equalsIgnoreCase("АУП")) {
+                            sql = "SELECT r.request_id, cr.customer_name, ct.contract_number, r.request_number, r.request_description, " +
+                                    "(CASE WHEN min(s.status_hierarchy) = 1 THEN 'в ожидании' " +
+                                    "WHEN min(s.status_hierarchy) = 2 THEN 'в работе' " +
+                                    "WHEN min(s.status_hierarchy) = 3 THEN 'выполнено' " +
+                                    "WHEN min(s.status_hierarchy) = 4 THEN 'проверено' " +
+                                    "WHEN min(s.status_hierarchy) = 5 THEN 'утверждено' " +
+                                    "ELSE 'задачи не назначены' " +
+                                    "END) task_state, " +
+                                    "(CASE WHEN ra.mp_create = 'true' THEN 'Создано' " +
+                                    "ELSE '-' " +
+                                    "END) МП, " +
+                                    "(CASE WHEN ra.aup_approve = 'true' THEN 'Согласовано' " +
+                                    "ELSE '-' " +
+                                    "END) АУП, " +
+                                    "(CASE WHEN ra.customer_approve = 'true' THEN 'Утверждено' " +
+                                    "ELSE '-' " +
+                                    "END) Заказчик " +
+                                    "FROM public.request r " +
+                                    "join public.contract ct on ct.contract_id = r.contract_id " +
+                                    "join public.customer cr on cr.customer_id = ct.customer_id " +
+                                    "left join public.task t on t.request_id = r.request_id " +
+                                    "left join public.status s on s.status_id = t.status_id " +
+                                    "left join public.request_approve ra on ra.request_id = r.request_id " +
+                                    "GROUP BY r.request_id, cr.customer_name, ct.contract_number, r.request_number, r.request_description, ra.mp_create, ra.aup_approve, ra.customer_approve " +
+                                    "ORDER BY cr.customer_name, ct.contract_number, r.request_number";
+                        } else if (role.equalsIgnoreCase("Менеджер проекта")) {
+                            sql = "SELECT r.request_id, cr.customer_name, ct.contract_number, r.request_number, r.request_description, " +
+                                    "(CASE WHEN min(s.status_hierarchy) = 1 THEN 'в ожидании' " +
+                                    "WHEN min(s.status_hierarchy) = 2 THEN 'в работе' " +
+                                    "WHEN min(s.status_hierarchy) = 3 THEN 'выполнено' " +
+                                    "WHEN min(s.status_hierarchy) = 4 THEN 'проверено' " +
+                                    "WHEN min(s.status_hierarchy) = 5 THEN 'утверждено' " +
+                                    "ELSE 'задачи не назначены' " +
+                                    "END) task_state, " +
+                                    "(CASE WHEN ra.mp_create = 'true' THEN 'Создано' " +
+                                    "ELSE '-' " +
+                                    "END) МП, " +
+                                    "(CASE WHEN ra.aup_approve = 'true' THEN 'Согласовано' " +
+                                    "ELSE '-' " +
+                                    "END) АУП, " +
+                                    "(CASE WHEN ra.customer_approve = 'true' THEN 'Утверждено' " +
+                                    "ELSE '-' " +
+                                    "END) Заказчик " +
+                                    "FROM public.request r " +
+                                    "join public.contract ct on ct.contract_id = r.contract_id " +
+                                    "join public.customer cr on cr.customer_id = ct.customer_id " +
+                                    "left join public.task t on t.request_id = r.request_id " +
+                                    "left join public.status s on s.status_id = t.status_id " +
+                                    "left join public.request_approve ra on ra.request_id = r.request_id " +
+                                    "join public.contract_project cp on cp.contract_id = ct.contract_id " +
+                                    "join public.project p on p.project_id = cp.project_id " +
+                                    "join public.project_manager pm on pm.project_id = p.project_id " +
+                                    "join public.user u on u.user_id = pm.user_id " +
+                                    "WHERE u.user_fullname = '" + who + "' " +
+                                    "GROUP BY r.request_id, cr.customer_name, ct.contract_number, r.request_number, r.request_description, ra.mp_create, ra.aup_approve, ra.customer_approve " +
+                                    "ORDER BY cr.customer_name, ct.contract_number, r.request_number";
+                        } else {
+                            sql = "";
+                        }
+                        break;
+                    case "Компания":
+                        sql = "";
+                        break;
+                    case "Сотрудники":
+                        if (role.equalsIgnoreCase("Super_user") || role.equalsIgnoreCase("Admin") || role.equalsIgnoreCase("АУП")) {
+                            sql =
+                                    "SELECT u.user_id_number, u.user_fullname, u.user_tel, u.user_adress, u.user_email, s.site_name, ur.user_role_name, ua.user_activity_name FROM public.user u " +
+                                            "join public.user_info ui on ui.user_info_id = u.user_info_id " +
+                                            "join public.user_role ur on ur.user_role_id = ui.user_role_id " +
+                                            "left join public.site s on s.site_id = u.site_id " +
+                                            "left join public.user_activity ua on ua.user_activity_id = u.user_activity_id " +
+                                            "WHERE u.user_fullname != 'super_user' " +
+                                            "ORDER BY u.user_fullname";
+                        } else if (role.equalsIgnoreCase("Менеджер проекта")) {
+                            sql =
+                                    "SELECT u.user_id_number, u.user_fullname, u.user_tel, u.user_adress, u.user_email, s.site_name, ur.user_role_name, ua.user_activity_name FROM public.user u " +
+                                            "left join public.user_subordination us on us.user_sub_id = u.user_id " +
+                                            "left join public.user_activity ua on ua.user_activity_id = u.user_activity_id " +
+                                            "join public.user_info ui on ui.user_info_id = u.user_info_id " +
+                                            "join public.user_role ur on ur.user_role_id = ui.user_role_id " +
+                                            "left join public.site s on s.site_id = u.site_id " +
+                                            "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
+                                            "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "')) " +
+                                            "GROUP BY u.user_id_number, u.user_fullname, u.user_tel, u.user_adress, u.user_email, ur.user_role_name, s.site_name, ua.user_activity_name " +
+                                            "ORDER BY u.user_fullname";
+                        } else if (role.equalsIgnoreCase("Начальник отдела") || role.equalsIgnoreCase("Ведущий специалист")) {
+                            sql =
+                                    "SELECT u.user_id_number, u.user_fullname, u.user_tel, u.user_adress, u.user_email, s.site_name, ur.user_role_name, ua.user_activity_name FROM public.user u " +
+                                            "left join public.user_subordination us on us.user_sub_id = u.user_id " +
+                                            "join public.user_info ui on ui.user_info_id = u.user_info_id " +
+                                            "join public.user_role ur on ur.user_role_id = ui.user_role_id " +
+                                            "left join public.site s on s.site_id = u.site_id " +
+                                            "left join public.user_activity ua on ua.user_activity_id = u.user_activity_id " +
+                                            "WHERE us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
+                                            "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
+                                            "GROUP BY u.user_id_number, u.user_fullname, u.user_tel, u.user_adress, u.user_email, ur.user_role_name, s.site_name, ua.user_activity_name " +
+                                            "ORDER BY u.user_fullname";
+                        } else {
+                            sql =
+                                    "SELECT u.user_id_number, u.user_fullname, u.user_tel, u.user_adress, u.user_email, s.site_name, ur.user_role_name, ua.user_activity_name FROM public.user u " +
+                                            "join public.user_info ui on ui.user_info_id = u.user_info_id " +
+                                            "join public.user_role ur on ur.user_role_id = ui.user_role_id " +
+                                            "left join public.site s on s.site_id = u.site_id " +
+                                            "left join public.user_activity ua on ua.user_activity_id = u.user_activity_id " +
+                                            "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
+                                            "ORDER BY u.user_fullname";
+                        }
+                        break;
+                    case "Табель":
+                        if (role.equalsIgnoreCase("Super_user") || role.equalsIgnoreCase("Admin") || role.equalsIgnoreCase("АУП")) {
+                            if (!inDetails.isSelected()) {
+                                sql = "SELECT u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name FROM public.user u " +
+                                        "join public.user_info ui on ui.user_info_id = u.user_info_id " +
+                                        "join public.user_role ur on ur.user_role_id = ui.user_role_id " +
+                                        "left join public.site s on s.site_id = u.site_id " +
+                                        "WHERE user_fullname != 'super_user' " +
+                                        "ORDER BY user_fullname";
+                            } else {
+                                sql = "SELECT * FROM crosstab(" +
+                                        "'SELECT u.user_id_number, u.user_fullname, ''percentage'', dw.day_num, sum(dw.daily_intensity) FROM " +
+                                        "public.user u " +
+                                        "left join (select * from public.daily_work " +
+                                        "where to_char(daily_work_date,''yyyy-MM'') = to_char(date_trunc(''month'', ''" + sdf2.format(date.getTime()) +
+                                        "'' - interval ''0'' month),''yyyy-MM'')) as dw on u.user_id = dw.user_id " +
+                                        "where u.user_id_number  != ''1'' " +
+                                        "GROUP BY u.user_id_number, u.user_fullname, dw.daily_work_date, dw.day_num " +
+                                        "ORDER BY u.user_fullname, dw.daily_work_date', " +
+                                        "'SELECT d from generate_series(1,31) d') " +
+                                        "AS (user_id_number text, user_fullname text, percentage text, " +
+                                        "day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric, " +
+                                        "day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric, " +
+                                        "day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric, " +
+                                        "day16 numeric, day17 numeric, day18 numeric, day19 numeric, day20 numeric, " +
+                                        "day21 numeric, day22 numeric, day23 numeric, day24 numeric, day25 numeric, " +
+                                        "day26 numeric, day27 numeric, day28 numeric, day29 numeric, day30 numeric, day31 numeric)";
+                            }
+                        } else if (role.equalsIgnoreCase("Сотрудник")) {
+                            sql = "SELECT u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name FROM public.user u " +
+                                    "left join public.user_activity ua on ua.user_activity_id = u.user_activity_id " +
+                                    "join public.user_info ui on ui.user_info_id = u.user_info_id " +
+                                    "join public.user_role ur on ur.user_role_id = ui.user_role_id " +
+                                    "left join public.site s on s.site_id = u.site_id " +
+                                    "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
+                                    "ORDER BY u.user_fullname";
+                        } else {
+                            if (!inDetails.isSelected()) {
+                                sql = "SELECT u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name FROM public.user u " +
+                                        "left join public.user_subordination us on us.user_sub_id = u.user_id " +
+                                        "left join public.user_activity ua on ua.user_activity_id = u.user_activity_id " +
+                                        "join public.user_info ui on ui.user_info_id = u.user_info_id " +
+                                        "join public.user_role ur on ur.user_role_id = ui.user_role_id " +
+                                        "left join public.site s on s.site_id = u.site_id " +
+                                        "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
+                                        "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
+                                        "')) AND (ua.user_activity_name != 'Уволен' OR ua.user_activity_name IS NULL) " +
+                                        "GROUP BY u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name " +
+                                        "ORDER BY u.user_fullname";
+                            } else {
+                                sql =
+                                        "SELECT * FROM crosstab('select u.user_id_number, u.user_fullname, ''percentage'', dw.day_num, sum(dw.daily_intensity) FROM public.user u" +
+                                                " left join public.user_subordination us on us.user_sub_id = u.user_id" +
+                                                " left join public.user_activity ua on ua.user_activity_id = u.user_activity_id" +
+                                                " join public.user_info ui on ui.user_info_id = u.user_info_id" +
+                                                " join public.user_role ur on ur.user_role_id = ui.user_role_id" +
+                                                " left join (select * from public.daily_work" +
+                                                " where to_char(daily_work_date,''yyyy-MM'') = to_char(date_trunc(''month'', ''" + sdf2.format(date.getTime()) +
+                                                "'' - interval ''0'' month),''yyyy-MM''))" +
+                                                " as dw on u.user_id = dw.user_id" +
+                                                " WHERE us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = ''" + who + "'')" +
+                                                " AND (ua.user_activity_name != ''Уволен'' OR ua.user_activity_name IS NULL)" +
+                                                " GROUP BY u.user_id_number, u.user_fullname, dw.day_num, ur.user_role_name" +
+                                                " ORDER BY u.user_fullname'," +
+                                                "'SELECT d from generate_series(1,31) d')" +
+                                                " AS (user_id_number text, user_fullname text, percentage text," +
+                                                " day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric," +
+                                                " day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric," +
+                                                " day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric," +
+                                                " day16 numeric, day17 numeric, day18 numeric, day19 numeric, day20 numeric," +
+                                                " day21 numeric, day22 numeric, day23 numeric, day24 numeric, day25 numeric," +
+                                                " day26 numeric, day27 numeric, day28 numeric, day29 numeric, day30 numeric, day31 numeric)";
+                            }
+                        }
+                        break;
+                    case "Справочники":
+                        sql = "";
+                        break;
+                }
+                dataView.getItems().clear();
+                if (!sql.equals("")) {
+                    System.out.println(sql);
+                    actionFilter();
+                } else {
+                    dataView.getColumns().clear();
+                }
+            }
+        }
+    }
+
+    private void worksGen(String status) {
+        if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user")) {
+            sql =
+                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name FROM public.task t " +
+                            "join public.project p on p.project_id = t.project_id " +
+                            "left join public.request r on r.request_id = t.request_id " +
+                            "join public.customer cr on cr.customer_id = p.customer_id " +
+                            "join public.contract_project cp on cp.project_id = p.project_id " +
+                            "join public.contract c on c.contract_id = cp.contract_id " +
+                            "join public.status s on s.status_id = t.status_id " +
+                            "join public.status_type st on st.status_type_id = s.status_type " +
+                            "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                            "WHERE s.status_name = '" + status + "' " +
+                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
+        } else if (role.equalsIgnoreCase("Менеджер проекта")) {
+            sql =
+                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name FROM public.task t " +
+                            "join public.project p on p.project_id = t.project_id " +
+                            "left join public.request r on r.request_id = t.request_id " +
+                            "join public.customer cr on cr.customer_id = p.customer_id " +
+                            "join public.contract_project cp on cp.project_id = p.project_id " +
+                            "join public.contract c on c.contract_id = cp.contract_id " +
+                            "join public.status s on s.status_id = t.status_id " +
+                            "left join public.project_manager pm on pm.project_id = p.project_id " +
+                            "left join public.user u on u.user_id = pm.user_id " +
+                            "left join public.task_executor te on te.task_id = t.task_id " +
+                            "left join public.user ute on ute.user_id = te.user_id " +
+                            "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                            "WHERE (u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
+                            "') OR ute.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
+                            "') OR ute.user_id IN (SELECT us_su.user_sub_id FROM public.user_subordination us_su join public.user usr on usr.user_id = us_su.user_id WHERE usr.user_fullname = '" +
+                            who + "')) AND s.status_name = '" + status + "' " +
+                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name " +
+                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
+        } else {
+            sql =
+                    "SELECT t.task_id, cr.customer_name, t.task_number, t.task_name, t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, s.status_name FROM public.task t " +
+                            "join public.project p on p.project_id = t.project_id " +
+                            "left join public.request r on r.request_id = t.request_id " +
+                            "join public.customer cr on cr.customer_id = p.customer_id " +
+                            "join public.contract_project cp on cp.project_id = p.project_id " +
+                            "join public.contract c on c.contract_id = cp.contract_id " +
+                            "join public.status s on s.status_id = t.status_id " +
+                            "join public.status_type st on st.status_type_id = s.status_type " +
+                            "join public.task_executor te on te.task_id = t.task_id " +
+                            "join public.user u on u.user_id = te.user_id " +
+                            "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                            "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') AND s.status_name = '" + status + "' " +
+                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
+        }
+    }
+
+    private void tableGenerator(String sql) {
+        dataView.setEditable(true);
+//        dataView.getSelectionModel().clearSelection();
+        dataView.getColumns().clear();
+        dataView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
+        data.clear();
+        dBconnection.openDB();
+        dBconnection.query(sql);
+        try {
+            TableColumnController tcc = new TableColumnController();
+            ObservableList<TableColumn<TableColumnController, ?>> columns = dataView.getColumns();
+            columnList.clear();
+            columns.clear();
+            int columnSize = dBconnection.getRs().getMetaData().getColumnCount();
+            System.out.println("columnSize: " + columnSize);
+            if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
+                columnSize = date.getActualMaximum(Calendar.DAY_OF_MONTH) + 3;
+                System.out.println("11columnSize: " + columnSize);
+            }
+            TableColumn<TableColumnController, String>[] tableColumns = new TableColumn[columnSize];
+            fillTableColumnList(columnSize);
+            System.out.println("columnList: " + columnList);
+            System.out.println(columnList.size());
+            if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
+                resultSet = CalendarController.getCalendarData();
+                CalendarCell.setRes(resultSet);
+                CalendarCell.year = date.get(Calendar.YEAR);
+            }
+            for (int i = 1; i <= columnList.size(); i++) {
+
+                tableColName = columnList.get(i - 1);
+                tableColName = tcc.generateColName(tableColName);
+                tableColumns[i - 1] = new TableColumn<>(tableColName);
+                tableColumns[i - 1].setCellValueFactory(new PropertyValueFactory<>(columnList.get(i - 1)));
+
+                if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
+                    if (i > 3) {
+
+                        timeSheetController2.date = date;
+                        int d = i - 3;
+
+                        if (timeSheetController2.checkDateForCurrent(d)) {
+                            if ((timeSheetController2.checkDate(d) || CalendarCell.createCalendarCell().checkDateForHoliday(date.get(Calendar.MONTH), d)) &&
+                                    !CalendarCell.createCalendarCell().checkDateForWorkday(date.get(Calendar.MONTH), d)) {
+                                tableColumns[i - 1].setCellFactory(column -> {
+
+                                    WeekEndCell w = WeekEndCell.createStringEditCell();
+                                    w.setStyle("-fx-alignment: CENTER;  -fx-background-color:#fce4d6;");
+                                    return w;
+                                });
+                            } else {
+                                tableColumns[i - 1].setCellFactory(column -> CurrentDateCell.createStringCurrentDateCell());
+                            }
+                        } else if (timeSheetController2.checkDate(d) && !CalendarCell.createCalendarCell().checkDateForWorkday(date.get(Calendar.MONTH), d)) {
+                            tableColumns[i - 1].setCellFactory(column ->
+                            {
+                                WeekEndCell w = WeekEndCell.createStringEditCell();
+                                //  w.setOnMouseClicked(null);
+                                return w;
+                            });
+                        } else if (CalendarCell.createCalendarCell().checkDateForHoliday(date.get(Calendar.MONTH), d) &&
+                                !CalendarCell.createCalendarCell().checkDateForWorkday(date.get(Calendar.MONTH), d)) {
+                            tableColumns[i - 1].setCellFactory(column -> {
+                                WeekEndCell w = WeekEndCell.createStringEditCell();
+                                return w;
+                            });
+                        } else {
+                            tableColumns[i - 1].setCellFactory(column -> EditCell.createStringEditCell());
+                        }
+                    }
+                }
+                if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
+                        prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
+                    if (tableColName.equals("Наименование задачи")) {
+                        final int j = i;
+                        tableColumns[i - 1].setCellFactory(param -> new TableCell<TableColumnController, String>() {
+
+                            private final Text newText;
+
+                            {
+                                newText = new Text();
+                                newText.wrappingWidthProperty().bind(tableColumns[j - 1].widthProperty());
+                            }
+
+                            @Override
+                            public void updateItem(String item, boolean empty) {
+                                super.updateItem(item, empty);
+
+                                setPrefHeight(Control.USE_COMPUTED_SIZE);
+
+                                if (empty || item == null) {
+                                    newText.setText("");
+                                    setGraphic(newText);
+                                    setStyle("");
+                                } else {
+                                    newText.setText(item);
+                                    setGraphic(newText);
+                                }
+                            }
+                        });
+
+                        tableColumns[i - 1].setPrefWidth(550);
+                    } else {
+                        tableColumns[i - 1].setStyle("-fx-alignment: CENTER;");
+                    }
+                } else {
+                    if (tableColName.equals("ФИО") || tableColName.equals("Номер контракта") || tableColName.equals("Проект") ||
+                            tableColName.equals("Название контракта")
+                            || tableColName.equals("Полное наименование") || tableColName.equals("Номер заявки") ||
+                            tableColName.equals("Описание заявки")) {
+
+                    } else {
+                        tableColumns[i - 1].setStyle("-fx-alignment: CENTER;");
+                    }
+                }
+
+                /*tableColumn.setOnEditCommit(((EventHandler<TableColumn.CellEditEvent<ObservableList, String>>) event -> {
+                    editCell(event);
+                }));*/
+
+                dataView.setRowFactory(row -> new TableRow<TableColumnController>() {
+
+                    @Override
+                    public void updateItem(TableColumnController item, boolean empty) {
+                        super.updateItem(item, empty);
+
+                        if (item == null || empty) {
+                            setStyle("");
+                        } else {
+                            if (item.toString().contains("утверждено")) {
+                                setStyle("-fx-background-color: lightgreen;");
+                            } else if (item.toString().contains("в ожидании")) {
+                                setStyle("-fx-background-color: orange;");
+                            } else if (item.toString().contains("проверено")) {
+                                setStyle("-fx-background-color: turquoise;");
+                            } else if (item.toString().contains("выполнено")) {
+                                setStyle("-fx-background-color: powderblue;");
+                            } else if (item.toString().contains("Уволен")) {
+                                setStyle("-fx-background-color: LAVENDERBLUSH;");
+                            } else {
+                                setStyle("");
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void updateSelected(boolean selected) {
+                        super.updateSelected(selected);
+                        try {
+                            if (selected) {
+                                setStyle("");
+                            } else {
+                                if (getItem().toString().contains("утверждено")) {
+                                    setStyle("-fx-background-color: lightgreen;");
+                                } else if (getItem().toString().contains("в ожидании")) {
+                                    setStyle("-fx-background-color: orange;");
+                                } else if (getItem().toString().contains("проверено")) {
+                                    setStyle("-fx-background-color: turquoise;");
+                                } else if (getItem().toString().contains("выполнено")) {
+                                    setStyle("-fx-background-color: powderblue;");
+                                } else if (getItem().toString().contains("Уволен")) {
+                                    setStyle("-fx-background-color: LAVENDERBLUSH;");
+                                } else {
+                                    setStyle("");
+                                }
+                            }
+                        } catch (NullPointerException nle) {
+
+                        }
+                    }
+                });
+
+            }
+            System.out.println("columns: " + columns);
+            System.out.println("tableColumns: " + tableColumns);
+            Collections.addAll(columns, tableColumns);
+            //наполнение observableList данными из базы
+
+            // dataView.setSelectionModel(null);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void actionChangeDate(ActionEvent actionEvent) {
+        Object source = actionEvent.getSource();
+        if (!(source instanceof Button)) {
+            return;
+        }
+        Button clickedButton = (Button) source;
+
+        switch (clickedButton.getId()) {
+            case "backBtn":
+                System.out.println("1date2: " + date.getTime());
+                if (date.get(GregorianCalendar.MONTH) == 0) {
+                    date.set(date.get(GregorianCalendar.YEAR) - 1, 11, 1);
+                } else {
+                    date.set(date.get(GregorianCalendar.YEAR), date.get(GregorianCalendar.MONTH) - 1, 1);
+                }
+                System.out.println("date2: " + date.getTime());
+                monthBox.setValue(months[date.get(Calendar.MONTH)]);
+                yearBox.setValue(String.valueOf(date.get(Calendar.YEAR)));
+                tableShowContent("Табель", true);
+                break;
+            case "forwardBtn":
+                if (date.get(GregorianCalendar.MONTH) == 11) {
+                    date.set(date.get(GregorianCalendar.YEAR) + 1, 0, 1);
+                } else {
+                    date.set(date.get(GregorianCalendar.YEAR), date.get(GregorianCalendar.MONTH) + 1, 1);
+                }
+
+                monthBox.setValue(months[date.get(Calendar.MONTH)]);
+                yearBox.setValue(String.valueOf(date.get(Calendar.YEAR)));
+                tableShowContent("Табель", true);
+                break;
+        }
+    }
+
+    // генерация русскоязычных названий колонок таблицы
+
+    public void actionSearch() {
+        backupList.clear();
+        data.clear();
+        if (!sql.equals("")) {
+            tableGenerator(sql);
+            backupList.addAll(data);
+            dataView.getItems().clear();
+            for (TableColumnController t : backupList) {
+                if (t.toString().toLowerCase().contains(fldSearch.getText().toLowerCase())) {
+                    dataView.getItems().add(t);
+                }
+            }
+        }
+    }
+
+    public void actionFilter() {
+        backupList.clear();
+        filteredBackup.clear();
+        tableGenerator(sql);
+        backupList.addAll(data);
+        dataView.getItems().clear();
+        Boolean contains = false;
+        systemLabel.setText("Текущий фильтр");
+        systemLabel.setTextFill(Color.RED);
+
+        if (prevNode.equalsIgnoreCase("Сотрудники") || prevNode.equalsIgnoreCase("Табель")) {
+
+            if (!siteFilterBox.getCheckModel().getCheckedItems().isEmpty()) {
+
+                filterKeys.clear();
+                filterKeys.addAll(siteFilterBox.getCheckModel().getCheckedItems());
+
+                for (TableColumnController t : backupList) {
+                    for (ObservableList siteFilter : filterKeys) {
+                        if (t.toString().contains(siteFilter.toString().replace("[", "").replace("]", ""))) {
+                            contains = true;
+                        }
+                    }
+
+                    if (!contains) {
+                        filteredBackup.add(t);
+                    }
+
+                    contains = false;
+                }
+
+                backupList.removeAll(filteredBackup);
+                filteredBackup.clear();
+
+                systemLabel.setText(
+                        systemLabel.getText() + " / " + siteFilterBox.getCheckModel().getCheckedItems().toString().replace("[", "").replace("]", ""));
+            }
+
+            if (!roleFilterBox.getCheckModel().getCheckedItems().isEmpty()) {
+
+                filterKeys.clear();
+                filterKeys.addAll(roleFilterBox.getCheckModel().getCheckedItems());
+
+                for (TableColumnController t : backupList) {
+                    for (ObservableList roleFilter : filterKeys) {
+                        if (t.toString().contains(roleFilter.toString().replace("[", "").replace("]", ""))) {
+                            contains = true;
+                        }
+                    }
+
+                    if (!contains) {
+                        filteredBackup.add(t);
+                    }
+
+                    contains = false;
+                }
+
+                backupList.removeAll(filteredBackup);
+                filteredBackup.clear();
+
+                systemLabel.setText(
+                        systemLabel.getText() + " / " + roleFilterBox.getCheckModel().getCheckedItems().toString().replace("[", "").replace("]", ""));
+            }
+
+            if (!stateFilterBox.getCheckModel().getCheckedItems().isEmpty()) {
+
+                filterKeys.clear();
+                filterKeys.addAll(stateFilterBox.getCheckModel().getCheckedItems());
+
+                for (TableColumnController t : backupList) {
+                    for (ObservableList stateFilter : filterKeys) {
+                        if (t.toString().contains(stateFilter.toString().replace("[", "").replace("]", ""))) {
+                            contains = true;
+                        }
+                    }
+
+                    if (!contains) {
+                        filteredBackup.add(t);
+                    }
+
+                    contains = false;
+                }
+
+                backupList.removeAll(filteredBackup);
+                filteredBackup.clear();
+
+                systemLabel.setText(
+                        systemLabel.getText() + " / " + stateFilterBox.getCheckModel().getCheckedItems().toString().replace("[", "").replace("]", ""));
+            }
+        }
+
+        if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
+                prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
+            if (!customerFilterBox.getCheckModel().getCheckedItems().isEmpty()) {
+
+                filterKeys.clear();
+                filterKeys.addAll(customerFilterBox.getCheckModel().getCheckedItems());
+
+                for (TableColumnController t : backupList) {
+                    for (ObservableList siteFilter : filterKeys) {
+                        if (t.toString().contains(siteFilter.toString().replace("[", "").replace("]", ""))) {
+                            contains = true;
+                        }
+                    }
+
+                    if (!contains) {
+                        filteredBackup.add(t);
+                    }
+
+                    contains = false;
+                }
+
+                backupList.removeAll(filteredBackup);
+                filteredBackup.clear();
+
+                systemLabel.setText(
+                        systemLabel.getText() + " / " +
+                                customerFilterBox.getCheckModel().getCheckedItems().toString().replace("[", "").replace("]", ""));
+            }
+
+            if (!contractFilterBox.getCheckModel().getCheckedItems().isEmpty()) {
+
+                filterKeys.clear();
+                filterKeys.addAll(contractFilterBox.getCheckModel().getCheckedItems());
+
+                for (TableColumnController t : backupList) {
+                    for (Object siteFilter : filterKeys) {
+                        if (t.toString().contains(siteFilter.toString().replace("[", "").replace("]", ""))) {
+                            contains = true;
+                        }
+                    }
+
+                    if (!contains) {
+                        filteredBackup.add(t);
+                    }
+
+                    contains = false;
+                }
+
+                backupList.removeAll(filteredBackup);
+                filteredBackup.clear();
+
+                systemLabel.setText(
+                        systemLabel.getText() + " / " +
+                                contractFilterBox.getCheckModel().getCheckedItems().toString().replace("[", "").replace("]", ""));
+            }
+
+            if (!projectFilterBox.getCheckModel().getCheckedItems().isEmpty()) {
+
+                filterKeys.clear();
+                filterKeys.addAll(projectFilterBox.getCheckModel().getCheckedItems());
+
+                for (TableColumnController t : backupList) {
+                    for (Object siteFilter : filterKeys) {
+                        if (t.toString().contains(siteFilter.toString().replace("[", "").replace("]", ""))) {
+                            contains = true;
+                        }
+                    }
+
+                    if (!contains) {
+                        filteredBackup.add(t);
+                    }
+
+                    contains = false;
+                }
+
+                backupList.removeAll(filteredBackup);
+                filteredBackup.clear();
+
+                systemLabel.setText(
+                        systemLabel.getText() + " / " +
+                                projectFilterBox.getCheckModel().getCheckedItems().toString().replace("[", "").replace("]", ""));
+            }
+        }
+
+        dataView.getItems().addAll(backupList);
+    }
+
+    public void actionEmplFilterClear() {
+        if (prevNode.equalsIgnoreCase("Сотрудники") || prevNode.equalsIgnoreCase("Табель")) {
+            siteFilterBox.getCheckModel().clearChecks();
+            roleFilterBox.getCheckModel().clearChecks();
+            stateFilterBox.getCheckModel().clearChecks();
+        }
+
+        if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
+                prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
+            customerFilterBox.getCheckModel().clearChecks();
+            contractFilterBox.getCheckModel().clearChecks();
+            projectFilterBox.getCheckModel().clearChecks();
+        }
+        actionFilter();
+    }
+
+    public void deleteItem(String itemID) {
+        dBconnection.openDB();
+        try {
+            dBconnection.getStmt().executeUpdate("DELETE FROM public.task WHERE task_number = '" + itemID + "'");
+            dBconnection.getC().commit();
+            setAlertStage("Действие выполнено", "Удаление задачи", "Выбранная задача была удалена из системы.", INFO);
+            updateTableView();
+        } catch (SQLException throwables) {
+            setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
+                    "Возможно на задачу назначены исполнители или списаны часы.", WARN);
+
+            dBconnection.closeDB();
+            return;
+        }
+        dBconnection.closeDB();
+    }
+
+    private ObservableList data(String k) {
+        try {
+            dBconnection.openDB();
+            dataSelect.clear();
+            dBconnection.query(k);
+            while (dBconnection.getRs().next()) {
+                ObservableList<String> row = FXCollections.observableArrayList();
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
+                    //Перебор колонок
+                    row.add(dBconnection.getRs().getString(i));
+                }
+                dataSelect.add(row);
+            }
+            dBconnection.queryClose();
+            dBconnection.closeDB();
+        } catch (Exception e) {
+            setAlertStage("Ошибка data", null,
+                    e.getMessage(), ERROR);
+            e.printStackTrace();
+        }
+        return dataSelect;
+    }
+
+    private ObservableList filteredFill(ObservableList list, String k) {
+        try {
+            dBconnection.openDB();
+            dBconnection.query(k);
+            while (dBconnection.getRs().next()) {
+                ObservableList<String> row = FXCollections.observableArrayList();
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
+                    //Перебор колонок
+                    row.add(dBconnection.getRs().getString(i));
+                }
+                list.add(row);
+            }
+            dBconnection.queryClose();
+            dBconnection.closeDB();
+        } catch (Exception e) {
+            setAlertStage("Ошибка data", null,
+                    e.getMessage(), ERROR);
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type) {
+        fxWeaver.loadController(AlertController.class).show(title, header, content, type);
+    }
+
+    public void show() {
+        stage.show();
+    }
+}

@@ -51,7 +51,7 @@ public class CommentsController {
     //  final Clipboard clipboard = Clipboard.getSystemClipboard();
     final ClipboardContent content = new ClipboardContent();
 
-    DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
 
     String exemp = "";
 

@@ -18,6 +18,13 @@ public class CalendarCell<S, T> extends TableCell<S, T> {
 
     private final TextField textField = new TextField();
 
+
+    static DBconnection dBconnection;
+
+    static {
+        dBconnection = new DBconnection();
+    }
+
     public int getYear() {
         return year;
     }
@@ -108,8 +115,8 @@ public class CalendarCell<S, T> extends TableCell<S, T> {
             mi2.setId("2");
             cm1.getItems().add(mi1);
             cm2.getItems().add(mi2);
-            mi1.setOnAction(event -> new CalendarController().updateCalendarCell((CalendarCell<CalendarController.Months, String>) this, event));
-            mi2.setOnAction(event -> new CalendarController().updateCalendarCell((CalendarCell<CalendarController.Months, String>) this, event));
+            mi1.setOnAction(event -> new CalendarController(dBconnection).updateCalendarCell((CalendarCell<CalendarController.Months, String>) this, event));
+            mi2.setOnAction(event -> new CalendarController(dBconnection).updateCalendarCell((CalendarCell<CalendarController.Months, String>) this, event));
             this.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
                 if (event.getButton() == MouseButton.PRIMARY) {
                     if (this.getStyle().contains("#fff2cc;") || this.getStyle().contains("#fce4d6;")) {
@@ -135,7 +142,7 @@ public class CalendarCell<S, T> extends TableCell<S, T> {
 
     public boolean checkDateForHoliday(int month, int day) {
         System.out.println("checkDateForHoliday");
-        
+
         setBeforeFirst();
         try {
             while (res.next()) {

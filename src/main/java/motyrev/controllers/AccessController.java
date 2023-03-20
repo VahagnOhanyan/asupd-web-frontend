@@ -34,6 +34,8 @@ public class AccessController {
     private final AccessSectionRepository accessSectionRepository;
     private final RolePrivilegeRepository rolePrivilegeRepository;
 
+    private final UserPrivilegeRepository userPrivilegeRepository;
+
     public TableView<AccessControls> referencesAccessView;
     public TableView<AccessControls> managementAccessView;
     public TableView<AccessControls> tasksAccessView;
@@ -59,6 +61,7 @@ public class AccessController {
     private final ObservableList<String> availableValuesForRequestConfirm =
             FXCollections.observableArrayList("АУП", "Менеджер проекта", "Super_user", "Нет");
 
+
     private ObservableList<String> availableRoles = null;
 
     @FXML
@@ -79,7 +82,8 @@ public class AccessController {
     public Button apply;
     @FXML
     public Button cancel;
-
+    @FXML
+    public Button close;
     @FXML
     public Button reset;
     @FXML
@@ -93,7 +97,6 @@ public class AccessController {
     private String role = "";
 
     Map<Integer, AccessTypeEntity> accessTypeList;
-    private final UserPrivilegeRepository userPrivilegeRepository;
 
     private static int counter = 0;
     private String userFullName;
@@ -102,6 +105,7 @@ public class AccessController {
 
     @FXML
     private void initialize() {
+
         accessTypeList = new ArrayList<>(accessTypeRepository.findAll()).stream().collect(Collectors.toMap(AccessTypeEntity::getAccessTypeId, k -> k));
         roleList = userRoleRepository.findAll().stream().sorted().collect(Collectors.toList());
         availableRoles = FXCollections.observableArrayList();
@@ -146,6 +150,7 @@ public class AccessController {
             fillAccessControls(roleBox.getValue());
         }
 
+        reset.setVisible(!idNumber.equals(""));
         stage.show();
     }
 
@@ -154,7 +159,7 @@ public class AccessController {
             if (newValue.equals("apply")) {
                 role = roleBox.getValue();
             }
-            if (!role.equals("") && newValue.equals("reset") && !idNumber.equals("")) {
+            if (!role.equals("") && (newValue.equals("reset") || newValue.equals("cancel")) && !idNumber.equals("")) {
                 roleBox.setValue(role);
             }
             roleList = userRoleRepository.findAll();
@@ -351,10 +356,18 @@ public class AccessController {
                 fillAccessControls("apply");
                 break;
             case "cancel":
+                fillAccessControls("cancel");
+                break;
+            case "close":
                 stage.close();
                 break;
             case "reset":
-                fillAccessControls("reset");
+                Optional<UserInfoEntity> user = userInfoRepository.findByUserLogin(userLogin);
+                if (user.isPresent()) {
+                    List<UserPrivilegeEntity> userPrivileges = userPrivilegeRepository.findByUserInfoId(user.get());
+                    userPrivilegeRepository.deleteAll(userPrivileges);
+                    fillAccessControls("reset");
+                }
                 break;
         }
     }

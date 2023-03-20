@@ -111,7 +111,7 @@ public class TimeSheetReportController {
     String[] months = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
     FileOutputStream fileOut = null;
     String path = System.getProperty("user.home") + File.separator + "Documents" + File.separator;
-    DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
     private String user;
     GregorianCalendar startDateCalendar = new GregorianCalendar();
     GregorianCalendar endDateCalendar = new GregorianCalendar();

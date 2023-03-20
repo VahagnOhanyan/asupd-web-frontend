@@ -1,8 +1,8 @@
 spring:
   datasource:
     #url: jdbc:postgresql://10.230.5.243:5432/pm_db_alpha
-    url: jdbc:postgresql://localhost:5432/pm_db_alpha
     #password: M6k4V@9$rXuih~!Fer
+    url: jdbc:postgresql://localhost:5432/pm_db_alpha
     password: root
     username: postgres
     driver-class-name: org.postgresql.Driver

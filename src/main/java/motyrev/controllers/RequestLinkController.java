@@ -44,7 +44,7 @@ public class RequestLinkController {
     private ObservableList<ObservableList<String>> dataSelectSource = FXCollections.observableArrayList();
     private ObservableList<ObservableList<String>> dataSelectTarget = FXCollections.observableArrayList();
 
-    DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
 
     private Stage stage;
     @FXML

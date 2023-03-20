@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface UserPrivilegeRepository extends JpaRepository<UserPrivilegeEntity, Integer> {
+    long deleteByUserInfoId(UserInfoEntity userInfoId);
 
     long deleteByPrivilegeId(PrivilegeEntity privilegeId);
     List<UserPrivilegeEntity> findByUserInfoId(UserInfoEntity userInfoId);

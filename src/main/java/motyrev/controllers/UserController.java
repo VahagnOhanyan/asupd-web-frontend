@@ -22,7 +22,6 @@ import java.sql.SQLException;
 @RequiredArgsConstructor
 @Component
 @FxmlView("user.fxml")
-
 public class UserController {
 
     @FXML
@@ -66,7 +65,7 @@ public class UserController {
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> dataSelect2 = FXCollections.observableArrayList();
 
-    DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
@@ -88,7 +87,7 @@ public class UserController {
     public void show(String title, String exemp) {
         if (title.contains("Добавить")) {
             addData();
-        }else{
+        } else {
             setData(exemp);
         }
         stage.setTitle(title);
@@ -372,6 +371,7 @@ public class UserController {
     public void actionEditAccess(MouseEvent mouseEvent) {
         setAccessStage();
     }
+
     private void setAccessStage() {
         fxWeaver.loadController(AccessController.class).show(idNumber);
     }

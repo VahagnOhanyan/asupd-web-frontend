@@ -1,11 +1,11 @@
 package motyrev.code;
 
-import javafx.scene.control.Alert;
 
-import java.io.InputStream;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 import java.sql.*;
-import java.util.Properties;
 
+@Service
 public class DBconnection {
     Connection c = null;
     Statement stmt = null;
@@ -13,32 +13,21 @@ public class DBconnection {
     ResultSet rs = null;
     ResultSet serviceRs = null;
 
-    private static String host;
-    private static String port;
-    private static String dbName;
+    @Value("${spring.datasource.url}")
+    private String url;
+    @Value("${spring.datasource.username}")
+    private String username;
+    @Value("${spring.datasource.password}")
+    private String password;
 
-/*    private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-    private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-    private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
-
-    public void openDB () {
+    public void openDB() {
         try {
-            InputStream inp;
-            Properties props = new Properties();
-            inp = this.getClass().getResource("/dbconnection.ini").openStream();
-            props.load(inp);
-
-            host = props.getProperty("db_hostname");
-            port = props.getProperty("db_port");
-            dbName = props.getProperty("db_name");
-
             Class.forName("org.postgresql.Driver");
-            //c = DriverManager.getConnection("jdbc:postgresql://" + host +":" + port + "/" + dbName ,"postgres", "M6k4V@9$rXuih~!Fer");
-            c = DriverManager.getConnection("jdbc:postgresql://" + host +":" + port + "/" + dbName ,"postgres", "root");
+            c = DriverManager.getConnection(url, username, password);
             c.setAutoCommit(false);
             stmt = c.createStatement();
             serviceStmt = c.createStatement();
-        } catch ( Exception e ) {
+        } catch (Exception e) {
             e.printStackTrace();
           /*  errorAlert.setTitle("Ошибка подключения");
             errorAlert.setHeaderText(null);
@@ -47,7 +36,7 @@ public class DBconnection {
         }
     }
 
-    public void query (String sql) {
+    public void query(String sql) {
         try {
             rs = stmt.executeQuery(sql);
         } catch (SQLException e) {
@@ -55,7 +44,7 @@ public class DBconnection {
         }
     }
 
-    public void queryClose () {
+    public void queryClose() {
         try {
             rs.close();
         } catch (SQLException e) {
@@ -63,7 +52,7 @@ public class DBconnection {
         }
     }
 
-    public void serviceQuery (String sql) {
+    public void serviceQuery(String sql) {
         try {
             serviceRs = serviceStmt.executeQuery(sql);
         } catch (SQLException e) {
@@ -71,7 +60,7 @@ public class DBconnection {
         }
     }
 
-    public void serviceQueryClose () {
+    public void serviceQueryClose() {
         try {
             serviceRs.close();
         } catch (SQLException e) {
@@ -84,8 +73,8 @@ public class DBconnection {
             stmt.close();
             serviceStmt.close();
             c.close();
-        } catch ( Exception e ) {
-            System.err.println( e.getClass().getName()+": "+ e.getMessage() );
+        } catch (Exception e) {
+            System.err.println(e.getClass().getName() + ": " + e.getMessage());
             System.exit(0);
         }
     }

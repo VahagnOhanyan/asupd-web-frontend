@@ -12,6 +12,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import net.rgielen.fxweaver.core.FxmlView;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.io.*;
@@ -30,15 +31,13 @@ public class PassChangeController {
     @FXML
     private PasswordField fldPassCheck;
 
+    @Value("${spring.datasource.url}")
+    private String url;
+    @Value("${spring.datasource.username}")
+    private String username;
+    @Value("${spring.datasource.password}")
+    private String password;
     Connection c = null;
-
-/*    private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-    private Alert errorAlert = new Alert(Alert.AlertType.ERROR);*/
-
-    private static String host;
-    private static String port;
-    private static String dbName;
-
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
@@ -58,6 +57,7 @@ public class PassChangeController {
         stage.setTitle(title);
         stage.showAndWait();
     }
+
     public void actionButtonPressed(ActionEvent actionEvent) {
 
         Object source = actionEvent.getSource();
@@ -78,20 +78,9 @@ public class PassChangeController {
 
     public void changePass(ActionEvent actionEvent) {
         try {
-
-            InputStream inp;
-            Properties props = new Properties();
-            inp = this.getClass().getResource("/ru/ctp/motyrev/resources/dbconnection.ini").openStream();
-            props.load(inp);
-
-            host = props.getProperty("db_hostname");
-            port = props.getProperty("db_port");
-            dbName = props.getProperty("db_name");
-
             Class.forName("org.postgresql.Driver");
-            c = DriverManager.getConnection("jdbc:postgresql://" + host + ":" + port + "/" + dbName, "postgres", "M6k4V@9$rXuih~!Fer");
+            c = DriverManager.getConnection(url, username, password);
             c.setAutoCommit(false);
-
             PreparedStatement passCheck = c.prepareStatement("SELECT u.user_id_number, ui.user_info_id FROM public.user u " +
                     "join public.user_info ui on ui.user_info_id = u.user_info_id " +
                     "WHERE u.user_fullname = ? AND ui.user_pass = ?");

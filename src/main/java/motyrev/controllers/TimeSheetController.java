@@ -144,7 +144,8 @@ public class TimeSheetController {
     SimpleDateFormat sdf5 = new SimpleDateFormat("MM");
     SimpleDateFormat sdf6 = new SimpleDateFormat("dd.MM.yyyy");
 
-    DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
+    private final CalendarController calendarController;
 
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> specData = FXCollections.observableArrayList();
@@ -1528,7 +1529,7 @@ public class TimeSheetController {
         });
 
         timeSheetView.getColumns().addAll(tableCol1, tableCol2, tableCol3, tableCol4);
-        ResultSet calendarRs = CalendarController.getCalendarData();
+        ResultSet calendarRs = calendarController.getCalendarData();
         CalendarCell.setRes(calendarRs);
         CalendarCell.year = date.get(Calendar.YEAR);
 
@@ -1595,7 +1596,7 @@ public class TimeSheetController {
 
             timeSheetView.getColumns().addAll(tableColumn);
         }
-        CalendarController.closeResources();
+        calendarController.closeResources();
         TableColumn tableCol5 = new TableColumn("Итого");
         if (procEndColWidth.equals("")) {
             tableCol5.setPrefWidth(70);

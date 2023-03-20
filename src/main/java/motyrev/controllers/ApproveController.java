@@ -42,7 +42,7 @@ public class ApproveController {
         private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
         private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
 
-    DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
 
     private Stage stage;
     @FXML

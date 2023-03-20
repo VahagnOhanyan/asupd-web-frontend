@@ -119,7 +119,7 @@ public class TaskViewController {
     private SimpleDateFormat sdf3 = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss");
     private SimpleDateFormat sdf4 = new SimpleDateFormat("yyyy");
     private SimpleDateFormat sdf5 = new SimpleDateFormat("MM");
-    private DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
 
 /*    private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
     private Alert errorAlert = new Alert(Alert.AlertType.ERROR);

@@ -64,8 +64,8 @@ public class Importer {
 
  /*   private Alert errorAlert = new Alert(Alert.AlertType.ERROR);*/
 
-    DBconnection dBconnection = new DBconnection();
-    Validator validator = new Validator();
+    private final DBconnection dBconnection;
+    private final Validator validator;
 
     private Stage stage;
     @FXML

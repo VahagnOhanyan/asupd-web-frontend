@@ -47,7 +47,7 @@ public class AccessToolController {
     @FXML
     private TreeView<String> roleView;
 
-    DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
 
     private Stage stage;
     @FXML

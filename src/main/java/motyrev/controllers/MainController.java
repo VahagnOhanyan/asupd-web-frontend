@@ -54,7 +54,7 @@ public class MainController {
     private List<String> columnList = new ArrayList<>();
     @FXML
     public VBox mainVBox;
-
+    private final CalendarController calendarController;
     GregorianCalendar date = new GregorianCalendar();
     GregorianCalendar date2 = new GregorianCalendar();
     GregorianCalendar current = new GregorianCalendar();
@@ -168,7 +168,7 @@ public class MainController {
 
     MenuItem menuEditRow = new MenuItem("Редактировать запись");
 
-    DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
     private final FxWeaver fxWeaver;
 
     String[] months = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
@@ -302,18 +302,6 @@ public class MainController {
                 }
             } else {
                 emplTools.setVisible(false);
-            }
-
-            if (newValue.getValue().contains("Заявки") || newValue.getValue().contains("Табель") || newValue.getValue().contains("Мои задачи")) {
-                viewButton.setDisable(false);
-            } else {
-                viewButton.setDisable(true);
-            }
-
-            if (newValue.getValue().contains("Мои задачи")) {
-                deleteButton.setDisable(false);
-            } else {
-                deleteButton.setDisable(true);
             }
             dataView.getSelectionModel().clearSelection();
             checkEditAccesses(newValue.getValue());
@@ -585,11 +573,16 @@ public class MainController {
         if (!dataView.getSelectionModel().isEmpty()) {
             for (String key : authorities.keySet()) {
                 if (key.startsWith("view" + getTranslatedValue(nodeName))) {
-                    int accessType = authorities.get(key);
-                    if (accessType == 4) {
-                        viewButton.setDisable(true);
-                    } else if (accessType == 1) {
-                        viewButton.setDisable(false);
+                    if (nodeName.equals("Заявки") ||
+                            nodeName.equals("Табель") ||
+                            nodeName.equals("Мои задачи") ||
+                            nodeName.equals("В работе")) {
+                        int accessType = authorities.get(key);
+                        if (accessType == 4) {
+                            viewButton.setDisable(true);
+                        } else if (accessType == 1) {
+                            viewButton.setDisable(false);
+                        }
                     }
                 } else if (key.startsWith("edit" + getTranslatedValue(nodeName))) {
                     int accessType = authorities.get(key);
@@ -617,7 +610,6 @@ public class MainController {
 
     private ResultSet getCalendarData() {
         System.out.println("getCalendarData");
-        dBconnection = new DBconnection();
         dBconnection.openDB();
         try {
             resultSet = dBconnection.getC().prepareStatement("SELECT day, type FROM public.calendar where year =" + yearBox.getValue() + " and month= " +
@@ -759,7 +751,7 @@ public class MainController {
                     setRequestViewStage();
                 } else if (prevNode.equals("Табель")) {
                     setTimeSheetStage();
-                } else if (prevNode.equals("Мои задачи")) {
+                } else if (prevNode.equals("Мои задачи") || prevNode.equals("В работе")) {
                     setTaskViewStage();
                 }
                 break;
@@ -1402,7 +1394,7 @@ public class MainController {
             System.out.println("columnList: " + columnList);
             System.out.println(columnList.size());
             if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
-                resultSet = CalendarController.getCalendarData();
+                resultSet = calendarController.getCalendarData();
                 CalendarCell.setRes(resultSet);
                 CalendarCell.year = date.get(Calendar.YEAR);
             }

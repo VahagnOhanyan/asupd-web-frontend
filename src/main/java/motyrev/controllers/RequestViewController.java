@@ -94,7 +94,7 @@ public class RequestViewController {
     private SimpleDateFormat sdf5 = new SimpleDateFormat("MM");
 
 
-    private DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
 
 /*    private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
     private Alert errorAlert = new Alert(Alert.AlertType.ERROR);

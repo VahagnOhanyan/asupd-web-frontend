@@ -55,7 +55,7 @@ public class PeriodReportController {
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> data = FXCollections.observableArrayList();
 
-    DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
 
     private CollectionWorksBook worksBook = new CollectionWorksBook();
 

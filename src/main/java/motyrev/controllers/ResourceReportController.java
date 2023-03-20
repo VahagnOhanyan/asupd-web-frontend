@@ -116,7 +116,7 @@ public class ResourceReportController {
     LocalDate fourthQuarterStart = LocalDate.of(LocalDate.now().getYear(), Month.of(10), 1);
     LocalDate fourthQuarterEnd = LocalDate.of(LocalDate.now().getYear(), Month.of(12), 31);
 
-    DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
 
     private Stage stage;
     @FXML

@@ -52,7 +52,7 @@ public class ImportOneCReportController {
     private final FXMLLoader fxmlExportToExcelViewLoader = new FXMLLoader();
 
     private Parent fxmlExportToExcelView;
-    DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
     File csvFile = null;
 
     private Stage stage;

@@ -12,6 +12,7 @@ import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import motyrev.code.CalendarCell;
 import motyrev.code.DBconnection;
 import net.rgielen.fxweaver.core.FxmlView;
@@ -26,7 +27,7 @@ import java.util.Calendar;
 import java.util.Collections;
 
 
-@NoArgsConstructor
+@RequiredArgsConstructor
 @Component
 @FxmlView("calendar.fxml")
 public class CalendarController {
@@ -41,7 +42,7 @@ public class CalendarController {
     private TableColumn<Months, String>[] tableColumnDays = new TableColumn[31];
     private Calendar c = Calendar.getInstance();
     private Calendar calendar = Calendar.getInstance();
-    private static DBconnection dBconnection;
+    private final DBconnection dBconnection;
     private static ResultSet res;
     public static final String YEAR = "year";
     public static final String MONTH = "month";
@@ -50,6 +51,7 @@ public class CalendarController {
     private Stage stage;
     @FXML
     AnchorPane calendarPane;
+
     @FXML
     private void initialize() {
         stage = new Stage();
@@ -74,9 +76,11 @@ public class CalendarController {
         fillCalendar(LocalDate.now().getYear(), "create");
         Collections.addAll(columns, tableColumnDays);
     }
+
     public void show() {
         stage.showAndWait();
     }
+
     public ObservableList<Months> getMonthList() {
 
         Months m1 = new Months(months[0]);
@@ -95,7 +99,7 @@ public class CalendarController {
     }
 
     private void fillCalendar(int year, String action) {
-        CalendarController.getCalendarData();
+        getCalendarData();
         CalendarCell.setRes(res);
         for (int i = 1; i <= tableColumnDays.length; i++) {
             if (action.equals("create")) {
@@ -103,18 +107,17 @@ public class CalendarController {
                 tableColumnDays[i - 1].setSortable(false);
             }
             tableColumnDays[i - 1].setCellValueFactory(new PropertyValueFactory<>("day" + i));
-            /*tableColumnDays[i - 1].setCellFactory(column -> {
+            tableColumnDays[i - 1].setCellFactory(column -> {
                 CalendarCell<Months, String> cc = CalendarCell.createCalendarCell();
                 cc.setYear(year);
                 return cc;
-            });*/
+            });
         }
 
         closeResources();
     }
 
-    static ResultSet getCalendarData() {
-        dBconnection = new DBconnection();
+    ResultSet getCalendarData() {
         dBconnection.openDB();
         try {
             res = dBconnection.getC().prepareStatement("SELECT * FROM public.calendar", ResultSet.TYPE_SCROLL_SENSITIVE, ResultSet.CONCUR_UPDATABLE)
@@ -126,7 +129,6 @@ public class CalendarController {
     }
 
     public void updateCalendarCell(CalendarCell<Months, String> cc, ActionEvent event) {
-        dBconnection = new DBconnection();
         dBconnection.openDB();
         try {
             res = dBconnection.getC().prepareStatement("SELECT * FROM public.calendar", ResultSet.TYPE_SCROLL_SENSITIVE, ResultSet.CONCUR_UPDATABLE)
@@ -156,9 +158,9 @@ public class CalendarController {
                         deleted = true;
                         dBconnection
                                 .getStmt().execute(
-                                "DELETE from public.calendar where year = " + yyyy + " and month = " + mm + " and day = " + dd + " and type = " +
-                                        "\'" +
-                                        type + "\'");
+                                        "DELETE from public.calendar where year = " + yyyy + " and month = " + mm + " and day = " + dd + " and type = " +
+                                                "\'" +
+                                                type + "\'");
                         dBconnection.getC().commit();
                     }
                 }
@@ -178,7 +180,7 @@ public class CalendarController {
             }
             if (!cc.getStyle().contains("#ddebf7")) {
                 cc.setStyle("-fx-alignment: CENTER;  -fx-background-color:#fff2cc;");
-            }else{
+            } else {
                 cc.setStyle("-fx-alignment: CENTER;  -fx-background-color:#fce4d6;");
             }
         } else if (menuItem.getId().equals("2")) {
@@ -193,9 +195,9 @@ public class CalendarController {
                         deleted = true;
                         dBconnection
                                 .getStmt().execute(
-                                "DELETE from public.calendar where year = " + yyyy + " and month = " + mm + " and day = " + dd + " and type = " +
-                                        "\'" +
-                                        type + "\'");
+                                        "DELETE from public.calendar where year = " + yyyy + " and month = " + mm + " and day = " + dd + " and type = " +
+                                                "\'" +
+                                                type + "\'");
                         dBconnection.getC().commit();
                     }
                 }
@@ -215,8 +217,9 @@ public class CalendarController {
             }
             if (cc.getStyle().contains("#fff2cc")) {
                 cc.setStyle("-fx-alignment: CENTER;");
-            }if (cc.getStyle().contains("#fce4d6")){
-                 cc.setStyle("-fx-alignment: CENTER;  -fx-background-color:#ddebf7;");
+            }
+            if (cc.getStyle().contains("#fce4d6")) {
+                cc.setStyle("-fx-alignment: CENTER;  -fx-background-color:#ddebf7;");
             }
             closeResources();
         }
@@ -230,7 +233,7 @@ public class CalendarController {
         }
     }
 
-    static void closeResources() {
+    void closeResources() {
         dBconnection.closeDB();
     }
 
@@ -263,9 +266,8 @@ public class CalendarController {
         }
     }
 
+
     public static class Months {
-        @Autowired
-        private TimeSheetController timeSheetController;
         private final String[] days;
 
         public String getDay1() {
@@ -400,7 +402,7 @@ public class CalendarController {
 
         Months(String month) {
             this.month = month;
-            int order = timeSheetController.returnMonth(month);
+            int order = returnMonth(month);
             Calendar cal = Calendar.getInstance();
             cal.set(LocalDate.now().getYear(), order, 1);
             int num = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
@@ -411,5 +413,50 @@ public class CalendarController {
             }
             days = daysList.toArray(new String[31]);
         }
+
+        private int returnMonth(String month) {
+            Integer m = 0;
+
+            switch (month) {
+                case "Январь":
+                    m = 0;
+                    break;
+                case "Февраль":
+                    m = 1;
+                    break;
+                case "Март":
+                    m = 2;
+                    break;
+                case "Апрель":
+                    m = 3;
+                    break;
+                case "Май":
+                    m = 4;
+                    break;
+                case "Июнь":
+                    m = 5;
+                    break;
+                case "Июль":
+                    m = 6;
+                    break;
+                case "Август":
+                    m = 7;
+                    break;
+                case "Сентябрь":
+                    m = 8;
+                    break;
+                case "Октябрь":
+                    m = 9;
+                    break;
+                case "Ноябрь":
+                    m = 10;
+                    break;
+                case "Декабрь":
+                    m = 11;
+                    break;
+            }
+            return m;
+        }
     }
 }
+

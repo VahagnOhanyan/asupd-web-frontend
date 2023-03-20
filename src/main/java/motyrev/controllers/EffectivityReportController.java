@@ -67,7 +67,7 @@ public class EffectivityReportController {
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> dataShort = FXCollections.observableArrayList();
 
-    DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
 
     private CollectionWorksBook worksBook = new CollectionWorksBook();
     private CollectionUserState userState = new CollectionUserState();

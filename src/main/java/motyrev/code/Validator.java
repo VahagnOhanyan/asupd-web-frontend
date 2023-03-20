@@ -2,11 +2,15 @@ package motyrev.code;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import lombok.RequiredArgsConstructor;
 import motyrev.interfaces.impls.CollectionWorksBook;
 import motyrev.objects.Works;
+import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
 
+@Component
+@RequiredArgsConstructor
 public class Validator {
 
     private Boolean userTaskValidated = false;
@@ -15,13 +19,12 @@ public class Validator {
     private String validStatus = "";
 
 
-
     private CollectionWorksBook worksBook = new CollectionWorksBook();
     ObservableList<ObservableList> taskArray = FXCollections.observableArrayList();
     ObservableList<ObservableList> stageArray = FXCollections.observableArrayList();
     ObservableList<ObservableList> sheetArray = FXCollections.observableArrayList();
 
-    DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
 
     public void validate() {
         dBconnection.openDB();
@@ -29,7 +32,7 @@ public class Validator {
             dBconnection.query("SELECT task_number FROM public.task");
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
-                for(int i=1 ; i<=dBconnection.getRs().getMetaData().getColumnCount(); i++){
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
                     //Перебор колонок
                     row.add(dBconnection.getRs().getString(i));
                 }
@@ -39,7 +42,7 @@ public class Validator {
             dBconnection.query("SELECT stage_type_name FROM public.stage_type");
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
-                for(int i=1 ; i<=dBconnection.getRs().getMetaData().getColumnCount(); i++){
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
                     //Перебор колонок
                     row.add(dBconnection.getRs().getString(i));
                 }
@@ -57,7 +60,7 @@ public class Validator {
                     "WHERE s.status_name = 'approved' AND st.status_type_name = 'incoming_sheets')");
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
-                for(int i=1 ; i<=dBconnection.getRs().getMetaData().getColumnCount(); i++){
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
                     //Перебор колонок
                     row.add(dBconnection.getRs().getString(i));
                 }
@@ -94,12 +97,12 @@ public class Validator {
 
                     validStatus = "validated";
 
-                        dBconnection.getStmt().executeUpdate("UPDATE public.parsing_sheet SET status_id = " +
-                                "(SELECT s.status_id FROM public.status s " +
-                                "join public.status_type st on st.status_type_id = s.status_type " +
-                                "WHERE s.status_name = '" + validStatus + "' AND st.status_type_name = 'incoming_works') " +
-                                "WHERE parsing_sheet_id = '" + work.getId() + "' AND status_id != '7'");
-                        dBconnection.getC().commit();
+                    dBconnection.getStmt().executeUpdate("UPDATE public.parsing_sheet SET status_id = " +
+                            "(SELECT s.status_id FROM public.status s " +
+                            "join public.status_type st on st.status_type_id = s.status_type " +
+                            "WHERE s.status_name = '" + validStatus + "' AND st.status_type_name = 'incoming_works') " +
+                            "WHERE parsing_sheet_id = '" + work.getId() + "' AND status_id != '7'");
+                    dBconnection.getC().commit();
                 }
 
 
@@ -115,18 +118,18 @@ public class Validator {
             int count = 0;
 
             for (int i = 0; i < sheetArray.size(); i++) {
-                for (Works work: worksBook.getWorkslist()) {
+                for (Works work : worksBook.getWorkslist()) {
                     if (work.getSheet_id().equals(sheetArray.get(i).toString().replace("[", "").replace("]", "")) && work.getStatus_id().equals("4")) {
-                        count +=1;
+                        count += 1;
                     }
                 }
 
-                    dBconnection.getStmt().executeUpdate("UPDATE public.sheet SET status_id = " +
-                            "(SELECT status_id FROM public.status s " +
-                            "join public.status_type st on status_type_id = s.status_type " +
-                            "WHERE st.status_type_name = 'incoming_sheets' AND s.status_name = 'correct') " +
-                            "WHERE sheet_id = '" + sheetArray.get(i).toString().replace("[", "").replace("]", "") + "' AND sheet_works_count = '"+ count +"'");
-                    dBconnection.getC().commit();
+                dBconnection.getStmt().executeUpdate("UPDATE public.sheet SET status_id = " +
+                        "(SELECT status_id FROM public.status s " +
+                        "join public.status_type st on status_type_id = s.status_type " +
+                        "WHERE st.status_type_name = 'incoming_sheets' AND s.status_name = 'correct') " +
+                        "WHERE sheet_id = '" + sheetArray.get(i).toString().replace("[", "").replace("]", "") + "' AND sheet_works_count = '" + count + "'");
+                dBconnection.getC().commit();
 
                 count = 0;
             }

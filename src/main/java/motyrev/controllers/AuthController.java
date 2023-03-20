@@ -29,6 +29,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Component;
 
 import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -88,15 +90,15 @@ public class AuthController {
         InputStream inp;
         Properties props = new Properties();
 
-     /*   try {
-            inp = new FileInputStream(userprofile + "\\ASUPD\\config\\userLogin.ini");
+        try {
+            inp = Files.newInputStream(Paths.get(userprofile + "\\ASUPD\\config\\userLogin.ini"));
             props.load(inp);
             if (props.getProperty("user_login") != null) {
                 fldLogin.setText(props.getProperty("user_login"));
             }
         } catch (IOException e) {
             e.printStackTrace();
-        }*/
+        }
     }
 
     public void actionButtonPressed(ActionEvent actionEvent) {

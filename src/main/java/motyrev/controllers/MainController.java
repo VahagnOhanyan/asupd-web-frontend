@@ -183,7 +183,7 @@ public class MainController {
     @FXML
     private void initialize() {
         stage = new Stage();
-        stage.setTitle("АСУ ПД v 1.0.6");
+        stage.setTitle("АСУ ПД v 1.2.0");
         stage.setMinHeight(600);
         stage.setMinWidth(800);
         stage.setScene(new Scene(mainVBox));
@@ -826,7 +826,7 @@ public class MainController {
     }
 
     public void actionMenuAbout(ActionEvent actionEvent) {
-        setAlertStage("О программе", "АСУ ПД, 2018-2022 г.", "v 1.0.6", INFO);
+        setAlertStage("О программе", "АСУ ПД, 2018-2023 г.", "v 1.2.0", INFO);
     }
 
     private void setPeriodReportStage(String title) {

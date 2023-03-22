@@ -406,12 +406,6 @@ public class MainController {
                     }
                 }
             }
-
-            /*if (newValue.equals(null)) {
-                menuEditRow.setVisible(false);
-            } else {
-                menuEditRow.setVisible(true);
-            }*/
         });
 
         dataView.setOnMouseClicked(event -> {
@@ -462,13 +456,6 @@ public class MainController {
                 setCustomerStage("Изменить");
             }
         });
-
-        /*ContextMenu menu = new ContextMenu();
-        menuEditRow.setGraphic(new ImageView(new Image("/ru/ctp/motyrev/images/pensil.png")));
-        menu.getItems().add(menuEditRow);
-        dataView.setContextMenu(menu);
-        menuEditRow.setVisible(false);*/
-
 
         sheetTools.setVisible(false);
         emplTools.setVisible(false);
@@ -1372,7 +1359,7 @@ public class MainController {
 
     private void tableGenerator(String sql) {
         dataView.setEditable(true);
-//        dataView.getSelectionModel().clearSelection();
+        dataView.getSelectionModel().clearSelection();
         dataView.getColumns().clear();
         dataView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
         data.clear();

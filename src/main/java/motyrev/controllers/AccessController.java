@@ -629,16 +629,18 @@ public class AccessController {
                             roleBox.getValue().equals("Super_user") || !idNumber.equals(""))) {
                 confirm.setVisible(true);
             }
-            if (module.getModuleName().equals("Заявки") &&
+            if (FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Request") &&
                     (roleBox.getValue().equals("АУП") ||
                             roleBox.getValue().equals("Менеджер проекта") ||
                             roleBox.getValue().equals("Super_user") || !idNumber.equals(""))) {
                 confirm.setVisible(true);
             }
 
-            if (module.getModuleName().equals("Заказчики") || module.getModuleName().equals("Мои проекты") ||
-                    module.getModuleName().equals("Заявки") || module.getModuleName().equals("Сотрудники") ||
-                    module.getModuleName().equals("Мои задачи")) {
+            if (FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Customer") ||
+                    FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Project") ||
+                    FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Request") ||
+                    FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Employee") ||
+                    FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Task")) {
                 assign.setVisible(true);
             }
 

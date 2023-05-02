@@ -121,7 +121,7 @@ public class RequestViewController {
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(100);
         stage.setMinWidth(200);
-        stage.setResizable(false);
+        stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
 
         requestField.textProperty().addListener((observable, oldValue, newValue) -> {
@@ -1035,48 +1035,34 @@ public class RequestViewController {
                 "join public.request r on r.request_id = ra.request_id " +
                 "WHERE r.request_number = '" + requestField.getText() + "'");
 
-        if ((ContextController.authorities.containsKey("confirmRequestPM") | ContextController.authorities.containsKey("confirmRequestAUP")) & !confirmRequestPM.isSelected()) {
-            if (ContextController.authorities.get("confirmRequestPM") == 1 || ContextController.authorities.get("confirmRequestAUP") == 1) {
-                confirmRequestPM.setDisable(false);
-            }
-        } else if (ContextController.authorities.containsKey("confirmRequestPM") & confirmRequestPM.isSelected() & !confirmRequestAUP.isSelected()) {
-            if (ContextController.authorities.get("confirmRequestPM") == 1) {
-                confirmRequestPM.setDisable(false);
-            }
-        } else if (ContextController.authorities.containsKey("confirmRequestAUP") & confirmRequestPM.isSelected() & !confirmRequestAUP.isSelected()) {
-            if (ContextController.authorities.get("confirmRequestAUP") == 1) {
-                confirmRequestPM.setDisable(false);
-                confirmRequestAUP.setDisable(false);
-            }
-        } else if (ContextController.authorities.containsKey("confirmRequestPM") & confirmRequestPM.isSelected() & confirmRequestAUP.isSelected() & !approveCheck.isSelected()) {
-            if (ContextController.authorities.get("confirmRequestPM") == 1) {
-                approveCheck.setDisable(false);
-            }
-        } else if (ContextController.authorities.containsKey("confirmRequestAUP") & confirmRequestPM.isSelected() & confirmRequestAUP.isSelected() & !approveCheck.isSelected()) {
-            if (ContextController.authorities.get("confirmRequestAUP") == 1) {
-                confirmRequestAUP.setDisable(false);
-                approveCheck.setDisable(false);
-            }
-        } else if (ContextController.authorities.containsKey("confirmRequestSuper_user") & approveCheck.isSelected() & confirmRequestAUP.isSelected() & confirmRequestPM.isSelected()) {
-            if (ContextController.authorities.get("confirmRequestSuper_user") == 1) {
-                approveCheck.setDisable(false);
-            }
-        } else if (ContextController.authorities.containsKey("confirmRequestSuper_user") & !approveCheck.isSelected() & confirmRequestAUP.isSelected() & confirmRequestPM.isSelected()) {
-            if (ContextController.authorities.get("confirmRequestSuper_user") == 1) {
-                approveCheck.setDisable(false);
-                confirmRequestAUP.setDisable(false);
-            }
-        } else if (ContextController.authorities.containsKey("confirmRequestSuper_user") & !approveCheck.isSelected() & !confirmRequestAUP.isSelected() & confirmRequestPM.isSelected()) {
-            if (ContextController.authorities.get("confirmRequestSuper_user") == 1) {
-                confirmRequestPM.setDisable(false);
-                confirmRequestAUP.setDisable(false);
-            }
-        } else if (ContextController.authorities.containsKey("confirmRequestSuper_user") & !approveCheck.isSelected() & !confirmRequestAUP.isSelected() & !confirmRequestPM.isSelected()) {
-            if (ContextController.authorities.get("confirmRequestSuper_user") == 1) {
-                confirmRequestPM.setDisable(false);
-            }
+        if (((ContextController.authorities.containsKey("confirmRequestPM") && ContextController.authorities.get("confirmRequestPM") == 1) ||
+                ContextController.authorities.containsKey("confirmRequestAUP") && ContextController.authorities.get("confirmRequestAUP") == 1) && !confirmRequestPM.isSelected()) {
+            confirmRequestPM.setDisable(false);
+        } else if ((ContextController.authorities.containsKey("confirmRequestPM") && ContextController.authorities.get("confirmRequestPM") == 1) && confirmRequestPM.isSelected() && !confirmRequestAUP.isSelected()) {
+            confirmRequestPM.setDisable(false);
+        } else if ((ContextController.authorities.containsKey("confirmRequestAUP") && ContextController.authorities.get("confirmRequestAUP") == 1) && confirmRequestPM.isSelected() && !confirmRequestAUP.isSelected()) {
+            confirmRequestPM.setDisable(false);
+            confirmRequestAUP.setDisable(false);
+        } else if ((ContextController.authorities.containsKey("confirmRequestPM") && ContextController.authorities.get("confirmRequestPM") == 1) && confirmRequestPM.isSelected() && confirmRequestAUP.isSelected() && !approveCheck.isSelected()) {
+            approveCheck.setDisable(false);
+        } else if ((ContextController.authorities.containsKey("confirmRequestAUP") && ContextController.authorities.get("confirmRequestAUP") == 1) && confirmRequestPM.isSelected() && confirmRequestAUP.isSelected() && !approveCheck.isSelected()) {
+            confirmRequestAUP.setDisable(false);
+            approveCheck.setDisable(false);
+        } else if ((ContextController.authorities.containsKey("confirmRequestSuper_user")
+                && ContextController.authorities.get("confirmRequestSuper_user") == 1) && approveCheck.isSelected() && confirmRequestAUP.isSelected() && confirmRequestPM.isSelected()) {
+            approveCheck.setDisable(false);
+        } else if ((ContextController.authorities.containsKey("confirmRequestSuper_user")
+                && ContextController.authorities.get("confirmRequestSuper_user") == 1) && !approveCheck.isSelected() && confirmRequestAUP.isSelected() && confirmRequestPM.isSelected()) {
+            approveCheck.setDisable(false);
+            confirmRequestAUP.setDisable(false);
+        } else if ((ContextController.authorities.containsKey("confirmRequestSuper_user")
+                && ContextController.authorities.get("confirmRequestSuper_user") == 1) && !approveCheck.isSelected() && !confirmRequestAUP.isSelected() && confirmRequestPM.isSelected()) {
+            confirmRequestPM.setDisable(false);
+            confirmRequestAUP.setDisable(false);
+        } else if ((ContextController.authorities.containsKey("confirmRequestSuper_user")
+                && ContextController.authorities.get("confirmRequestSuper_user") == 1) && !approveCheck.isSelected() && !confirmRequestAUP.isSelected() && !confirmRequestPM.isSelected()) {
+            confirmRequestPM.setDisable(false);
         }
-
         if (confirmRequestPM.isSelected()) {
             requestView.setEditable(false);
         } else {

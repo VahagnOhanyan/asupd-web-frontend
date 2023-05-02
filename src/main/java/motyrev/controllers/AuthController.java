@@ -214,7 +214,7 @@ public class AuthController {
         Map<String, Integer> copyRoleAuthorities = new HashMap<>(roleAuthorities);
         for (Map.Entry<String, Integer> entry : authorities.entrySet()) {
             for (Map.Entry<String, Integer> role_entry : roleAuthorities.entrySet()) {
-                if (entry.getKey().equals(role_entry.getKey())) {
+                if (cutPostFix(entry.getKey()).equals(cutPostFix(role_entry.getKey()))) {
                     copyRoleAuthorities.remove(role_entry.getKey());
                 }
             }
@@ -223,7 +223,7 @@ public class AuthController {
         ContextController.authorities = new HashMap<>();
         ContextController.authorities.putAll(authorities);
         ContextController.authorities.putAll(copyRoleAuthorities);
-
+        System.out.println(ContextController.authorities);
 
         UserAuthDetails userAuthDetails = (UserAuthDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         Optional<UserInfoEntity> userInfo = userInfoRepository.findByUserLogin(userAuthDetails.getUsername());
@@ -233,6 +233,26 @@ public class AuthController {
             user.ifPresent(userEntity -> ContextController.who = userEntity.getUserFullname());
         }
         System.out.println("ContextController.who: " + ContextController.who);
+    }
+
+
+    private String cutPostFix(String privilegeName) {
+        if (privilegeName.endsWith("Super_user")) {
+            return privilegeName.replace("Super_user", "");
+        }
+        if (privilegeName.endsWith("AUP")) {
+            return privilegeName.replace("AUP", "");
+        }
+        if (privilegeName.endsWith("PM")) {
+            return privilegeName.replace("PM", "");
+        }
+        if (privilegeName.endsWith("DH")) {
+            return privilegeName.replace("DH", "");
+        }
+        if (privilegeName.endsWith("LE")) {
+            return privilegeName.replace("LE", "");
+        }
+        return privilegeName;
     }
 
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type) {

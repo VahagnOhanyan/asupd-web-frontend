@@ -27,6 +27,7 @@ import net.rgielen.fxweaver.core.FxmlView;
 import org.apache.poi.hssf.usermodel.HSSFCellStyle;
 import org.apache.poi.ss.usermodel.*;
 import motyrev.code.DBconnection;
+import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import java.awt.*;
@@ -51,8 +52,8 @@ public class ExportToExcelController {
     @FXML
     private Button exportToExcel;
 
-    DBconnection dBconnection = new DBconnection();
-    DBconnection dBconnection2 = new DBconnection();
+    private final DBconnection dBconnection;
+    private final DBconnection dBconnection2;
     FileOutputStream fileOut = null;
     String path = System.getProperty("user.home") + File.separator + "Documents" + File.separator;
     SimpleDateFormat sdf = new SimpleDateFormat("MM-yyyy");
@@ -71,7 +72,7 @@ public class ExportToExcelController {
         stage = new Stage();
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(100);
-        stage.setMinWidth(200);
+        stage.setMinWidth(100);
         stage.setResizable(false);
         stage.initModality(Modality.WINDOW_MODAL);
     }

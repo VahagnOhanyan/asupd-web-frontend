@@ -144,7 +144,7 @@ public class MainController {
     @FXML
     private Button editButton;
     @FXML
-    private Button btnEditLinks;
+    private Button assignButton;
     @FXML
     private Button viewButton;
     @FXML
@@ -485,7 +485,7 @@ public class MainController {
             image.close();
             mBtnCreate.graphicProperty().setValue(new ImageView(createImage));
             editButton.graphicProperty().setValue(new ImageView(editImage));
-            btnEditLinks.graphicProperty().setValue(new ImageView(linksImage));
+            assignButton.graphicProperty().setValue(new ImageView(linksImage));
             mBtnReports.graphicProperty().setValue(new ImageView(reportImage));
             viewButton.graphicProperty().setValue(new ImageView(viewImage));
             deleteButton.graphicProperty().setValue(new ImageView(deleteImage));
@@ -585,12 +585,20 @@ public class MainController {
                     } else if (accessType == 1) {
                         deleteButton.setDisable(false);
                     }
+                } else if (key.startsWith("assign" + getTranslatedValue(nodeName))) {
+                    int accessType = authorities.get(key);
+                    if (accessType == 4) {
+                        assignButton.setDisable(true);
+                    } else if (accessType == 1) {
+                        assignButton.setDisable(false);
+                    }
                 }
             }
         } else {
             viewButton.setDisable(true);
             editButton.setDisable(true);
             deleteButton.setDisable(true);
+            assignButton.setDisable(true);
         }
     }
 
@@ -614,38 +622,14 @@ public class MainController {
             setTimeSheetStage();
         } else if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
                 prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
-            if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user") ||
-                    role.equalsIgnoreCase("Менеджер проекта")) {
-                setExecutorStage();
-            } else {
-                setAlertStage("Ошибка доступа", null,
-                        "Недостаточно прав для выполнения действия", INFO);
-            }
+            setExecutorStage();
         } else if (prevNode.equals("Мои проекты")) {
-            if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user") ||
-                    role.equalsIgnoreCase("Менеджер проекта")) {
-                setProjectAccessStage();
-            } else {
-                setAlertStage("Ошибка доступа", null,
-                        "Недостаточно прав для выполнения действия", INFO);
-            }
+            setProjectAccessStage();
         } else if (prevNode.equals("Сотрудники")) {
-            if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user") ||
-                    role.equalsIgnoreCase("Менеджер проекта")) {
-                setUserAccessStage();
-            } else {
-                setAlertStage("Ошибка доступа", null,
-                        "Недостаточно прав для выполнения действия", INFO);
-            }
+            setUserAccessStage();
         } else if (prevNode.equals("Заявки")) {
-            if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user") ||
-                    role.equalsIgnoreCase("Менеджер проекта")) {
-                if (!dataView.getSelectionModel().getSelectedItem().toString().contains("Согласовано")) {
-                    setRequestLinkStage();
-                } else {
-                    setAlertStage("Ошибка редактирования", null,
-                            "Невозможно расширить согласованную заявку", INFO);
-                }
+            if (!dataView.getSelectionModel().getSelectedItem().toString().contains("Согласовано")) {
+                setRequestLinkStage();
             } else {
                 setAlertStage("Ошибка доступа", null,
                         "Недостаточно прав для выполнения действия", INFO);
@@ -730,7 +714,7 @@ public class MainController {
 
                 }
                 break;
-            case "btnEditLinks":
+            case "assignButton":
                 editObjectLinks();
                 break;
             case "viewButton":
@@ -1006,7 +990,11 @@ public class MainController {
                                     "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
                                     "ORDER BY cr.customer_name, c.contract_number, p.project_name";
                         } else {
-                            sql = "";
+                            sql = "SELECT p.project_id, cr.customer_name, c.contract_number, p.project_name FROM public.project p " +
+                                    "join public.contract_project cp on cp.project_id = p.project_id " +
+                                    "join public.contract c on c.contract_id = cp.contract_id " +
+                                    "join public.customer cr on cr.customer_id = p.customer_id " +
+                                    "ORDER BY cr.customer_name, c.contract_number, p.project_name";
                         }
                         break;
                     case "Мои задачи":
@@ -1073,18 +1061,10 @@ public class MainController {
                         worksGen("в ожидании");
                         break;
                     case "Заказчики":
-                        if (role.equalsIgnoreCase("Сотрудник")) {
-                            sql = "";
-                        } else {
-                            sql = "SELECT * FROM public.customer ORDER BY customer_name";
-                        }
+                        sql = "SELECT * FROM public.customer ORDER BY customer_name";
                         break;
                     case "Площадки":
-                        if (role.equalsIgnoreCase("Сотрудник")) {
-                            sql = "";
-                        } else {
-                            sql = "SELECT * FROM public.site ORDER BY site_id";
-                        }
+                        sql = "SELECT * FROM public.site ORDER BY site_id";
                         break;
                     case "Контракты":
                         if (role.equalsIgnoreCase("Super_user") || role.equalsIgnoreCase("Admin") || role.equalsIgnoreCase("АУП")) {
@@ -1102,7 +1082,9 @@ public class MainController {
                                     "GROUP BY ct.contract_id, cr.customer_name, ct.contract_number, ct.contract_name " +
                                     "ORDER BY cr.customer_name, ct.contract_number";
                         } else {
-                            sql = "";
+                            sql = "SELECT ct.contract_id, cr.customer_name, ct.contract_number, ct.contract_name FROM public.contract ct " +
+                                    "join public.customer cr on cr.customer_id = ct.customer_id " +
+                                    "ORDER BY cr.customer_name, ct.contract_number";
                         }
                         break;
                     case "Заявки":
@@ -1164,7 +1146,31 @@ public class MainController {
                                     "GROUP BY r.request_id, cr.customer_name, ct.contract_number, r.request_number, r.request_description, ra.mp_create, ra.aup_approve, ra.customer_approve " +
                                     "ORDER BY cr.customer_name, ct.contract_number, r.request_number";
                         } else {
-                            sql = "";
+                            sql = "SELECT r.request_id, cr.customer_name, ct.contract_number, r.request_number, r.request_description, " +
+                                    "(CASE WHEN min(s.status_hierarchy) = 1 THEN 'в ожидании' " +
+                                    "WHEN min(s.status_hierarchy) = 2 THEN 'в работе' " +
+                                    "WHEN min(s.status_hierarchy) = 3 THEN 'выполнено' " +
+                                    "WHEN min(s.status_hierarchy) = 4 THEN 'проверено' " +
+                                    "WHEN min(s.status_hierarchy) = 5 THEN 'утверждено' " +
+                                    "ELSE 'задачи не назначены' " +
+                                    "END) task_state, " +
+                                    "(CASE WHEN ra.mp_create = 'true' THEN 'Создано' " +
+                                    "ELSE '-' " +
+                                    "END) МП, " +
+                                    "(CASE WHEN ra.aup_approve = 'true' THEN 'Согласовано' " +
+                                    "ELSE '-' " +
+                                    "END) АУП, " +
+                                    "(CASE WHEN ra.customer_approve = 'true' THEN 'Утверждено' " +
+                                    "ELSE '-' " +
+                                    "END) Заказчик " +
+                                    "FROM public.request r " +
+                                    "join public.contract ct on ct.contract_id = r.contract_id " +
+                                    "join public.customer cr on cr.customer_id = ct.customer_id " +
+                                    "left join public.task t on t.request_id = r.request_id " +
+                                    "left join public.status s on s.status_id = t.status_id " +
+                                    "left join public.request_approve ra on ra.request_id = r.request_id " +
+                                    "GROUP BY r.request_id, cr.customer_name, ct.contract_number, r.request_number, r.request_description, ra.mp_create, ra.aup_approve, ra.customer_approve " +
+                                    "ORDER BY cr.customer_name, ct.contract_number, r.request_number";
                         }
                         break;
                     case "Компания":
@@ -1192,7 +1198,7 @@ public class MainController {
                                             "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "')) " +
                                             "GROUP BY u.user_id_number, u.user_fullname, u.user_tel, u.user_adress, u.user_email, ur.user_role_name, s.site_name, ua.user_activity_name " +
                                             "ORDER BY u.user_fullname";
-                        } else if (role.equalsIgnoreCase("Начальник отдела") || role.equalsIgnoreCase("Ведущий специалист")) {
+                        } else if (role.equalsIgnoreCase("Начальник отдела") || role.equalsIgnoreCase("Ведущий специалист") || role.equalsIgnoreCase("Сотрудник")) {
                             sql =
                                     "SELECT u.user_id_number, u.user_fullname, u.user_tel, u.user_adress, u.user_email, s.site_name, ur.user_role_name, ua.user_activity_name FROM public.user u " +
                                             "left join public.user_subordination us on us.user_sub_id = u.user_id " +
@@ -1532,7 +1538,9 @@ public class MainController {
             }
             System.out.println("columns: " + columns);
             System.out.println("tableColumns: " + tableColumns);
-            Collections.addAll(columns, tableColumns);
+            if (columnList.size() > 0) {
+                Collections.addAll(columns, tableColumns);
+            }
             //наполнение observableList данными из базы
 
             // dataView.setSelectionModel(null);

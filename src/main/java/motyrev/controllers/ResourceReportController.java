@@ -125,7 +125,7 @@ public class ResourceReportController {
     public ProgressBar genProgress;
 
     private final CollectionWorksBook worksBook = new CollectionWorksBook();
-    private final CollectionUserState userState = new CollectionUserState();
+    private final CollectionUserState userState;
     private final TimeSheetController timeSheetController;
     private static final String pattern = "yyyy-MM-dd";
 
@@ -1758,6 +1758,7 @@ public class ResourceReportController {
                         Desktop desktop = null;
                         if (Desktop.isDesktopSupported()) {
                             desktop = Desktop.getDesktop();
+                            System.out.println("Desktop.isDesktopSupported(): " + Desktop.isDesktopSupported());
                         }
 
                         try {

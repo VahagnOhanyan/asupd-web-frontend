@@ -121,7 +121,7 @@ public class TimeSheetReportController {
     public ProgressBar genProgress;
 
     private final CollectionWorksBook worksBook = new CollectionWorksBook();
-    private final CollectionUserState userState = new CollectionUserState();
+    private final CollectionUserState userState;
 
     private static final String pattern = "yyyy-MM-dd";
     private Stage stage;

@@ -47,8 +47,8 @@ public class RequestController {
     private void initialize() {
         stage = new Stage();
         stage.setScene(new Scene(anchorPane));
-        stage.setMinHeight(400);
-        stage.setMinWidth(800);
+        stage.setMinHeight(100);
+        stage.setMinWidth(200);
         stage.setResizable(false);
         stage.initModality(Modality.WINDOW_MODAL);
         stage.setOnCloseRequest(arg0 -> formClear());

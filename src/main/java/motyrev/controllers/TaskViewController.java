@@ -147,7 +147,7 @@ public class TaskViewController {
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(700);
         stage.setMinWidth(1300);
-        stage.setResizable(false);
+        stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
 
         summaryView.getColumns().clear();

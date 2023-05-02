@@ -174,7 +174,7 @@ public class TimeSheetController {
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(700);
         stage.setMinWidth(1300);
-        stage.setResizable(false);
+        stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
         FxmlViewAccessController.resolveAccess(anchorPane);
         noteTxt.setWrapText(true);
@@ -302,7 +302,7 @@ public class TimeSheetController {
                     DialogController.result = null;
                 }
             } else {
-                if (!ContextController.authorities.containsKey("confirmTimeSheetLE")||
+                if (!ContextController.authorities.containsKey("confirmTimeSheetLE") ||
                         (ContextController.authorities.containsKey("confirmTimeSheetLE") && ContextController.authorities.get("confirmTimeSheetLE") != 1)) {
                     setDialogStage("Согласование", null, "Вы действительно хотите согласовать табель с ролью Ведущий специалист?");
 
@@ -323,7 +323,7 @@ public class TimeSheetController {
         confirmTimeSheetDH.pressedProperty().addListener(observable -> {
             if (confirmTimeSheetDH.isSelected()) {
 
-                if (!ContextController.authorities.containsKey("confirmTimeSheetDH")||
+                if (!ContextController.authorities.containsKey("confirmTimeSheetDH") ||
                         (ContextController.authorities.containsKey("confirmTimeSheetDH") && ContextController.authorities.get("confirmTimeSheetDH") != 1)) {
                     setDialogStage("Согласование", null, "Вы действительно хотите отменить согласование с ролью Начальник отдела?");
 
@@ -337,7 +337,7 @@ public class TimeSheetController {
                     DialogController.result = null;
                 }
             } else {
-                if (!ContextController.authorities.containsKey("confirmTimeSheetDH")||
+                if (!ContextController.authorities.containsKey("confirmTimeSheetDH") ||
                         (ContextController.authorities.containsKey("confirmTimeSheetDH") && ContextController.authorities.get("confirmTimeSheetDH") != 1)) {
                     setDialogStage("Согласование", null, "Вы действительно хотите согласовать табель с ролью Начальник отдела?");
                 } else {
@@ -354,7 +354,7 @@ public class TimeSheetController {
 
         confirmTimeSheetPM.pressedProperty().addListener(observable -> {
             if (confirmTimeSheetPM.isSelected()) {
-                if (!ContextController.authorities.containsKey("confirmTimeSheetPM")||
+                if (!ContextController.authorities.containsKey("confirmTimeSheetPM") ||
                         (ContextController.authorities.containsKey("confirmTimeSheetPM") && ContextController.authorities.get("confirmTimeSheetPM") != 1)) {
                     setDialogStage("Согласование", null, "Вы действительно хотите отменить согласование с ролью Менеджер проекта?");
                 } else {
@@ -367,7 +367,7 @@ public class TimeSheetController {
                     DialogController.result = null;
                 }
             } else {
-                if (!ContextController.authorities.containsKey("confirmTimeSheetPM")||
+                if (!ContextController.authorities.containsKey("confirmTimeSheetPM") ||
                         (ContextController.authorities.containsKey("confirmTimeSheetPM") && ContextController.authorities.get("confirmTimeSheetPM") != 1)) {
                     setDialogStage("Согласование", null, "Вы действительно хотите согласовать табель с ролью Менеджер проекта?");
                 } else {
@@ -674,53 +674,39 @@ public class TimeSheetController {
                         "WHERE ca.sheet_month = '" + sdf5.format(date.getTime()) + "' AND ca.sheet_year = '" + sdf4.format(date.getTime()) +
                         "' AND u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "'");
 
-        if (ContextController.authorities.containsKey("confirmTimeSheetLE") & !confirmTimeSheetLE.isSelected()) {
-            if (ContextController.authorities.get("confirmTimeSheetLE") == 1) {
-                confirmTimeSheetLE.setDisable(false);
-            }
-        } else if (ContextController.authorities.containsKey("confirmTimeSheetDH") & !confirmTimeSheetLE.isSelected()) {
-            if (ContextController.authorities.get("confirmTimeSheetDH") == 1) {
-                confirmTimeSheetLE.setDisable(false);
-            }
-        } else if (ContextController.authorities.containsKey("confirmTimeSheetDH") & confirmTimeSheetLE.isSelected() & !confirmTimeSheetDH.isSelected()) {
-            if (ContextController.authorities.get("confirmTimeSheetDH") == 1) {
-                confirmTimeSheetLE.setDisable(false);
-                confirmTimeSheetDH.setDisable(false);
-            }
-        } else if ((ContextController.authorities.containsKey("confirmTimeSheetPM") | MainController.role.equalsIgnoreCase("АУП")) & !confirmTimeSheetLE.isSelected()) {
-            if (ContextController.authorities.get("confirmTimeSheetPM") == 1) {
-                confirmTimeSheetLE.setDisable(false);
-            }
-        } else if ((ContextController.authorities.containsKey("confirmTimeSheetPM") | MainController.role.equalsIgnoreCase("АУП")) & confirmTimeSheetLE.isSelected() &
+        if ((ContextController.authorities.containsKey("confirmTimeSheetLE") && ContextController.authorities.get("confirmTimeSheetLE") == 1) & !confirmTimeSheetLE.isSelected()) {
+            confirmTimeSheetLE.setDisable(false);
+        } else if ((ContextController.authorities.containsKey("confirmTimeSheetDH") && ContextController.authorities.get("confirmTimeSheetDH") == 1) &
+                !confirmTimeSheetLE.isSelected()) {
+            confirmTimeSheetLE.setDisable(false);
+        } else if ((ContextController.authorities.containsKey("confirmTimeSheetDH") && ContextController.authorities.get("confirmTimeSheetDH") == 1) & confirmTimeSheetLE.isSelected() & !confirmTimeSheetDH.isSelected()) {
+            confirmTimeSheetLE.setDisable(false);
+            confirmTimeSheetDH.setDisable(false);
+        } else if (((ContextController.authorities.containsKey("confirmTimeSheetPM") && ContextController.authorities.get("confirmTimeSheetPM") == 1) | MainController.role.equalsIgnoreCase("АУП")) & !confirmTimeSheetLE.isSelected()) {
+            confirmTimeSheetLE.setDisable(false);
+        } else if (((ContextController.authorities.containsKey("confirmTimeSheetPM") && ContextController.authorities.get("confirmTimeSheetPM") == 1) | MainController.role.equalsIgnoreCase("АУП")) & confirmTimeSheetLE.isSelected() &
                 !confirmTimeSheetDH.isSelected()) {
-            if (ContextController.authorities.get("confirmTimeSheetPM") == 1) {
-                confirmTimeSheetLE.setDisable(false);
-                confirmTimeSheetDH.setDisable(false);
-            }
-        } else if ((ContextController.authorities.containsKey("confirmTimeSheetPM") | MainController.role.equalsIgnoreCase("АУП")) & confirmTimeSheetLE.isSelected() &
+            confirmTimeSheetLE.setDisable(false);
+            confirmTimeSheetDH.setDisable(false);
+        } else if (((ContextController.authorities.containsKey("confirmTimeSheetPM") &&
+                ContextController.authorities.get("confirmTimeSheetPM") == 1) |
+                MainController.role.equalsIgnoreCase("АУП")) & confirmTimeSheetLE.isSelected() &
                 confirmTimeSheetDH.isSelected() & !confirmTimeSheetPM.isSelected()) {
-            if (ContextController.authorities.get("confirmTimeSheetPM") == 1) {
-                confirmTimeSheetDH.setDisable(false);
-                confirmTimeSheetPM.setDisable(false);
-            }
-        } else if (ContextController.authorities.containsKey("confirmTimeSheetSuper_user") & confirmTimeSheetPM.isSelected() & confirmTimeSheetDH.isSelected() & confirmTimeSheetLE.isSelected()) {
-            if (ContextController.authorities.get("confirmTimeSheetSuper_user") == 1) {
-                confirmTimeSheetPM.setDisable(false);
-            }
-        } else if (ContextController.authorities.containsKey("confirmTimeSheetSuper_user") & !confirmTimeSheetPM.isSelected() & confirmTimeSheetDH.isSelected() & confirmTimeSheetLE.isSelected()) {
-            if (ContextController.authorities.get("confirmTimeSheetSuper_user") == 1) {
-                confirmTimeSheetPM.setDisable(false);
-                confirmTimeSheetDH.setDisable(false);
-            }
-        } else if (ContextController.authorities.containsKey("confirmTimeSheetSuper_user") & !confirmTimeSheetPM.isSelected() & !confirmTimeSheetDH.isSelected() & confirmTimeSheetLE.isSelected()) {
-            if (ContextController.authorities.get("confirmTimeSheetSuper_user") == 1) {
-                confirmTimeSheetLE.setDisable(false);
-                confirmTimeSheetDH.setDisable(false);
-            }
-        } else if (ContextController.authorities.containsKey("confirmTimeSheetSuper_user") & !confirmTimeSheetPM.isSelected() & !confirmTimeSheetDH.isSelected() & !confirmTimeSheetLE.isSelected()) {
-            if (ContextController.authorities.get("confirmTimeSheetSuper_user") == 1) {
-                confirmTimeSheetLE.setDisable(false);
-            }
+            confirmTimeSheetDH.setDisable(false);
+            confirmTimeSheetPM.setDisable(false);
+        } else if ((ContextController.authorities.containsKey("confirmTimeSheetSuper_user") && ContextController.authorities.get("confirmTimeSheetSuper_user") == 1) & confirmTimeSheetPM.isSelected() & confirmTimeSheetDH.isSelected() & confirmTimeSheetLE.isSelected()) {
+            confirmTimeSheetPM.setDisable(false);
+        } else if ((ContextController.authorities.containsKey("confirmTimeSheetSuper_user") && ContextController.authorities.get("confirmTimeSheetSuper_user") == 1) & !confirmTimeSheetPM.isSelected() & confirmTimeSheetDH.isSelected() & confirmTimeSheetLE.isSelected()) {
+            confirmTimeSheetPM.setDisable(false);
+            confirmTimeSheetDH.setDisable(false);
+
+        } else if ((ContextController.authorities.containsKey("confirmTimeSheetSuper_user") && ContextController.authorities.get("confirmTimeSheetSuper_user") == 1) & !confirmTimeSheetPM.isSelected() & !confirmTimeSheetDH.isSelected() & confirmTimeSheetLE.isSelected()) {
+            confirmTimeSheetLE.setDisable(false);
+            confirmTimeSheetDH.setDisable(false);
+
+        } else if ((ContextController.authorities.containsKey("confirmTimeSheetSuper_user") && ContextController.authorities.get("confirmTimeSheetSuper_user") == 1) & !confirmTimeSheetPM.isSelected() & !confirmTimeSheetDH.isSelected() & !confirmTimeSheetLE.isSelected()) {
+            confirmTimeSheetLE.setDisable(false);
+
         }
 
         if (confirmTimeSheetLE.isSelected()) {
@@ -2410,7 +2396,7 @@ public class TimeSheetController {
 
     private void setDialogStage(String title, String header, String content) {
         System.out.println(++count);
-        if(count == 1) {
+        if (count == 1) {
             System.out.println("setDialogStage: " + title + " " + header + " " + content);
             /*     fxWeaver.loadController(DialogController.class).show(title, header, content);*/
             dialog = fxWeaver.load(DialogController.class);

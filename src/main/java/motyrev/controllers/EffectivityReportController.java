@@ -70,7 +70,7 @@ public class EffectivityReportController {
     private final DBconnection dBconnection;
 
     private CollectionWorksBook worksBook = new CollectionWorksBook();
-    private CollectionUserState userState = new CollectionUserState();
+    private final CollectionUserState userState;
 
     private final String pattern = "yyyy-MM-dd";
 

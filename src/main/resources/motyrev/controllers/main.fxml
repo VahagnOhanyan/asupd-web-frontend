@@ -100,7 +100,7 @@
                         <Button fx:id="editButton" disable="true" mnemonicParsing="false" onAction="#actionButtonPressed"
                                 prefHeight="34.0" prefWidth="135.0"
                                 text="Редактировать"/>
-                        <Button fx:id="btnEditLinks" mnemonicParsing="false" onAction="#actionButtonPressed"
+                        <Button fx:id="assignButton" mnemonicParsing="false" onAction="#actionButtonPressed"
                                 prefHeight="34.0" prefWidth="135.0"
                                 text="Связи объекта"/>
                         <MenuButton fx:id="mBtnReports" mnemonicParsing="false" prefHeight="34.0" prefWidth="120.0"

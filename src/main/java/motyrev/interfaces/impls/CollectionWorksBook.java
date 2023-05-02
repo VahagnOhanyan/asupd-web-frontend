@@ -3,6 +3,8 @@ package motyrev.interfaces.impls;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.control.Alert;
+import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.apache.poi.hssf.usermodel.HSSFCell;
 import org.apache.poi.hssf.usermodel.HSSFRow;
 import org.apache.poi.hssf.usermodel.HSSFSheet;
@@ -14,6 +16,8 @@ import motyrev.code.DBconnection;
 import motyrev.controllers.MainController;
 import motyrev.interfaces.WorksBook;
 import motyrev.objects.Works;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 import java.io.*;
 import java.sql.SQLException;
@@ -23,6 +27,9 @@ import java.util.Iterator;
 
 import static org.apache.poi.ss.usermodel.CellType.*;
 
+
+@NoArgsConstructor
+@Component
 public class CollectionWorksBook implements WorksBook, Serializable {
     private String id;
     private String user_id;
@@ -66,8 +73,8 @@ public class CollectionWorksBook implements WorksBook, Serializable {
     SimpleDateFormat sdf2 = new SimpleDateFormat("dd.MM.yyyy'_'HH-mm-ss");
 
     private PrintWriter writer;
-
-    DBconnection dBconnection = new DBconnection();
+    @Autowired
+    DBconnection dBconnection;
 
 
     //deprecated since 07.04.2018 in order to import modifying

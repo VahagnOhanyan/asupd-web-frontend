@@ -74,8 +74,6 @@ public class AccessController {
     private TitledPane timeSheetLabel;
     @FXML
     public TitledPane reportLabel;
-
-
     @FXML
     AnchorPane accessControlPane;
     @FXML
@@ -179,7 +177,7 @@ public class AccessController {
             reportLabel.setVisible(true);
 
             apply.setVisible(true);
-            reset.setVisible(true);
+
 
             if (idNumber.equals("")) {
                 stage.setTitle("Настройка доступа  >>>  " + roleBox.getValue());
@@ -203,7 +201,6 @@ public class AccessController {
             timeSheetLabel.setVisible(false);
             reportLabel.setVisible(false);
             apply.setVisible(false);
-            reset.setVisible(false);
         }
     }
 
@@ -280,26 +277,33 @@ public class AccessController {
                         Set<PrivilegeEntity> userPrivilegeList = userInfoEntity.get().getPrivileges();
                         privilegeListPerModule = new ArrayList<>();
                         for (PrivilegeEntity userPrivilege : userPrivilegeList) {
+
                             if (module.getModuleId() == userPrivilege.getModuleID().getModuleId()) {
+                                System.out.println("1 userPrivilege.getPrivilegeName(): " + userPrivilege.getPrivilegeName());
                                 privilegeListPerModule.add(userPrivilege);
                             }
                         }
-                        out:
+
                         for (PrivilegeEntity rolePrivilege :
                                 rolePrivilegeList) {
                             boolean existsInUserRoles = false;
                             for (PrivilegeEntity userPrivilege : userPrivilegeList) {
-                                if (userPrivilege.getPrivilegeName().startsWith(rolePrivilege.getPrivilegeName())) {
+                                System.out.println("2 rolePrivilege.getPrivilegeName(): " + rolePrivilege.getPrivilegeName());
+                                System.out.println("2 userPrivilege.getPrivilegeName(): " + userPrivilege.getPrivilegeName());
+                                if (userPrivilege.getPrivilegeName().startsWith(cutPostFix(rolePrivilege.getPrivilegeName()))) {
+                                    System.out.println("3 userPrivilege.getPrivilegeName(): " + userPrivilege.getPrivilegeName());
                                     existsInUserRoles = true;
                                     break;
                                 }
                             }
                             if (!existsInUserRoles) {
                                 if (module.getModuleId() == rolePrivilege.getModuleID().getModuleId()) {
+                                    System.out.println("4 rolePrivilege.getPrivilegeName(): " + rolePrivilege.getPrivilegeName());
                                     privilegeListPerModule.add(rolePrivilege);
                                 }
                             }
                         }
+                        System.out.println("privilegeListPerModule: " + privilegeListPerModule);
                         accessList.add(new AccessControls(privilegeListPerModule, module));
                     }
                 } else {
@@ -319,6 +323,25 @@ public class AccessController {
                 }
             }
         }
+    }
+
+    private String cutPostFix(String privilegeName) {
+        if (privilegeName.endsWith("Super_user")) {
+            return privilegeName.replace("Super_user", "");
+        }
+        if (privilegeName.endsWith("AUP")) {
+            return privilegeName.replace("AUP", "");
+        }
+        if (privilegeName.endsWith("PM")) {
+            return privilegeName.replace("PM", "");
+        }
+        if (privilegeName.endsWith("DH")) {
+            return privilegeName.replace("DH", "");
+        }
+        if (privilegeName.endsWith("LE")) {
+            return privilegeName.replace("LE", "");
+        }
+        return privilegeName;
     }
 
     public void actionButtonPressed(ActionEvent actionEvent) {
@@ -381,22 +404,25 @@ public class AccessController {
                     userPrivilegeRepository.deleteAll(userPrivileges);
                     ++counter;
                 }
-
-                System.out.println("access.getPrivilegeList(): " + access.getPrivilegeList());
-                System.out.println("rPrivilegeList: " + rPrivilegeList);
                 for (PrivilegeEntity p :
                         access.getPrivilegeList()) {
+                    boolean newPrivilege = true;
                     for (PrivilegeEntity pe :
                             rPrivilegeList) {
-                        System.out.println(p.getPrivilegeName());
-                        System.out.println(pe.getPrivilegeName());
-                        System.out.println(p.getAccessTypeId().getAccessTypeId());
-                        System.out.println(pe.getAccessTypeId().getAccessTypeId());
-                        if (p.getPrivilegeName().contains(pe.getPrivilegeName()) && p.getAccessTypeId().getAccessTypeId() != pe.getAccessTypeId().getAccessTypeId()) {
-                            System.out.println("p:" + p.getPrivilegeName() + ";" + p.getPrivilegeId() + ";" + p.getAccessTypeId().getAccessTypeId());
-                            userPrivilegeRepository.save(new UserPrivilegeEntity(p, user.get()));
-                            break;
+                        if (p.getPrivilegeName().contains(pe.getPrivilegeName())) {
+                            newPrivilege = false;
+                            if (p.getAccessTypeId().getAccessTypeId() != pe.getAccessTypeId().getAccessTypeId()) {
+                                userPrivilegeRepository.save(new UserPrivilegeEntity(p, user.get()));
+                                break;
+                            }
                         }
+                    }
+                    if (newPrivilege) {
+                        Optional<PrivilegeEntity> newPrivilegeEntity = privilegeRepository.findByPrivilegeNameAndAccessTypeId(p.getPrivilegeName(), p.getAccessTypeId());
+                        if (newPrivilegeEntity.isPresent()) {
+                            userPrivilegeRepository.save(new UserPrivilegeEntity(newPrivilegeEntity.get(), user.get()));
+                        }
+
                     }
 
                 }
@@ -414,7 +440,6 @@ public class AccessController {
 
                 for (PrivilegeEntity p :
                         access.getPrivilegeList()) {
-                    System.out.println("p:" + p.getPrivilegeName() + ";" + p.getPrivilegeId() + ";" + p.getAccessTypeId().getAccessTypeId());
                     rolePrivilegeRepository.save(new RolePrivilegeEntity(p, userRole.get()));
                 }
 
@@ -509,11 +534,14 @@ public class AccessController {
                 }
                 if (privilege.getPrivilegeName().startsWith("confirm")) {
                     if (idNumber.equals("")) {
+                        System.out.println("5 privilege.getPrivilegeName(): " + privilege.getPrivilegeName());
                         confirm.setValue(getAccessTypeValue(privilege.getAccessTypeId().getAccessTypeId()));
                     } else {
+                        System.out.println("6 privilege.getPrivilegeName(): " + privilege.getPrivilegeName());
                         confirm.setValue(getAccessTypeValueByRole(privilege));
                     }
                     defaultConfirmValue = confirm.getValue();
+                    System.out.println("defaultConfirmValue: " + defaultConfirmValue);
 
                 }
                 if (privilege.getPrivilegeName().startsWith("read")) {
@@ -535,6 +563,13 @@ public class AccessController {
                 if (privilege.getPrivilegeName().startsWith("view")) {
                     prospectVisibility.setValue(getAccessTypeValue(privilege.getAccessTypeId().getAccessTypeId()));
                     defaultProspectValue = prospectVisibility.getValue();
+                    if (privilege.getPrivilegeName().contains("Request")) {
+                        if (prospectVisibility.getValue().equals("Нет")) {
+                            confirm.setDisable(true);
+                        } else {
+                            confirm.setDisable(false);
+                        }
+                    }
                 }
                 if (privilege.getPrivilegeName().startsWith("create")) {
                     create.setValue(getAccessTypeValue(privilege.getAccessTypeId().getAccessTypeId()));
@@ -622,7 +657,14 @@ public class AccessController {
             }
             confirm.setVisible(false);
             assign.setVisible(false);
-            if (module.getModuleName().equals("Табель") &&
+            if (FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("TimeSheet")) {
+                create.setVisible(false);
+                delete.setVisible(false);
+            }
+            if (FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Customer")) {
+                prospectVisibility.setVisible(false);
+            }
+            if (FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("TimeSheet") &&
                     (roleBox.getValue().equals("Ведущий специалист") ||
                             roleBox.getValue().equals("Менеджер проекта") ||
                             roleBox.getValue().equals("Начальник отдела") ||
@@ -635,15 +677,16 @@ public class AccessController {
                             roleBox.getValue().equals("Super_user") || !idNumber.equals(""))) {
                 confirm.setVisible(true);
             }
-
-            if (FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Customer") ||
-                    FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Project") ||
+            if (FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Project") ||
                     FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Request") ||
                     FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Employee") ||
                     FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Task")) {
                 assign.setVisible(true);
             }
-
+            if (FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Project") ||
+                    FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Site")) {
+                prospectVisibility.setVisible(false);
+            }
             folderVisibility.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
                 if (!newValue.equals(oldValue)) {
                     folderVisibility.setValue(newValue);
@@ -656,8 +699,11 @@ public class AccessController {
                         delete.setDisable(true);
                         assign.setValue(newValue);
                         assign.setDisable(true);
-                        confirm.setValue(newValue);
-                        confirm.setDisable(true);
+                        if (FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("TimeSheet")) {
+                            confirm.setValue(newValue);
+                            confirm.setDisable(true);
+                        }
+
                     } else {
                         prospectVisibility.setValue(defaultProspectValue);
                         prospectVisibility.setDisable(false);
@@ -667,8 +713,10 @@ public class AccessController {
                         delete.setDisable(false);
                         assign.setValue(defaultAssignValue);
                         assign.setDisable(false);
-                        confirm.setValue(defaultAssignValue);
-                        confirm.setDisable(false);
+                        if (FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("TimeSheet")) {
+                            confirm.setValue(defaultAssignValue);
+                            confirm.setDisable(false);
+                        }
                     }
 
                     getPrivilege("read", module, getAccessTypeId(newValue));
@@ -677,6 +725,13 @@ public class AccessController {
             });
             prospectVisibility.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
                 if (!newValue.equals(oldValue)) {
+                    if (FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Request")) {
+                        if (prospectVisibility.getValue().equals("Нет")) {
+                            confirm.setDisable(true);
+                        } else {
+                            confirm.setDisable(false);
+                        }
+                    }
                     prospectVisibility.setValue(newValue);
                     getPrivilege("view", module, getAccessTypeId(newValue));
                     System.out.println(oldValue + " " + newValue);
@@ -750,10 +805,9 @@ public class AccessController {
 
             }
             if (privilegeEntity.isPresent()) {
-                privilegeList = privilegeList.stream().filter(v -> !v.getPrivilegeName().contains(privilegeName)).collect(Collectors.toList());
+                privilegeList = privilegeList.stream().filter(v -> !v.getPrivilegeName().contains(privilegeNameWithOutPostFix)).collect(Collectors.toList());
                 privilegeList.add(privilegeEntity.get());
             }
-            System.out.println("get privilegeList: " + privilegeList);
         }
 
         private void saveAbsentPrivilege(String prefix, ModuleEntity module, int at) {
@@ -767,10 +821,9 @@ public class AccessController {
 
             }
             if (privilegeEntity.isPresent()) {
-                privilegeList = privilegeList.stream().filter(v -> !v.getPrivilegeName().equals(privilegeName)).collect(Collectors.toList());
+                privilegeList = privilegeList.stream().filter(v -> !v.getPrivilegeName().equals(privilegeNameWithOutPostFix)).collect(Collectors.toList());
                 privilegeList.add(privilegeEntity.get());
             }
-            System.out.println("save privilegeList: " + privilegeList);
             privilegeEntity = privilegeRepository.findByPrivilegeNameAndAccessTypeId(privilegeName, accessTypeList.get(1));
             if (!privilegeEntity.isPresent()) {
                 privilegeRepository.save(new PrivilegeEntity(privilegeName, accessTypeList.get(1), module));
@@ -780,17 +833,19 @@ public class AccessController {
 
         private String getPostFix(String prefix, CharSequence module) {
             if (prefix.equals("confirm") && module.equals("TimeSheet")) {
-                if (roleBox.getValue().equals("Ведущий специалист")) {
-                    return "LE";
-                }
-                if (roleBox.getValue().equals("Начальник отдела")) {
-                    return "DH";
-                }
-                if (roleBox.getValue().equals("Менеджер проекта")) {
-                    return "PM";
-                }
-                if (roleBox.getValue().equals("Super_user")) {
-                    return "Super_user";
+                if (idNumber.equals("")) {
+                    if (roleBox.getValue().equals("Ведущий специалист")) {
+                        return "LE";
+                    }
+                    if (roleBox.getValue().equals("Начальник отдела")) {
+                        return "DH";
+                    }
+                    if (roleBox.getValue().equals("Менеджер проекта")) {
+                        return "PM";
+                    }
+                    if (roleBox.getValue().equals("Super_user")) {
+                        return "Super_user";
+                    }
                 }
                 if (!idNumber.equals("") && !confirm.getValue().equals("Нет")) {
                     if (confirm.getValue().equals("Ведущий специалист")) {
@@ -809,14 +864,16 @@ public class AccessController {
                 }
             }
             if (prefix.equals("confirm") && module.equals("Request")) {
-                if (roleBox.getValue().equals("АУП")) {
-                    return "AUP";
-                }
-                if (roleBox.getValue().equals("Менеджер проекта")) {
-                    return "PM";
-                }
-                if (roleBox.getValue().equals("Super_user")) {
-                    return "Super_user";
+                if (idNumber.equals("")) {
+                    if (roleBox.getValue().equals("АУП")) {
+                        return "AUP";
+                    }
+                    if (roleBox.getValue().equals("Менеджер проекта")) {
+                        return "PM";
+                    }
+                    if (roleBox.getValue().equals("Super_user")) {
+                        return "Super_user";
+                    }
                 }
                 if (!idNumber.equals("") && !confirm.getValue().equals("Нет")) {
                     if (confirm.getValue().equals("АУП")) {

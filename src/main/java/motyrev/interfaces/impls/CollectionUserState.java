@@ -3,15 +3,18 @@ package motyrev.interfaces.impls;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.control.Alert;
+import lombok.RequiredArgsConstructor;
 import motyrev.code.DBconnection;
 import motyrev.controllers.MainController;
 import motyrev.interfaces.UserStateInterface;
 import motyrev.objects.UserState;
+import org.springframework.stereotype.Component;
 
 import java.io.*;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
-
+@Component
+@RequiredArgsConstructor
 public class CollectionUserState implements UserStateInterface, Serializable {
 
     private String user_id;
@@ -33,7 +36,7 @@ public class CollectionUserState implements UserStateInterface, Serializable {
 
     private PrintWriter writer;
 
-    DBconnection dBconnection = new DBconnection();
+    private final DBconnection dBconnection;
 
     public void fillUserResourceReportCollectionDB(String period) throws SQLException {
 

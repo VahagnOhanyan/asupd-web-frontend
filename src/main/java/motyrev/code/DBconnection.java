@@ -2,10 +2,12 @@ package motyrev.code;
 
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Service;
 import java.sql.*;
 
 @Service
+@Scope("prototype")
 public class DBconnection {
     Connection c = null;
     Statement stmt = null;

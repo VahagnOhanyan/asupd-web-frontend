@@ -66,7 +66,7 @@ public class UserAccessController {
     }
 
     public void show(String title, String exemp) {
-        // addData();
+        addData(exemp);
         stage.setTitle(title);
         stage.showAndWait();
     }

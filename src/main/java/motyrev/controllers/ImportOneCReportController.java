@@ -28,6 +28,7 @@ import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import main.java.motyrev.code.CSVLoader;
 import motyrev.code.DBconnection;
+import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
@@ -48,9 +49,8 @@ public class ImportOneCReportController {
     private Button openExportToExcelWindow;
 
     private Stage exportToExcelStage;
-    private ExportToExcelController exportToExcelController;
-    private final FXMLLoader fxmlExportToExcelViewLoader = new FXMLLoader();
-
+    private final ExportToExcelController exportToExcelController;
+    private final FxWeaver fxWeaver;
     private Parent fxmlExportToExcelView;
     private final DBconnection dBconnection;
     File csvFile = null;
@@ -69,11 +69,11 @@ public class ImportOneCReportController {
         stage.setResizable(false);
         stage.initModality(Modality.WINDOW_MODAL);
 
-        try {
+     /*   try {
             initLoader();
         } catch (IOException e) {
             e.printStackTrace();
-        }
+        }*/
         dBconnection.openDB();
         dBconnection.query("select monthyear from onec_imported");
 
@@ -97,11 +97,11 @@ public class ImportOneCReportController {
         stage.setTitle(title);
         stage.showAndWait();
     }
-    private void initLoader() throws IOException {
+ /*   private void initLoader() throws IOException {
         fxmlExportToExcelViewLoader.setLocation(getClass().getResource("/motyrev/controllers/exportToExcel.fxml"));
         fxmlExportToExcelView = (Parent) fxmlExportToExcelViewLoader.load();
         exportToExcelController = fxmlExportToExcelViewLoader.getController();
-    }
+    }*/
 
     public void browse() {
 
@@ -164,7 +164,8 @@ public class ImportOneCReportController {
 
     private void setExportToExcelStage() {
 
-        if (exportToExcelStage == null) {
+        fxWeaver.loadController(ExportToExcelController.class).show();
+       /* if (exportToExcelStage == null) {
             exportToExcelStage = new Stage();
             exportToExcelStage.setScene(new Scene(fxmlExportToExcelView));
             exportToExcelStage.setMinHeight(100);
@@ -175,7 +176,7 @@ public class ImportOneCReportController {
             
         }
         exportToExcelController.addData();
-        exportToExcelStage.showAndWait();
+        exportToExcelStage.showAndWait();*/
     }
 
     public void actionClose(ActionEvent actionEvent) {

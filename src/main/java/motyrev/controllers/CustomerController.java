@@ -65,20 +65,22 @@ public class CustomerController {
             }
         });
     }
+
     public void show(String title, String exemp) {
         if (title.contains("Добавить")) {
             createData();
-        }else{
+        } else {
             setData(exemp);
         }
         stage.setTitle(title);
         stage.showAndWait();
     }
+
     public void createData() {
         formClear();
     }
 
-    public void setData (String exemp) {
+    public void setData(String exemp) {
         this.exemp = exemp;
 
         data("SELECT customer_name, customer_full_name FROM public.customer WHERE customer_id = '" + exemp + "'");
@@ -141,7 +143,7 @@ public class CustomerController {
             dBconnection.query(k);
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
-                for(int i=1 ; i<=dBconnection.getRs().getMetaData().getColumnCount(); i++){
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
                     //Перебор колонок
                     row.add(dBconnection.getRs().getString(i));
                 }
@@ -149,7 +151,7 @@ public class CustomerController {
             }
             dBconnection.queryClose();
             dBconnection.closeDB();
-        } catch ( Exception e ) {
+        } catch (Exception e) {
             /*errorAlert.setTitle("Ошибка data");
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/

@@ -28,7 +28,7 @@ import java.util.Iterator;
 import static org.apache.poi.ss.usermodel.CellType.*;
 
 
-@NoArgsConstructor
+@RequiredArgsConstructor
 @Component
 public class CollectionWorksBook implements WorksBook, Serializable {
     private String id;
@@ -73,8 +73,8 @@ public class CollectionWorksBook implements WorksBook, Serializable {
     SimpleDateFormat sdf2 = new SimpleDateFormat("dd.MM.yyyy'_'HH-mm-ss");
 
     private PrintWriter writer;
-    @Autowired
-    DBconnection dBconnection;
+
+    private final DBconnection dBconnection;
 
 
     //deprecated since 07.04.2018 in order to import modifying
@@ -254,7 +254,8 @@ public class CollectionWorksBook implements WorksBook, Serializable {
     }
 
     public void fillPeriodReportCollectionDB(String contractNumber, String period) throws SQLException {
-
+        System.out.println("3 period: " + period);
+        System.out.println("3 contractNumber: " + contractNumber);
         workslist.clear();
 
 
@@ -297,8 +298,9 @@ public class CollectionWorksBook implements WorksBook, Serializable {
         } else {
             dBconnection.query("");
         }
+        System.out.println("4 period: " + period);
         while (dBconnection.getRs().next()) {
-
+            System.out.println("5 period: " + period);
             num = "" + number;
             number++;
 
@@ -509,6 +511,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             }
             return cellValue;
         } catch (NullPointerException e) {
+            e.printStackTrace();
             return null;
         }
     }

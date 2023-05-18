@@ -400,7 +400,7 @@ public class TimeSheetController {
     }
 
     private void setExportToExcelStage() {
-        fxWeaver.loadController(ExportToExcelController.class).show();
+        fxWeaver.loadController(TimeSheetReportController.class).show(user, date);
     }
 
     public void showComments() {

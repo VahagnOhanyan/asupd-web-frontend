@@ -59,12 +59,12 @@ public class Importer {
     ObservableList<ObservableList> projectArray = FXCollections.observableArrayList();
     ObservableList<ObservableList> taskArray = FXCollections.observableArrayList();
     ObservableList<ObservableList> stageArray = FXCollections.observableArrayList();
-
-    private CollectionWorksBook worksBook = new CollectionWorksBook();
+    private final DBconnection dBconnection;
+    private final CollectionWorksBook worksBook;
 
  /*   private Alert errorAlert = new Alert(Alert.AlertType.ERROR);*/
 
-    private final DBconnection dBconnection;
+
     private final Validator validator;
 
     private Stage stage;

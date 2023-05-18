@@ -32,6 +32,7 @@ import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+
 @RequiredArgsConstructor
 @Component
 @FxmlView("effectivityReport.fxml")
@@ -59,6 +60,7 @@ public class EffectivityReportController {
     public AnchorPane anchorPane;
     NumberFormat formatter = new DecimalFormat("#0.00");
 
+    String path = System.getProperty("user.home") + File.separator + "Documents" + File.separator;
 /*    private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
     private Alert warningAlert = new Alert(Alert.AlertType.WARNING);
     private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
@@ -69,10 +71,11 @@ public class EffectivityReportController {
 
     private final DBconnection dBconnection;
 
-    private CollectionWorksBook worksBook = new CollectionWorksBook();
+    private final CollectionWorksBook worksBook;
     private final CollectionUserState userState;
 
     private final String pattern = "yyyy-MM-dd";
+    private String filePath;
 
     @FXML
     private void initialize() {
@@ -91,6 +94,7 @@ public class EffectivityReportController {
         StringConverter converter = new StringConverter<LocalDate>() {
             DateTimeFormatter dateFormatter =
                     DateTimeFormatter.ofPattern(pattern);
+
             @Override
             public String toString(LocalDate date) {
                 if (date != null) {
@@ -99,6 +103,7 @@ public class EffectivityReportController {
                     return "";
                 }
             }
+
             @Override
             public LocalDate fromString(String string) {
                 if (string != null && !string.isEmpty()) {
@@ -127,11 +132,13 @@ public class EffectivityReportController {
         });
 
     }
+
     public void show(String title) {
         addData();
         stage.setTitle(title);
         stage.showAndWait();
     }
+
     public void quarterTimeFill() {
         firstField.setText("480");
         secondField.setText("480");
@@ -140,11 +147,11 @@ public class EffectivityReportController {
     }
 
     public void quarterBoxFill() {
-        quarterBox.getItems().addAll("I квартал", "II квартал", "III квартал", "IV квартал");
+        quarterBox.getItems().addAll("I_квартал", "II_квартал", "III_квартал", "IV_квартал");
     }
 
     public void yearsFill() {
-        yearBox.getItems().addAll("2018", "2019", "2020", "2021");
+        yearBox.getItems().addAll("2018", "2019", "2020", "2021", "2022", "2023");
     }
 
     public void addData() {
@@ -192,16 +199,16 @@ public class EffectivityReportController {
                     "ELSE 'Да' " +
                     "END) FROM public.task WHERE task_id = t.task_id), t.task_tz_intensity, " +
                     "(SELECT (CASE WHEN t.task_out = false THEN SUM(sumIntens) " +
-                            "ELSE t.task_pa_intensity+SUM(sumIntens) " +
-                            "END) FROM Intens WHERE task1 = t.task_id), " +
+                    "ELSE t.task_pa_intensity+SUM(sumIntens) " +
+                    "END) FROM Intens WHERE task1 = t.task_id), " +
                     "round((t.task_tz_intensity/(SELECT (CASE WHEN t.task_out = false THEN SUM(sumIntens) " +
                     "ELSE t.task_pa_intensity+SUM(sumIntens) " +
                     "END) FROM Intens WHERE task1 = t.task_id))*100, 2), " +
                     "(SELECT SUM(sumUserIntens) FROM Intens WHERE user1 = u.user_id AND task1 = t.task_id), " +
                     "round(((SELECT SUM(sumUserIntens) AS Float FROM Intens WHERE user1 = u.user_id AND task1 = t.task_id)/480)*100, 2), " +
                     "round((t.task_tz_intensity/(SELECT (CASE WHEN t.task_out = false THEN SUM(sumIntens) " +
-                            "ELSE t.task_pa_intensity+SUM(sumIntens) " +
-                            "END) FROM Intens WHERE task1 = t.task_id))*((SELECT SUM(sumUserIntens) AS Float FROM Intens WHERE user1 = u.user_id AND task1 = t.task_id)/480)*100, 2) FROM public.task t " +
+                    "ELSE t.task_pa_intensity+SUM(sumIntens) " +
+                    "END) FROM Intens WHERE task1 = t.task_id))*((SELECT SUM(sumUserIntens) AS Float FROM Intens WHERE user1 = u.user_id AND task1 = t.task_id)/480)*100, 2) FROM public.task t " +
                     "join public.stage s on s.task_id = t.task_id " +
                     "join public.status ss on ss.status_id = t.status_id " +
                     "join public.stage_daily sd on sd.stage_id = s.stage_id " +
@@ -242,14 +249,14 @@ public class EffectivityReportController {
                     "GROUP BY us.user_sub_id HAVING count(us.user_sub_id) >= 1) " +
                     "GROUP BY user1, task1), " +
                     "ALLINTENS AS " +
-                            "(SELECT SUM(dwk3.daily_intensity) AS allIntens, tk3.task_id as task2 FROM public.daily_work dwk3 " +
-                            "join public.user ur3 on ur3.user_id = dwk3.user_id " +
-                            "join public.stage_daily sdy3 on sdy3.daily_work_id = dwk3.daily_work_id " +
-                            "join public.stage st3 on st3.stage_id = sdy3.stage_id " +
-                            "join public.task tk3 on tk3.task_id = st3.task_id " +
-                            "join public.status sts3 on sts3.status_id = tk3.status_id " +
-                            "WHERE sts3.status_name = 'утверждено' " +
-                            "GROUP BY tk3.task_id) "+
+                    "(SELECT SUM(dwk3.daily_intensity) AS allIntens, tk3.task_id as task2 FROM public.daily_work dwk3 " +
+                    "join public.user ur3 on ur3.user_id = dwk3.user_id " +
+                    "join public.stage_daily sdy3 on sdy3.daily_work_id = dwk3.daily_work_id " +
+                    "join public.stage st3 on st3.stage_id = sdy3.stage_id " +
+                    "join public.task tk3 on tk3.task_id = st3.task_id " +
+                    "join public.status sts3 on sts3.status_id = tk3.status_id " +
+                    "WHERE sts3.status_name = 'утверждено' " +
+                    "GROUP BY tk3.task_id) " +
                     "SELECT u.user_fullname, t.task_number, " +
                     "(SELECT min(minDate) FROM Intens WHERE task1 = t.task_id), " +
                     "(SELECT max(maxDate) FROM Intens WHERE task1 = t.task_id), " +
@@ -261,13 +268,13 @@ public class EffectivityReportController {
                     "ELSE t.task_pa_intensity+allIntens " +
                     "END) FROM ALLINTENS WHERE task2 = t.task_id), " +
                     "round((t.task_tz_intensity/(SELECT (CASE WHEN t.task_out = false THEN allIntens " +
-                            "ELSE t.task_pa_intensity+allIntens " +
-                            "END) FROM ALLINTENS WHERE task2 = t.task_id))*100, 2), " +
+                    "ELSE t.task_pa_intensity+allIntens " +
+                    "END) FROM ALLINTENS WHERE task2 = t.task_id))*100, 2), " +
                     "(SELECT SUM(sumUserIntens) FROM Intens WHERE user1 = u.user_id AND task1 = t.task_id), " +
                     "round(((SELECT SUM(sumUserIntens) AS Float FROM Intens WHERE user1 = u.user_id AND task1 = t.task_id)/480)*100, 2), " +
                     "round((t.task_tz_intensity/(SELECT (CASE WHEN t.task_out = false THEN allIntens " +
-                            "ELSE t.task_pa_intensity+allIntens " +
-                            "END) FROM ALLINTENS WHERE task2 = t.task_id))*((SELECT SUM(sumUserIntens) AS Float FROM Intens WHERE user1 = u.user_id AND task1 = t.task_id)/480)*100, 2) FROM public.task t " +
+                    "ELSE t.task_pa_intensity+allIntens " +
+                    "END) FROM ALLINTENS WHERE task2 = t.task_id))*((SELECT SUM(sumUserIntens) AS Float FROM Intens WHERE user1 = u.user_id AND task1 = t.task_id)/480)*100, 2) FROM public.task t " +
                     "join public.stage s on s.task_id = t.task_id " +
                     "join public.status ss on ss.status_id = t.status_id " +
                     "join public.stage_daily sd on sd.stage_id = s.stage_id " +
@@ -460,28 +467,28 @@ public class EffectivityReportController {
             Integer l = 0;
             Double percSum = 0.0;
 
-            for ( int i = 0; i < rows; i++) {
+            for (int i = 0; i < rows; i++) {
 
-                Row row = firstSheet.createRow(l+1);
-                Row row2 = firstSheet.createRow(l+2);
+                Row row = firstSheet.createRow(l + 1);
+                Row row2 = firstSheet.createRow(l + 2);
 
                 ObservableList<String> rowShort = FXCollections.observableArrayList();
 
-                for ( int k = 0; k < dataSelect.get(i).size(); k++) {
+                for (int k = 0; k < dataSelect.get(i).size(); k++) {
 
                     if (i != 0) {
-                        if (k==0) {
-                            if (!dataSelect.get(i).get(k).toString().equals(dataSelect.get(i-1).get(k).toString())) {
+                        if (k == 0) {
+                            if (!dataSelect.get(i).get(k).toString().equals(dataSelect.get(i - 1).get(k).toString())) {
                                 row.createCell(k + 1).setCellValue(dataSelect.get(i).get(k).toString());
                                 row.getCell(k + 1).setCellStyle(cellStyle14);
-                                l=l+1;
+                                l = l + 1;
                                 rowShort.add(dataSelect.get(i).get(k).toString());
                             } else {
                                 rowShort.add(dataSelect.get(i).get(k).toString());
                             }
                         } else {
-                            if (!dataSelect.get(i).get(0).toString().equals(dataSelect.get(i-1).get(0).toString())) {
-                                if ((k!=1) & (k!=2) & (k!=3) & (k!=5)) {
+                            if (!dataSelect.get(i).get(0).toString().equals(dataSelect.get(i - 1).get(0).toString())) {
+                                if ((k != 1) & (k != 2) & (k != 3) & (k != 5)) {
                                     row2.createCell(k).setCellValue(Double.parseDouble(dataSelect.get(i).get(k).toString()));
                                     row2.getCell(k).setCellStyle(cellStyle2);
                                 } else {
@@ -489,7 +496,7 @@ public class EffectivityReportController {
                                     row2.getCell(k).setCellStyle(cellStyle);
                                 }
                             } else {
-                                if ((k!=1) & (k!=2) & (k!=3) & (k!=5)) {
+                                if ((k != 1) & (k != 2) & (k != 3) & (k != 5)) {
                                     row.createCell(k).setCellValue(Double.parseDouble(dataSelect.get(i).get(k).toString()));
                                     row.getCell(k).setCellStyle(cellStyle2);
                                 } else {
@@ -500,13 +507,13 @@ public class EffectivityReportController {
                             }
                         }
                     } else {
-                        if (k==0) {
+                        if (k == 0) {
                             row.createCell(k + 1).setCellValue(dataSelect.get(i).get(k).toString());
                             row.getCell(k + 1).setCellStyle(cellStyle14);
-                            l=l+1;
+                            l = l + 1;
                             rowShort.add(dataSelect.get(i).get(k).toString());
                         } else {
-                            if ((k!=1) & (k!=2) & (k!=3) & (k!=5)) {
+                            if ((k != 1) & (k != 2) & (k != 3) & (k != 5)) {
                                 row2.createCell(k).setCellValue(Double.parseDouble(dataSelect.get(i).get(k).toString()));
                                 row2.getCell(k).setCellStyle(cellStyle2);
                             } else {
@@ -521,18 +528,18 @@ public class EffectivityReportController {
                         percSum = percSum + Double.parseDouble(dataSelect.get(i).get(k).toString());
                     }
 
-                    if (i != rows-1) {
+                    if (i != rows - 1) {
                         if ((k == dataSelect.get(i).size() - 1) & (!dataSelect.get(i).get(0).toString().equals(dataSelect.get(i + 1).get(0).toString()))) {
                             l = l + 1;
-                            Row row3 = firstSheet.createRow(l+1);
-                            row3.createCell(k-1).setCellValue("Итого эфф. сумм.");
-                            row3.getCell(k-1).setCellStyle(cellStyle);
+                            Row row3 = firstSheet.createRow(l + 1);
+                            row3.createCell(k - 1).setCellValue("Итого эфф. сумм.");
+                            row3.getCell(k - 1).setCellStyle(cellStyle);
                             row3.createCell(k).setCellValue(percSum);
                             row3.getCell(k).setCellStyle(cellStyle2);
                             l = l + 1;
-                            Row row4 = firstSheet.createRow(l+1);
-                            row4.createCell(k-1).setCellValue("Показатель эфф.");
-                            row4.getCell(k-1).setCellStyle(cellStyle);
+                            Row row4 = firstSheet.createRow(l + 1);
+                            row4.createCell(k - 1).setCellValue("Показатель эфф.");
+                            row4.getCell(k - 1).setCellStyle(cellStyle);
                             row4.createCell(k).setCellValue(percSum - 100);
                             row4.getCell(k).setCellStyle(cellStyle2);
                             l = l + 1;
@@ -543,15 +550,15 @@ public class EffectivityReportController {
                     } else {
                         if (k == dataSelect.get(i).size() - 1) {
                             l = l + 1;
-                            Row row3 = firstSheet.createRow(l+1);
-                            row3.createCell(k-1).setCellValue("Итого эфф. сумм.");
-                            row3.getCell(k-1).setCellStyle(cellStyle);
+                            Row row3 = firstSheet.createRow(l + 1);
+                            row3.createCell(k - 1).setCellValue("Итого эфф. сумм.");
+                            row3.getCell(k - 1).setCellStyle(cellStyle);
                             row3.createCell(k).setCellValue(percSum);
                             row3.getCell(k).setCellStyle(cellStyle2);
                             l = l + 1;
-                            Row row4 = firstSheet.createRow(l+1);
-                            row4.createCell(k-1).setCellValue("Показатель эфф.");
-                            row4.getCell(k-1).setCellStyle(cellStyle);
+                            Row row4 = firstSheet.createRow(l + 1);
+                            row4.createCell(k - 1).setCellValue("Показатель эфф.");
+                            row4.getCell(k - 1).setCellStyle(cellStyle);
                             row4.createCell(k).setCellValue(percSum - 100);
                             row4.getCell(k).setCellStyle(cellStyle2);
                             l = l + 1;
@@ -563,32 +570,32 @@ public class EffectivityReportController {
                         firstSheet.autoSizeColumn(k + 1);
                     }
                 }
-                l=l+1;
+                l = l + 1;
             }
 
             System.out.println(dataShort);
 
-            Row rowHead = firstSheet.createRow(l+1);
+            Row rowHead = firstSheet.createRow(l + 1);
             rowHead.createCell(1).setCellValue("Сотрудник");
             rowHead.getCell(1).setCellStyle(cellStyle14);
             rowHead.createCell(2).setCellValue("Эфф.");
             rowHead.getCell(2).setCellStyle(cellStyle14);
-            l=l+1;
+            l = l + 1;
 
-            for ( int p = 0; p < dataShort.size(); p++) {
-                Row row = firstSheet.createRow(l+1);
+            for (int p = 0; p < dataShort.size(); p++) {
+                Row row = firstSheet.createRow(l + 1);
 
                 row.createCell(1).setCellValue(dataShort.get(p).get(0).toString());
                 row.getCell(1).setCellStyle(cellStyle5);
-                row.createCell(2).setCellValue(Double.parseDouble(dataShort.get(p).get(1).toString().replace(",",".")));
+                row.createCell(2).setCellValue(Double.parseDouble(dataShort.get(p).get(1).toString().replace(",", ".")));
                 row.getCell(2).setCellStyle(cellStyle2);
-                l=l+1;
+                l = l + 1;
             }
 
             FileOutputStream fileOut;
 
 
-            fileOut = new FileOutputStream("Отчет по эффективности сотрудников  за " + quarterBox.getSelectionModel().getSelectedItem() + " " + yearBox.getSelectionModel().getSelectedItem() + ".xls");
+            fileOut = new FileOutputStream(path + "Отчет_по_эффективности_сотрудников_за_" + quarterBox.getSelectionModel().getSelectedItem() + "_" + yearBox.getSelectionModel().getSelectedItem() + ".xls");
 
             wb.write(fileOut);
             fileOut.close();
@@ -598,18 +605,16 @@ public class EffectivityReportController {
             if (Desktop.isDesktopSupported()) {
                 desktop = Desktop.getDesktop();
             }
+            filePath = path + "Отчет_по_эффективности_сотрудников_за_" + quarterBox.getSelectionModel().getSelectedItem() + "_" + yearBox.getSelectionModel().getSelectedItem() + ".xls";
 
-            try {
-                desktop.open(new File("Отчет по эффективности сотрудников  за " + quarterBox.getSelectionModel().getSelectedItem() + " " + yearBox.getSelectionModel().getSelectedItem() + ".xls"));
-            } catch (IOException e) {
-                e.printStackTrace();
-                return;
+            if (desktop != null) {
+                desktop.open(new File(filePath));
+            } else {
+                Runtime.getRuntime().exec("cmd /c start " + filePath);
             }
-
         } catch (IOException e) {
             e.printStackTrace();
         }
-
     }
 
     private String genQuarterStart(String quarter) {
@@ -633,25 +638,26 @@ public class EffectivityReportController {
         return start;
     }
 
-        private String genQuarterEnd(String quarter){
-            String end = "03-31";;
+    private String genQuarterEnd(String quarter) {
+        String end = "03-31";
+        ;
 
-            switch (quarter) {
-                case "I квартал":
-                    end = "03-31";
-                    break;
-                case "II квартал":
-                    end = "06-30";
-                    break;
-                case "III квартал":
-                    end = "09-30";
-                    break;
-                case "IV квартал":
-                    end = "12-31";
-                    break;
-            }
-            return end;
+        switch (quarter) {
+            case "I квартал":
+                end = "03-31";
+                break;
+            case "II квартал":
+                end = "06-30";
+                break;
+            case "III квартал":
+                end = "09-30";
+                break;
+            case "IV квартал":
+                end = "12-31";
+                break;
         }
+        return end;
+    }
 
     private ObservableList dataSelect(String k) {
         try {
@@ -660,7 +666,7 @@ public class EffectivityReportController {
             dBconnection.query(k);
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
-                for(int i=1 ; i<=dBconnection.getRs().getMetaData().getColumnCount(); i++){
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
                     //Перебор колонок
                     row.add(dBconnection.getRs().getString(i));
                 }
@@ -668,7 +674,7 @@ public class EffectivityReportController {
             }
             dBconnection.queryClose();
             dBconnection.closeDB();
-        } catch ( Exception e ) {
+        } catch (Exception e) {
            /* errorAlert.setTitle("Ошибка data");
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/

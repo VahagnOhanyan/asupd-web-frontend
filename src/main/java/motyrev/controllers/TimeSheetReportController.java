@@ -32,6 +32,7 @@ import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+
 @RequiredArgsConstructor
 @Component
 @FxmlView("timeSheetExportToExcel.fxml")
@@ -120,13 +121,16 @@ public class TimeSheetReportController {
     @FXML
     public ProgressBar genProgress;
 
-    private final CollectionWorksBook worksBook = new CollectionWorksBook();
+    private final CollectionWorksBook worksBook;
     private final CollectionUserState userState;
 
     private static final String pattern = "yyyy-MM-dd";
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
+    private String filePath = "";
+    private String fileName = "";
+
     @FXML
     private void initialize() {
         stage = new Stage();
@@ -327,11 +331,7 @@ public class TimeSheetReportController {
         startDate.setConverter(converter);
         endDate.setConverter(converter);
     }
-    public void show(String title) {
-        addData();
-        stage.setTitle(title);
-        stage.show();
-    }
+
     private void defineQuarterRange(String value) {
         if (value.equals("I")) {
             startDate.setValue(firstQuarterStart.withYear(Integer.parseInt(yearBox.getValue())));
@@ -381,14 +381,16 @@ public class TimeSheetReportController {
         endDate.setValue(LocalDate.now());
     }
 
-    public void initTimeSheetReport(String user, GregorianCalendar date, ObservableList<ObservableList> data) {
+    public void show(String user, GregorianCalendar date) {
         formClear();
+        addData();
+        // stage.setTitle(title);
         this.startDateCalendar = date;
         this.user = user;
-        this.data = data;
-
+        System.out.println("user: " + user);
+        //  this.data = data;
         date.set(date.get(GregorianCalendar.YEAR), date.get(GregorianCalendar.MONTH), date.get(GregorianCalendar.DAY_OF_MONTH));
-
+        stage.show();
         // addData(date);
 
     }
@@ -440,13 +442,17 @@ public class TimeSheetReportController {
 
         try {
             if (sdf2.format(startDateCalendar.getTime()).compareTo(sdf2.format(endDateCalendar.getTime())) == 0) {
-
-                fileOut = new FileOutputStream(
-                        path + "Табель " + user.substring(7, user.indexOf(",", 7)) + " за " + sdf2.format(endDateCalendar.getTime()) + ".xls");
+                fileName = "Табель_" + user.substring(6, user.indexOf(",", 6)) + "_за_" + sdf2.format(endDateCalendar.getTime()) + ".xls";
+                fileName = fileName.replaceAll(" ", "_");
+                        fileOut = new FileOutputStream(
+                        path + fileName);
             } else {
+                fileName = "Табель_" + user.substring(6, user.indexOf(",", 6)) + "_за_" + sdf2.format(startDateCalendar.getTime()) + "_" +
+                        sdf2.format(endDateCalendar.getTime()) + ".xls";
+                fileName = fileName.replaceAll(" ", "_");
                 fileOut = new FileOutputStream(
-                        path + "Табель " + user.substring(7, user.indexOf(",", 7)) + " за " + sdf2.format(startDateCalendar.getTime()) + " - " +
-                                sdf2.format(endDateCalendar.getTime()) + ".xls");
+
+                        path + fileName);
             }
 
             wb.write(fileOut);
@@ -456,26 +462,32 @@ public class TimeSheetReportController {
             if (Desktop.isDesktopSupported()) {
                 desktop = Desktop.getDesktop();
             }
-            if (desktop != null) {
-                if (sdf2.format(startDateCalendar.getTime()).compareTo(sdf2.format(endDateCalendar.getTime())) == 0) {
-
-                    desktop.open(new File(
-                            path + "Табель " + user.substring(7, user.indexOf(",", 7)) + " за " + sdf2.format(endDateCalendar.getTime()) + ".xls"));
+            if (sdf2.format(startDateCalendar.getTime()).compareTo(sdf2.format(endDateCalendar.getTime())) == 0) {
+                filePath = path + "Табель_" + user.substring(6, user.indexOf(",", 6)) + "_за_" + sdf2.format(endDateCalendar.getTime()) + ".xls";
+            } else {
+                filePath = path + "Табель_" + user.substring(6, user.indexOf(",", 6)) + "_за_" + sdf2.format(startDateCalendar.getTime()) + "_" +
+                        sdf2.format(endDateCalendar.getTime()) + ".xls";
+            }
+            filePath = filePath.replaceAll(" ", "_");
+            System.out.println(filePath);
+            if (filePath != null) {
+                if (desktop != null) {
+                    desktop.open(new File(filePath));
                 } else {
-                    desktop.open(new File(
-                            path + "Табель " + user.substring(7, user.indexOf(",", 7)) + " за " + sdf2.format(startDateCalendar.getTime()) + " - " +
-                                    sdf2.format(endDateCalendar.getTime()) + ".xls"));
+                    Runtime.getRuntime().exec("cmd /c start " + filePath);
+
                 }
             }
         } catch (IOException e) {
             e.printStackTrace();
         }
+
     }
 
     private void fillReportSheet(Sheet sheet, String period) {
         Row row;
         row = sheet.createRow(1);
-        row.createCell(1).setCellValue(user.substring(7, user.indexOf(",", 7)));
+        row.createCell(1).setCellValue(user.substring(6, user.indexOf(",", 6)));
         row = sheet.createRow(2);
         row.createCell(1).setCellValue(period);
         for (int i = 1; i <= data.size(); i++) {
@@ -554,7 +566,7 @@ public class TimeSheetReportController {
             } catch (SQLException e) {
                 e.printStackTrace();
             }
-            data.get(k).set(2, effectivity.replace(".",","));
+            data.get(k).set(2, effectivity.replace(".", ","));
 
             k++;
         }

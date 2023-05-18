@@ -65,6 +65,7 @@ public class ExportToExcelController {
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
+    private String filePath;
 
     @FXML
     private void initialize() {
@@ -228,8 +229,11 @@ public class ExportToExcelController {
             if (Desktop.isDesktopSupported()) {
                 desktop = Desktop.getDesktop();
             }
+            filePath = path + sdf2.format(dateFromQuery) + ".xls";
             if (desktop != null) {
-                desktop.open(new File(path + sdf2.format(dateFromQuery) + ".xls"));
+                desktop.open(new File(filePath));
+            } else {
+                Runtime.getRuntime().exec("cmd /c start " + filePath);
             }
             wb.close();
             inp.close();

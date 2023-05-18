@@ -40,6 +40,7 @@ import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
+
 @RequiredArgsConstructor
 @Component
 @FxmlView("resourceReport.fxml")
@@ -124,10 +125,11 @@ public class ResourceReportController {
     @FXML
     public ProgressBar genProgress;
 
-    private final CollectionWorksBook worksBook = new CollectionWorksBook();
+    private final CollectionWorksBook worksBook;
     private final CollectionUserState userState;
     private final TimeSheetController timeSheetController;
     private static final String pattern = "yyyy-MM-dd";
+    private String filePath;
 
     @FXML
     private void initialize() {
@@ -154,7 +156,7 @@ public class ResourceReportController {
                 halfyearBox.setVisible(false);
                 yearBox.setVisible(false);
                 endDate.setVisible(true);
-                startDate.setValue(LocalDate.of(2018,1,1));
+                startDate.setValue(LocalDate.of(2018, 1, 1));
                 endDate.setValue(LocalDate.now());
             }
         });
@@ -331,6 +333,7 @@ public class ResourceReportController {
         stage.setTitle(title);
         stage.showAndWait();
     }
+
     private void defineQuarterRange(String value) {
         if (value.equals("I")) {
             startDate.setValue(firstQuarterStart.withYear(Integer.parseInt(yearBox.getValue())));
@@ -376,7 +379,7 @@ public class ResourceReportController {
 
     public void addData() {
         formClear();
-        startDate.setValue(LocalDate.of(2018,1,1));
+        startDate.setValue(LocalDate.of(2018, 1, 1));
         endDate.setValue(LocalDate.now());
     }
 
@@ -552,7 +555,7 @@ public class ResourceReportController {
 
                     dataRequests("");
                 }
-
+                System.out.println("dataSelect.size(): " + dataSelect.size());
                 size = size + dataSelect.size();
 
                 counter += 1;
@@ -744,6 +747,7 @@ public class ResourceReportController {
                 if (reportSwitchForPeriod.isSelected()) {
                     wb.setSheetName(0, "Ресурсный отчет c " + startDate.getValue() + " по " + endDate.getValue());
                 }
+                System.out.println("2 dataSelect.size(): " + dataSelect.size());
                 counter += 1;
                 updateProgress(counter, size);
                 Thread.sleep(20);
@@ -1491,6 +1495,7 @@ public class ResourceReportController {
                 if (reportSwitchForPeriod.isSelected()) {
                     fileOut = new FileOutputStream(path + "Ресурсный_отчет_c_" + startDate.getValue() + "_по_" + endDate.getValue() + ".xls");
                 }
+                System.out.println("reportSwitchForMonth.isSelected(): " + reportSwitchForMonth.isSelected());
                 wb.write(fileOut);
                 fileOut.close();
                 inp.close();
@@ -1705,7 +1710,7 @@ public class ResourceReportController {
                                         userTabels = dataApproved.get(k).get(0).toString();
 
                                         for (int i = Integer.parseInt(sdf2.format(startDate.getValue()));
-                                                i <= Integer.parseInt(sdf2.format(endDate.getValue())); i++) {
+                                             i <= Integer.parseInt(sdf2.format(endDate.getValue())); i++) {
                                             if (i > 9) {
                                                 userTabels = userTabels + "," + i;
                                             } else {
@@ -1761,31 +1766,40 @@ public class ResourceReportController {
                             System.out.println("Desktop.isDesktopSupported(): " + Desktop.isDesktopSupported());
                         }
 
-                        try {
-                            if (reportSwitch.isSelected()) {
-                                desktop.open(new File(path + "Ресурсный_отчет_на_" + endDate.getValue() + ".xls"));
-                            }
-                            if (reportSwitchForYear.isSelected()) {
-                                desktop.open(new File(path + "Ресурсный_отчет_на_" + yearBox.getValue() + "_год" + ".xls"));
-                            }
-                            if (reportSwitchForHalfYear.isSelected()) {
-                                desktop.open(new File(path + "Ресурсный_отчет_на_" + halfyearBox.getValue() + "_" + yearBox.getValue() + "_года" + ".xls"));
-                            }
-                            if (reportSwitchForQuarter.isSelected()) {
-                                desktop.open(new File(path + "Ресурсный_отчет_на_" + quarterBox.getValue() + "_" + yearBox.getValue() + "_года" + ".xls"));
-                            }
-                            if (reportSwitchForMonth.isSelected()) {
-                                desktop.open(new File(path + "Ресурсный_отчет_на_" + monthBox.getValue() + "_" + yearBox.getValue() + "_года" + ".xls"));
-                            }
-                            if (reportSwitchForPeriod.isSelected()) {
-                                desktop.open(new File(path + "Ресурсный_отчет_c_" + startDate.getValue() + "_по_" + endDate.getValue() + ".xls"));
-                            }
-                        } catch (IOException e) {
-                            e.printStackTrace();
-                            return;
-                        }
 
+                        if (reportSwitch.isSelected()) {
+                            filePath = path + "Ресурсный_отчет_на_" + endDate.getValue() + ".xls";
+                        }
+                        if (reportSwitchForYear.isSelected()) {
+                            filePath = path + "Ресурсный_отчет_на_" + yearBox.getValue() + "_год" + ".xls";
+                        }
+                        if (reportSwitchForHalfYear.isSelected()) {
+                            filePath = path + "Ресурсный_отчет_на_" + halfyearBox.getValue() + "_" + yearBox.getValue() + "_года" + ".xls";
+                        }
+                        if (reportSwitchForQuarter.isSelected()) {
+                            filePath = path + "Ресурсный_отчет_на_" + quarterBox.getValue() + "_" + yearBox.getValue() + "_года" + ".xls";
+                        }
+                        if (reportSwitchForMonth.isSelected()) {
+                            filePath = path + "Ресурсный_отчет_на_" + monthBox.getValue() + "_" + yearBox.getValue() + "_года" + ".xls";
+                        }
+                        if (reportSwitchForPeriod.isSelected()) {
+                            filePath = path + "Ресурсный_отчет_c_" + startDate.getValue() + "_по_" + endDate.getValue() + ".xls";
+                        }
+                        System.out.println("filePath: " + filePath);
+                        if (filePath != null) {
+                            try {
+                                if (desktop != null) {
+                                    desktop.open(new File(filePath));
+                                } else {
+
+                                    Runtime.getRuntime().exec("cmd /c start " + filePath);
+                                }
+                            } catch (IOException e) {
+                                throw new RuntimeException(e);
+                            }
+                        }
                         txtLabel.setText("");
+
                         formClear();
                     }
                 });
@@ -1794,8 +1808,15 @@ public class ResourceReportController {
             }
         };
 
-        genProgress.progressProperty().bind(taskResourceCalculate.progressProperty());
-        new Thread(taskResourceCalculate).start();
+        genProgress.progressProperty().
+
+                bind(taskResourceCalculate.progressProperty());
+        new
+
+                Thread(taskResourceCalculate).
+
+                start();
+
     }
 
     private ObservableList dataSelect(String k) {
@@ -1948,6 +1969,7 @@ public class ResourceReportController {
         } else {
             period = "dw.daily_work_date = '" + endDate.getValue() + "'";
         }
+        System.out.println("period: " + period);
         return period;
     }
 

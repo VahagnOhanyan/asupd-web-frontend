@@ -26,6 +26,7 @@ import java.awt.*;
 import java.io.*;
 import java.math.BigDecimal;
 import java.sql.SQLException;
+
 @RequiredArgsConstructor
 @Component
 @FxmlView("periodReport.fxml")
@@ -57,11 +58,14 @@ public class PeriodReportController {
 
     private final DBconnection dBconnection;
 
-    private CollectionWorksBook worksBook = new CollectionWorksBook();
+    private final CollectionWorksBook worksBook;
 
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
+    private String filePath;
+
+    String path = System.getProperty("user.home") + File.separator + "Documents" + File.separator;
 
     @FXML
     private void initialize() {
@@ -73,7 +77,7 @@ public class PeriodReportController {
         stage.setResizable(false);
         stage.initModality(Modality.WINDOW_MODAL);
 
-        customerBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) ->  {
+        customerBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             if (!customerBox.getSelectionModel().isEmpty()) {
                 if (!newValue.equals(oldValue)) {
                     contractBox.getItems().clear();
@@ -93,7 +97,7 @@ public class PeriodReportController {
         contractBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             if (!contractBox.getSelectionModel().isEmpty()) {
                 if (!newValue.equals(oldValue)) {
-                    contractNumber = newValue.toString().replace("[","").replace("]","");
+                    contractNumber = newValue.toString().replace("[", "").replace("]", "");
                     periodBox.getItems().clear();
                     periodSwitch.setDisable(false);
                     periodSwitch.setSelected(false);
@@ -136,7 +140,7 @@ public class PeriodReportController {
 
         periodBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             if (!periodBox.getSelectionModel().isEmpty()) {
-                generatePeriod(newValue.toString().replace("[","").replace("]",""));
+                generatePeriod(newValue.toString().replace("[", "").replace("]", ""));
                 btnGenerate.setDisable(false);
             } else {
                 btnGenerate.setDisable(true);
@@ -149,6 +153,7 @@ public class PeriodReportController {
         stage.setTitle(title);
         stage.showAndWait();
     }
+
     public void addData() {
         formClear();
         customerBox.getItems().addAll(data("SELECT customer_name FROM public.customer"));
@@ -157,7 +162,7 @@ public class PeriodReportController {
     public void generatePeriodReport(ActionEvent actionEvent) {
 
 
-        int i=3;
+        int i = 3;
         double sum_intensity = 0;
         double count_pa_intensity = 0;
         double count_tz_intensity = 0;
@@ -268,7 +273,7 @@ public class PeriodReportController {
                 wb.setSheetName(0, "Отчет на конец " + periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + " " + year);
             }
             Row shapka = sheet.getRow(1);
-            shapka.createCell(1).setCellValue(periodBox.getSelectionModel().getSelectedItem().toString().replace("[","").replace("]","") + "." + year);
+            shapka.createCell(1).setCellValue(periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "." + year);
             shapka.getCell(1).setCellStyle(cellStyle);
 
             for (Works work : worksBook.getWorkslist()) {
@@ -303,23 +308,23 @@ public class PeriodReportController {
 
                 if (Double.parseDouble(work.getStage_execute()) < Double.parseDouble(work.getPa_intensity()) & Double.parseDouble(work.getPa_intensity()) != 0) {
                     row.getCell(16).setCellStyle(cellStyle4);
-                } else if (Double.parseDouble(work.getStage_execute()) > Double.parseDouble(work.getPa_intensity()) & Double.parseDouble(work.getPa_intensity()) != 0){
+                } else if (Double.parseDouble(work.getStage_execute()) > Double.parseDouble(work.getPa_intensity()) & Double.parseDouble(work.getPa_intensity()) != 0) {
                     row.getCell(16).setCellStyle(cellStyle6);
                     delta_exec_proeb = new BigDecimal(Double.parseDouble(work.getPa_intensity()) - Double.parseDouble(work.getStage_execute()));
-                } else if (Double.parseDouble(work.getPa_intensity()) == 0){
+                } else if (Double.parseDouble(work.getPa_intensity()) == 0) {
                     row.getCell(16).setCellStyle(cellStyle4);
                 }
 
                 sum_intensity = Double.parseDouble(work.getStage_recieve()) + Double.parseDouble(work.getStage_execute()) + Double.parseDouble(work.getStage_escort()) + Double.parseDouble(work.getStage_check()) + Double.parseDouble(work.getStage_approve());
 
-                sum_int = new BigDecimal(""+sum_intensity);
+                sum_int = new BigDecimal("" + sum_intensity);
                 pa_int = new BigDecimal(work.getPa_intensity());
                 tz_int = new BigDecimal(work.getTz_intensity());
 
-                row.createCell(17).setCellValue(sum_intensity-Double.parseDouble(work.getStage_execute()));
-                if (sum_intensity-Double.parseDouble(work.getStage_execute()) < (pa_int.multiply(BigDecimal.valueOf(0.2))).doubleValue() & pa_int.doubleValue() != 0) {
+                row.createCell(17).setCellValue(sum_intensity - Double.parseDouble(work.getStage_execute()));
+                if (sum_intensity - Double.parseDouble(work.getStage_execute()) < (pa_int.multiply(BigDecimal.valueOf(0.2))).doubleValue() & pa_int.doubleValue() != 0) {
                     row.getCell(17).setCellStyle(cellStyle4);
-                } else if (sum_intensity - Double.parseDouble(work.getStage_execute()) > (pa_int.multiply(BigDecimal.valueOf(0.2))).doubleValue() & pa_int.doubleValue() != 0){
+                } else if (sum_intensity - Double.parseDouble(work.getStage_execute()) > (pa_int.multiply(BigDecimal.valueOf(0.2))).doubleValue() & pa_int.doubleValue() != 0) {
                     row.getCell(17).setCellStyle(cellStyle6);
                     delta_aup_proeb = new BigDecimal((pa_int.multiply(BigDecimal.valueOf(0.2))).doubleValue() - (sum_intensity - Double.parseDouble(work.getStage_execute())));
                 } else if (pa_int.doubleValue() == 0) {
@@ -327,7 +332,7 @@ public class PeriodReportController {
                 }
 
                 if (!work.getPa_intensity().equals("0")) {
-                    delta = sum_int.divide(pa_int.multiply(BigDecimal.valueOf(1.2)),8, BigDecimal.ROUND_HALF_UP).multiply(pa_int.multiply(BigDecimal.valueOf(1.2).multiply(BigDecimal.valueOf(0.2))));
+                    delta = sum_int.divide(pa_int.multiply(BigDecimal.valueOf(1.2)), 8, BigDecimal.ROUND_HALF_UP).multiply(pa_int.multiply(BigDecimal.valueOf(1.2).multiply(BigDecimal.valueOf(0.2))));
                     delta.setScale(2, BigDecimal.ROUND_HALF_UP);
 
 
@@ -373,15 +378,15 @@ public class PeriodReportController {
 
                 }
 
-                count_pa_intensity +=Double.parseDouble(work.getPa_intensity());
-                count_tz_intensity +=Double.parseDouble(work.getTz_intensity());
-                count_recieve +=Double.parseDouble(work.getStage_recieve());
-                count_execute +=Double.parseDouble(work.getStage_execute());
-                count_escort +=Double.parseDouble(work.getStage_escort());
-                count_check +=Double.parseDouble(work.getStage_check());
-                count_approve +=Double.parseDouble(work.getStage_approve());
-                count_spent_exec +=Double.parseDouble(work.getStage_execute());
-                count_spent_aup += sum_intensity-Double.parseDouble(work.getStage_execute());
+                count_pa_intensity += Double.parseDouble(work.getPa_intensity());
+                count_tz_intensity += Double.parseDouble(work.getTz_intensity());
+                count_recieve += Double.parseDouble(work.getStage_recieve());
+                count_execute += Double.parseDouble(work.getStage_execute());
+                count_escort += Double.parseDouble(work.getStage_escort());
+                count_check += Double.parseDouble(work.getStage_check());
+                count_approve += Double.parseDouble(work.getStage_approve());
+                count_spent_exec += Double.parseDouble(work.getStage_execute());
+                count_spent_aup += sum_intensity - Double.parseDouble(work.getStage_execute());
                 count_delta = count_delta.add(delta);
                 count_delta_prem = count_delta_prem.add(delta_prem);
                 count_sum_profit = count_sum_profit.add(pa_int.multiply(BigDecimal.valueOf(1.2).multiply(BigDecimal.valueOf(0.2))));
@@ -397,7 +402,7 @@ public class PeriodReportController {
                 i++;
             }
 
-            Row row = sheet.createRow(i+1);
+            Row row = sheet.createRow(i + 1);
             row.createCell(5).setCellValue("Итого");
             row.getCell(5).setCellStyle(cellStyle);
             row.createCell(7).setCellValue(count_pa_intensity);
@@ -440,18 +445,20 @@ public class PeriodReportController {
             fileOut.close();
             inp.close();
 
+            if (!reportSwitch.isSelected()) {
+                filePath = path + contractNumber + "_отчет_за_период_" + periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "_" + year + ".xls";
+            } else {
+                filePath = path + contractNumber + "_отчет_на_конец_" + periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "_" + year + ".xls";
+            }
             Desktop desktop = null;
             if (Desktop.isDesktopSupported()) {
                 desktop = Desktop.getDesktop();
             }
-
-            if (!reportSwitch.isSelected()) {
-                desktop.open(new File(contractNumber + "_отчет_за_период_" + periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "_" + year + ".xls"));
+            if (desktop != null) {
+                desktop.open(new File(filePath));
             } else {
-                desktop.open(new File(contractNumber + "_отчет_на_конец_" + periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "_" + year + ".xls"));
+                Runtime.getRuntime().exec("cmd /c start " + filePath);
             }
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -461,7 +468,7 @@ public class PeriodReportController {
     public void generatePeriodReport2(ActionEvent actionEvent) {
 
 
-        int i=3;
+        int i = 3;
         double sum_intensity = 0;
         double count_pa_intensity = 0;
         double count_tz_intensity = 0;
@@ -622,7 +629,7 @@ public class PeriodReportController {
                 wb.setSheetName(0, "Отчет на конец " + periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + " " + year);
             }
             Row shapka = sheet.getRow(1);
-            shapka.createCell(1).setCellValue(periodBox.getSelectionModel().getSelectedItem().toString().replace("[","").replace("]","") + "." + year);
+            shapka.createCell(1).setCellValue(periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "." + year);
             shapka.getCell(1).setCellStyle(cellStyle);
 
             for (Works work : worksBook.getWorkslist()) {
@@ -641,13 +648,13 @@ public class PeriodReportController {
                 row.getCell(6).setCellStyle(cellStyle2);
                 if (work.getOutsource().equals("f")) {
                     row.createCell(7).setCellValue(Double.parseDouble(work.getStage_execute()));
-                    if (Double.parseDouble(work.getPa_intensity()) - Double.parseDouble(work.getStage_execute()) >= 0 ) {
+                    if (Double.parseDouble(work.getPa_intensity()) - Double.parseDouble(work.getStage_execute()) >= 0) {
                         row.getCell(7).setCellStyle(cellStyle2);
                     } else {
                         row.getCell(7).setCellStyle(cellStyle13);
                     }
 
-                }else {
+                } else {
                     row.createCell(7).setCellValue("out:" + work.getPa_intensity());
                     row.getCell(7).setCellStyle(cellStyle3);
                 }
@@ -679,7 +686,7 @@ public class PeriodReportController {
 
                 if (work.getOutsource().equals("f")) {
                     sum_intensity = Double.parseDouble(work.getStage_recieve()) + Double.parseDouble(work.getStage_execute()) + Double.parseDouble(work.getStage_escort()) + Double.parseDouble(work.getStage_check()) + Double.parseDouble(work.getStage_approve());
-                }else {
+                } else {
                     sum_intensity = Double.parseDouble(work.getStage_recieve()) + Double.parseDouble(work.getPa_intensity()) + Double.parseDouble(work.getStage_escort()) + Double.parseDouble(work.getStage_check()) + Double.parseDouble(work.getStage_approve());
                 }
 
@@ -698,20 +705,20 @@ public class PeriodReportController {
                 row.createCell(16).setCellValue(work.getProject());
                 row.getCell(16).setCellStyle(cellStyle5);
 
-                count_pa_intensity +=Double.parseDouble(work.getPa_intensity());
-                count_tz_intensity +=Double.parseDouble(work.getTz_intensity());
-                count_recieve +=Double.parseDouble(work.getStage_recieve());
-                count_execute +=Double.parseDouble(work.getStage_execute());
-                count_escort +=Double.parseDouble(work.getStage_escort());
-                count_check +=Double.parseDouble(work.getStage_check());
-                count_approve +=Double.parseDouble(work.getStage_approve());
-                count_spent_exec +=sum_intensity;
+                count_pa_intensity += Double.parseDouble(work.getPa_intensity());
+                count_tz_intensity += Double.parseDouble(work.getTz_intensity());
+                count_recieve += Double.parseDouble(work.getStage_recieve());
+                count_execute += Double.parseDouble(work.getStage_execute());
+                count_escort += Double.parseDouble(work.getStage_escort());
+                count_check += Double.parseDouble(work.getStage_check());
+                count_approve += Double.parseDouble(work.getStage_approve());
+                count_spent_exec += sum_intensity;
                 count_delta += delta;
 
                 i++;
             }
 
-            Row row = sheet.createRow(i+1);
+            Row row = sheet.createRow(i + 1);
             row.createCell(5).setCellValue("Итого");
             row.getCell(5).setCellStyle(cellStyle);
             row.createCell(6).setCellValue(count_recieve);
@@ -746,18 +753,20 @@ public class PeriodReportController {
             fileOut.close();
             inp.close();
 
+            if (!reportSwitch.isSelected()) {
+                filePath = path + contractNumber + "_отчет_за_период_" + periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "_" + year + ".xls";
+            } else {
+                filePath = path + contractNumber + "_отчет_на_конец_" + periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "_" + year + ".xls";
+            }
             Desktop desktop = null;
             if (Desktop.isDesktopSupported()) {
                 desktop = Desktop.getDesktop();
             }
-
-            if (!reportSwitch.isSelected()) {
-                desktop.open(new File(contractNumber + "_отчет_за_период_" + periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "_" + year + ".xls"));
+            if (desktop != null) {
+                desktop.open(new File(filePath));
             } else {
-                desktop.open(new File(contractNumber + "_отчет_на_конец_" + periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "_" + year + ".xls"));
+                Runtime.getRuntime().exec("cmd /c start " + filePath);
             }
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -771,7 +780,7 @@ public class PeriodReportController {
             dBconnection.query(k);
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
-                for(int i=1 ; i<=dBconnection.getRs().getMetaData().getColumnCount(); i++){
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
                     //Перебор колонок
                     row.add(dBconnection.getRs().getString(i));
                 }
@@ -779,7 +788,7 @@ public class PeriodReportController {
             }
             dBconnection.queryClose();
             dBconnection.closeDB();
-        } catch ( Exception e ) {
+        } catch (Exception e) {
           /*  errorAlert.setTitle("Ошибка data");
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/
@@ -788,7 +797,7 @@ public class PeriodReportController {
         return dataSelect;
     }
 
-    private void generatePeriod (String value) {
+    private void generatePeriod(String value) {
         if (!reportSwitch.isSelected()) {
             switch (value) {
                 case "I квартал":
@@ -905,8 +914,8 @@ public class PeriodReportController {
         periodBox.setDisable(true);
         periodSwitch.setSelected(false);
         periodSwitch.setDisable(true);
-        period=null;
-        contractNumber=null;
+        period = null;
+        contractNumber = null;
 
     }
 

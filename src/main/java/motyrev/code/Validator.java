@@ -19,7 +19,7 @@ public class Validator {
     private String validStatus = "";
 
 
-    private CollectionWorksBook worksBook = new CollectionWorksBook();
+    private final CollectionWorksBook worksBook;
     ObservableList<ObservableList> taskArray = FXCollections.observableArrayList();
     ObservableList<ObservableList> stageArray = FXCollections.observableArrayList();
     ObservableList<ObservableList> sheetArray = FXCollections.observableArrayList();

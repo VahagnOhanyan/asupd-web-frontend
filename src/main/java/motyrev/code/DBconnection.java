@@ -40,6 +40,7 @@ public class DBconnection {
 
     public void query(String sql) {
         try {
+            System.out.println(sql);
             rs = stmt.executeQuery(sql);
         } catch (SQLException e) {
             e.printStackTrace();

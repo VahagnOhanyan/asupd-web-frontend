@@ -4,3 +4,4 @@ mvnw
 mvnw.cmd
 target/
 .gitignore
+src/main/resources/application.yaml

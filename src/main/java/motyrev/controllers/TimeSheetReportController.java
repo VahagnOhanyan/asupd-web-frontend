@@ -140,7 +140,7 @@ public class TimeSheetReportController {
         stage.setResizable(false);
         stage.initModality(Modality.WINDOW_MODAL);
 
-        yearBox.getItems().addAll("2018", "2019", "2020", "2021", "2022");
+        yearBox.getItems().addAll("2018", "2019", "2020", "2021", "2022", "2023");
         halfyearBox.getItems().addAll("I", "II");
         quarterBox.getItems().addAll("I", "II", "III", "IV");
         String[] months = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
@@ -282,6 +282,7 @@ public class TimeSheetReportController {
                     LocalDate newLdend = oldLdend.withYear(Integer.parseInt(newValue)).withMonth(12).withDayOfMonth(31);
                     endDate.setValue(newLdend);
                 }
+
                 checkIfNowIsWithinRange();
             }
         });
@@ -391,7 +392,7 @@ public class TimeSheetReportController {
         //  this.data = data;
         date.set(date.get(GregorianCalendar.YEAR), date.get(GregorianCalendar.MONTH), date.get(GregorianCalendar.DAY_OF_MONTH));
         stage.show();
-        // addData(date);
+       // addData(date);
 
     }
 
@@ -406,7 +407,9 @@ public class TimeSheetReportController {
         }
         System.out.println("startDate: " + startDate.getValue() + " endDate: " + endDate.getValue());
         startDateCalendar.set(startDate.getValue().getYear(), startDate.getValue().getMonthValue() - 1, startDate.getValue().getDayOfMonth());
+
         endDateCalendar.set(endDate.getValue().getYear(), endDate.getValue().getMonthValue() - 1, endDate.getValue().getDayOfMonth());
+
         System.out.println("startDateCalendar: " + startDateCalendar.toString());
         System.out.println("endDateCalendar:" + endDateCalendar.toString());
         int sheetNum = 0;
@@ -474,7 +477,8 @@ public class TimeSheetReportController {
                 if (desktop != null) {
                     desktop.open(new File(filePath));
                 } else {
-                    Runtime.getRuntime().exec("cmd /c start " + filePath);
+                    System.out.println("open...........");
+                    Runtime.getRuntime().exec("cmd.exe /c start " + filePath);
 
                 }
             }
@@ -523,7 +527,7 @@ public class TimeSheetReportController {
                         "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
                         "join public.stage_daily sd on sd.stage_id = s.stage_id " +
                         "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
-                        "join public.user u on u.user_id = dw.user_id where u.user_id_number ='" + user.substring(1, user.indexOf(",")) + "' " +
+                        "join public.user u on u.user_id = dw.user_id where u.user_id_number ='" + user.substring(0, user.indexOf(",")) + "' " +
                         "and to_char(dw.daily_work_date,'yyyy-MM')>='" + sdf2.format(startDateCalendar.getTime()) + "' " +
                         "and dw.daily_work_date <='" + sdf.format(endDateCalendar.getTime()) + "' " +
                         "group by r.request_number, t.task_number, sts.status_name, cus.customer_name");
@@ -573,7 +577,7 @@ public class TimeSheetReportController {
 
         Row row;
         row = sheet.createRow(1);
-        row.createCell(1).setCellValue(user.substring(7, user.indexOf(",", 7)));
+        row.createCell(1).setCellValue(user.substring(6, user.indexOf(",", 6)));
         row = sheet.createRow(2);
         if (sdf2.format(startDateCalendar.getTime()).compareTo(sdf2.format(endDateCalendar.getTime())) == 0) {
             row.createCell(1).setCellValue(sdf2.format(endDateCalendar.getTime()));
@@ -632,7 +636,7 @@ public class TimeSheetReportController {
                     "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
                     "join public.user u on u.user_id = dw.user_id " +
                     "WHERE dw.daily_work_date >= ''" + sdf2.format(date.getTime()) + "-01" + "'' AND dw.daily_work_date <= ''" + sdf2.format(date.getTime()) +
-                    "-" + checkMaximux() + "'' AND u.user_id_number = ''" + user.substring(1, user.indexOf(",")) + "'' " +
+                    "-" + checkMaximux() + "'' AND u.user_id_number = ''" + user.substring(0, user.indexOf(",")) + "'' " +
                     "GROUP BY t.task_number, s.stage_id, st.stage_type_name, dw.day_num " +
                     "ORDER BY t.task_number, s.stage_id', " +
                     "'SELECT d from generate_series(1,31) d') " +
@@ -650,7 +654,7 @@ public class TimeSheetReportController {
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
                 for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
-                    //Перебор колонок
+                    System.out.println(i);
 
                     if (i > 4 & i <= 35) {
                         h += checkVal2(dBconnection.getRs().getString(i));
@@ -702,7 +706,7 @@ public class TimeSheetReportController {
                     "join public.user u on u.user_id = dw.user_id " +
                     "left join public.user_stage_note stn on stn.user_stage_id = us.user_stage_id " +
                     "WHERE dw.daily_work_date >= ''" + sdf2.format(date.getTime()) + "-01" + "'' AND dw.daily_work_date <= ''" + sdf2.format(date.getTime()) +
-                    "-" + checkMaximux() + "'' AND u.user_id_number = ''" + user.substring(1, user.indexOf(",")) + "'' " +
+                    "-" + checkMaximux() + "'' AND u.user_id_number = ''" + user.substring(0, user.indexOf(",")) + "'' " +
                     "ORDER BY us.user_stage_id', " +
                     "'SELECT d from generate_series(1,31) d') " +
                     "AS (user_stage_id integer, user_task text, stage_type_name text, stage_note text, day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric, " +

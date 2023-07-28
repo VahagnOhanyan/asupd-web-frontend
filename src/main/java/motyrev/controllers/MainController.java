@@ -11,18 +11,24 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import motyrev.code.TreeCell;
+import motyrev.code.*;
+import motyrev.domain.UserEntity;
+import motyrev.domain.YearsRangeEntity;
+import motyrev.repo.UserInfoRepository;
+import motyrev.repo.UserRepository;
+import motyrev.repo.YearsRangeRepository;
 import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.controlsfx.control.CheckComboBox;
-import org.controlsfx.control.ToggleSwitch;
-import motyrev.code.*;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -35,7 +41,6 @@ import java.time.LocalDate;
 import java.util.*;
 
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
-import static motyrev.controllers.AlertController.*;
 import static motyrev.controllers.AlertController.AlertType.*;
 import static motyrev.controllers.FxmlViewAccessController.getTranslatedValue;
 
@@ -51,6 +56,25 @@ public class MainController {
     public MenuItem editCalendar;
     @FXML
     public MenuItem editAccess;
+
+    private final AlertController alertController;
+    public TreeItem treeItemManagement;
+    public TreeItem treeItemTimeSheet;
+    public TreeItem treeItemSites;
+    public TreeItem treeItemCustomer;
+    public TreeItem treeItemEmployees;
+    public TreeItem treeItemReferences;
+    public TreeItem treeItemPending;
+    public TreeItem treeItemApproved;
+    public TreeItem treeItemReviewed;
+    public TreeItem treeItemDone;
+    public TreeItem treeItemInWork;
+    public TreeItem treeItemContracts;
+    public TreeItem treeItemRequests;
+    public TreeItem treeItemMyProjects;
+    public TreeItem treeItemMyTasks;
+    @FXML
+    public Label inDetailsLabel;
     private List<String> columnList = new ArrayList<>();
     @FXML
     public VBox mainVBox;
@@ -132,7 +156,7 @@ public class MainController {
     @FXML
     private CheckComboBox projectFilterBox;
     @FXML
-    private ToggleSwitch inDetails;
+    private ToggleSwitchCustom inDetails;
     @FXML
     private Button backBtn;
     @FXML
@@ -170,7 +194,7 @@ public class MainController {
 
     private final DBconnection dBconnection;
     private final FxWeaver fxWeaver;
-
+    private final YearsRangeRepository yearsRangeRepository;
     String[] months = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
     ResultSet resultSet;
     ArrayList<Integer> holidays = new ArrayList();
@@ -179,9 +203,14 @@ public class MainController {
     public static Map<String, Integer> authorities;
     private Stage stage;
     private final TimeSheetController timeSheetController2;
+    private final UserInfoRepository userInfoRepository;
+    private final UserRepository userRepository;
+    private int startYear = 2018;
+    private int curYear = LocalDate.now().getYear();
 
     @FXML
     private void initialize() {
+
         stage = new Stage();
         stage.setTitle("АСУ ПД v 1.2.0");
         stage.setMinHeight(600);
@@ -190,7 +219,14 @@ public class MainController {
         stage.initModality(Modality.WINDOW_MODAL);
         FxmlViewAccessController.resolveAccess(mainVBox);
         monthBox.getItems().addAll(months);
-        yearBox.getItems().addAll("2018", "2019", "2020", "2021", "2022");
+        List<YearsRangeEntity> yearsRange = yearsRangeRepository.findAll();
+        curYear = Integer.parseInt(yearsRange.get(0).getYear());
+        startYear = Integer.parseInt(yearsRange.get(0).getStartYear());
+        for (int i = startYear; i <= curYear; i++) {
+            yearBox.getItems().add(String.valueOf(i));
+        }
+        date.set(Calendar.YEAR, curYear);
+        current.set(Calendar.YEAR, curYear);
         if (role.equalsIgnoreCase("super_user")) {
             editAccess.setVisible(true);
             editCalendar.setVisible(true);
@@ -198,28 +234,23 @@ public class MainController {
             editAccess.setVisible(false);
             editCalendar.setVisible(false);
         }
-        inDetails.selectedProperty().addListener(observable -> {
+        inDetails.setOnMouseClicked(e -> {
+            inDetails.switchButton();
             holidays.clear();
             workdays.clear();
-            yearBox.setValue(String.valueOf(LocalDate.now().getYear()));
-            monthBox.setValue(months[LocalDate.now().getMonth().ordinal()]);
-            yearBox.setVisible(inDetails.isSelected());
-            monthBox.setVisible(inDetails.isSelected());
-            backBtn.setVisible(inDetails.isSelected());
-            forwardBtn.setVisible(inDetails.isSelected());
-            siteFilterBox.setVisible(!inDetails.isSelected());
-            siteFilterLabel.setVisible(!inDetails.isSelected());
-            roleFilterBox.setVisible(!inDetails.isSelected());
-            roleFilterLabel.setVisible(!inDetails.isSelected());
+            curYear = Integer.parseInt(yearsRangeRepository.findAll().get(0).getYear());
+            yearBox.setValue(String.valueOf(curYear));
+            monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
+            defineToolBarVisibility(inDetails.isSelected());
             tableShowContent("Табель", true);
         });
         yearBox.valueProperty().addListener((observable, oldValue, newValue) -> {
-            monthBox.setValue(months[LocalDate.now().getMonth().ordinal()]);
+            monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
             date.set(Integer.parseInt(yearBox.getValue()), timeSheetController2.returnMonth(monthBox.getValue()), date.getActualMaximum(Calendar.MONTH));
             tableShowContent("Табель", true);
         });
         monthBox.valueProperty().addListener((observable, oldValue, newValue) -> {
-            // yearBox.setValue(String.valueOf(LocalDate.now().getYear()));
+            // yearBox.setValue(String.valueOf(LocalDate.now().withYear(curYear).getYear()));
             date.set(Integer.parseInt(yearBox.getValue()), timeSheetController2.returnMonth(monthBox.getValue()), date.getActualMaximum(Calendar.MONTH));
             tableShowContent("Табель", true);
         });
@@ -232,8 +263,10 @@ public class MainController {
             systemLabel.setText("Фильтр не применен");
             if (newValue.getValue().contains("Табель")) {
                 inDetails.setVisible(true);
+                inDetailsLabel.setVisible(true);
             } else {
                 inDetails.setVisible(false);
+                inDetailsLabel.setVisible(false);
             }
             if (newValue.getValue().contains("Мои задачи") || newValue.getValue().contains("В работе") || newValue.getValue().contains("Выполнено") ||
                     newValue.getValue().contains("Проверено") || newValue.getValue().contains("Утверждено") || newValue.getValue().contains("В ожидании")) {
@@ -279,6 +312,12 @@ public class MainController {
             }
 
             if (newValue.getValue().contains("Сотрудники") || newValue.getValue().contains("Табель")) {
+                if (newValue.getValue().contains("Табель")) {
+                    defineToolBarVisibility(inDetails.isSelected());
+                }
+                if (newValue.getValue().contains("Сотрудники")) {
+                    defineToolBarVisibility(false);
+                }
                 emplTools.setVisible(true);
 
                 siteFilterBox.getCheckModel().clearChecks();
@@ -407,19 +446,42 @@ public class MainController {
                 }
             }
         });
-
+       /* dataView.setOnMouseEntered(event -> {
+            Object src = event.getSource();
+            if (!(src instanceof TableView)) {
+                return;
+            }
+            if (prevNode.equals("Сотрудники")) {
+            setToolTipStage();
+        });*/
         dataView.setOnMouseClicked(event -> {
             Object src = event.getSource();
             if (!(src instanceof TableView)) {
                 return;
             }
-
+          /*  if (event.getClickCount() == 1) {
+                if (prevNode.equals("Сотрудники")) {
+                    setToolTipStage();
+                }
+            }*/
             if (event.getClickCount() == 2) {
                 if (prevNode.equals("Мои проекты") || prevNode.equals("Сотрудники") || prevNode.equals("Мои задачи") || prevNode.equals("В работе") ||
                         prevNode.equals("Выполнено") || prevNode.equals("Проверено") || prevNode.equals("Утверждено") || prevNode.equals("В ожидании") ||
                         prevNode.equals("Заявки")) {
                     for (String key : ContextController.authorities.keySet()) {
                         if (getTranslatedValue(prevNode) != null && key.contains(getTranslatedValue(prevNode)) && key.startsWith("assign")) {
+                            System.out.println("key: " + key);
+                            int accessType = ContextController.authorities.get(key);
+                            System.out.println("accessType: " + accessType);
+                            if (accessType == 1) {
+                                editObjectLinks();
+                                break;
+                            }
+                        }
+                    }
+                } else if (prevNode.equals("Табель")) {
+                    for (String key : ContextController.authorities.keySet()) {
+                        if (getTranslatedValue(prevNode) != null && key.contains(getTranslatedValue(prevNode)) && key.startsWith("view")) {
                             System.out.println("key: " + key);
                             int accessType = ContextController.authorities.get(key);
                             System.out.println("accessType: " + accessType);
@@ -465,6 +527,7 @@ public class MainController {
 
         InputStream image = null;
         try {
+
             image = this.getClass().getResource("/images/newObject.png").openStream();
             Image createImage = new Image(image);
             image.close();
@@ -483,6 +546,55 @@ public class MainController {
             image = this.getClass().getResource("/images/delete.png").openStream();
             Image deleteImage = new Image(image);
             image.close();
+            image = this.getClass().getResource("/images/project.png").openStream();
+            Image projectImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/clock.png").openStream();
+            Image clockImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/folder.png").openStream();
+            Image folderImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/inwork.png").openStream();
+            Image inworkImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/folderFull.png").openStream();
+            Image folderFullImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/complete.png").openStream();
+            Image completeImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/checked.png").openStream();
+            Image checkedImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/approved.png").openStream();
+            Image approvedImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/timed.png").openStream();
+            Image timedImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/tweak.png").openStream();
+            Image tweakImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/user.png").openStream();
+            Image rootImage = new Image(image);
+            image.close();
+            rootItem.setGraphic(new ImageView(rootImage));
+            treeItemManagement.graphicProperty().setValue(new ImageView(projectImage));
+            treeItemTimeSheet.graphicProperty().setValue(new ImageView(clockImage));
+            treeItemSites.graphicProperty().setValue(new ImageView(folderImage));
+            treeItemCustomer.graphicProperty().setValue(new ImageView(folderImage));
+            treeItemEmployees.graphicProperty().setValue(new ImageView(folderImage));
+            treeItemReferences.graphicProperty().setValue(new ImageView(tweakImage));
+            treeItemPending.graphicProperty().setValue(new ImageView(timedImage));
+            treeItemApproved.graphicProperty().setValue(new ImageView(approvedImage));
+            treeItemReviewed.graphicProperty().setValue(new ImageView(checkedImage));
+            treeItemDone.graphicProperty().setValue(new ImageView(completeImage));
+            treeItemInWork.graphicProperty().setValue(new ImageView(folderFullImage));
+            treeItemContracts.graphicProperty().setValue(new ImageView(folderImage));
+            treeItemRequests.graphicProperty().setValue(new ImageView(folderImage));
+            treeItemMyProjects.graphicProperty().setValue(new ImageView(folderImage));
+            treeItemMyTasks.graphicProperty().setValue(new ImageView(inworkImage));
             mBtnCreate.graphicProperty().setValue(new ImageView(createImage));
             editButton.graphicProperty().setValue(new ImageView(editImage));
             assignButton.graphicProperty().setValue(new ImageView(linksImage));
@@ -494,6 +606,18 @@ public class MainController {
         }
 
 
+    }
+
+
+    private void defineToolBarVisibility(boolean isVisible) {
+        yearBox.setVisible(isVisible);
+        monthBox.setVisible(isVisible);
+        backBtn.setVisible(isVisible);
+        forwardBtn.setVisible(isVisible);
+        siteFilterBox.setVisible(!isVisible);
+        siteFilterLabel.setVisible(!isVisible);
+        roleFilterBox.setVisible(!isVisible);
+        roleFilterLabel.setVisible(!isVisible);
     }
 
     private void fillTableColumnList(int columnSize) throws SQLException {
@@ -514,6 +638,7 @@ public class MainController {
                 if (i == 1) {
                     c = new TableColumnController(column, value);
                 } else {
+                    System.out.println("column: " + column);
                     c.setTableColValue(column, value);
                 }
                 if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
@@ -536,7 +661,6 @@ public class MainController {
                 }
 
             }
-
             if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
                 if (filledWorkDays == 0) {
                     c.setTableColValue("percentage", "0 %");
@@ -632,11 +756,11 @@ public class MainController {
                 setRequestLinkStage();
             } else {
                 setAlertStage("Ошибка доступа", null,
-                        "Недостаточно прав для выполнения действия", INFO);
+                        "Недостаточно прав для выполнения действия", INFO, null);
             }
         } else {
             setAlertStage("Нет подходящих объектов", null,
-                    "В данной перспективе связи не доступны", INFO);
+                    "В данной перспективе связи не доступны", INFO, null);
         }
     }
 
@@ -696,21 +820,21 @@ public class MainController {
                         dBconnection.closeDB();
                     } else if (taskStatusBox.getSelectionModel().isEmpty() & !dataView.getSelectionModel().isEmpty()) {
                         setAlertStage("Ошибка выбора", null,
-                                "Выберите статус", INFO);
+                                "Выберите статус", INFO, null);
 
                     } else if (dataView.getSelectionModel().isEmpty() & !taskStatusBox.getSelectionModel().isEmpty()) {
                         setAlertStage("Ошибка выбора", null,
-                                "Выберите задачу", INFO);
+                                "Выберите задачу", INFO, null);
                     } else {
                         setAlertStage("Ошибка выбора", null,
-                                "Не выбраны данные для изменения статуса", INFO);
+                                "Не выбраны данные для изменения статуса", INFO, null);
                     }
                     node = prevNode;
                     prevNode = "";
                     tableShowContent(node, false);
                 } else {
                     setAlertStage("Ошибка доступа", null,
-                            "Недостаточно прав для выполнения действия", INFO);
+                            "Недостаточно прав для выполнения действия", INFO, null);
 
                 }
                 break;
@@ -797,7 +921,7 @@ public class MainController {
     }
 
     public void actionMenuAbout(ActionEvent actionEvent) {
-        setAlertStage("О программе", "АСУ ПД, 2018-2023 г.", "v 1.2.0", INFO);
+        setAlertStage("О программе", "АСУ ПД, 2018-" + yearsRangeRepository.findAll().get(0).getYear() + " г.", "v 1.2.0", INFO, null);
     }
 
     private void setPeriodReportStage(String title) {
@@ -828,6 +952,8 @@ public class MainController {
 
     private void setCalendarStage() {
         fxWeaver.loadController(CalendarController.class).show();
+        date.set(Calendar.YEAR, Integer.parseInt(yearsRangeRepository.findAll().get(0).getYear()));
+        current.set(Calendar.YEAR, Integer.parseInt(yearsRangeRepository.findAll().get(0).getYear()));
     }
 
     private void setAccessStage() {
@@ -1235,8 +1361,8 @@ public class MainController {
                                         "'SELECT u.user_id_number, u.user_fullname, ''percentage'', dw.day_num, sum(dw.daily_intensity) FROM " +
                                         "public.user u " +
                                         "left join (select * from public.daily_work " +
-                                        "where to_char(daily_work_date,''yyyy-MM'') = to_char(date_trunc(''month'', ''" + sdf2.format(date.getTime()) +
-                                        "'' - interval ''0'' month),''yyyy-MM'')) as dw on u.user_id = dw.user_id " +
+                                        "where to_char(daily_work_date,''yyyy-MM'') = ''" + sdf2.format(date.getTime()) + "'') " +
+                                        "as dw on u.user_id = dw.user_id " +
                                         "where u.user_id_number  != ''1'' " +
                                         "GROUP BY u.user_id_number, u.user_fullname, dw.daily_work_date, dw.day_num " +
                                         "ORDER BY u.user_fullname, dw.daily_work_date', " +
@@ -1278,8 +1404,7 @@ public class MainController {
                                                 " join public.user_info ui on ui.user_info_id = u.user_info_id" +
                                                 " join public.user_role ur on ur.user_role_id = ui.user_role_id" +
                                                 " left join (select * from public.daily_work" +
-                                                " where to_char(daily_work_date,''yyyy-MM'') = to_char(date_trunc(''month'', ''" + sdf2.format(date.getTime()) +
-                                                "'' - interval ''0'' month),''yyyy-MM''))" +
+                                                " where to_char(daily_work_date,''yyyy-MM'') = ''" + sdf2.format(date.getTime()) + "'')" +
                                                 " as dw on u.user_id = dw.user_id" +
                                                 " WHERE us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = ''" + who + "'')" +
                                                 " AND (ua.user_activity_name != ''Уволен'' OR ua.user_activity_name IS NULL)" +
@@ -1306,6 +1431,7 @@ public class MainController {
                     actionFilter();
                 } else {
                     dataView.getColumns().clear();
+
                 }
             }
         }
@@ -1397,7 +1523,7 @@ public class MainController {
                 tableColName = tcc.generateColName(tableColName);
                 tableColumns[i - 1] = new TableColumn<>(tableColName);
                 tableColumns[i - 1].setCellValueFactory(new PropertyValueFactory<>(columnList.get(i - 1)));
-
+                tableColumns[i - 1].setCellFactory(c -> new TreeCell());
                 if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
                     if (i > 3) {
 
@@ -1776,6 +1902,24 @@ public class MainController {
         }
 
         dataView.getItems().addAll(backupList);
+        if (prevNode.equalsIgnoreCase("Сотрудники")) {
+            for (int i = 0; i < dataView.getItems().size(); i++) {
+                Optional<UserEntity> u = userRepository.findByUserIdNumber(dataView.getItems().get(i).getUser_id_number());
+                if (u.isPresent()) {
+                    System.out.println("user: "+ u.get().getUserInfoId().getUserLogin());
+                    boolean hasIndividualPrivilege = AccessController.checkIfUserHasIndividualPrivilege(u.get().getUserInfoId());
+                    System.out.println("hasIndividualPrivilege: " + hasIndividualPrivilege);
+                    if (hasIndividualPrivilege) {
+                        System.out.println(dataView.getItems().get(i).getUser_id_number());
+                        dataView.getItems().get(i).setTableColValue("user_role_name", "* " + dataView.getItems().get(i).getUser_role_name());
+                    }
+
+                }
+
+
+            }
+
+        }
     }
 
     public void actionEmplFilterClear() {
@@ -1799,11 +1943,11 @@ public class MainController {
         try {
             dBconnection.getStmt().executeUpdate("DELETE FROM public.task WHERE task_number = '" + itemID + "'");
             dBconnection.getC().commit();
-            setAlertStage("Действие выполнено", "Удаление задачи", "Выбранная задача была удалена из системы.", INFO);
+            setAlertStage("Действие выполнено", "Удаление задачи", "Выбранная задача была удалена из системы.", INFO, null);
             updateTableView();
         } catch (SQLException throwables) {
             setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
-                    "Возможно на задачу назначены исполнители или списаны часы.", WARN);
+                    "Возможно на задачу назначены исполнители или списаны часы.", WARN, null);
 
             dBconnection.closeDB();
             return;
@@ -1828,7 +1972,7 @@ public class MainController {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", null,
-                    e.getMessage(), ERROR);
+                    e.getMessage(), ERROR, null);
             e.printStackTrace();
         }
         return dataSelect;
@@ -1850,14 +1994,14 @@ public class MainController {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", null,
-                    e.getMessage(), ERROR);
+                    e.getMessage(), ERROR, null);
             e.printStackTrace();
         }
         return list;
     }
 
-    private void setAlertStage(String title, String header, String content, AlertController.AlertType type) {
-        fxWeaver.loadController(AlertController.class).show(title, header, content, type);
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
     }
 
     public void show() {

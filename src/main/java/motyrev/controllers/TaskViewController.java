@@ -21,6 +21,8 @@ import javafx.util.Callback;
 import lombok.RequiredArgsConstructor;
 import motyrev.code.DBconnection;
 import motyrev.code.DateEditingCell;
+import motyrev.domain.YearsRangeEntity;
+import motyrev.repo.YearsRangeRepository;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
@@ -36,6 +38,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
+
 @RequiredArgsConstructor
 @Component
 @FxmlView("taskView.fxml")
@@ -141,6 +144,11 @@ public class TaskViewController {
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
+
+    private final YearsRangeRepository yearsRangeRepository;
+    private int curYear = 0;
+    private int startYear = 2018;
+
     @FXML
     private void initialize() {
         stage = new Stage();
@@ -165,11 +173,18 @@ public class TaskViewController {
         summaryViewPane.setExpanded(false);
         showByStages.setSelected(false);
         startDate.setValue(LocalDate.of(2018, Month.JANUARY, 1));
-        endDate.setValue(LocalDate.now());
+        List<YearsRangeEntity> yearsRange = yearsRangeRepository.findAll();
+        curYear = Integer.parseInt(yearsRange.get(0).getYear());
+        startYear = Integer.parseInt(yearsRange.get(0).getStartYear());
+        for (int i = startYear; i <= curYear; i++) {
+            yearBox.getItems().add(i);
+        }
+        endDate.setValue(LocalDate.now().withYear(curYear));
         monthBox.getItems().addAll(months);
-        yearBox.getItems().addAll(2018, 2019, 2020, 2021, 2022);
-        monthBox.setValue(months[LocalDate.now().getMonth().ordinal()]);
-        yearBox.setValue(LocalDate.now().getYear());
+
+
+        monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
+        yearBox.setValue(LocalDate.now().withYear(curYear).getYear());
         yearBox.setDisable(true);
         monthBox.setDisable(true);
         hideEmpty.setSelected(true);
@@ -178,8 +193,8 @@ public class TaskViewController {
         specDataSummaryByUser.clear();
         specData.clear();
         specDataExecutor.clear();
-        year = LocalDate.now().getYear();
-        month = months[LocalDate.now().getMonth().ordinal()];
+        year = LocalDate.now().withYear(curYear).getYear();
+        month = months[LocalDate.now().withYear(curYear).getMonth().ordinal()];
 
         hideEmpty.pressedProperty().addListener(observable -> {
             btnShow.setDisable(false);
@@ -261,7 +276,7 @@ public class TaskViewController {
                 monthBox.setDisable(true);
                 yearBox.setDisable(true);
                 startDate.setValue(LocalDate.of(2018, Month.JANUARY, 1));
-                endDate.setValue(LocalDate.now());
+                endDate.setValue(LocalDate.now().withYear(curYear));
                 // summaryViewTablesLoadByUsers(taskNumber);
 
             }
@@ -273,6 +288,7 @@ public class TaskViewController {
         stage.setTitle(title);
         stage.showAndWait();
     }
+
     public void initTaskView(String task) {
         formClear();
 
@@ -989,8 +1005,8 @@ public class TaskViewController {
                         ObservableList<String> row = FXCollections.observableArrayList();
                         TableColumn<ObservableList<String>, String>[] tableColumnDays = new TableColumn[0];
 
-                        LocalDate startDt = LocalDate.now();
-                        LocalDate prevDt = LocalDate.now();
+                        LocalDate startDt = LocalDate.now().withYear(curYear);
+                        LocalDate prevDt = LocalDate.now().withYear(curYear);
                         int nextdayOfMonth = 0;
                         Integer daycount = 0;
                         //  if (allTime.isSelected()) {
@@ -1057,7 +1073,7 @@ public class TaskViewController {
                                     String day = start_date.substring(8);
                                     startDt = LocalDate.of(Integer.parseInt(year), Integer.parseInt(month), Integer.parseInt(day));
                                /* startDate.setValue(startDt);
-                                endDate.setValue(LocalDate.now());*/
+                                endDate.setValue(LocalDate.now().withYear(curYear));*/
                                     nextdayOfMonth = startDt.getDayOfMonth();
                                     if (prevDt == null || prevDt.getMonth().getValue() != startDt.getMonth().getValue() ||
                                             prevDt.getYear() != startDt.getYear()) {
@@ -1260,7 +1276,7 @@ public class TaskViewController {
                         dataSum.clear();
                         ObservableList<String> row = FXCollections.observableArrayList();
                         TableColumn<ObservableList<String>, String>[] tableColumnDays;
-                        LocalDate startDt = LocalDate.now();
+                        LocalDate startDt = LocalDate.now().withYear(curYear);
                         LocalDate prevDt = null;
                         int nextdayOfMonth = 0;
                         dBconnection.query(
@@ -1293,11 +1309,11 @@ public class TaskViewController {
                                         String year = start_date.substring(0, 4);
                                         String month = start_date.substring(5, 7);
                                         String day = start_date.substring(8);
-                                        yearscount = LocalDate.now().getYear() - Integer.parseInt(year);
+                                        yearscount = LocalDate.now().withYear(curYear).getYear() - Integer.parseInt(year);
                                         startDt = LocalDate.of(Integer.parseInt(year), Integer.parseInt(month), Integer.parseInt(day));
 
                                         startDate.setValue(startDt);
-                                        endDate.setValue(LocalDate.now());
+                                        endDate.setValue(LocalDate.now().withYear(curYear));
                                         //    yearscount = endDate.getValue().getYear() - startDate.getValue().getYear();
                                         nextdayOfMonth = startDt.getDayOfMonth();
                                     }
@@ -1524,8 +1540,8 @@ public class TaskViewController {
                         ObservableList<String> row = FXCollections.observableArrayList();
                         TableColumn<ObservableList<String>, String>[] tableColumnDays = new TableColumn[0];
 
-                        LocalDate startDt = LocalDate.now();
-                        LocalDate prevDt = LocalDate.now();
+                        LocalDate startDt = LocalDate.now().withYear(curYear);
+                        LocalDate prevDt = LocalDate.now().withYear(curYear);
                         int nextdayOfMonth = 0;
                         Integer daycount = 0;
                         //   if (allTime.isSelected()) {
@@ -1587,7 +1603,7 @@ public class TaskViewController {
                                     String day = start_date.substring(8);
                                     startDt = LocalDate.of(Integer.parseInt(year), Integer.parseInt(month), Integer.parseInt(day));
                                     // startDate.setValue(startDt);
-                                    // endDate.setValue(LocalDate.now());
+                                    // endDate.setValue(LocalDate.now().withYear(curYear));
                                     nextdayOfMonth = startDt.getDayOfMonth();
                                     if (prevDt == null || prevDt.getMonth().getValue() != startDt.getMonth().getValue() ||
                                             prevDt.getYear() != startDt.getYear()) {
@@ -1753,7 +1769,7 @@ public class TaskViewController {
                         specDataSummary.clear();
                         ObservableList<String> row = FXCollections.observableArrayList();
                         TableColumn<ObservableList<String>, String>[] tableColumnDays;
-                        LocalDate startDt = LocalDate.now();
+                        LocalDate startDt = LocalDate.now().withYear(curYear);
                         LocalDate prevDt = null;
                         int nextdayOfMonth = 0;
                         dBconnection.query(
@@ -1778,7 +1794,7 @@ public class TaskViewController {
                             if (allTime.isSelected()) {
                                 int yearscount = 0;
 
-                                // LocalDate taskIncomeDate = LocalDate.now();
+                                // LocalDate taskIncomeDate = LocalDate.now().withYear(curYear);
                                 dBconnection.query("SELECT  t.task_income_date FROM public.task t WHERE  t.task_number = '" + task + "'");
                                 try {
 
@@ -1789,7 +1805,7 @@ public class TaskViewController {
                                         String day = start_date.substring(8);
                                         startDt = LocalDate.of(Integer.parseInt(year), Integer.parseInt(month), Integer.parseInt(day));
                                         startDate.setValue(startDt);
-                                        endDate.setValue(LocalDate.now());
+                                        endDate.setValue(LocalDate.now().withYear(curYear));
                                         //   yearscount = endDate.getValue().getYear() - startDate.getValue().getYear();
                                         nextdayOfMonth = startDt.getDayOfMonth();
                                     }

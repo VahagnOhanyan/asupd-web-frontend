@@ -78,7 +78,7 @@ public class ApproveController {
                 "join public.current_approve ca on ca.current_approve_id = ah.current_approve_id " +
                 "join public.user_role ur on ur.user_role_id = ah.user_role_id " +
                 "WHERE sheet_month = '" + month + "' AND sheet_year = '" + year + "' AND " +
-                "user_id = (SELECT user_id FROM public.user WHERE user_id_number = '" + user.substring(1, user.indexOf(",")) + "') " +
+                "user_id = (SELECT user_id FROM public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "') " +
                 "ORDER by ah.approve_date";
 
         tableGenerator(sql);

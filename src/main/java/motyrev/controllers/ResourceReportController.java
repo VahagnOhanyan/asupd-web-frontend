@@ -19,10 +19,12 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import lombok.RequiredArgsConstructor;
+import motyrev.code.ToggleSwitchCustom;
+import motyrev.domain.YearsRangeEntity;
+import motyrev.repo.YearsRangeRepository;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.apache.poi.hssf.usermodel.HSSFCellStyle;
 import org.apache.poi.ss.usermodel.*;
-import org.controlsfx.control.ToggleSwitch;
 import motyrev.code.DBconnection;
 import motyrev.interfaces.impls.CollectionUserState;
 import motyrev.interfaces.impls.CollectionWorksBook;
@@ -40,6 +42,7 @@ import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
+import java.util.List;
 
 @RequiredArgsConstructor
 @Component
@@ -71,7 +74,7 @@ public class ResourceReportController {
     @FXML
     private RadioButton reportSwitchForHalfYear;
     @FXML
-    private ToggleSwitch approveSwitch;
+    private ToggleSwitchCustom approveSwitch;
     @FXML
     private DatePicker startDate;
     @FXML
@@ -96,10 +99,10 @@ public class ResourceReportController {
     DateTimeFormatter sdf2 = DateTimeFormatter.ofPattern("MM");
     DateTimeFormatter sdf3 = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
-/*    private final Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-    private final Alert warningAlert = new Alert(Alert.AlertType.WARNING);
-    private final Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-    private final Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
+    /*    private final Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
+        private final Alert warningAlert = new Alert(Alert.AlertType.WARNING);
+        private final Alert errorAlert = new Alert(Alert.AlertType.ERROR);
+        private final Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
 
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> dataProjects = FXCollections.observableArrayList();
@@ -118,7 +121,7 @@ public class ResourceReportController {
     LocalDate fourthQuarterEnd = LocalDate.of(LocalDate.now().getYear(), Month.of(12), 31);
 
     private final DBconnection dBconnection;
-
+    private final YearsRangeRepository yearsRangeRepository;
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
@@ -130,6 +133,9 @@ public class ResourceReportController {
     private final TimeSheetController timeSheetController;
     private static final String pattern = "yyyy-MM-dd";
     private String filePath;
+    private final AlertController alertController;
+    private int startYear = 2018;
+    private int curYear = LocalDate.now().getYear();
 
     @FXML
     private void initialize() {
@@ -140,13 +146,30 @@ public class ResourceReportController {
         stage.setResizable(false);
         stage.initModality(Modality.WINDOW_MODAL);
 
-        yearBox.getItems().addAll("2018", "2019", "2020", "2021", "2022");
+        List<YearsRangeEntity> yearsRange = yearsRangeRepository.findAll();
+        curYear = Integer.parseInt(yearsRange.get(0).getYear());
+        startYear = Integer.parseInt(yearsRange.get(0).getStartYear());
+        for (int i = startYear; i <= curYear; i++) {
+            yearBox.getItems().add(String.valueOf(i));
+        }
+        firstQuarterStart = firstQuarterStart.withYear(curYear);
+        firstQuarterEnd = firstQuarterEnd.withYear(curYear);
+        secondQuarterStart = secondQuarterStart.withYear(curYear);
+        secondQuarterEnd = secondQuarterEnd.withYear(curYear);
+        thirdQuarterStart = thirdQuarterStart.withYear(curYear);
+        thirdQuarterEnd = thirdQuarterEnd.withYear(curYear);
+        fourthQuarterStart = fourthQuarterStart.withYear(curYear);
+        fourthQuarterEnd = fourthQuarterEnd.withYear(curYear);
+
         halfyearBox.getItems().addAll("I", "II");
         quarterBox.getItems().addAll("I", "II", "III", "IV");
         String[] months = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
         monthBox.getItems().addAll(months);
         reportSwitch.setSelected(true);
-
+        approveSwitch.setOnMouseClicked(e -> {
+            approveSwitch.switchButton();
+            System.out.println("approveSwitch.isSelected(): " + approveSwitch.isSelected());
+        });
         reportSwitch.selectedProperty().addListener(observable -> {
             if (reportSwitch.isSelected()) {
                 startDate.setVisible(true);
@@ -157,7 +180,7 @@ public class ResourceReportController {
                 yearBox.setVisible(false);
                 endDate.setVisible(true);
                 startDate.setValue(LocalDate.of(2018, 1, 1));
-                endDate.setValue(LocalDate.now());
+                endDate.setValue(LocalDate.now().withYear(curYear));
             }
         });
 
@@ -171,8 +194,8 @@ public class ResourceReportController {
                 startDate.setDisable(false);
                 endDate.setVisible(true);
                 endDate.setPromptText("по");
-                startDate.setValue(LocalDate.now());
-                endDate.setValue(LocalDate.now());
+                startDate.setValue(LocalDate.now().withYear(curYear));
+                endDate.setValue(LocalDate.now().withYear(curYear));
             }
         });
 
@@ -184,10 +207,10 @@ public class ResourceReportController {
                 monthBox.setVisible(false);
                 quarterBox.setVisible(false);
                 halfyearBox.setVisible(false);
-                startDate.setValue(LocalDate.of(LocalDate.now().getYear(), Month.of(1), 1));
+                startDate.setValue(LocalDate.of(curYear, Month.of(1), 1));
                 yearBox.setVisible(true);
-                yearBox.setValue(String.valueOf(LocalDate.now().getYear()));
-                endDate.setValue(LocalDate.now());
+                yearBox.setValue(String.valueOf(curYear));
+                endDate.setValue(LocalDate.now().withYear(curYear).withYear(curYear));
             }
         });
         reportSwitchForHalfYear.selectedProperty().addListener(observable -> {
@@ -197,16 +220,16 @@ public class ResourceReportController {
                 monthBox.setVisible(false);
                 quarterBox.setVisible(false);
                 halfyearBox.setVisible(true);
-                if (LocalDate.now().isBefore(LocalDate.of(LocalDate.now().getYear(), Month.of(6), 30))) {
+                if (LocalDate.now().withYear(curYear).withYear(curYear).isBefore(LocalDate.of(curYear, Month.of(6), 30))) {
                     halfyearBox.setValue("I");
-                    startDate.setValue(LocalDate.of(LocalDate.now().getYear(), Month.of(1), 1));
+                    startDate.setValue(LocalDate.of(curYear, Month.of(1), 1));
                 } else {
                     halfyearBox.setValue("II");
-                    startDate.setValue(LocalDate.of(LocalDate.now().getYear(), Month.of(7), 1));
+                    startDate.setValue(LocalDate.of(curYear, Month.of(7), 1));
                 }
                 yearBox.setVisible(true);
-                yearBox.setValue(String.valueOf(LocalDate.now().getYear()));
-                endDate.setValue(LocalDate.now());
+                yearBox.setValue(String.valueOf(curYear));
+                endDate.setValue(LocalDate.now().withYear(curYear));
             }
         });
 
@@ -217,22 +240,22 @@ public class ResourceReportController {
                 monthBox.setVisible(false);
                 halfyearBox.setVisible(false);
                 quarterBox.setVisible(true);
-                if (LocalDate.now().isBefore(secondQuarterStart)) {
+                if (LocalDate.now().withYear(curYear).isBefore(secondQuarterStart)) {
                     quarterBox.setValue("I");
                     startDate.setValue(firstQuarterStart);
-                } else if (LocalDate.now().isBefore(thirdQuarterStart)) {
+                } else if (LocalDate.now().withYear(curYear).isBefore(thirdQuarterStart)) {
                     quarterBox.setValue("II");
                     startDate.setValue(secondQuarterStart);
-                } else if (LocalDate.now().isBefore(fourthQuarterStart)) {
+                } else if (LocalDate.now().withYear(curYear).isBefore(fourthQuarterStart)) {
                     quarterBox.setValue("III");
                     startDate.setValue(thirdQuarterStart);
                 } else {
                     quarterBox.setValue("IV");
                     startDate.setValue(fourthQuarterStart);
                 }
-                endDate.setValue(LocalDate.now());
+                endDate.setValue(LocalDate.now().withYear(curYear));
                 yearBox.setVisible(true);
-                yearBox.setValue(String.valueOf(LocalDate.now().getYear()));
+                yearBox.setValue(String.valueOf(curYear));
             }
         });
 
@@ -243,11 +266,11 @@ public class ResourceReportController {
                 quarterBox.setVisible(false);
                 halfyearBox.setVisible(false);
                 monthBox.setVisible(true);
-                monthBox.setValue(months[LocalDate.now().getMonth().ordinal()]);
+                monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
                 yearBox.setVisible(true);
-                yearBox.setValue(String.valueOf(LocalDate.now().getYear()));
-                startDate.setValue(LocalDate.of(LocalDate.now().getYear(), LocalDate.now().getMonth(), 1));
-                endDate.setValue(LocalDate.now());
+                yearBox.setValue(String.valueOf(curYear));
+                startDate.setValue(LocalDate.of(curYear, LocalDate.now().withYear(curYear).getMonth(), 1));
+                endDate.setValue(LocalDate.now().withYear(curYear));
             }
         });
 
@@ -298,7 +321,7 @@ public class ResourceReportController {
         endDate.valueProperty().addListener((observable) -> {
             System.out.println("startDate: " + startDate.getValue() + " endDate: " + endDate.getValue());
             btnGenerate.setDisable(
-                    endDate.getValue() == null || (endDate.getValue() != null && endDate.getValue().isAfter(LocalDate.now())));
+                    endDate.getValue() == null || (endDate.getValue() != null && endDate.getValue().isAfter(LocalDate.now().withYear(curYear))));
         });
 
         StringConverter converter = new StringConverter<LocalDate>() {
@@ -372,15 +395,15 @@ public class ResourceReportController {
     }
 
     private void checkIfNowIsWithinRange() {
-        if (LocalDate.now().isAfter(startDate.getValue()) && LocalDate.now().isBefore(endDate.getValue())) {
-            endDate.setValue(LocalDate.now());
+        if (LocalDate.now().withYear(curYear).isAfter(startDate.getValue()) && LocalDate.now().withYear(curYear).isBefore(endDate.getValue())) {
+            endDate.setValue(LocalDate.now().withYear(curYear));
         }
     }
 
     public void addData() {
         formClear();
         startDate.setValue(LocalDate.of(2018, 1, 1));
-        endDate.setValue(LocalDate.now());
+        endDate.setValue(LocalDate.now().withYear(curYear));
     }
 
     public void generateResourceReport(ActionEvent actionEvent) {
@@ -1504,217 +1527,127 @@ public class ResourceReportController {
                 updateProgress(counter, size);
                 Thread.sleep(20);
 
-                Platform.runLater(new Runnable() {
+                Platform.runLater(() -> {
+                    txtLabel.setText("");
 
-                    @Override
-                    public void run() {
-                        txtLabel.setText("");
+                    if (approveSwitch.isSelected()) {
 
-                        if (approveSwitch.isSelected()) {
+                        if (MainController.role.equalsIgnoreCase(SUPER_USER) || MainController.role.equalsIgnoreCase(ADMIN) ||
+                                MainController.role.equalsIgnoreCase("АУП")) {
+                            dataApproved(
+                                    "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve FROM public.user u " +
+                                            "join public.daily_work dw on dw.user_id = u.user_id " +
+                                            "left join public.current_approve ca on ca.user_id = u.user_id AND ca.sheet_month = to_char(dw.daily_work_date, 'MM') AND ca.sheet_year = to_char(dw.daily_work_date, 'YYYY') " +
+                                            "WHERE " + generatePeriod() + " " +
+                                            "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve " +
+                                            "ORDER BY u.user_fullname");
+                        } else if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
+                            dataApproved(
+                                    "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve FROM public.user u " +
+                                            "join public.daily_work dw on dw.user_id = u.user_id " +
+                                            "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
+                                            "join public.stage s on s.stage_id = sd.stage_id " +
+                                            "join public.task t on t.task_id = s.task_id " +
+                                            "join public.project p on p.project_id = t.project_id " +
+                                            "join public.project_manager pm on pm.project_id = p.project_id " +
+                                            "left join public.current_approve ca on ca.user_id = u.user_id AND ca.sheet_month = to_char(dw.daily_work_date, 'MM') AND ca.sheet_year = to_char(dw.daily_work_date, 'YYYY') " +
+                                            "WHERE " + generatePeriod() + " AND pm.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" +
+                                            MainController.who + "') " +
+                                            "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve " +
+                                            "ORDER BY u.user_fullname");
+                        } else if (MainController.role.equalsIgnoreCase(DEPARTMENT_HEAD) || MainController.role.equalsIgnoreCase(LEAD_SPECIALIST)) {
+                            dataApproved(
+                                    "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve FROM public.user u " +
+                                            "join public.daily_work dw on dw.user_id = u.user_id " +
+                                            "left join public.user_subordination us on us.user_sub_id = u.user_id " +
+                                            "left join public.current_approve ca on ca.user_id = u.user_id AND ca.sheet_month = to_char(dw.daily_work_date, 'MM') AND ca.sheet_year = to_char(dw.daily_work_date, 'YYYY') " +
+                                            "WHERE " + generatePeriod() + " AND " +
+                                            "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +
+                                            "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
+                                            "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve " +
+                                            "ORDER BY u.user_fullname");
+                        } else {
+                            dataApproved("");
+                        }
 
-                            if (MainController.role.equalsIgnoreCase(SUPER_USER) || MainController.role.equalsIgnoreCase(ADMIN) ||
-                                    MainController.role.equalsIgnoreCase("АУП")) {
-                                dataApproved(
-                                        "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve FROM public.user u " +
-                                                "join public.daily_work dw on dw.user_id = u.user_id " +
-                                                "left join public.current_approve ca on ca.user_id = u.user_id AND ca.sheet_month = to_char(dw.daily_work_date, 'MM') AND ca.sheet_year = to_char(dw.daily_work_date, 'YYYY') " +
-                                                "WHERE " + generatePeriod() + " " +
-                                                "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve " +
-                                                "ORDER BY u.user_fullname");
-                            } else if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
-                                dataApproved(
-                                        "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve FROM public.user u " +
-                                                "join public.daily_work dw on dw.user_id = u.user_id " +
-                                                "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
-                                                "join public.stage s on s.stage_id = sd.stage_id " +
-                                                "join public.task t on t.task_id = s.task_id " +
-                                                "join public.project p on p.project_id = t.project_id " +
-                                                "join public.project_manager pm on pm.project_id = p.project_id " +
-                                                "left join public.current_approve ca on ca.user_id = u.user_id AND ca.sheet_month = to_char(dw.daily_work_date, 'MM') AND ca.sheet_year = to_char(dw.daily_work_date, 'YYYY') " +
-                                                "WHERE " + generatePeriod() + " AND pm.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" +
-                                                MainController.who + "') " +
-                                                "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve " +
-                                                "ORDER BY u.user_fullname");
-                            } else if (MainController.role.equalsIgnoreCase(DEPARTMENT_HEAD) || MainController.role.equalsIgnoreCase(LEAD_SPECIALIST)) {
-                                dataApproved(
-                                        "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve FROM public.user u " +
-                                                "join public.daily_work dw on dw.user_id = u.user_id " +
-                                                "left join public.user_subordination us on us.user_sub_id = u.user_id " +
-                                                "left join public.current_approve ca on ca.user_id = u.user_id AND ca.sheet_month = to_char(dw.daily_work_date, 'MM') AND ca.sheet_year = to_char(dw.daily_work_date, 'YYYY') " +
-                                                "WHERE " + generatePeriod() + " AND " +
-                                                "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +
-                                                "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
-                                                "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve " +
-                                                "ORDER BY u.user_fullname");
-                            } else {
-                                dataApproved("");
+                        for (ObservableList observableList : dataApproved) {
+
+                            if (observableList.get(2) == null || observableList.get(4).equals("f") || observableList.get(5).equals("f") ||
+                                    observableList.get(6).equals("f")) {
+                                notApproved = notApproved + "\n" + observableList.get(0) + " за " + observableList.get(1);
                             }
+                        }
 
-                            for (ObservableList observableList : dataApproved) {
+                        TextArea textArea = new TextArea(notApproved);
+                        textArea.setEditable(false);
+                        textArea.setWrapText(true);
 
-                                if (observableList.get(2) == null || observableList.get(4).equals("f") || observableList.get(5).equals("f") ||
-                                        observableList.get(6).equals("f")) {
-                                    notApproved = notApproved + "\n" + observableList.get(0) + " за " + observableList.get(1);
-                                }
-                            }
+                        textArea.setMaxWidth(Double.MAX_VALUE);
+                        textArea.setMaxHeight(Double.MAX_VALUE);
+                        GridPane.setVgrow(textArea, Priority.ALWAYS);
+                        GridPane.setHgrow(textArea, Priority.ALWAYS);
 
-                            TextArea textArea = new TextArea(notApproved);
-                            textArea.setEditable(false);
-                            textArea.setWrapText(true);
+                        GridPane expContent = new GridPane();
+                        expContent.setMaxWidth(Double.MAX_VALUE);
+                        expContent.add(textArea, 0, 1);
+                        alertController.show("Неутвержденные данные", null, "В отчете присутствуют данные, не проверенные ответственным руководителем. Отчет будет открыт после закрытия данного окна.\n\nДля просмотра деталей разверните форму ниже:", AlertController.AlertType.WARN, expContent);
+                        notApproved = "";
+                        textArea.setText("");
 
-                            textArea.setMaxWidth(Double.MAX_VALUE);
-                            textArea.setMaxHeight(Double.MAX_VALUE);
-                            GridPane.setVgrow(textArea, Priority.ALWAYS);
-                            GridPane.setHgrow(textArea, Priority.ALWAYS);
+                        if (MainController.role.equalsIgnoreCase(SUPER_USER) || MainController.role.equalsIgnoreCase(ADMIN) ||
+                                MainController.role.equalsIgnoreCase("АУП")) {
+                            dataApproved(
+                                    "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') FROM public.user u " +
+                                            "join public.daily_work dw on dw.user_id = u.user_id " +
+                                            "join public.user_activity ua on ua.user_activity_id = u.user_Activity_id " +
+                                            "WHERE " + generatePeriod() + " AND ua.user_activity_name = 'Активен' " +
+                                            "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') " +
+                                            "ORDER BY u.user_fullname, to_char(dw.daily_work_date, 'YYYY'), to_char(dw.daily_work_date, 'MM')");
+                        } else if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
+                            dataApproved(
+                                    "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') FROM public.user u " +
+                                            "join public.daily_work dw on dw.user_id = u.user_id " +
+                                            "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
+                                            "join public.stage s on s.stage_id = sd.stage_id " +
+                                            "join public.task t on t.task_id = s.task_id " +
+                                            "join public.project p on p.project_id = t.project_id " +
+                                            "join public.project_manager pm on pm.project_id = p.project_id " +
+                                            "join public.user_activity ua on ua.user_activity_id = u.user_Activity_id " +
+                                            "WHERE " + generatePeriod() +
+                                            " AND ua.user_activity_name = 'Активен' AND pm.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" +
+                                            MainController.who + "') " +
+                                            "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') " +
+                                            "ORDER BY u.user_fullname, to_char(dw.daily_work_date, 'YYYY'), to_char(dw.daily_work_date, 'MM')");
+                        } else if (MainController.role.equalsIgnoreCase(DEPARTMENT_HEAD) || MainController.role.equalsIgnoreCase(LEAD_SPECIALIST)) {
+                            dataApproved(
+                                    "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') FROM public.user u " +
+                                            "join public.daily_work dw on dw.user_id = u.user_id " +
+                                            "join public.user_activity ua on ua.user_activity_id = u.user_Activity_id " +
+                                            "left join public.user_subordination us on us.user_sub_id = u.user_id " +
+                                            "left join public.current_approve ca on ca.user_id = u.user_id AND ca.sheet_month = to_char(dw.daily_work_date, 'MM') AND ca.sheet_year = to_char(dw.daily_work_date, 'YYYY') " +
+                                            "WHERE " + generatePeriod() + " AND ua.user_activity_name = 'Активен' AND " +
+                                            "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +
+                                            "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
+                                            "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') " +
+                                            "ORDER BY u.user_fullname, to_char(dw.daily_work_date, 'YYYY'), to_char(dw.daily_work_date, 'MM')");
+                        } else {
+                            dataApproved("");
+                        }
 
-                            GridPane expContent = new GridPane();
-                            expContent.setMaxWidth(Double.MAX_VALUE);
-                            expContent.add(textArea, 0, 1);
+                        String userTabels = "";
 
-                          /*  warningAlert.setTitle("Неутвержденные данные");
-                            warningAlert.setHeaderText(null);
-                            warningAlert.setContentText(
-                                    "В отчете присутствуют данные, не проверенные ответственным руководителем. Отчет будет открыт после закрытия данного окна.\n\nДля просмотра деталей разверните форму ниже:");
-                            warningAlert.getDialogPane().setExpandableContent(expContent);
-                            warningAlert.showAndWait();*/
-                            notApproved = "";
-                            textArea.setText("");
-
-                            if (MainController.role.equalsIgnoreCase(SUPER_USER) || MainController.role.equalsIgnoreCase(ADMIN) ||
-                                    MainController.role.equalsIgnoreCase("АУП")) {
-                                dataApproved(
-                                        "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') FROM public.user u " +
-                                                "join public.daily_work dw on dw.user_id = u.user_id " +
-                                                "join public.user_activity ua on ua.user_activity_id = u.user_Activity_id " +
-                                                "WHERE " + generatePeriod() + " AND ua.user_activity_name = 'Активен' " +
-                                                "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') " +
-                                                "ORDER BY u.user_fullname, to_char(dw.daily_work_date, 'YYYY'), to_char(dw.daily_work_date, 'MM')");
-                            } else if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
-                                dataApproved(
-                                        "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') FROM public.user u " +
-                                                "join public.daily_work dw on dw.user_id = u.user_id " +
-                                                "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
-                                                "join public.stage s on s.stage_id = sd.stage_id " +
-                                                "join public.task t on t.task_id = s.task_id " +
-                                                "join public.project p on p.project_id = t.project_id " +
-                                                "join public.project_manager pm on pm.project_id = p.project_id " +
-                                                "join public.user_activity ua on ua.user_activity_id = u.user_Activity_id " +
-                                                "WHERE " + generatePeriod() +
-                                                " AND ua.user_activity_name = 'Активен' AND pm.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" +
-                                                MainController.who + "') " +
-                                                "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') " +
-                                                "ORDER BY u.user_fullname, to_char(dw.daily_work_date, 'YYYY'), to_char(dw.daily_work_date, 'MM')");
-                            } else if (MainController.role.equalsIgnoreCase(DEPARTMENT_HEAD) || MainController.role.equalsIgnoreCase(LEAD_SPECIALIST)) {
-                                dataApproved(
-                                        "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') FROM public.user u " +
-                                                "join public.daily_work dw on dw.user_id = u.user_id " +
-                                                "join public.user_activity ua on ua.user_activity_id = u.user_Activity_id " +
-                                                "left join public.user_subordination us on us.user_sub_id = u.user_id " +
-                                                "left join public.current_approve ca on ca.user_id = u.user_id AND ca.sheet_month = to_char(dw.daily_work_date, 'MM') AND ca.sheet_year = to_char(dw.daily_work_date, 'YYYY') " +
-                                                "WHERE " + generatePeriod() + " AND ua.user_activity_name = 'Активен' AND " +
-                                                "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +
-                                                "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
-                                                "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') " +
-                                                "ORDER BY u.user_fullname, to_char(dw.daily_work_date, 'YYYY'), to_char(dw.daily_work_date, 'MM')");
-                            } else {
-                                dataApproved("");
-                            }
-
-                            String userTabels = "";
-
-                            for (int k = 0; k < dataApproved.size(); k++) {
-                                if (!sdf.format(startDate.getValue()).equals(sdf.format(endDate.getValue()))) {
-                                    if (dataApproved.get(k).get(2).toString().equals(sdf.format(startDate.getValue()))) {
-
-                                        if (!userTabels.contains(dataApproved.get(k).get(0).toString())) {
-                                            userTabels = dataApproved.get(k).get(0).toString();
-
-                                            for (int i = Integer.parseInt(sdf2.format(startDate.getValue())); i <= 12; i++) {
-                                                if (i > 9) {
-                                                    userTabels = userTabels + "," + i;
-                                                } else {
-                                                    userTabels = userTabels + ",0" + i;
-                                                }
-                                            }
-
-                                            userTabels = userTabels.replace(dataApproved.get(k).get(1).toString(), ",");
-                                        } else {
-                                            userTabels = userTabels.replace(dataApproved.get(k).get(1).toString(), ",");
-                                        }
-
-                                        if (k != dataApproved.size() - 1) {
-                                            if (!dataApproved.get(k).get(0).toString().equals(dataApproved.get(k + 1).get(0).toString()) |
-                                                    !dataApproved.get(k).get(2).toString().equals(dataApproved.get(k + 1).get(2))) {
-                                                notApproved =
-                                                        (notApproved + userTabels + "." + dataApproved.get(k).get(2).toString() + "\n").replace(",,", "");
-                                            }
-                                        } else {
-                                            notApproved = (notApproved + userTabels + "." + dataApproved.get(k).get(2).toString() + "\n").replace(",,", "");
-                                        }
-                                    } else if (dataApproved.get(k).get(2).toString().equals(sdf.format(endDate.getValue()))) {
-                                        if (!userTabels.contains(dataApproved.get(k).get(0).toString())) {
-                                            userTabels = dataApproved.get(k).get(0).toString();
-
-                                            for (int i = 1; i <= Integer.parseInt(sdf2.format(endDate.getValue())); i++) {
-                                                if (i > 9) {
-                                                    userTabels = userTabels + "," + i;
-                                                } else {
-                                                    userTabels = userTabels + ",0" + i;
-                                                }
-                                            }
-
-                                            userTabels = userTabels.replace(dataApproved.get(k).get(1).toString(), ",");
-                                        } else {
-                                            userTabels = userTabels.replace(dataApproved.get(k).get(1).toString(), ",");
-                                        }
-
-                                        if (k != dataApproved.size() - 1) {
-                                            if (!dataApproved.get(k).get(0).toString().equals(dataApproved.get(k + 1).get(0).toString()) |
-                                                    !dataApproved.get(k).get(2).toString().equals(dataApproved.get(k + 1).get(2))) {
-                                                notApproved =
-                                                        (notApproved + userTabels + "." + dataApproved.get(k).get(2).toString() + "\n").replace(",,", "");
-                                            }
-                                        } else {
-                                            notApproved = (notApproved + userTabels + "." + dataApproved.get(k).get(2).toString() + "\n").replace(",,", "");
-                                        }
-                                    } else {
-                                        if (!userTabels.contains(dataApproved.get(k).get(0).toString())) {
-                                            userTabels = dataApproved.get(k).get(0).toString();
-
-                                            for (int i = 1; i <= 12; i++) {
-                                                if (i > 9) {
-                                                    userTabels = userTabels + "," + i;
-                                                } else {
-                                                    userTabels = userTabels + ",0" + i;
-                                                }
-                                            }
-
-                                            userTabels = userTabels.replace(dataApproved.get(k).get(1).toString(), ",");
-                                        } else {
-                                            userTabels = userTabels.replace(dataApproved.get(k).get(1).toString(), ",");
-                                        }
-
-                                        if (k != dataApproved.size() - 1) {
-                                            if (!dataApproved.get(k).get(0).toString().equals(dataApproved.get(k + 1).get(0).toString()) |
-                                                    !dataApproved.get(k).get(2).toString().equals(dataApproved.get(k + 1).get(2))) {
-                                                notApproved =
-                                                        (notApproved + userTabels + "." + dataApproved.get(k).get(2).toString() + "\n").replace(",,", "");
-                                            }
-                                        } else {
-                                            notApproved = (notApproved + userTabels + "." + dataApproved.get(k).get(2).toString() + "\n").replace(",,", "");
-                                        }
-                                    }
-                                } else {
+                        for (int k = 0; k < dataApproved.size(); k++) {
+                            if (!sdf.format(startDate.getValue()).equals(sdf.format(endDate.getValue()))) {
+                                if (dataApproved.get(k).get(2).toString().equals(sdf.format(startDate.getValue()))) {
 
                                     if (!userTabels.contains(dataApproved.get(k).get(0).toString())) {
                                         userTabels = dataApproved.get(k).get(0).toString();
 
-                                        for (int i = Integer.parseInt(sdf2.format(startDate.getValue()));
-                                             i <= Integer.parseInt(sdf2.format(endDate.getValue())); i++) {
-                                            if (i > 9) {
-                                                userTabels = userTabels + "," + i;
+                                        for (int i1 = Integer.parseInt(sdf2.format(startDate.getValue())); i1 <= 12; i1++) {
+                                            if (i1 > 9) {
+                                                userTabels = userTabels + "," + i1;
                                             } else {
-                                                userTabels = userTabels + ",0" + i;
+                                                userTabels = userTabels + ",0" + i1;
                                             }
                                         }
 
@@ -1726,82 +1659,157 @@ public class ResourceReportController {
                                     if (k != dataApproved.size() - 1) {
                                         if (!dataApproved.get(k).get(0).toString().equals(dataApproved.get(k + 1).get(0).toString()) |
                                                 !dataApproved.get(k).get(2).toString().equals(dataApproved.get(k + 1).get(2))) {
-                                            notApproved = (notApproved + userTabels + "." + dataApproved.get(k).get(2).toString() + "\n").replace(",,", "");
+                                            notApproved =
+                                                    (notApproved + userTabels + "." + dataApproved.get(k).get(2).toString() + "\n").replace(",,", "");
+                                        }
+                                    } else {
+                                        notApproved = (notApproved + userTabels + "." + dataApproved.get(k).get(2).toString() + "\n").replace(",,", "");
+                                    }
+                                } else if (dataApproved.get(k).get(2).toString().equals(sdf.format(endDate.getValue()))) {
+                                    if (!userTabels.contains(dataApproved.get(k).get(0).toString())) {
+                                        userTabels = dataApproved.get(k).get(0).toString();
+
+                                        for (int i1 = 1; i1 <= Integer.parseInt(sdf2.format(endDate.getValue())); i1++) {
+                                            if (i1 > 9) {
+                                                userTabels = userTabels + "," + i1;
+                                            } else {
+                                                userTabels = userTabels + ",0" + i1;
+                                            }
+                                        }
+
+                                        userTabels = userTabels.replace(dataApproved.get(k).get(1).toString(), ",");
+                                    } else {
+                                        userTabels = userTabels.replace(dataApproved.get(k).get(1).toString(), ",");
+                                    }
+
+                                    if (k != dataApproved.size() - 1) {
+                                        if (!dataApproved.get(k).get(0).toString().equals(dataApproved.get(k + 1).get(0).toString()) |
+                                                !dataApproved.get(k).get(2).toString().equals(dataApproved.get(k + 1).get(2))) {
+                                            notApproved =
+                                                    (notApproved + userTabels + "." + dataApproved.get(k).get(2).toString() + "\n").replace(",,", "");
+                                        }
+                                    } else {
+                                        notApproved = (notApproved + userTabels + "." + dataApproved.get(k).get(2).toString() + "\n").replace(",,", "");
+                                    }
+                                } else {
+                                    if (!userTabels.contains(dataApproved.get(k).get(0).toString())) {
+                                        userTabels = dataApproved.get(k).get(0).toString();
+
+                                        for (int i1 = 1; i1 <= 12; i1++) {
+                                            if (i1 > 9) {
+                                                userTabels = userTabels + "," + i1;
+                                            } else {
+                                                userTabels = userTabels + ",0" + i1;
+                                            }
+                                        }
+
+                                        userTabels = userTabels.replace(dataApproved.get(k).get(1).toString(), ",");
+                                    } else {
+                                        userTabels = userTabels.replace(dataApproved.get(k).get(1).toString(), ",");
+                                    }
+
+                                    if (k != dataApproved.size() - 1) {
+                                        if (!dataApproved.get(k).get(0).toString().equals(dataApproved.get(k + 1).get(0).toString()) |
+                                                !dataApproved.get(k).get(2).toString().equals(dataApproved.get(k + 1).get(2))) {
+                                            notApproved =
+                                                    (notApproved + userTabels + "." + dataApproved.get(k).get(2).toString() + "\n").replace(",,", "");
                                         }
                                     } else {
                                         notApproved = (notApproved + userTabels + "." + dataApproved.get(k).get(2).toString() + "\n").replace(",,", "");
                                     }
                                 }
-                            }
+                            } else {
 
-                            for (ObservableList observableList : dataApproved) {
+                                if (!userTabels.contains(dataApproved.get(k).get(0).toString())) {
+                                    userTabels = dataApproved.get(k).get(0).toString();
 
-                                if (notApproved.contains(observableList.get(0) + "." + sdf.format(startDate.getValue()))) {
-                                    notApproved = notApproved.replace(observableList.get(0) + "." + sdf.format(startDate.getValue()) + "\n", "");
-                                }
+                                    for (int i1 = Integer.parseInt(sdf2.format(startDate.getValue()));
+                                         i1 <= Integer.parseInt(sdf2.format(endDate.getValue())); i1++) {
+                                        if (i1 > 9) {
+                                            userTabels = userTabels + "," + i1;
+                                        } else {
+                                            userTabels = userTabels + ",0" + i1;
+                                        }
+                                    }
 
-                                if (notApproved.contains(observableList.get(0) + "." + sdf.format(endDate.getValue()))) {
-                                    notApproved = notApproved.replace(observableList.get(0) + "." + sdf.format(endDate.getValue()) + "\n", "");
-                                }
-
-                                if (notApproved.contains(observableList.get(0) + ",")) {
-                                    notApproved = notApproved.replace(observableList.get(0) + ",", observableList.get(0) + " за ");
-                                }
-                            }
-
-                            textArea.setText(notApproved);
-
-                    /*        warningAlert.setTitle("Пустые табели");
-                            warningAlert.setHeaderText(null);
-                            warningAlert.setContentText(
-                                    "По следующим сотрудникам не все данные заполнены в системе.\n\nДля просмотра деталей разверните форму ниже:");
-                            warningAlert.getDialogPane().setExpandableContent(expContent);
-                            warningAlert.showAndWait();*/
-                            notApproved = "";
-                        }
-
-                        Desktop desktop = null;
-                        if (Desktop.isDesktopSupported()) {
-                            desktop = Desktop.getDesktop();
-                            System.out.println("Desktop.isDesktopSupported(): " + Desktop.isDesktopSupported());
-                        }
-
-
-                        if (reportSwitch.isSelected()) {
-                            filePath = path + "Ресурсный_отчет_на_" + endDate.getValue() + ".xls";
-                        }
-                        if (reportSwitchForYear.isSelected()) {
-                            filePath = path + "Ресурсный_отчет_на_" + yearBox.getValue() + "_год" + ".xls";
-                        }
-                        if (reportSwitchForHalfYear.isSelected()) {
-                            filePath = path + "Ресурсный_отчет_на_" + halfyearBox.getValue() + "_" + yearBox.getValue() + "_года" + ".xls";
-                        }
-                        if (reportSwitchForQuarter.isSelected()) {
-                            filePath = path + "Ресурсный_отчет_на_" + quarterBox.getValue() + "_" + yearBox.getValue() + "_года" + ".xls";
-                        }
-                        if (reportSwitchForMonth.isSelected()) {
-                            filePath = path + "Ресурсный_отчет_на_" + monthBox.getValue() + "_" + yearBox.getValue() + "_года" + ".xls";
-                        }
-                        if (reportSwitchForPeriod.isSelected()) {
-                            filePath = path + "Ресурсный_отчет_c_" + startDate.getValue() + "_по_" + endDate.getValue() + ".xls";
-                        }
-                        System.out.println("filePath: " + filePath);
-                        if (filePath != null) {
-                            try {
-                                if (desktop != null) {
-                                    desktop.open(new File(filePath));
+                                    userTabels = userTabels.replace(dataApproved.get(k).get(1).toString(), ",");
                                 } else {
-
-                                    Runtime.getRuntime().exec("cmd /c start " + filePath);
+                                    userTabels = userTabels.replace(dataApproved.get(k).get(1).toString(), ",");
                                 }
-                            } catch (IOException e) {
-                                throw new RuntimeException(e);
+
+                                if (k != dataApproved.size() - 1) {
+                                    if (!dataApproved.get(k).get(0).toString().equals(dataApproved.get(k + 1).get(0).toString()) |
+                                            !dataApproved.get(k).get(2).toString().equals(dataApproved.get(k + 1).get(2))) {
+                                        notApproved = (notApproved + userTabels + "." + dataApproved.get(k).get(2).toString() + "\n").replace(",,", "");
+                                    }
+                                } else {
+                                    notApproved = (notApproved + userTabels + "." + dataApproved.get(k).get(2).toString() + "\n").replace(",,", "");
+                                }
                             }
                         }
-                        txtLabel.setText("");
 
-                        formClear();
+                        for (ObservableList observableList : dataApproved) {
+
+                            if (notApproved.contains(observableList.get(0) + "." + sdf.format(startDate.getValue()))) {
+                                notApproved = notApproved.replace(observableList.get(0) + "." + sdf.format(startDate.getValue()) + "\n", "");
+                            }
+
+                            if (notApproved.contains(observableList.get(0) + "." + sdf.format(endDate.getValue()))) {
+                                notApproved = notApproved.replace(observableList.get(0) + "." + sdf.format(endDate.getValue()) + "\n", "");
+                            }
+
+                            if (notApproved.contains(observableList.get(0) + ",")) {
+                                notApproved = notApproved.replace(observableList.get(0) + ",", observableList.get(0) + " за ");
+                            }
+                        }
+
+                        textArea.setText(notApproved);
+                        alertController.show("Пустые табели", null, "По следующим сотрудникам не все данные заполнены в системе.\n\nДля просмотра деталей разверните форму ниже:", AlertController.AlertType.WARN, expContent);
+                        notApproved = "";
                     }
+
+                    Desktop desktop = null;
+                    if (Desktop.isDesktopSupported()) {
+                        desktop = Desktop.getDesktop();
+                        System.out.println("Desktop.isDesktopSupported(): " + Desktop.isDesktopSupported());
+                    }
+
+
+                    if (reportSwitch.isSelected()) {
+                        filePath = path + "Ресурсный_отчет_на_" + endDate.getValue() + ".xls";
+                    }
+                    if (reportSwitchForYear.isSelected()) {
+                        filePath = path + "Ресурсный_отчет_на_" + yearBox.getValue() + "_год" + ".xls";
+                    }
+                    if (reportSwitchForHalfYear.isSelected()) {
+                        filePath = path + "Ресурсный_отчет_на_" + halfyearBox.getValue() + "_" + yearBox.getValue() + "_года" + ".xls";
+                    }
+                    if (reportSwitchForQuarter.isSelected()) {
+                        filePath = path + "Ресурсный_отчет_на_" + quarterBox.getValue() + "_" + yearBox.getValue() + "_года" + ".xls";
+                    }
+                    if (reportSwitchForMonth.isSelected()) {
+                        filePath = path + "Ресурсный_отчет_на_" + monthBox.getValue() + "_" + yearBox.getValue() + "_года" + ".xls";
+                    }
+                    if (reportSwitchForPeriod.isSelected()) {
+                        filePath = path + "Ресурсный_отчет_c_" + startDate.getValue() + "_по_" + endDate.getValue() + ".xls";
+                    }
+                    alertController.show(null, null, "Отчёт сохранён в каталоге 'Документы'", AlertController.AlertType.INFO, null);
+                    System.out.println("filePath: " + filePath);
+                    if (filePath != null) {
+                        try {
+                            if (desktop != null) {
+                                desktop.open(new File(filePath));
+                            } else {
+
+                                Runtime.getRuntime().exec("cmd /c start " + filePath);
+                            }
+                        } catch (IOException e) {
+                            throw new RuntimeException(e);
+                        }
+                    }
+                    txtLabel.setText("");
+
+                    formClear();
                 });
 
                 return 0;

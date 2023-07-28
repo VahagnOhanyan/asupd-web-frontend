@@ -9,8 +9,10 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
+import javafx.stage.Popup;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import net.rgielen.fxweaver.core.FxmlView;
@@ -66,6 +68,7 @@ public class PeriodReportController {
     private String filePath;
 
     String path = System.getProperty("user.home") + File.separator + "Documents" + File.separator;
+    private AlertController alertController;
 
     @FXML
     private void initialize() {
@@ -442,6 +445,7 @@ public class PeriodReportController {
                 fileOut = new FileOutputStream(contractNumber + "_отчет_на_конец_" + periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "_" + year + ".xls");
             }
             wb.write(fileOut);
+            alertController.show(null, null,"Отчёт сохранён в каталоге 'Документы'", null, null);
             fileOut.close();
             inp.close();
 
@@ -750,6 +754,7 @@ public class PeriodReportController {
                 fileOut = new FileOutputStream(contractNumber + "_отчет_на_конец_" + periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "_" + year + ".xls");
             }
             wb.write(fileOut);
+            alertController.show(null, null,"Отчёт сохранён в каталоге 'Документы'", AlertController.AlertType.INFO, null);
             fileOut.close();
             inp.close();
 

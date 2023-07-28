@@ -54,9 +54,9 @@ public class RequestLinkController {
     private void initialize() {
         stage = new Stage();
         stage.setScene(new Scene(anchorPane));
-        stage.setMinHeight(100);
-        stage.setMinWidth(200);
-        stage.setResizable(false);
+        stage.setMinHeight(400);
+        stage.setMinWidth(800);
+        stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
         stage.setOnCloseRequest(arg0 -> formClear());
 
@@ -109,10 +109,10 @@ public class RequestLinkController {
                 "join public.contract_project cp on cp.project_id = p.project_id " +
                 "join public.contract c on c.contract_id = cp.contract_id " +
                 "join public.request r on r.contract_id = c.contract_id " +
-                "WHERE r.request_id = '" + requestNum + "' AND t.request_id IS NULL"));
+                "WHERE r.request_id = '" + requestNum + "' AND t.request_id IS NULL " + "ORDER BY t.task_number ASC"));
 
         taskView.getTargetItems().setAll(dataTarget("SELECT task_number, task_name FROM public.task " +
-                "WHERE request_id = '" + requestNum + "'"));
+                "WHERE request_id = '" + requestNum + "' " + "ORDER BY task_number ASC"));
     }
 
     public void saveData(ActionEvent actionEvent) {

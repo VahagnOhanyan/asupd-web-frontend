@@ -30,14 +30,7 @@ public class ContractController {
     private TextField txtNumber;
     @FXML
     private TextArea txtName;
-
     private String exemp = null;
-
- /*   private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-    private Alert warningAlert = new Alert(Alert.AlertType.WARNING);
-    private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-    private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
-
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> data = FXCollections.observableArrayList();
 
@@ -53,7 +46,7 @@ public class ContractController {
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(100);
         stage.setMinWidth(200);
-        stage.setResizable(false);
+        stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
         customerBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             if (!customerBox.getSelectionModel().isEmpty()) {

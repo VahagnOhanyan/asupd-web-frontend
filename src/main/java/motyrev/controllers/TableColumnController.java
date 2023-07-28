@@ -59,6 +59,10 @@ public class TableColumnController {
     private String task_state;
     private String site_id;
     private String site_code;
+    private String МП;
+    private String АУП;
+
+    private String Заказчик;
 
     public TableColumnController(String bdColName, String value) {
         tableColValue = value;
@@ -195,6 +199,18 @@ public class TableColumnController {
             case "task_state":
                 tableColName = "Состояние задач";
                 task_state = tableColValue;
+                break;
+            case "МП":
+                tableColName = "МП";
+                МП = tableColValue;
+                break;
+            case "АУП":
+                tableColName = "АУП";
+                АУП = tableColValue;
+                break;
+            case "Заказчик":
+                tableColName = "Заказчик";
+                Заказчик = tableColValue;
                 break;
             case "site_id":
                 tableColName = "ID площадки";
@@ -437,6 +453,7 @@ public class TableColumnController {
 
     public void setTableColValue(String bdColName, String value) {
         tableColValue = value;
+        tableColName = bdColName;
         generateColName(bdColName);
 
     }
@@ -571,6 +588,18 @@ public class TableColumnController {
 
     public String getTask_state() {
         return task_state;
+    }
+
+    public String getМП() {
+        return МП;
+    }
+
+    public String getАУП() {
+        return АУП;
+    }
+
+    public String getЗаказчик() {
+        return Заказчик;
     }
 
     public String getSite_id() {

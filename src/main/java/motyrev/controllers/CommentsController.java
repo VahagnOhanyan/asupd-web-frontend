@@ -110,14 +110,14 @@ public class CommentsController {
                     "WHERE stage_id = (SELECT stage_id FROM public.stage s " +
                     "join public.task t on t.task_id = s.task_id " +
                     "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                    "WHERE t.task_number = '" + task + "' AND st.stage_type_name = '" + stage + "') AND u.user_id_number = '" + user.substring(1, user.indexOf(",")) + "'";
+                    "WHERE t.task_number = '" + task + "' AND st.stage_type_name = '" + stage + "') AND u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "'";
         } else {
             sql = "SELECT to_char(sn.user_stage_note_date, 'DD-MM-YYYY HH24:MI:SS'), sn.user_stage_note_text, u.user_fullname FROM public.user_stage_note sn " +
                     "left join public.user u on u.user_id = sn.user_id " +
                     "WHERE user_stage_id = (SELECT user_stage_id FROM public.user_stage s " +
                     "join public.user ur on ur.user_id = s.user_id " +
                     "join public.user_stage_type st on st.user_stage_type_id = s.user_stage_type_id " +
-                    "WHERE ur.user_id_number = '" + user.substring(1, user.indexOf(",")) + "' AND st.user_stage_type_name = '" + stage + "')";
+                    "WHERE ur.user_id_number = '" + user.substring(0, user.indexOf(",")) + "' AND st.user_stage_type_name = '" + stage + "')";
         }
         tableGenerator(sql);
     }

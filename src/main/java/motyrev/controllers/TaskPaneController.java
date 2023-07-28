@@ -48,7 +48,7 @@ public class TaskPaneController {
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(300);
         stage.setMinWidth(1000);
-        stage.setResizable(false);
+        stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
         // stage.setOnHiding(arg0 -> chooseTask());
         taskView.setOnMouseClicked(event -> {

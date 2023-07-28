@@ -13,25 +13,23 @@
  */
 package motyrev.controllers;
 
-import javafx.fxml.FXML;
-import javafx.geometry.Orientation;
-import javafx.scene.Scene;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Label;
-import javafx.scene.control.Separator;
-import javafx.scene.layout.VBox;
-import javafx.stage.Modality;
-import javafx.stage.Stage;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.GridPane;
 import lombok.RequiredArgsConstructor;
-import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.io.InputStream;
 
 /**
  * todo Document type AlertController
  */
 @RequiredArgsConstructor
 @Component
-@FxmlView("alert.fxml")
 public class AlertController {
     enum AlertType {
         INFO, WARN, ERROR
@@ -48,41 +46,45 @@ public class AlertController {
     public static final String CHOOSE_VALUE_IN_TABLE = "Выберите значение в таблице";
     public static final String NO_ROLE_FOR_LOOK_UP = "Ваша роль в системе не позволяет просматривать выбранные данные.";
     public static final String NO_ROLE_FOR_MANAGE_DATA = "Ваша роль в системе не позволяет управлять выбранными данными.";
-    @FXML
-    public VBox alertPane;
-    private Stage stage;
-    private final Label header = new Label();
-    private final Label content = new Label();
-    private final Separator separator = new Separator(Orientation.HORIZONTAL);
 
-    @FXML
-    private void initialize() {
-        VBox vBox = new VBox(header, separator, content);
-        alertPane.getChildren().add(vBox);
-        stage = new Stage();
-        stage.setScene(new Scene(alertPane));
-        stage.setResizable(false);
-        stage.initModality(Modality.WINDOW_MODAL);
+    public void show(String title, String header, String content, AlertType type, GridPane expContent) {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setHeaderText(header);
+        dialog.setTitle(title);
+        switch (type) {
+            case INFO:
+                try {
+                    InputStream image = this.getClass().getResource("/images/exclamation-mark.png").openStream();
+                    Image icon = new Image(image);
+                    image.close();
+                    dialog.setGraphic(new ImageView(icon));
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
 
-    }
+                break;
+            case ERROR:
+                try {
+                    InputStream image = this.getClass().getResource("/images/error.png").openStream();
+                    Image icon = new Image(image);
+                    image.close();
+                    dialog.setGraphic(new ImageView(icon));
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
 
-    public void setTitle(String title) {
-        stage.setTitle(title);
-    }
+                break;
+            case WARN:
+                break;
+        }
+        ButtonType ok = new ButtonType("Ok", ButtonBar.ButtonData.OK_DONE);
+        dialog.setContentText(content);
+        if (expContent != null) {
+            dialog.getDialogPane().setExpandableContent(expContent);
+        }
+        dialog.getDialogPane().getButtonTypes().add(ok);
+        dialog.showAndWait();
 
-    public void setHeader(String header) {
-        this.header.setText(header);
-    }
-
-    public void setContent(String content) {
-        this.content.setText(content);
-    }
-
-    public void show(String title, String header, String content, AlertType type) {
-        setTitle(title);
-        setHeader(header);
-        setContent(content);
-        stage.showAndWait();
     }
 
 }

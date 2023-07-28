@@ -1,6 +1,7 @@
 spring:
   datasource:
     #url: jdbc:postgresql://10.230.5.243:5432/pm_db_alpha
+    #password: M6k4V@9$rXuih~!Fer
     #for test
     url: jdbc:postgresql://10.230.5.104:5432/pm_db_alpha
     password: M6k4V@9$rXuih~!Fer

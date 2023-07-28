@@ -9,10 +9,12 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import motyrev.code.Main;
+import motyrev.code.ToggleSwitchCustom;
 import motyrev.code.UserAuthDetails;
 import motyrev.code.UserAuthDetailsService;
 import motyrev.domain.UserEntity;
@@ -50,6 +52,7 @@ public class AuthController {
     private final PrivilegeRepository privilegeRepository;
     private final RolePrivilegeRepository rolePrivilegeRepository;
     FxControllerAndView<AlertController, VBox> alertDialog;
+    private final AlertController alertController;
 
     @FXML
     private TextField fldLogin;
@@ -67,10 +70,11 @@ public class AuthController {
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
+    @FXML
+    public ToggleSwitchCustom toggleSwitch;
 
     @FXML
     private void initialize() {
-
         fldPass.setOnKeyReleased(e -> {
             if (e.getCode().equals(KeyCode.ENTER)) {
 
@@ -164,15 +168,15 @@ public class AuthController {
                         MainController.who = ContextController.who;
                         Main.authStage.close();
                     } else {
-                        setAlertStage("Ошибка аутентификации", null, "Проверьте правильность ввода данных для аутентификации", INFO);
+                        setAlertStage("Ошибка аутентификации", null, "Проверьте правильность ввода данных для аутентификации", INFO, null);
                     }
                 }
             } else {
-                setAlertStage("Ошибка аутентификации", null, "Введите данные для аутентификации", INFO);
+                setAlertStage("Ошибка аутентификации", null, "Введите данные для аутентификации", INFO, null);
             }
         } else {
             setAlertStage("Ошибка аутентификации", null,
-                    "Версия клиента не совпадает с версией базы данных. Обратитесь к системному администратору для обновления ПО.", INFO);
+                    "Версия клиента не совпадает с версией базы данных. Обратитесь к системному администратору для обновления ПО.", INFO, null);
         }
     }
 
@@ -255,12 +259,7 @@ public class AuthController {
         return privilegeName;
     }
 
-    private void setAlertStage(String title, String header, String content, AlertController.AlertType type) {
-        alertDialog = fxWeaver.load(AlertController.class);
-        AlertController controller = alertDialog.getController();
-        controller.setTitle(title);
-        controller.setHeader(header);
-        controller.setContent(content);
-        controller.show(title, header, content, type);
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
     }
 }

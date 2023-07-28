@@ -16,6 +16,7 @@ package motyrev.domain;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import org.springframework.lang.Nullable;
 
 import javax.persistence.*;
 import java.util.Objects;
@@ -43,6 +44,9 @@ public class UserInfoEntity {
     @ManyToOne
     @JoinColumn(name = "user_role_id", referencedColumnName = "user_role_id")
     private UserRoleEntity userRoleId;
+
+    @Column(name = "has_ind_prvlg")
+    private Boolean hasIndPrvlg;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "user_privileges",

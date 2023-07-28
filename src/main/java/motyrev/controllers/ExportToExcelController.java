@@ -19,8 +19,10 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
+import javafx.stage.Popup;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import net.rgielen.fxweaver.core.FxmlView;
@@ -61,7 +63,7 @@ public class ExportToExcelController {
     String[] stages = {"Работы по бэк-офису", "Отпуск", "Больничный", "Обучение", "IDLE", "", "Отпуск без сохранения з/п"};
     String[] months = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
     ArrayList<String> monthYearList = new ArrayList<>();
-
+    private final AlertController alertController;
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
@@ -74,7 +76,7 @@ public class ExportToExcelController {
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(100);
         stage.setMinWidth(100);
-        stage.setResizable(false);
+        stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
     }
 
@@ -225,6 +227,7 @@ public class ExportToExcelController {
 
             fileOut = new FileOutputStream(path + sdf2.format(dateFromQuery) + ".xls");
             wb.write(fileOut);
+            alertController.show(null, null,"Отчёт сохранён в каталоге 'Документы'", AlertController.AlertType.INFO, null);
             Desktop desktop = null;
             if (Desktop.isDesktopSupported()) {
                 desktop = Desktop.getDesktop();

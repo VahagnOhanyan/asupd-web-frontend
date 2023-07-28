@@ -64,7 +64,7 @@ public class SheetController {
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(600);
         stage.setMinWidth(1600);
-        stage.setResizable(false);
+        stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
 
         worksView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {

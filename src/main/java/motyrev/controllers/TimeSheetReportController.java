@@ -13,11 +13,16 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import lombok.RequiredArgsConstructor;
-import net.rgielen.fxweaver.core.FxmlView;
-import org.apache.poi.ss.usermodel.*;
 import motyrev.code.DBconnection;
+import motyrev.domain.YearsRangeEntity;
 import motyrev.interfaces.impls.CollectionUserState;
 import motyrev.interfaces.impls.CollectionWorksBook;
+import motyrev.repo.YearsRangeRepository;
+import net.rgielen.fxweaver.core.FxmlView;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.springframework.stereotype.Component;
 
 import java.awt.*;
@@ -31,6 +36,7 @@ import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.*;
 
 @RequiredArgsConstructor
@@ -86,10 +92,7 @@ public class TimeSheetReportController {
     SimpleDateFormat sdf2 = new SimpleDateFormat("yyyy-MM");
     SimpleDateFormat sdf3 = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss");
 
-  /*  private final Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-    private final Alert warningAlert = new Alert(Alert.AlertType.WARNING);
-    private final Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-    private final Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
+    private final AlertController alertController;
 
     private final TimeSheetController timeSheetController;
 
@@ -131,6 +134,10 @@ public class TimeSheetReportController {
     private String filePath = "";
     private String fileName = "";
 
+    private final YearsRangeRepository yearsRangeRepository;
+    private int startYear = 2018;
+    private int curYear = LocalDate.now().getYear();
+
     @FXML
     private void initialize() {
         stage = new Stage();
@@ -140,7 +147,20 @@ public class TimeSheetReportController {
         stage.setResizable(false);
         stage.initModality(Modality.WINDOW_MODAL);
 
-        yearBox.getItems().addAll("2018", "2019", "2020", "2021", "2022", "2023");
+        List<YearsRangeEntity> yearsRange = yearsRangeRepository.findAll();
+        curYear = Integer.parseInt(yearsRange.get(0).getYear());
+        startYear = Integer.parseInt(yearsRange.get(0).getStartYear());
+        for (int i = startYear; i <= curYear; i++) {
+            yearBox.getItems().add(String.valueOf(i));
+        }
+        firstQuarterStart = firstQuarterStart.withYear(curYear);
+        firstQuarterEnd = firstQuarterEnd.withYear(curYear);
+        secondQuarterStart = secondQuarterStart.withYear(curYear);
+        secondQuarterEnd = secondQuarterEnd.withYear(curYear);
+        thirdQuarterStart = thirdQuarterStart.withYear(curYear);
+        thirdQuarterEnd = thirdQuarterEnd.withYear(curYear);
+        fourthQuarterStart = fourthQuarterStart.withYear(curYear);
+        fourthQuarterEnd = fourthQuarterEnd.withYear(curYear);
         halfyearBox.getItems().addAll("I", "II");
         quarterBox.getItems().addAll("I", "II", "III", "IV");
         String[] months = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
@@ -157,7 +177,7 @@ public class TimeSheetReportController {
                 yearBox.setVisible(false);
                 endDate.setVisible(true);
                 startDate.setValue(LocalDate.of(2018, 1, 1));
-                endDate.setValue(LocalDate.now());
+                endDate.setValue(LocalDate.now().withYear(curYear));
             }
         });
 
@@ -171,8 +191,8 @@ public class TimeSheetReportController {
                 startDate.setDisable(false);
                 endDate.setVisible(true);
                 endDate.setPromptText("по");
-                startDate.setValue(LocalDate.now());
-                endDate.setValue(LocalDate.now());
+                startDate.setValue(LocalDate.now().withYear(curYear));
+                endDate.setValue(LocalDate.now().withYear(curYear));
             }
         });*/
 
@@ -184,11 +204,11 @@ public class TimeSheetReportController {
                 monthBox.setVisible(false);
                 quarterBox.setVisible(false);
                 halfyearBox.setVisible(false);
-                startDate.setValue(LocalDate.of(LocalDate.now().getYear(), Month.of(1), 1));
+                startDate.setValue(LocalDate.of(LocalDate.now().withYear(curYear).getYear(), Month.of(1), 1));
                 yearBox.setVisible(true);
                 yearBox.setLayoutX(182.0);
-                yearBox.setValue(String.valueOf(LocalDate.now().getYear()));
-                endDate.setValue(LocalDate.now());
+                yearBox.setValue(String.valueOf(LocalDate.now().withYear(curYear).getYear()));
+                endDate.setValue(LocalDate.now().withYear(curYear));
             }
         });
         reportSwitchForHalfYear.selectedProperty().addListener(observable -> {
@@ -198,17 +218,17 @@ public class TimeSheetReportController {
                 monthBox.setVisible(false);
                 quarterBox.setVisible(false);
                 halfyearBox.setVisible(true);
-                if (LocalDate.now().isBefore(LocalDate.of(LocalDate.now().getYear(), Month.of(6), 30))) {
+                if (LocalDate.now().withYear(curYear).isBefore(LocalDate.of(LocalDate.now().withYear(curYear).getYear(), Month.of(6), 30))) {
                     halfyearBox.setValue("I");
-                    startDate.setValue(LocalDate.of(LocalDate.now().getYear(), Month.of(1), 1));
+                    startDate.setValue(LocalDate.of(LocalDate.now().withYear(curYear).getYear(), Month.of(1), 1));
                 } else {
                     halfyearBox.setValue("II");
-                    startDate.setValue(LocalDate.of(LocalDate.now().getYear(), Month.of(7), 1));
+                    startDate.setValue(LocalDate.of(LocalDate.now().withYear(curYear).getYear(), Month.of(7), 1));
                 }
                 yearBox.setVisible(true);
                 yearBox.setLayoutX(182.0);
-                yearBox.setValue(String.valueOf(LocalDate.now().getYear()));
-                endDate.setValue(LocalDate.now());
+                yearBox.setValue(String.valueOf(LocalDate.now().withYear(curYear).getYear()));
+                endDate.setValue(LocalDate.now().withYear(curYear));
             }
         });
 
@@ -219,23 +239,23 @@ public class TimeSheetReportController {
                 monthBox.setVisible(false);
                 halfyearBox.setVisible(false);
                 quarterBox.setVisible(true);
-                if (LocalDate.now().isBefore(secondQuarterStart)) {
+                if (LocalDate.now().withYear(curYear).isBefore(secondQuarterStart)) {
                     quarterBox.setValue("I");
                     startDate.setValue(firstQuarterStart);
-                } else if (LocalDate.now().isBefore(thirdQuarterStart)) {
+                } else if (LocalDate.now().withYear(curYear).isBefore(thirdQuarterStart)) {
                     quarterBox.setValue("II");
                     startDate.setValue(secondQuarterStart);
-                } else if (LocalDate.now().isBefore(fourthQuarterStart)) {
+                } else if (LocalDate.now().withYear(curYear).isBefore(fourthQuarterStart)) {
                     quarterBox.setValue("III");
                     startDate.setValue(thirdQuarterStart);
                 } else {
                     quarterBox.setValue("IV");
                     startDate.setValue(fourthQuarterStart);
                 }
-                endDate.setValue(LocalDate.now());
+                endDate.setValue(LocalDate.now().withYear(curYear));
                 yearBox.setVisible(true);
                 yearBox.setLayoutX(182.0);
-                yearBox.setValue(String.valueOf(LocalDate.now().getYear()));
+                yearBox.setValue(String.valueOf(LocalDate.now().withYear(curYear).getYear()));
             }
         });
 
@@ -246,12 +266,12 @@ public class TimeSheetReportController {
                 quarterBox.setVisible(false);
                 halfyearBox.setVisible(false);
                 monthBox.setVisible(true);
-                monthBox.setValue(months[LocalDate.now().getMonth().ordinal()]);
+                monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
                 yearBox.setVisible(true);
                 yearBox.setLayoutX(182.0);
-                yearBox.setValue(String.valueOf(LocalDate.now().getYear()));
-                startDate.setValue(LocalDate.of(LocalDate.now().getYear(), LocalDate.now().getMonth(), 1));
-                endDate.setValue(LocalDate.now());
+                yearBox.setValue(String.valueOf(LocalDate.now().withYear(curYear).getYear()));
+                startDate.setValue(LocalDate.of(LocalDate.now().withYear(curYear).getYear(), LocalDate.now().withYear(curYear).getMonth(), 1));
+                endDate.setValue(LocalDate.now().withYear(curYear));
             }
         });
 
@@ -303,9 +323,9 @@ public class TimeSheetReportController {
         endDate.valueProperty().addListener((observable) -> {
             System.out.println("startDate: " + startDate.getValue() + " endDate: " + endDate.getValue());
             btnGenerate.setDisable(
-                    endDate.getValue() == null || (endDate.getValue() != null && endDate.getValue().isAfter(LocalDate.now())));
+                    endDate.getValue() == null || (endDate.getValue() != null && endDate.getValue().isAfter(LocalDate.now().withYear(curYear))));
         });
-
+        /**/
         StringConverter converter = new StringConverter<LocalDate>() {
             final DateTimeFormatter dateFormatter =
                     DateTimeFormatter.ofPattern(pattern);
@@ -371,15 +391,15 @@ public class TimeSheetReportController {
     }
 
     private void checkIfNowIsWithinRange() {
-        if (LocalDate.now().isAfter(startDate.getValue()) && LocalDate.now().isBefore(endDate.getValue())) {
-            endDate.setValue(LocalDate.now());
+        if (LocalDate.now().withYear(curYear).isAfter(startDate.getValue()) && LocalDate.now().withYear(curYear).isBefore(endDate.getValue())) {
+            endDate.setValue(LocalDate.now().withYear(curYear));
         }
     }
 
     public void addData() {
         formClear();
         startDate.setValue(LocalDate.of(2018, 1, 1));
-        endDate.setValue(LocalDate.now());
+        endDate.setValue(LocalDate.now().withYear(curYear));
     }
 
     public void show(String user, GregorianCalendar date) {
@@ -392,7 +412,7 @@ public class TimeSheetReportController {
         //  this.data = data;
         date.set(date.get(GregorianCalendar.YEAR), date.get(GregorianCalendar.MONTH), date.get(GregorianCalendar.DAY_OF_MONTH));
         stage.show();
-       // addData(date);
+        // addData(date);
 
     }
 
@@ -447,7 +467,7 @@ public class TimeSheetReportController {
             if (sdf2.format(startDateCalendar.getTime()).compareTo(sdf2.format(endDateCalendar.getTime())) == 0) {
                 fileName = "Табель_" + user.substring(6, user.indexOf(",", 6)) + "_за_" + sdf2.format(endDateCalendar.getTime()) + ".xls";
                 fileName = fileName.replaceAll(" ", "_");
-                        fileOut = new FileOutputStream(
+                fileOut = new FileOutputStream(
                         path + fileName);
             } else {
                 fileName = "Табель_" + user.substring(6, user.indexOf(",", 6)) + "_за_" + sdf2.format(startDateCalendar.getTime()) + "_" +
@@ -459,8 +479,10 @@ public class TimeSheetReportController {
             }
 
             wb.write(fileOut);
+            alertController.show(null, null, "Отчёт сохранён в каталоге 'Документы'", AlertController.AlertType.INFO, null);
             wb.close();
             inp.close();
+
             Desktop desktop = null;
             if (Desktop.isDesktopSupported()) {
                 desktop = Desktop.getDesktop();

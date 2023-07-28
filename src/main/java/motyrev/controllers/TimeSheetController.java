@@ -5,15 +5,9 @@ import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.scene.Group;
 import javafx.scene.Node;
-import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.AnchorPane;
@@ -22,12 +16,12 @@ import javafx.scene.text.Text;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.Callback;
-import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import motyrev.code.*;
-import motyrev.domain.ApproveHistoryEntity;
+import motyrev.domain.YearsRangeEntity;
 import motyrev.interfaces.impls.CollectionTimeSheet;
 import motyrev.objects.TimeSheet;
+import motyrev.repo.YearsRangeRepository;
 import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
@@ -38,6 +32,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
 import java.util.*;
 
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
@@ -75,7 +70,7 @@ public class TimeSheetController {
     @FXML
     private Label dateLbl;
     @FXML
-    private Button editBtn;
+    private Button editTimeSheet;
     @FXML
     private Button backBtn;
     @FXML
@@ -157,6 +152,8 @@ public class TimeSheetController {
     private ApproveController approveHistoryController;
     private TaskPaneController taskPaneController;
 
+    private final DialogController dialogController;
+
     String[] stages = {"Работы по бэк-офису", "Отпуск", "Больничный", "Обучение", "IDLE", "", "Отпуск без сохранения з/п"};
 
     private Stage stage;
@@ -167,6 +164,9 @@ public class TimeSheetController {
 
     private FxControllerAndView<DialogController, Node> dialog;
     private static int count = 0;
+    private final YearsRangeRepository yearsRangeRepository;
+    private int startYear = 2018;
+    private int curYear = LocalDate.now().getYear();
 
     @FXML
     private void initialize() {
@@ -176,6 +176,7 @@ public class TimeSheetController {
         stage.setMinWidth(1300);
         stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
+        System.out.println("Time Sheet Init");
         FxmlViewAccessController.resolveAccess(anchorPane);
         noteTxt.setWrapText(true);
         noteTxt2.setWrapText(true);
@@ -383,7 +384,13 @@ public class TimeSheetController {
         });
 
         monthBox.getItems().addAll("Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь");
-        yearBox.getItems().addAll("2018", "2019", "2020", "2021", "2022");
+        List<YearsRangeEntity> yearsRange = yearsRangeRepository.findAll();
+        curYear = Integer.parseInt(yearsRange.get(0).getYear());
+        startYear = Integer.parseInt(yearsRange.get(0).getStartYear());
+        for (int i = startYear; i <= curYear; i++) {
+            yearBox.getItems().add(String.valueOf(i));
+        }
+
     }
 
     public void show(String title, String s, GregorianCalendar date) {
@@ -417,8 +424,8 @@ public class TimeSheetController {
     }
 
     private void editState() {
-        editBtn.setText("Редактировать");
-        editBtn.setTextFill(Color.BLACK);
+        editTimeSheet.setText("Редактировать");
+        editTimeSheet.setTextFill(Color.BLACK);
         taskBox.setDisable(true);
         taskBox.getSelectionModel().clearSelection();
         taskBox.getItems().clear();
@@ -709,10 +716,10 @@ public class TimeSheetController {
 
         }
 
-        if (confirmTimeSheetLE.isSelected()) {
-            editBtn.setDisable(true);
+        if (confirmTimeSheetLE.isSelected() || (ContextController.authorities.containsKey("editTimeSheet") && ContextController.authorities.get("editTimeSheet") == 4)) {
+            editTimeSheet.setDisable(true);
         } else {
-            editBtn.setDisable(false);
+            editTimeSheet.setDisable(false);
         }
 
         if (specData.size() > 0) {
@@ -1019,7 +1026,7 @@ public class TimeSheetController {
     }
 
     public void allowEdit(ActionEvent actionEvent) throws SQLException {
-        if (editBtn.getText().equalsIgnoreCase("редактировать")) {
+        if (editTimeSheet.getText().equalsIgnoreCase("редактировать")) {
             dBconnection.openDB();
             dBconnection.query("SELECT tv.timesheet_view_id, tv.edit_user, date_trunc('second', tv.edit_start) FROM public.timesheet_view tv " +
                     "join public.user u on u.user_id = tv.user_id " +
@@ -1056,8 +1063,8 @@ public class TimeSheetController {
                 btnTask.setDisable(false);
                 taskBox.getSelectionModel().select(0);
                 taskBox.getSelectionModel().clearSelection();
-                editBtn.setTextFill(Color.RED);
-                editBtn.setText("Готово");
+                editTimeSheet.setTextFill(Color.RED);
+                editTimeSheet.setText("Готово");
             } else {
               /*  infoAlert.setTitle("Табель на редактировании");
                 infoAlert.setHeaderText(null);
@@ -1072,8 +1079,8 @@ public class TimeSheetController {
             dBconnection.getC().commit();
             dBconnection.closeDB();
 
-            editBtn.setTextFill(Color.BLACK);
-            editBtn.setText("Редактировать");
+            editTimeSheet.setTextFill(Color.BLACK);
+            editTimeSheet.setText("Редактировать");
             taskBox.getSelectionModel().select(0);
             taskBox.getSelectionModel().clearSelection();
             taskBox.getItems().clear();
@@ -1429,7 +1436,7 @@ public class TimeSheetController {
                             newText.setFill(Color.WHITE);
                             setGraphic(newText);
 
-                            if (editBtn.getText().equals("Готово")) {
+                            if (editTimeSheet.getText().equals("Готово")) {
                                 for (TimeSheet timeSheet : timeSheetList.getTimesheetlist()) {
                                     if (timeSheet.equals(timeSheetView.getSelectionModel().getSelectedItem()) & !timeSheet.getWork_num().equals("") &
                                             !timeSheet.getWork_num().equals("Готово") & !timeSheet.getWork_num().equals("Не проектная")) {
@@ -1485,7 +1492,7 @@ public class TimeSheetController {
                             if (timeSheetView.getFocusModel().getFocusedCell().getColumn() != 2) {
                                 noteTxt2.setVisible(false);
                                 changeBtn.setVisible(false);
-                                if (editBtn.getText().equalsIgnoreCase("Готово")) {
+                                if (editTimeSheet.getText().equalsIgnoreCase("Готово")) {
                                     taskBox.setDisable(false);
                                     btnTask.setDisable(false);
                                 }
@@ -2349,8 +2356,8 @@ public class TimeSheetController {
     }
 
     public void formClear() {
-        editBtn.setTextFill(Color.BLACK);
-        editBtn.setText("Редактировать");
+        editTimeSheet.setTextFill(Color.BLACK);
+        editTimeSheet.setText("Редактировать");
         btnNotes.setDisable(true);
         taskBox.getSelectionModel().select(0);
         taskBox.getSelectionModel().clearSelection();
@@ -2397,14 +2404,7 @@ public class TimeSheetController {
     private void setDialogStage(String title, String header, String content) {
         System.out.println(++count);
         if (count == 1) {
-            System.out.println("setDialogStage: " + title + " " + header + " " + content);
-            /*     fxWeaver.loadController(DialogController.class).show(title, header, content);*/
-            dialog = fxWeaver.load(DialogController.class);
-            DialogController controller = dialog.getController();
-            controller.setTitle(title);
-            controller.setHeader(header);
-            controller.setContent(content);
-            controller.show(title, header, content);
+            dialogController.show(title, header, content, DialogController.DialogType.QUESTION);
             count = 0;
         }
     }

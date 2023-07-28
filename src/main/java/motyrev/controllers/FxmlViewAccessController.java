@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
 public class FxmlViewAccessController {
 
     public static void resolveAccess(Node node) {
-
+        System.out.println("resolveAccess");
         if (node instanceof MenuBar) {
             MenuBar menuBar = (MenuBar) node;
             for (Menu menu : menuBar.getMenus()) {
@@ -86,10 +86,14 @@ public class FxmlViewAccessController {
         }
 
         if (node instanceof Button) {
+            System.out.println("Button");
             if (node.getId() != null) {
+                System.out.println("node.getId(): " + node.getId());
                 for (String key : ContextController.authorities.keySet()) {
+                    System.out.println(key);
                     if (key.contains(node.getId())) {
                         int accessType = ContextController.authorities.get(key);
+                        System.out.println(accessType);
                         if (accessType == 1) {
                             node.setDisable(false);
                             break;

@@ -17,7 +17,7 @@
                 <Font name="Calibri Bold" size="36.0" />
             </font>
         </Label>
-        <Button fx:id="editBtn" layoutX="14.0" layoutY="118.0" mnemonicParsing="false" onAction="#allowEdit" prefHeight="31.0" prefWidth="188.0" text="Редактировать" AnchorPane.leftAnchor="14.0" AnchorPane.topAnchor="118.0" />
+        <Button fx:id="editTimeSheet" layoutX="14.0" layoutY="118.0" mnemonicParsing="false" onAction="#allowEdit" prefHeight="31.0" prefWidth="188.0" text="Редактировать" AnchorPane.leftAnchor="14.0" AnchorPane.topAnchor="118.0" />
         <ComboBox fx:id="taskBox" disable="true" layoutX="213.0" layoutY="78.0" prefHeight="31.0" prefWidth="188.0" promptText="Выберите задачу" AnchorPane.leftAnchor="213.0" AnchorPane.topAnchor="78.0" />
         <ComboBox fx:id="stageBox" disable="true" layoutX="213.0" layoutY="118.0" prefHeight="31.0" prefWidth="188.0" promptText="Выберите этап" AnchorPane.leftAnchor="213.0" AnchorPane.topAnchor="118.0" />
         <TextArea fx:id="noteTxt" disable="true" layoutX="443.0" layoutY="80.0" prefHeight="69.0" prefWidth="336.0" AnchorPane.leftAnchor="443.0" AnchorPane.rightAnchor="531.0" AnchorPane.topAnchor="80.0" />

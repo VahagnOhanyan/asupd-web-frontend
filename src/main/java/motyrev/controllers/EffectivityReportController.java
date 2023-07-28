@@ -7,20 +7,23 @@ import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.*;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import lombok.RequiredArgsConstructor;
-import net.rgielen.fxweaver.core.FxmlView;
-import org.apache.poi.hssf.usermodel.HSSFCellStyle;
-import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.ss.usermodel.Font;
 import motyrev.code.DBconnection;
+import motyrev.domain.YearsRangeEntity;
 import motyrev.interfaces.impls.CollectionUserState;
 import motyrev.interfaces.impls.CollectionWorksBook;
+import motyrev.repo.YearsRangeRepository;
+import net.rgielen.fxweaver.core.FxmlView;
+import org.apache.poi.hssf.usermodel.HSSFCellStyle;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.*;
 import org.springframework.stereotype.Component;
 
 import java.awt.*;
@@ -32,6 +35,7 @@ import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 @RequiredArgsConstructor
 @Component
@@ -43,7 +47,7 @@ public class EffectivityReportController {
     @FXML
     private ComboBox quarterBox;
     @FXML
-    private ComboBox yearBox;
+    private ComboBox<String> yearBox;
     @FXML
     private TextField firstField;
     @FXML
@@ -54,7 +58,8 @@ public class EffectivityReportController {
     private TextField fourthField;
     @FXML
     private ProgressIndicator reportIndicator;
-
+    private final AlertController alertController;
+    private final YearsRangeRepository yearsRangeRepository;
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
@@ -76,6 +81,8 @@ public class EffectivityReportController {
 
     private final String pattern = "yyyy-MM-dd";
     private String filePath;
+    private int startYear = 2018;
+    private int curYear = LocalDate.now().getYear();
 
     @FXML
     private void initialize() {
@@ -151,7 +158,12 @@ public class EffectivityReportController {
     }
 
     public void yearsFill() {
-        yearBox.getItems().addAll("2018", "2019", "2020", "2021", "2022", "2023");
+        List<YearsRangeEntity> yearsRange = yearsRangeRepository.findAll();
+        curYear = Integer.parseInt(yearsRange.get(0).getYear());
+        startYear = Integer.parseInt(yearsRange.get(0).getStartYear());
+        for (int i = startYear; i <= curYear; i++) {
+            yearBox.getItems().add(String.valueOf(i));
+        }
     }
 
     public void addData() {
@@ -596,8 +608,8 @@ public class EffectivityReportController {
 
 
             fileOut = new FileOutputStream(path + "Отчет_по_эффективности_сотрудников_за_" + quarterBox.getSelectionModel().getSelectedItem() + "_" + yearBox.getSelectionModel().getSelectedItem() + ".xls");
-
             wb.write(fileOut);
+            alertController.show(null, null, "Отчёт сохранён в каталоге 'Документы'", AlertController.AlertType.INFO, null);
             fileOut.close();
             inp.close();
 

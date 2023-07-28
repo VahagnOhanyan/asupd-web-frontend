@@ -8,15 +8,16 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
-import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import motyrev.code.CalendarCell;
 import motyrev.code.DBconnection;
+import motyrev.domain.YearsRangeEntity;
+import motyrev.repo.YearsRangeRepository;
 import net.rgielen.fxweaver.core.FxmlView;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.sql.ResultSet;
@@ -25,6 +26,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.List;
 
 
 @RequiredArgsConstructor
@@ -32,11 +34,15 @@ import java.util.Collections;
 @FxmlView("calendar.fxml")
 public class CalendarController {
     @FXML
+    public TextField currentYear;
+    @FXML
+    public TextField startYear;
+    @FXML
+    public Button currentYearApply;
+    @FXML
     private TableView<Months> calendarView;
     @FXML
     private Label yearLabel;
-
-    public static final int START_YEAR = 2018;
     private String[] months = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
     private ObservableList<Months> list;
     private TableColumn<Months, String>[] tableColumnDays = new TableColumn[31];
@@ -51,6 +57,13 @@ public class CalendarController {
     private Stage stage;
     @FXML
     AnchorPane calendarPane;
+    private final YearsRangeRepository
+            yearsRangeRepository;
+    private static String currentYearValue = String.valueOf(LocalDate.now().getYear());
+    private String startYearValue = "2018";
+    private final int maxLength = 4;
+    private final DialogController dialogController;
+    private final AlertController alertController;
 
     @FXML
     private void initialize() {
@@ -61,10 +74,47 @@ public class CalendarController {
         stage.setResizable(false);
         stage.initModality(Modality.WINDOW_MODAL);
 
-        yearLabel.setText(String.valueOf(LocalDate.now().getYear()));
+        startYear.textProperty().addListener((ov, oldValue, newValue) -> {
+            boolean valid = true;
+            if (!newValue.matches("\\d*")) {
+                startYear.setText(newValue.replaceAll("[^\\d]", ""));
+            }
+            if (startYear.getText().length() > maxLength) {
+                String s = startYear.getText().substring(0, maxLength);
+                startYear.setText(s);
+            }
+            currentYearApply.setDisable(Integer.parseInt(startYearValue) == Integer.parseInt(newValue));
+        });
+
+        currentYear.textProperty().addListener((ov, oldValue, newValue) -> {
+            if (!newValue.matches("\\d*")) {
+                currentYear.setText(newValue.replaceAll("[^\\d]", ""));
+            }
+            if (currentYear.getText().length() > maxLength) {
+                String s = currentYear.getText().substring(0, maxLength);
+                currentYear.setText(s);
+            }
+            currentYearApply.setDisable(Integer.parseInt(currentYearValue) == Integer.parseInt(newValue));
+        });
+        List<YearsRangeEntity> years = yearsRangeRepository.findAll();
+        if (years.size() > 0) {
+            currentYearValue = years.get(0).getYear();
+            startYearValue = years.get(0).getStartYear();
+            calendar.set(Calendar.YEAR, Integer.parseInt(currentYearValue));
+            c.set(Calendar.YEAR, Integer.parseInt(currentYearValue));
+        } else {
+            YearsRangeEntity y = new YearsRangeEntity();
+            y.setYear(currentYearValue);
+            y.setStartYear(startYearValue);
+            yearsRangeRepository.save(y);
+        }
+        yearLabel.setText(currentYearValue);
+        startYear.setText(startYearValue);
+        currentYear.setText(currentYearValue);
         yearLabel.setTextFill(Color.RED);
         calendarView.getSelectionModel().setCellSelectionEnabled(true);
         calendarView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+
         ObservableList<TableColumn<Months, ?>> columns = calendarView.getColumns();
         TableColumn<Months, String> tableColumn = new TableColumn<>("Месяц");
         tableColumn.setCellValueFactory(new PropertyValueFactory<>(MONTH));
@@ -73,7 +123,7 @@ public class CalendarController {
         list = getMonthList();
         calendarView.setItems(list);
         columns.add(tableColumn);
-        fillCalendar(LocalDate.now().getYear(), "create");
+        fillCalendar(Integer.parseInt(currentYearValue), "create");
         Collections.addAll(columns, tableColumnDays);
     }
 
@@ -253,8 +303,37 @@ public class CalendarController {
             checkLeapYear(c.get(Calendar.YEAR));
             yearLabel.setText(String.valueOf(c.get(Calendar.YEAR)));
             fillCalendar(c.get(Calendar.YEAR), "");
+        } else if (clickedButton.getId().equals("currentYearApply")) {
+            setDialogStage(null, null, "Вы действительно хотите изменить годы учёта?", DialogController.DialogType.WARNING);
+            if (DialogController.result.equals("confirm")) {
+                if (Integer.parseInt(currentYearValue) > Integer.parseInt(currentYear.getText())) {
+                    if (Integer.parseInt(currentYearValue) - Integer.parseInt(currentYear.getText()) > 1) {
+                        setAlertStage(null, null, "Вы ввели не корректное значение для конечной даты: значение не должно отличаться от исходного эначения больше чем на единицу", AlertController.AlertType.ERROR, null);
+                        currentYear.setText(currentYearValue);
+                    }
+                }
+                if (Integer.parseInt(currentYearValue) < Integer.parseInt(currentYear.getText())) {
+                    if (Integer.parseInt(currentYear.getText()) - Integer.parseInt(currentYearValue) > 1) {
+                        setAlertStage(null, null, "Вы ввели не корректное значение для конечной даты: значение не должно отличаться от исходного эначения больше чем на единицу", AlertController.AlertType.ERROR, null);
+                        currentYear.setText(currentYearValue);
+                    }
+                }
+                if (Integer.parseInt(currentYear.getText()) < Integer.parseInt(startYear.getText())) {
+                    setAlertStage(null, null, "Введенные данные не корректны: значение стартовой даты не должно превыщать значение конечной", AlertController.AlertType.ERROR, null);
+                    if (Integer.parseInt(currentYearValue) == Integer.parseInt(currentYear.getText())) {
+                        startYear.setText(startYearValue);
+                    } else {
+                        currentYear.setText(currentYearValue);
+                    }
+                }
+                yearsRangeRepository.updateStartYearAndYearBy(startYear.getText(), currentYear.getText());
+                currentYearValue = yearsRangeRepository.findAll().get(0).getYear();
+                startYearValue = yearsRangeRepository.findAll().get(0).getStartYear();
+                currentYearApply.setDisable(true);
+            }
         }
     }
+
 
     private void checkLeapYear(int year) {
         boolean isNextYearLeap = LocalDate.of(year, 1, 1).isLeapYear();
@@ -266,6 +345,15 @@ public class CalendarController {
         }
     }
 
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
+
+        dialogController.show(title, header, content, dialogType);
+
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
+    }
 
     public static class Months {
         private final String[] days;
@@ -404,7 +492,7 @@ public class CalendarController {
             this.month = month;
             int order = returnMonth(month);
             Calendar cal = Calendar.getInstance();
-            cal.set(LocalDate.now().getYear(), order, 1);
+            cal.set(Integer.parseInt(currentYearValue), order, 1);
             int num = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
 
             ArrayList<String> daysList = new ArrayList<>();

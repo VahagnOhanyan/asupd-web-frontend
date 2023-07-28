@@ -20,6 +20,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY;
+import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 
 @RequiredArgsConstructor
 @Component
@@ -63,7 +64,7 @@ public class AccessController {
 
 
     private ObservableList<String> availableRoles = null;
-
+    private Map<String, Integer> pNameAndType = null;
     @FXML
     public TitledPane refLabel;
     @FXML
@@ -86,6 +87,8 @@ public class AccessController {
     public Button reset;
     @FXML
     public ComboBox<String> roleBox;
+    private final List<Map<String, Integer>> allPrivileges = new ArrayList<>();
+    private final List<Map<String, Integer>> allOriginalPrivileges = new ArrayList<>();
 
     List<UserRoleEntity> roleList;
     // List<UserRoleEntity> userRoleList;
@@ -100,6 +103,8 @@ public class AccessController {
     private String userFullName;
     private String userLogin;
     private List<PrivilegeEntity> rPrivilegeList;
+    private final DialogController dialogController;
+    private final UserController userController;
 
     @FXML
     private void initialize() {
@@ -111,7 +116,6 @@ public class AccessController {
                 roleList) {
             availableRoles.add(r.getUserRoleName());
         }
-        roleBox.getItems().addAll(availableRoles);
         if (!role.equals("")) {
             roleBox.setValue(role);
         }
@@ -119,12 +123,15 @@ public class AccessController {
         managementAccesslist.clear();
         taskAccesslist.clear();
         reportAccesslist.clear();
+        allPrivileges.clear();
+        allOriginalPrivileges.clear();
         stage = new Stage();
         stage.setScene(new Scene(accessControlPane));
         stage.setMinHeight(100);
         stage.setMinWidth(100);
         stage.setResizable(false);
         stage.initModality(Modality.WINDOW_MODAL);
+
         roleBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> fillAccessControls(newValue));
     }
 
@@ -132,8 +139,10 @@ public class AccessController {
         this.idNumber = idNumber;
 
         if (idNumber.equals("")) {
+            roleBox.getItems().addAll(availableRoles);
             stage.setTitle("Настройка доступа");
         } else {
+            roleBox.getItems().addAll(availableRoles);
             Optional<UserEntity> user = userRepository.findByUserIdNumber(idNumber);
             if (user.isPresent()) {
                 userFullName = user.get().getUserFullname();
@@ -153,6 +162,18 @@ public class AccessController {
     }
 
     private void fillAccessControls(String newValue) {
+        referencesAccessView.setVisible(true);
+        managementAccessView.setVisible(true);
+        tasksAccessView.setVisible(true);
+        timeSheetAccessView.setVisible(true);
+        referencesAccessView.setVisible(true);
+        refLabel.setVisible(true);
+        managementLabel.setVisible(true);
+        taskLabel.setVisible(true);
+        timeSheetLabel.setVisible(true);
+        reportLabel.setVisible(true);
+        apply.setVisible(true);
+
         if (newValue != null && !newValue.equals("Выберите роль")) {
             if (newValue.equals("apply")) {
                 role = roleBox.getValue();
@@ -160,30 +181,25 @@ public class AccessController {
             if (!role.equals("") && (newValue.equals("reset") || newValue.equals("cancel")) && !idNumber.equals("")) {
                 roleBox.setValue(role);
             }
-            roleList = userRoleRepository.findAll();
-            rPrivilegeList = roleList.stream().filter(r -> r.getUserRoleName().equals(role))
-                    .flatMap(k -> k.getPrivileges().stream())
-                    .collect(Collectors.toList());
-            referencesAccessView.setVisible(true);
-            managementAccessView.setVisible(true);
-            tasksAccessView.setVisible(true);
-            timeSheetAccessView.setVisible(true);
-            referencesAccessView.setVisible(true);
 
-            refLabel.setVisible(true);
-            managementLabel.setVisible(true);
-            taskLabel.setVisible(true);
-            timeSheetLabel.setVisible(true);
-            reportLabel.setVisible(true);
-
-            apply.setVisible(true);
-
+          /*  if (newValue.equals("Ведущий специалист") || newValue.equals("Начальник отдела") || newValue.equals("Менеджер проекта") || newValue.equals("АУП")
+                    || newValue.equals("Super_user") || newValue.equals("Сотрудник")) {
+                role = roleBox.getValue();
+            }*/
 
             if (idNumber.equals("")) {
                 stage.setTitle("Настройка доступа  >>>  " + roleBox.getValue());
             } else {
                 stage.setTitle("Настройка доступа >>> " + roleBox.getValue() + " >>> " + userFullName);
             }
+
+            roleList = userRoleRepository.findAll();
+            System.out.println("role: " + role);
+            rPrivilegeList = roleList.stream().filter(r -> r.getUserRoleName().equals(roleBox.getValue()))
+                    .flatMap(k -> k.getPrivileges().stream())
+                    .collect(Collectors.toList());
+
+
             initAccessRights("Справочники", referencesAccessView, refAccessControls, null, refAccesslist);
             initAccessRights("Менеджмент", managementAccessView, managementAccessControls, null, managementAccesslist);
             initAccessRights("Задачи", tasksAccessView, taskAccessControls, null, taskAccesslist);
@@ -208,12 +224,13 @@ public class AccessController {
     private void initAccessRights(String subject, TableView<AccessControls> accessView, TableColumn<AccessControls, ComboBox<String>>[] accessControls, TableColumn<AccessControls, RadioButton>[] accessRadioButtons, ObservableList<AccessControls> accessList) {
         accessView.getColumns().clear();
         accessList.clear();
-        accessView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
         ObservableList<TableColumn<AccessControls, ?>> columns = accessView.getColumns();
         TableColumn<AccessControls, String> tableColumn = new TableColumn<>(subject);
         tableColumn.setCellValueFactory(new PropertyValueFactory<>("name"));
-        tableColumn.setStyle("-fx-alignment: CENTER;");
+        tableColumn.setResizable(true);
+        tableColumn.setStyle("-fx-alignment: LEFT;");
         tableColumn.setSortable(false);
+        tableColumn.setPrefWidth(120);
         columns.add(tableColumn);
         Optional<AccessSectionEntity> accessSection = accessSectionRepository.findByAccessSectionName(subject);
         if (accessSection.isPresent()) {
@@ -241,27 +258,39 @@ public class AccessController {
     private void fillAccessRightsForm1(TableColumn<AccessControls, ComboBox<String>>[] accessControls) {
         accessControls[0] = new TableColumn<>("Видимость папки");
         accessControls[0].setCellValueFactory(new PropertyValueFactory<>("folderVisibility"));
+        accessControls[0].setResizable(false);
+        accessControls[0].setPrefWidth(120);
         accessControls[1] = new TableColumn<>("Видимость перспективы");
         accessControls[1].setCellValueFactory(new PropertyValueFactory<>("prospectVisibility"));
+        accessControls[1].setResizable(false);
+        accessControls[1].setPrefWidth(170);
         accessControls[2] = new TableColumn<>("Создание");
         accessControls[2].setCellValueFactory(new PropertyValueFactory<>("create"));
+        accessControls[2].setResizable(false);
         accessControls[3] = new TableColumn<>("Редакирование");
         accessControls[3].setCellValueFactory(new PropertyValueFactory<>("edit"));
+        accessControls[3].setResizable(false);
+        accessControls[3].setPrefWidth(120);
         accessControls[4] = new TableColumn<>("Удаление");
         accessControls[4].setCellValueFactory(new PropertyValueFactory<>("delete"));
+        accessControls[4].setResizable(false);
         accessControls[5] = new TableColumn<>("Назначение");
         accessControls[5].setCellValueFactory(new PropertyValueFactory<>("assign"));
+        accessControls[5].setResizable(false);
         accessControls[6] = new TableColumn<>("Согласование");
         accessControls[6].setCellValueFactory(new PropertyValueFactory<>("confirm"));
+        accessControls[6].setResizable(false);
+        accessControls[6].setPrefWidth(120);
 
     }
 
     private void fillAccessRightsForm2(TableColumn<AccessControls, RadioButton>[] accessControls) {
         accessControls[0] = new TableColumn<>("Да");
         accessControls[0].setCellValueFactory(new PropertyValueFactory<>("yes"));
+        accessControls[0].setResizable(false);
         accessControls[1] = new TableColumn<>("Нет");
         accessControls[1].setCellValueFactory(new PropertyValueFactory<>("no"));
-
+        accessControls[1].setResizable(false);
     }
 
     private void setAccessRights(ObservableList<AccessControls> accessList, AccessSectionEntity accessSection) {
@@ -277,33 +306,25 @@ public class AccessController {
                         Set<PrivilegeEntity> userPrivilegeList = userInfoEntity.get().getPrivileges();
                         privilegeListPerModule = new ArrayList<>();
                         for (PrivilegeEntity userPrivilege : userPrivilegeList) {
-
                             if (module.getModuleId() == userPrivilege.getModuleID().getModuleId()) {
-                                System.out.println("1 userPrivilege.getPrivilegeName(): " + userPrivilege.getPrivilegeName());
                                 privilegeListPerModule.add(userPrivilege);
                             }
                         }
-
                         for (PrivilegeEntity rolePrivilege :
                                 rolePrivilegeList) {
                             boolean existsInUserRoles = false;
                             for (PrivilegeEntity userPrivilege : userPrivilegeList) {
-                                System.out.println("2 rolePrivilege.getPrivilegeName(): " + rolePrivilege.getPrivilegeName());
-                                System.out.println("2 userPrivilege.getPrivilegeName(): " + userPrivilege.getPrivilegeName());
                                 if (userPrivilege.getPrivilegeName().startsWith(cutPostFix(rolePrivilege.getPrivilegeName()))) {
-                                    System.out.println("3 userPrivilege.getPrivilegeName(): " + userPrivilege.getPrivilegeName());
                                     existsInUserRoles = true;
                                     break;
                                 }
                             }
                             if (!existsInUserRoles) {
                                 if (module.getModuleId() == rolePrivilege.getModuleID().getModuleId()) {
-                                    System.out.println("4 rolePrivilege.getPrivilegeName(): " + rolePrivilege.getPrivilegeName());
                                     privilegeListPerModule.add(rolePrivilege);
                                 }
                             }
                         }
-                        System.out.println("privilegeListPerModule: " + privilegeListPerModule);
                         accessList.add(new AccessControls(privilegeListPerModule, module));
                     }
                 } else {
@@ -345,6 +366,7 @@ public class AccessController {
     }
 
     public void actionButtonPressed(ActionEvent actionEvent) {
+        boolean changed = false;
         Object source = actionEvent.getSource();
         if (!(source instanceof Button)) {
             return;
@@ -353,30 +375,40 @@ public class AccessController {
         switch (clickedButton.getId()) {
             case "apply":
                 counter = 0;
-                for (AccessControls access :
-                        refAccesslist) {
-                    updatePrivilege(access);
 
+                if (!idNumber.equals("")) {
+                    setDialogStage(null, null, "Внимание!" +
+                            "\n" +
+                            "При смене роли сотрудника на другую, настройки доступа будут сброшены до значений по умолчанию.Доступ текущей роли сотрудника был настроен индивидуально." +
+                            "\n" +
+                            "Продолжить?", DialogController.DialogType.WARNING);
                 }
-                for (AccessControls access :
-                        managementAccesslist) {
-                    updatePrivilege(access);
+                if (idNumber.equals("") || DialogController.result.equals("confirm")) {
+                    for (AccessControls access :
+                            refAccesslist) {
+                        updatePrivilege(access);
 
-                }
-                for (AccessControls access :
-                        taskAccesslist) {
-                    updatePrivilege(access);
+                    }
+                    for (AccessControls access :
+                            managementAccesslist) {
+                        updatePrivilege(access);
 
+                    }
+                    for (AccessControls access :
+                            taskAccesslist) {
+                        updatePrivilege(access);
+
+                    }
+                    for (AccessControls access :
+                            timeSheetAccesslist) {
+                        updatePrivilege(access);
+                    }
+                    for (AccessControls access :
+                            reportAccesslist) {
+                        updatePrivilege(access);
+                    }
+                    fillAccessControls("apply");
                 }
-                for (AccessControls access :
-                        timeSheetAccesslist) {
-                    updatePrivilege(access);
-                }
-                for (AccessControls access :
-                        reportAccesslist) {
-                    updatePrivilege(access);
-                }
-                fillAccessControls("apply");
                 break;
             case "cancel":
                 fillAccessControls("cancel");
@@ -385,15 +417,47 @@ public class AccessController {
                 stage.close();
                 break;
             case "reset":
-                Optional<UserInfoEntity> user = userInfoRepository.findByUserLogin(userLogin);
-                if (user.isPresent()) {
-                    List<UserPrivilegeEntity> userPrivileges = userPrivilegeRepository.findByUserInfoId(user.get());
-                    userPrivilegeRepository.deleteAll(userPrivileges);
-                    fillAccessControls("reset");
+                if (!idNumber.equals("")) {
+                    setDialogStage(null, null, "Внимание!\n" +
+                            "\n" +
+                            "Индивидуальные настройки доступа будут сброшены до значений по умолчанию.\n" +
+                            "\n" +
+                            "Продолжить?", DialogController.DialogType.WARNING);
+                }
+                if (idNumber.equals("") || DialogController.result.equals("confirm")) {
+                    Optional<UserInfoEntity> user = userInfoRepository.findByUserLogin(userLogin);
+                    if (user.isPresent()) {
+                        List<UserPrivilegeEntity> userPrivileges = userPrivilegeRepository.findByUserInfoId(user.get());
+                        userPrivilegeRepository.deleteAll(userPrivileges);
+                        fillAccessControls("reset");
+                    }
                 }
                 break;
         }
+        if (!idNumber.equals("") && DialogController.result.equals("confirm")) {
+            userController.role.setText(roleBox.getValue());
+            userController.roleBox.getSelectionModel().select("[" + userController.role.getText() + "]");
+        }
     }
+
+    private boolean checkPrivilegeChanges(List<Map<String, Integer>> allOriginalPrivileges, List<Map<String, Integer>> allPrivileges) {
+        for (int i = 0; i < allOriginalPrivileges.size(); i++) {
+            Set<String> keySet = allOriginalPrivileges.get(i).keySet();
+            for (String k :
+                    keySet) {
+                System.out.println("k: " + k);
+                int v = allPrivileges.get(i).get(k);
+                System.out.println("v: " + v);
+                int vOriginal = allOriginalPrivileges.get(i).get(k);
+                System.out.println("vOriginal: " + vOriginal);
+                if (v != vOriginal) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
 
     public void updatePrivilege(AccessControls access) {
         if (!idNumber.equals("")) {
@@ -411,6 +475,8 @@ public class AccessController {
                             rPrivilegeList) {
                         if (p.getPrivilegeName().contains(pe.getPrivilegeName())) {
                             newPrivilege = false;
+                            System.out.println(p.getPrivilegeName() + " " + p.getAccessTypeId().getAccessTypeId());
+                            System.out.println(pe.getPrivilegeName() + " " + pe.getAccessTypeId().getAccessTypeId());
                             if (p.getAccessTypeId().getAccessTypeId() != pe.getAccessTypeId().getAccessTypeId()) {
                                 userPrivilegeRepository.save(new UserPrivilegeEntity(p, user.get()));
                                 break;
@@ -420,6 +486,7 @@ public class AccessController {
                     if (newPrivilege) {
                         Optional<PrivilegeEntity> newPrivilegeEntity = privilegeRepository.findByPrivilegeNameAndAccessTypeId(p.getPrivilegeName(), p.getAccessTypeId());
                         if (newPrivilegeEntity.isPresent()) {
+                            System.out.println("new Privilege: " + newPrivilegeEntity.get().getPrivilegeName());
                             userPrivilegeRepository.save(new UserPrivilegeEntity(newPrivilegeEntity.get(), user.get()));
                         }
 
@@ -481,6 +548,7 @@ public class AccessController {
     }
 
     public class AccessControls {
+
         private List<PrivilegeEntity> privilegeList;
         private final String name;
 
@@ -502,6 +570,11 @@ public class AccessController {
 
         public AccessControls(List<PrivilegeEntity> pList, ModuleEntity module) {
             privilegeList = pList;
+            //  allPrivilegesEntity.add(privilegeList);
+            Map<String, Integer> pNameAndTypeOriginal = privilegeList.stream().collect(Collectors.toMap(PrivilegeEntity::getPrivilegeName, v -> v.getAccessTypeId().getAccessTypeId()));
+            pNameAndType = privilegeList.stream().collect(Collectors.toMap(PrivilegeEntity::getPrivilegeName, v -> v.getAccessTypeId().getAccessTypeId()));
+            allOriginalPrivileges.add(pNameAndTypeOriginal);
+            allPrivileges.add(pNameAndType);
             name = module.getModuleName();
             ToggleGroup group = new ToggleGroup();
             yes = new RadioButton();
@@ -534,15 +607,11 @@ public class AccessController {
                 }
                 if (privilege.getPrivilegeName().startsWith("confirm")) {
                     if (idNumber.equals("")) {
-                        System.out.println("5 privilege.getPrivilegeName(): " + privilege.getPrivilegeName());
                         confirm.setValue(getAccessTypeValue(privilege.getAccessTypeId().getAccessTypeId()));
                     } else {
-                        System.out.println("6 privilege.getPrivilegeName(): " + privilege.getPrivilegeName());
                         confirm.setValue(getAccessTypeValueByRole(privilege));
                     }
                     defaultConfirmValue = confirm.getValue();
-                    System.out.println("defaultConfirmValue: " + defaultConfirmValue);
-
                 }
                 if (privilege.getPrivilegeName().startsWith("read")) {
                     folderVisibility.setValue(getAccessTypeValue(privilege.getAccessTypeId().getAccessTypeId()));
@@ -684,6 +753,7 @@ public class AccessController {
                 assign.setVisible(true);
             }
             if (FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Project") ||
+                    FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Contract") ||
                     FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Site")) {
                 prospectVisibility.setVisible(false);
             }
@@ -720,7 +790,6 @@ public class AccessController {
                     }
 
                     getPrivilege("read", module, getAccessTypeId(newValue));
-                    System.out.println(oldValue + " " + newValue);
                 }
             });
             prospectVisibility.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
@@ -734,7 +803,6 @@ public class AccessController {
                     }
                     prospectVisibility.setValue(newValue);
                     getPrivilege("view", module, getAccessTypeId(newValue));
-                    System.out.println(oldValue + " " + newValue);
                 }
             });
 
@@ -742,35 +810,31 @@ public class AccessController {
                 if (!newValue.equals(oldValue)) {
                     create.setValue(newValue);
                     getPrivilege("create", module, getAccessTypeId(newValue));
-                    System.out.println(oldValue + " " + newValue);
                 }
             });
             edit.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
                 if (!newValue.equals(oldValue)) {
                     edit.setValue(newValue);
                     getPrivilege("edit", module, getAccessTypeId(newValue));
-                    System.out.println(oldValue + " " + newValue);
+
                 }
             });
             delete.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
                 if (!newValue.equals(oldValue)) {
                     delete.setValue(newValue);
                     getPrivilege("delete", module, getAccessTypeId(newValue));
-                    System.out.println(oldValue + " " + newValue);
                 }
             });
             assign.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
                 if (!newValue.equals(oldValue)) {
                     assign.setValue(newValue);
                     getPrivilege("assign", module, getAccessTypeId(newValue));
-                    System.out.println(oldValue + " " + newValue);
                 }
             });
             confirm.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
                 if (!newValue.equals(oldValue)) {
                     confirm.setValue(newValue);
                     getPrivilege("confirm", module, getAccessTypeId(newValue));
-                    System.out.println(oldValue + " " + newValue);
                 }
             });
 
@@ -807,6 +871,15 @@ public class AccessController {
             if (privilegeEntity.isPresent()) {
                 privilegeList = privilegeList.stream().filter(v -> !v.getPrivilegeName().contains(privilegeNameWithOutPostFix)).collect(Collectors.toList());
                 privilegeList.add(privilegeEntity.get());
+            }
+            for (Map<String, Integer> p :
+                    allPrivileges) {
+                System.out.println("p:" + p);
+                if (p.containsKey(privilegeName)) {
+                    p.put(privilegeName, at);
+                    System.out.println("p2:" + p);
+                }
+
             }
         }
 
@@ -978,4 +1051,15 @@ public class AccessController {
 
     }
 
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
+
+        dialogController.show(title, header, content, dialogType);
+
+
+    }
+
+
+    public static boolean checkIfUserHasIndividualPrivilege(UserInfoEntity user) {
+        return user.getPrivileges().size() > 0;
+    }
 }

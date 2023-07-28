@@ -6,7 +6,10 @@ import javafx.scene.control.TableColumn.CellEditEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.util.StringConverter;
+import motyrev.controllers.AlertController;
 import motyrev.controllers.CalendarController;
+import motyrev.controllers.DialogController;
+import motyrev.repo.YearsRangeRepository;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -18,12 +21,15 @@ public class CalendarCell<S, T> extends TableCell<S, T> {
 
     private final TextField textField = new TextField();
 
-
+    YearsRangeRepository yearsRangeRepository;
     static DBconnection dBconnection;
 
     static {
         dBconnection = new DBconnection();
     }
+
+    private DialogController dialogController;
+    private AlertController alertController;
 
     public int getYear() {
         return year;
@@ -115,8 +121,8 @@ public class CalendarCell<S, T> extends TableCell<S, T> {
             mi2.setId("2");
             cm1.getItems().add(mi1);
             cm2.getItems().add(mi2);
-            mi1.setOnAction(event -> new CalendarController(dBconnection).updateCalendarCell((CalendarCell<CalendarController.Months, String>) this, event));
-            mi2.setOnAction(event -> new CalendarController(dBconnection).updateCalendarCell((CalendarCell<CalendarController.Months, String>) this, event));
+            mi1.setOnAction(event -> new CalendarController(dBconnection, yearsRangeRepository, dialogController, alertController).updateCalendarCell((CalendarCell<CalendarController.Months, String>) this, event));
+            mi2.setOnAction(event -> new CalendarController(dBconnection, yearsRangeRepository, dialogController, alertController).updateCalendarCell((CalendarCell<CalendarController.Months, String>) this, event));
             this.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
                 if (event.getButton() == MouseButton.PRIMARY) {
                     if (this.getStyle().contains("#fff2cc;") || this.getStyle().contains("#fce4d6;")) {
@@ -132,7 +138,6 @@ public class CalendarCell<S, T> extends TableCell<S, T> {
     }
 
     private static boolean checkDateForWeekEnd(int month, int day) {
-        System.out.println("checkDateForWeekEnd");
         Calendar date = Calendar.getInstance();
         date.set(year, month, day);
         int dayofweeks = Calendar.DAY_OF_WEEK;
@@ -141,8 +146,6 @@ public class CalendarCell<S, T> extends TableCell<S, T> {
     }
 
     public boolean checkDateForHoliday(int month, int day) {
-        System.out.println("checkDateForHoliday");
-
         setBeforeFirst();
         try {
             while (res.next()) {
@@ -151,7 +154,6 @@ public class CalendarCell<S, T> extends TableCell<S, T> {
                 int mm = res.getInt(CalendarController.MONTH) - 1;
                 int dd = res.getInt(CalendarController.DAY);
                 String type = res.getString(CalendarController.TYPE);
-                System.out.println("yyyy: " + yyyy + "; " + "mm: " + mm + "; " + "dd: " + dd + "; " + "type: " + type);
                 if (year == yyyy && month == mm && dd == day && type.equals("holiday")) {
                     return true;
                 }
@@ -164,7 +166,6 @@ public class CalendarCell<S, T> extends TableCell<S, T> {
     }
 
     public boolean checkDateForWorkday(int month, int day) {
-        System.out.println("checkDateForWorkday");
         setBeforeFirst();
         try {
             while (res.next()) {
@@ -172,7 +173,6 @@ public class CalendarCell<S, T> extends TableCell<S, T> {
                 int mm = res.getInt(CalendarController.MONTH) - 1;
                 int dd = res.getInt(CalendarController.DAY);
                 String type = res.getString(CalendarController.TYPE);
-                System.out.println("yyyy: " + yyyy + "; " + "mm: " + mm + "; " + "dd: " + dd + "; " + "type: " + type);
                 if (year == yyyy && month == mm && dd == day && type.equals("workday")) {
                     return true;
                 }

@@ -11,6 +11,7 @@ import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import motyrev.code.ToggleSwitchCustom;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.controlsfx.control.ToggleSwitch;
 import motyrev.code.DBconnection;
@@ -49,7 +50,7 @@ public class TaskController {
     @FXML
     private TextArea txtAreaDesc;
     @FXML
-    private ToggleSwitch outCheck;
+    private ToggleSwitchCustom outCheck;
 
     private Boolean out = false;
     private String exemp = null;
@@ -75,7 +76,7 @@ public class TaskController {
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(100);
         stage.setMinWidth(200);
-        stage.setResizable(false);
+        stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
 
         txtAreaName.setWrapText(true);
@@ -179,8 +180,10 @@ public class TaskController {
             }
         });
 
-        outCheck.selectedProperty().addListener((observable, oldValue, newValue) -> {
-            if (newValue.equals(true)) {
+        outCheck.setOnMouseClicked(e -> {
+            outCheck.switchButton();
+            System.out.println("outCheck.isSelected(): " + outCheck.isSelected());
+            if (outCheck.isSelected()) {
                 out = true;
             } else {
                 out = false;
@@ -200,15 +203,17 @@ public class TaskController {
         });
 
     }
+
     public void show(String title, String exemp) {
         if (title.contains("Добавить")) {
             addData();
-        }else{
+        } else {
             setData(exemp);
         }
         stage.setTitle(title);
         stage.showAndWait();
     }
+
     public void addData() {
         formClear();
 

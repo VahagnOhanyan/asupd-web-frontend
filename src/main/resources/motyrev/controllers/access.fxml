@@ -4,11 +4,11 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<AnchorPane fx:id="accessControlPane" prefHeight="350" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.AccessController">
+<AnchorPane fx:id="accessControlPane" prefHeight="440" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.AccessController">
     <children>
         <Group>
             <ComboBox fx:id="roleBox" layoutX="11.0" layoutY="11.0" promptText="Выберите роль" />
-            <Accordion layoutY="45.0" prefHeight="250" prefWidth="900">
+            <Accordion layoutY="45.0" prefHeight="325" prefWidth="900">
                 <panes>
                     <TitledPane fx:id="refLabel" collapsible="true" expanded="false" prefWidth="900" text="Справочники" textFill="BLACK" visible="true">
                         <TableView fx:id="referencesAccessView" prefWidth="900" visible="true" />
@@ -29,10 +29,10 @@
                 </panes>
             </Accordion>
         </Group>
-        <Button fx:id="apply" layoutX="755.0" layoutY="306.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Применить" visible="true" />
-        <Button fx:id="close" layoutX="618.0" layoutY="306.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Закрыть" visible="true" />
-        <Button fx:id="cancel" layoutX="481.0" layoutY="306.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Отменить" visible="true" />
-        <Button fx:id="reset" layoutX="14.0" layoutY="306.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Сброс" visible="true" />
+        <Button fx:id="apply" layoutX="755.0" layoutY="397.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Применить" visible="true" />
+        <Button fx:id="close" layoutX="618.0" layoutY="397.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Закрыть" visible="true" />
+        <Button fx:id="cancel" layoutX="481.0" layoutY="397.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Отменить" visible="true" />
+        <Button fx:id="reset" layoutX="14.0" layoutY="397.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Сброс" visible="true" />
 
     </children>
 </AnchorPane>

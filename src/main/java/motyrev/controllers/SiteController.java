@@ -45,7 +45,7 @@ public class SiteController {
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(100);
         stage.setMinWidth(200);
-        stage.setResizable(false);
+        stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
 
         siteName.textProperty().addListener((observable, oldValue, newValue) -> {

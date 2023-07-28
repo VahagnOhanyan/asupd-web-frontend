@@ -54,7 +54,7 @@ public class UserAccessController {
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(400);
         stage.setMinWidth(800);
-        stage.setResizable(false);
+        stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
 
         accessView.setSourceHeader(new Label("Сотрудники"));

@@ -29,7 +29,9 @@ public class UserController {
     @FXML
     private Button btnCancel;
     @FXML
-    private ComboBox roleBox;
+    public ComboBox roleBox;
+    @FXML
+    public Label role;
     @FXML
     private ComboBox siteBox;
     @FXML
@@ -99,9 +101,12 @@ public class UserController {
         siteBox.getSelectionModel().select(0);
         statusBox.getSelectionModel().select(0);
         roleBox.getSelectionModel().select(4);
+        role.setText(roleBox.getValue().toString().replace("[", "").replace("]", ""));
+
     }
 
     public void setData(String idNumber) {
+
         formClear();
         this.idNumber = idNumber;
 
@@ -162,6 +167,7 @@ public class UserController {
         } else {
             statusBox.getSelectionModel().clearSelection();
         }
+        role.setText(roleBox.getValue().toString().replace("[", "").replace("]", ""));
     }
 
     public void saveData(ActionEvent actionEvent) {
@@ -334,6 +340,7 @@ public class UserController {
             e.printStackTrace();
         }
         return dataSelect;
+
     }
 
     private void formClear() {
@@ -368,11 +375,12 @@ public class UserController {
         stage.hide();
     }
 
-    public void actionEditAccess(MouseEvent mouseEvent) {
+    public void actionEditAccess(ActionEvent actionEvent) {
         setAccessStage();
     }
 
     private void setAccessStage() {
         fxWeaver.loadController(AccessController.class).show(idNumber);
+
     }
 }

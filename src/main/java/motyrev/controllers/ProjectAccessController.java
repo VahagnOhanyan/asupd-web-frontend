@@ -6,9 +6,9 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -19,25 +19,24 @@ import motyrev.code.DBconnection;
 import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
+
+import static org.apache.commons.io.filefilter.FileFilterUtils.filterList;
+
 @RequiredArgsConstructor
 @Component
 @FxmlView("projectAccess.fxml")
 public class ProjectAccessController {
-
+    @FXML
+    public TextField fldSearch;
     @FXML
     private Button btnSave;
     @FXML
     private ListSelectionView accessView;
     @FXML
     private Label lblProject;
-
     String projectNum = null;
-
-/*    private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-    private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-    private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
-
-    private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
+    private ObservableList<ObservableList<String>> dataSelectSource = FXCollections.observableArrayList();
+    private ObservableList<ObservableList<String>> dataSelectTarget = FXCollections.observableArrayList();
     private ObservableList<ObservableList> data = FXCollections.observableArrayList();
 
     private final DBconnection dBconnection;
@@ -50,14 +49,31 @@ public class ProjectAccessController {
     private void initialize() {
         stage = new Stage();
         stage.setScene(new Scene(anchorPane));
-        stage.setMinHeight(100);
-        stage.setMinWidth(200);
-        stage.setResizable(false);
+        stage.setMinHeight(400);
+        stage.setMinWidth(800);
+        stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
 
         accessView.setSourceHeader(new Label("Без доступа"));
         accessView.setTargetHeader(new Label("Доступ к проекту"));
+        fldSearch.textProperty().addListener((observable, oldValue, newValue) ->
+                accessView.getSourceItems().setAll(filterList(dataSelectSource, newValue)));
 
+    }
+
+    private ObservableList<ObservableList<String>> filterList(ObservableList<ObservableList<String>> list, String searchText) {
+        ObservableList<ObservableList<String>> filteredList = FXCollections.observableArrayList();
+        if (searchText.trim().equals("")) {
+            return dataSelectSource;
+        }
+        for (ObservableList<String> l : list) {
+            for (String txt : l) {
+                if (txt.toLowerCase().contains(searchText.toLowerCase())) {
+                    filteredList.add(l);
+                }
+            }
+        }
+        return filteredList;
     }
 
     public void show(String title, String projectNum) {
@@ -65,29 +81,38 @@ public class ProjectAccessController {
         stage.setTitle(title);
         stage.show();
     }
+
     public void addData(String projectNum) {
         this.projectNum = projectNum;
         lblProject.setText("ID проекта: " + projectNum);
-        accessView.getSourceItems().setAll(data("SELECT u.user_id_number, u.user_fullname FROM public.user u " +
+        accessView.getSourceItems().setAll(dataSource("SELECT u.user_id_number, u.user_fullname FROM public.user u " +
                 "WHERE u.user_id NOT IN (SELECT ur.user_id FROM public.user ur " +
                 "join public.project_manager pm on pm.user_id = ur.user_id " +
                 "join public.project p on p.project_id = pm.project_id " +
-                "WHERE p.project_id = '"+projectNum+"') AND u.user_fullname != 'super_user' " +
+                "WHERE p.project_id = '" + projectNum + "') AND u.user_fullname != 'super_user' " +
                 "ORDER BY u.user_fullname"));
 
-        accessView.getTargetItems().setAll(data("SELECT u.user_id_number, u.user_fullname FROM public.user u " +
+        accessView.getTargetItems().setAll(dataTarget("SELECT u.user_id_number, u.user_fullname FROM public.user u " +
                 "WHERE u.user_id IN (SELECT ur.user_id FROM public.user ur " +
                 "join public.project_manager pm on pm.user_id = ur.user_id " +
                 "join public.project p on p.project_id = pm.project_id " +
-                "WHERE p.project_id = '"+projectNum+"') AND u.user_fullname != 'super_user' " +
+                "WHERE p.project_id = '" + projectNum + "') AND u.user_fullname != 'super_user' " +
                 "ORDER BY u.user_fullname"));
+    }
+
+    private ObservableList dataSource(String k) {
+        return data("source", k);
+    }
+
+    private ObservableList dataTarget(String k) {
+        return data("target", k);
     }
 
     public void saveData(ActionEvent actionEvent) {
         dBconnection.openDB();
         try {
             dBconnection.getStmt().executeUpdate("DELETE FROM public.project_manager " +
-                    "WHERE project_id = '"+projectNum+"'");
+                    "WHERE project_id = '" + projectNum + "'");
 
             if (accessView.getTargetItems().size() != 0) {
                 for (Object access : accessView.getTargetItems()) {
@@ -106,33 +131,56 @@ public class ProjectAccessController {
         actionClose(actionEvent);
     }
 
-    private ObservableList data(String k) {
+    private ObservableList data(String type, String k) {
+        if (type.equals("target")) {
+            dataSelectTarget.clear();
+        }
+        if (type.equals("source")) {
+            dataSelectSource.clear();
+        }
         try {
             dBconnection.openDB();
-            dataSelect.clear();
+            if (type.equals("target")) {
+                dataSelectTarget.clear();
+            }
+            if (type.equals("source")) {
+                dataSelectSource.clear();
+            }
             dBconnection.query(k);
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
-                for(int i=1 ; i<=dBconnection.getRs().getMetaData().getColumnCount(); i++){
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
                     //Перебор колонок
                     row.add(dBconnection.getRs().getString(i));
                 }
-                dataSelect.add(row);
+                if (type.equals("target")) {
+                    dataSelectTarget.add(row);
+                }
+                if (type.equals("source")) {
+                    dataSelectSource.add(row);
+                }
             }
             dBconnection.queryClose();
             dBconnection.closeDB();
-        } catch ( Exception e ) {
+        } catch (Exception e) {
           /*  errorAlert.setTitle("Ошибка data");
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/
             e.printStackTrace();
         }
-        return dataSelect;
+        if (type.equals("target")) {
+            return dataSelectTarget;
+        }
+        if (type.equals("source")) {
+            return dataSelectSource;
+        }
+        return null;
     }
 
     public void formClear() {
         data.clear();
-        dataSelect.clear();
+        dataSelectSource.clear();
+        dataSelectTarget.clear();
         projectNum = null;
 
     }

@@ -56,7 +56,7 @@ public class ExecutorController {
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(400);
         stage.setMinWidth(800);
-        stage.setResizable(false);
+        stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
         stage.setOnCloseRequest(arg0 -> formClear());
         executorView.setSourceHeader(new Label("Сотрудники"));

@@ -1,0 +1,1 @@
+INSERT INTO public.years ("year_id", "year") VALUES(1, '2023');

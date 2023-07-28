@@ -93,18 +93,14 @@ public class RequestViewController {
     private SimpleDateFormat sdf4 = new SimpleDateFormat("yyyy");
     private SimpleDateFormat sdf5 = new SimpleDateFormat("MM");
 
-
     private final DBconnection dBconnection;
-
-/*    private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-    private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-    private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
 
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> specData = FXCollections.observableArrayList();
     private ObservableList<ObservableList> data = FXCollections.observableArrayList();
     private ObservableList<ObservableList> dataSum = FXCollections.observableArrayList();
 
+    private final DialogController dialogController;
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
@@ -1495,14 +1491,7 @@ public class RequestViewController {
     private void setDialogStage(String title, String header, String content) {
         System.out.println(++count);
         if (count == 1) {
-            System.out.println("setDialogStage: " + title + " " + header + " " + content);
-            /*     fxWeaver.loadController(DialogController.class).show(title, header, content);*/
-            dialog = fxWeaver.load(DialogController.class);
-            DialogController controller = dialog.getController();
-            controller.setTitle(title);
-            controller.setHeader(header);
-            controller.setContent(content);
-            controller.show(title, header, content);
+            dialogController.show(title, header, content, DialogController.DialogType.QUESTION);
             count = 0;
         }
     }

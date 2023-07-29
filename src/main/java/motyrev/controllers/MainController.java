@@ -18,8 +18,9 @@ import javafx.scene.text.Text;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
-import motyrev.code.TreeCell;
+import motyrev.code.custom.*;
 import motyrev.code.*;
+import motyrev.code.custom.TreeCell;
 import motyrev.domain.UserEntity;
 import motyrev.domain.YearsRangeEntity;
 import motyrev.repo.UserInfoRepository;
@@ -105,7 +106,7 @@ public class MainController {
 
     //массивы основной фильтрации
     private ObservableList<TableColumnController> backupList = FXCollections.observableArrayList();
-    private ObservableList<TableColumnController> filteredBackup = FXCollections.observableArrayList();
+    private final ObservableList<TableColumnController> filteredBackup = FXCollections.observableArrayList();
 
     //ключи фильтрации перспективы задач
     private ObservableList taskfilterKeys = FXCollections.observableArrayList();
@@ -212,7 +213,7 @@ public class MainController {
     private void initialize() {
 
         stage = new Stage();
-        stage.setTitle("АСУ ПД v 1.2.0");
+        stage.setTitle("АСУ ПД v 2.0.0");
         stage.setMinHeight(600);
         stage.setMinWidth(800);
         stage.setScene(new Scene(mainVBox));
@@ -921,7 +922,7 @@ public class MainController {
     }
 
     public void actionMenuAbout(ActionEvent actionEvent) {
-        setAlertStage("О программе", "АСУ ПД, 2018-" + yearsRangeRepository.findAll().get(0).getYear() + " г.", "v 1.2.0", INFO, null);
+        setAlertStage("О программе", "АСУ ПД, 2018-" + yearsRangeRepository.findAll().get(0).getYear() + " г.", "v 2.0.0", INFO, null);
     }
 
     private void setPeriodReportStage(String title) {

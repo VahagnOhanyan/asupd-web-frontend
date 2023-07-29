@@ -24,7 +24,7 @@ import javafx.stage.Stage;
 import javafx.util.Callback;
 import lombok.RequiredArgsConstructor;
 import motyrev.code.DBconnection;
-import motyrev.code.DateEditingCell;
+import motyrev.code.custom.DateEditingCell;
 import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;

@@ -131,7 +131,7 @@
                         <manifest>
                             <addClasspath>true</addClasspath>
                             <classpathPrefix>lib/</classpathPrefix>
-                            <mainClass>motyrev.code.Main</mainClass>
+                            <mainClass>motyrev.code.main.Main</mainClass>
                         </manifest>
                     </archive>
                 </configuration>
@@ -148,7 +148,7 @@
                         <configuration>
                             <classifier>spring-boot</classifier>
                             <mainClass>
-                                motyrev.code.AsupdSpringApplication
+                                motyrev.code.main.AsupdSpringApplication
                             </mainClass>
                         </configuration>
                     </execution>

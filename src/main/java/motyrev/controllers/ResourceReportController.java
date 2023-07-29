@@ -19,7 +19,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import lombok.RequiredArgsConstructor;
-import motyrev.code.ToggleSwitchCustom;
+import motyrev.code.custom.ToggleSwitchCustom;
 import motyrev.domain.YearsRangeEntity;
 import motyrev.repo.YearsRangeRepository;
 import net.rgielen.fxweaver.core.FxmlView;

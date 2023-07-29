@@ -1,7 +1,8 @@
-package motyrev.code;
+package motyrev.code.main;
 
 
 import javafx.application.Application;
+import motyrev.code.main.Main;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.spring.SpringFxWeaver;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

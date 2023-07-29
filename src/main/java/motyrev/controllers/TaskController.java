@@ -11,9 +11,8 @@ import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
-import motyrev.code.ToggleSwitchCustom;
+import motyrev.code.custom.ToggleSwitchCustom;
 import net.rgielen.fxweaver.core.FxmlView;
-import org.controlsfx.control.ToggleSwitch;
 import motyrev.code.DBconnection;
 import org.springframework.stereotype.Component;
 

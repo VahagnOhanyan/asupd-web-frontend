@@ -20,7 +20,7 @@ import javafx.stage.Stage;
 import javafx.util.Callback;
 import lombok.RequiredArgsConstructor;
 import motyrev.code.DBconnection;
-import motyrev.code.DateEditingCell;
+import motyrev.code.custom.DateEditingCell;
 import motyrev.domain.YearsRangeEntity;
 import motyrev.repo.YearsRangeRepository;
 import net.rgielen.fxweaver.core.FxmlView;

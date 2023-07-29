@@ -1,4 +1,4 @@
-package motyrev.code;
+package motyrev.code.custom;
 
 import javafx.scene.control.TableCell;
 import javafx.scene.control.Tooltip;

@@ -13,10 +13,10 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
-import motyrev.code.Main;
-import motyrev.code.ToggleSwitchCustom;
-import motyrev.code.UserAuthDetails;
-import motyrev.code.UserAuthDetailsService;
+import motyrev.code.main.Main;
+import motyrev.code.custom.ToggleSwitchCustom;
+import motyrev.code.auth.UserAuthDetails;
+import motyrev.code.auth.UserAuthDetailsService;
 import motyrev.domain.UserEntity;
 import motyrev.domain.UserInfoEntity;
 import motyrev.repo.*;
@@ -42,16 +42,9 @@ import static motyrev.controllers.AlertController.AlertType.INFO;
 @Component
 @FxmlView("auth.fxml")
 public class AuthController {
-    private final FxWeaver fxWeaver;
     private final SystemBuildService systemBuildService;
     private final UserRepository userRepository;
-    private final UserRoleRepository userRoleRepository;
     private final UserInfoRepository userInfoRepository;
-    private final UserAuthDetailsService userAuthDetailsService;
-
-    private final PrivilegeRepository privilegeRepository;
-    private final RolePrivilegeRepository rolePrivilegeRepository;
-    FxControllerAndView<AlertController, VBox> alertDialog;
     private final AlertController alertController;
 
     @FXML
@@ -162,7 +155,6 @@ public class AuthController {
                     Optional<UserEntity> userEntity = userRepository.findByUserInfoId(userInfoEntity.get());
                     if (userEntity.isPresent()) {
                         initRoles(fldLogin.getText());
-                        //   userAuthDetailsService.loadUserByUsername(fldLogin.getText());
                         MainController.role = userInfoEntity.get().getUserRoleId().getUserRoleName();
                         MainController.authorities = ContextController.authorities;
                         MainController.who = ContextController.who;
@@ -184,9 +176,6 @@ public class AuthController {
         UserDetails userDetails = userDetailsService.loadUserByUsername(login);
         UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(auth);
-
-
-        System.out.println(SecurityContextHolder.getContext().getAuthentication().getAuthorities());
         Map<String, Integer> authorities;
         authorities = SecurityContextHolder.getContext().getAuthentication().getAuthorities()
                 .stream()
@@ -200,7 +189,6 @@ public class AuthController {
                     return 0;
 
                 }));
-        System.out.println(authorities);
         Map<String, Integer> roleAuthorities;
         roleAuthorities = SecurityContextHolder.getContext().getAuthentication().getAuthorities()
                 .stream()
@@ -214,7 +202,6 @@ public class AuthController {
                     return 0;
 
                 }));
-        System.out.println(roleAuthorities);
         Map<String, Integer> copyRoleAuthorities = new HashMap<>(roleAuthorities);
         for (Map.Entry<String, Integer> entry : authorities.entrySet()) {
             for (Map.Entry<String, Integer> role_entry : roleAuthorities.entrySet()) {
@@ -227,7 +214,6 @@ public class AuthController {
         ContextController.authorities = new HashMap<>();
         ContextController.authorities.putAll(authorities);
         ContextController.authorities.putAll(copyRoleAuthorities);
-        System.out.println(ContextController.authorities);
 
         UserAuthDetails userAuthDetails = (UserAuthDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         Optional<UserInfoEntity> userInfo = userInfoRepository.findByUserLogin(userAuthDetails.getUsername());
@@ -236,7 +222,6 @@ public class AuthController {
             Optional<UserEntity> user = userRepository.findByUserInfoId(userInfo.get());
             user.ifPresent(userEntity -> ContextController.who = userEntity.getUserFullname());
         }
-        System.out.println("ContextController.who: " + ContextController.who);
     }
 
 

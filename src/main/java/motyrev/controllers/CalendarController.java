@@ -13,7 +13,7 @@ import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
-import motyrev.code.CalendarCell;
+import motyrev.code.custom.CalendarCell;
 import motyrev.code.DBconnection;
 import motyrev.domain.YearsRangeEntity;
 import motyrev.repo.YearsRangeRepository;

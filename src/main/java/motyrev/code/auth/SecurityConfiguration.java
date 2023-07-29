@@ -11,7 +11,7 @@
  *
  * $
  */
-package motyrev.code;
+package motyrev.code.auth;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

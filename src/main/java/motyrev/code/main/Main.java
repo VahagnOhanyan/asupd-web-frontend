@@ -1,24 +1,18 @@
-package motyrev.code;
+package motyrev.code.main;
 
 
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import motyrev.controllers.AuthController;
-import motyrev.controllers.CalendarController;
-import motyrev.controllers.FxmlViewAccessController;
 import motyrev.controllers.MainController;
 import net.rgielen.fxweaver.core.FxWeaver;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-
-import java.util.Optional;
 
 public class Main extends Application {
     private ConfigurableApplicationContext applicationContext;

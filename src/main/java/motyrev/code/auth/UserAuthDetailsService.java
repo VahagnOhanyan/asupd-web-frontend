@@ -11,10 +11,11 @@
  *
  * $
  */
-package motyrev.code;
+package motyrev.code.auth;
 
 
 import lombok.RequiredArgsConstructor;
+import motyrev.code.auth.UserAuthDetails;
 import motyrev.domain.UserInfoEntity;
 import motyrev.repo.UserInfoRepository;
 import org.springframework.security.core.GrantedAuthority;

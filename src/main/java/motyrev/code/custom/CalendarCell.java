@@ -1,4 +1,4 @@
-package motyrev.code;
+package motyrev.code.custom;
 
 import javafx.event.Event;
 import javafx.scene.control.*;
@@ -6,6 +6,7 @@ import javafx.scene.control.TableColumn.CellEditEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.util.StringConverter;
+import motyrev.code.DBconnection;
 import motyrev.controllers.AlertController;
 import motyrev.controllers.CalendarController;
 import motyrev.controllers.DialogController;

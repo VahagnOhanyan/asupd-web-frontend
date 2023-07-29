@@ -1,20 +1,14 @@
-package motyrev.code;
+package motyrev.code.custom;
 
 import javafx.event.Event;
-import javafx.scene.control.ContentDisplay;
-import javafx.scene.control.TableCell;
-import javafx.scene.control.TableColumn;
+import javafx.scene.control.*;
 import javafx.scene.control.TableColumn.CellEditEvent;
-import javafx.scene.control.TablePosition;
-import javafx.scene.control.TableView;
-import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.util.StringConverter;
 
 
-
-public class EditCell<S, T> extends TableCell<S, T> {
+public class WeekEndCell<S, T> extends TableCell<S, T> {
     // Text field for editing
     // TODO: allow this to be a plugable control.
     private final TextField textField = new TextField();
@@ -22,7 +16,7 @@ public class EditCell<S, T> extends TableCell<S, T> {
     // Converter for converting the text in the text field to the user type, and vice-versa:
     private final StringConverter<T> converter ;
 
-    public EditCell(StringConverter<T> converter) {
+    public WeekEndCell(StringConverter<T> converter) {
         this.converter = converter ;
 
         itemProperty().addListener((obx, oldItem, newItem) -> {
@@ -35,6 +29,7 @@ public class EditCell<S, T> extends TableCell<S, T> {
         });
         setGraphic(textField);
         setContentDisplay(ContentDisplay.TEXT_ONLY);
+        setStyle("-fx-alignment: CENTER;  -fx-background-color:#fff2cc;");
 
         textField.setOnAction(evt -> {
             commitEdit(this.converter.fromString(textField.getText()));
@@ -52,7 +47,7 @@ public class EditCell<S, T> extends TableCell<S, T> {
             } else if (event.getCode() == KeyCode.ENTER) {
                 getTableView().getSelectionModel().selectRightCell();
                 event.consume();
-            }else if (event.getCode() == KeyCode.RIGHT) {
+            } else if (event.getCode() == KeyCode.RIGHT) {
                 getTableView().getSelectionModel().selectRightCell();
                 event.consume();
             } else if (event.getCode() == KeyCode.LEFT) {
@@ -89,8 +84,8 @@ public class EditCell<S, T> extends TableCell<S, T> {
      * Convenience method for creating an EditCell for a String value.
      * @return
      */
-    public static <S> EditCell<S, String> createStringEditCell() {
-        return new EditCell<S, String>(IDENTITY_CONVERTER);
+    public static <S> WeekEndCell<S, String> createStringEditCell() {
+        return new WeekEndCell<S, String>(IDENTITY_CONVERTER);
     }
 
 

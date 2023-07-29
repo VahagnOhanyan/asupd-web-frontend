@@ -22,7 +22,7 @@
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.control.ToggleButton?>
-<?import motyrev.code.ToggleSwitchCustom?>
+<?import motyrev.code.custom.ToggleSwitchCustom?>
 <VBox fx:id="mainVBox" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="600.0" minWidth="800.0" prefHeight="840.0"
       prefWidth="1140.0"
       xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1"

@@ -29,6 +29,25 @@ public class TableColumnController {
     private String user_id_number;
     private String task_name;
     private String task_id;
+
+
+    private String tech_act_id;
+
+    private String tech_act_number;
+
+    private String tech_act_name;
+
+
+    private String tech_act_state;
+
+    private String tech_act_description;
+    private String period_start;
+    private String period_end;
+
+
+    private String approved;
+    private String intensity;
+    private String inherited;
     private String customer_name;
     private String contract_number;
     private String project_name;
@@ -103,6 +122,46 @@ public class TableColumnController {
             case "request_number":
                 tableColName = "Номер заявки";
                 request_number = tableColValue;
+                break;
+            case "tech_act_id":
+                tableColName = "ID ТехАкта";
+                tech_act_id = tableColValue;
+                break;
+            case "tech_act_number":
+                tableColName = "Номер ТехАкта";
+                tech_act_number = tableColValue;
+                break;
+            case "tech_act_name":
+                tableColName = "Название ТехАкта";
+                tech_act_name = tableColValue;
+                break;
+            case "tech_act_description":
+                tableColName = "Описание ТехАкта";
+                tech_act_description = tableColValue;
+                break;
+            case "tech_act_state":
+                tableColName = "Статус";
+                tech_act_state = tableColValue;
+                break;
+            case "period_start":
+                tableColName = "От";
+                period_start = tableColValue;
+                break;
+            case "period_end":
+                tableColName = "До";
+                period_end = tableColValue;
+                break;
+            case "approved":
+                tableColName = "Дата утв.";
+                approved = tableColValue;
+                break;
+            case "intensity":
+                tableColName = "Оценка";
+                intensity = tableColValue;
+                break;
+            case "inherited":
+                tableColName = "Унаследовано";
+                inherited = tableColValue;
                 break;
             case "task_number":
                 tableColName = "Номер задачи";
@@ -741,6 +800,47 @@ public class TableColumnController {
 
     public String getPercentage() {
         return percentage;
+    }
+
+    public String getTech_act_id() {
+        return tech_act_id;
+    }
+
+    public String getTech_act_number() {
+        return tech_act_number;
+    }
+
+
+    public String getTech_act_name() {
+        return tech_act_name;
+    }
+
+    public String getTech_act_description() {
+        return tech_act_description;
+    }
+
+    public String getTech_act_state() {
+        return tech_act_state;
+    }
+
+    public String getPeriod_start() {
+        return period_start;
+    }
+
+    public String getPeriod_end() {
+        return period_end;
+    }
+
+    public String getApproved() {
+        return approved;
+    }
+
+    public String getIntensity() {
+        return intensity;
+    }
+
+    public String getInherited() {
+        return inherited;
     }
 
     @Override

@@ -15,6 +15,7 @@ public class TreeCell<S, T> extends TableCell<S, T> {
             tooltip.setText("У данного пользователя индивидуальная настройка доступа");
             setTooltip(tooltip);
         }
+
     }
 
 }

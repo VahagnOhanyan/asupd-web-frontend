@@ -79,6 +79,9 @@
                                 <MenuItem fx:id="createRequest" visible="false" mnemonicParsing="false"
                                           onAction="#actionMenuItemPressed"
                                           text="Заявку"/>
+                                <MenuItem fx:id="createTechAct" visible="false" mnemonicParsing="false"
+                                          onAction="#actionMenuItemPressed"
+                                          text="ТехАкт"/>
                                 <MenuItem fx:id="createProject" visible="false" mnemonicParsing="false"
                                           onAction="#actionMenuItemPressed"
                                           text="Проект"/>
@@ -160,6 +163,8 @@
                                                     <TreeItem fx:id="treeItemContracts" value="Контракты">
                                                     </TreeItem>
                                                     <TreeItem fx:id="treeItemRequests" value="Заявки">
+                                                    </TreeItem>
+                                                    <TreeItem fx:id="treeItemTechActs" value="ТехАкты">
                                                     </TreeItem>
                                                     <TreeItem fx:id="treeItemMyProjects" value="Мои проекты">
                                                     </TreeItem>

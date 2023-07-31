@@ -747,12 +747,14 @@ public class AccessController {
                 confirm.setVisible(true);
             }
             if (FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Project") ||
+                    FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("TechActs") ||
                     FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Request") ||
                     FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Employee") ||
                     FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Task")) {
                 assign.setVisible(true);
             }
             if (FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Project") ||
+                    FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("TechActs") ||
                     FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Contract") ||
                     FxmlViewAccessController.getTranslatedValue(module.getModuleName()).equals("Site")) {
                 prospectVisibility.setVisible(false);

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import motyrev.code.custom.*?>
+
+<AnchorPane fx:id="anchorPane" prefHeight="426.0" prefWidth="414.0" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.TechActController">
+    <children>
+        <Label layoutX="16.0" layoutY="55.0" text="Номер TехАкта" textFill="RED" />
+        <TextField fx:id="txtTechAct" disable="true" layoutX="140.0" layoutY="51.0" prefHeight="25.0" prefWidth="259.0" promptText="впишите номер" />
+        <Label layoutX="16.0" layoutY="18.0" text="Заявка" textFill="RED" />
+        <ComboBox fx:id="requestBox" layoutX="140.0" layoutY="14.0" prefHeight="25.0" prefWidth="259.0" promptText="выберите заявку" />
+        <Label layoutX="16.0" layoutY="134.0" prefHeight="17.0" prefWidth="55.0" text="Описание" />
+        <TextArea fx:id="txtTechActDesc" disable="true" layoutX="140.0" layoutY="87.0" prefHeight="110.0" prefWidth="259.0" />
+        <Label layoutX="16.0" layoutY="212.0" text="Период" />
+        <DatePicker fx:id="periodStart" disable="true" layoutX="140.0" layoutY="208.0" prefHeight="25.0" prefWidth="122.0" />
+        <DatePicker fx:id="periodEnd" disable="true" layoutX="270.0" layoutY="208.0" prefHeight="25.0" prefWidth="122.0" />
+
+        <Label layoutX="16.0" layoutY="249.0" text="Дата утверждения" />
+        <DatePicker fx:id="approvedDate" disable="true" layoutX="140.0" layoutY="245.0" prefHeight="25.0" prefWidth="122.0" />
+        <Label layoutX="16.0" layoutY="286.0" text="Трудоёмкость, ч*ч" />
+        <TextField fx:id="intensity" disable="true" layoutX="140.0" layoutY="282.0" prefHeight="25.0" prefWidth="122.0"/>
+        <Label layoutX="16.0" layoutY="316.0" text="Наследовать из задач" />
+        <ToggleSwitchCustom fx:id="inheritedSwitch" disable="true" layoutX="179.0" layoutY="317.0" />
+        <Label layoutX="16.0" layoutY="350.0" text="Статус" />
+        <ComboBox fx:id="statusBox" disable="true" layoutX="140.0" layoutY="346.0" prefHeight="25.0" prefWidth="122.0" />
+        <Button fx:id="btnSave" disable="true" layoutX="96.0" layoutY="125.0" mnemonicParsing="false" onAction="#saveData" prefHeight="25.0" prefWidth="101.0" text="Сохранить" AnchorPane.bottomAnchor="14.0" />
+        <Button layoutX="219.0" layoutY="125.0" mnemonicParsing="false" onAction="#actionClose" prefHeight="25.0" prefWidth="101.0" text="Отмена" AnchorPane.bottomAnchor="14.0" />
+    </children>
+</AnchorPane>

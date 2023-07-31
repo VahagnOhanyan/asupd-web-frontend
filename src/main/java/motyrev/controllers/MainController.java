@@ -30,6 +30,7 @@ import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.controlsfx.control.CheckComboBox;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -49,6 +50,9 @@ import static motyrev.controllers.FxmlViewAccessController.getTranslatedValue;
 @Component
 @FxmlView("main.fxml")
 public class MainController {
+
+    @Value("${version}")
+    String version;
     @FXML
     public ToolBar toolbar;
     @FXML
@@ -72,6 +76,8 @@ public class MainController {
     public TreeItem treeItemInWork;
     public TreeItem treeItemContracts;
     public TreeItem treeItemRequests;
+
+    public TreeItem treeItemTechActs;
     public TreeItem treeItemMyProjects;
     public TreeItem treeItemMyTasks;
     @FXML
@@ -213,7 +219,7 @@ public class MainController {
     private void initialize() {
 
         stage = new Stage();
-        stage.setTitle("АСУ ПД v 2.0.0");
+        stage.setTitle("АСУ ПД " + version);
         stage.setMinHeight(600);
         stage.setMinWidth(800);
         stage.setScene(new Scene(mainVBox));
@@ -422,7 +428,8 @@ public class MainController {
 
                 if (prevNode.equals("Заказчики") || prevNode.equals("Мои проекты") || prevNode.equals("Сотрудники") || prevNode.equals("Площадки") ||
                         prevNode.equals("Контракты") || prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") ||
-                        prevNode.equals("Проверено") || prevNode.equals("Утверждено") || prevNode.equals("В ожидании") || prevNode.equals("Заявки")) {
+                        prevNode.equals("Проверено") || prevNode.equals("Утверждено") || prevNode.equals("В ожидании") || prevNode.equals("Заявки") ||
+                        prevNode.equals("ТехАкты")) {
                     for (int i = 0; i <= data.size() - 1; i++) {
                         if (data.get(i) == dataView.getSelectionModel().getSelectedItem()) {
                             if (prevNode.equals("Сотрудники")) {
@@ -431,6 +438,8 @@ public class MainController {
                                 exemp = data.get(i).getCustomer_id();
                             } else if (prevNode.equals("Заявки")) {
                                 exemp = data.get(i).getRequest_id();
+                            } else if (prevNode.equals("ТехАкты")) {
+                                exemp = data.get(i).getTech_act_id();
                             } else if (prevNode.equals("Площадки")) {
                                 exemp = data.get(i).getSite_id();
                             } else if (prevNode.equals("Мои проекты")) {
@@ -468,7 +477,7 @@ public class MainController {
             if (event.getClickCount() == 2) {
                 if (prevNode.equals("Мои проекты") || prevNode.equals("Сотрудники") || prevNode.equals("Мои задачи") || prevNode.equals("В работе") ||
                         prevNode.equals("Выполнено") || prevNode.equals("Проверено") || prevNode.equals("Утверждено") || prevNode.equals("В ожидании") ||
-                        prevNode.equals("Заявки")) {
+                        prevNode.equals("Заявки") || prevNode.equals("ТехАкты")) {
                     for (String key : ContextController.authorities.keySet()) {
                         if (getTranslatedValue(prevNode) != null && key.contains(getTranslatedValue(prevNode)) && key.startsWith("assign")) {
                             System.out.println("key: " + key);
@@ -594,6 +603,7 @@ public class MainController {
             treeItemInWork.graphicProperty().setValue(new ImageView(folderFullImage));
             treeItemContracts.graphicProperty().setValue(new ImageView(folderImage));
             treeItemRequests.graphicProperty().setValue(new ImageView(folderImage));
+            treeItemTechActs.graphicProperty().setValue(new ImageView(folderImage));
             treeItemMyProjects.graphicProperty().setValue(new ImageView(folderImage));
             treeItemMyTasks.graphicProperty().setValue(new ImageView(inworkImage));
             mBtnCreate.graphicProperty().setValue(new ImageView(createImage));
@@ -686,6 +696,7 @@ public class MainController {
             for (String key : authorities.keySet()) {
                 if (key.startsWith("view" + getTranslatedValue(nodeName))) {
                     if (nodeName.equals("Заявки") ||
+                            nodeName.equals("ТехАкты") ||
                             nodeName.equals("Табель") ||
                             nodeName.equals("Мои задачи") ||
                             nodeName.equals("В работе")) {
@@ -752,6 +763,8 @@ public class MainController {
             setProjectAccessStage();
         } else if (prevNode.equals("Сотрудники")) {
             setUserAccessStage();
+        } else if (prevNode.equals("ТехАкты")) {
+            setTechActLinkStage();
         } else if (prevNode.equals("Заявки")) {
             if (!dataView.getSelectionModel().getSelectedItem().toString().contains("Согласовано")) {
                 setRequestLinkStage();
@@ -800,6 +813,9 @@ public class MainController {
                     clearSelectedItemAndUpdateView();
                 } else if (prevNode.equals("Заявки")) {
                     setRequestStage("Изменить");
+                    clearSelectedItemAndUpdateView();
+                } else if (prevNode.equals("ТехАкты")) {
+                    setTechActStage("Изменить");
                     clearSelectedItemAndUpdateView();
                 } else if (prevNode.equals("Мои проекты")) {
                     setProjectStage("Изменить");
@@ -912,6 +928,9 @@ public class MainController {
             case "createRequest":
                 setRequestStage("Добавить заявку");
                 break;
+            case "createTechAct":
+                setTechActStage("Добавить ТехАкт");
+                break;
             case "menuAccess":
                 setAccessToolStage();
                 break;
@@ -922,7 +941,7 @@ public class MainController {
     }
 
     public void actionMenuAbout(ActionEvent actionEvent) {
-        setAlertStage("О программе", "АСУ ПД, 2018-" + yearsRangeRepository.findAll().get(0).getYear() + " г.", "v 2.0.0", INFO, null);
+        setAlertStage("О программе", "АСУ ПД, 2018-" + yearsRangeRepository.findAll().get(0).getYear() + " г.", version, INFO, null);
     }
 
     private void setPeriodReportStage(String title) {
@@ -996,6 +1015,11 @@ public class MainController {
         fxWeaver.loadController(RequestController.class).show(title, exemp);
     }
 
+    private void setTechActStage(String title) {
+        fxWeaver.loadController(TechActController.class).show(title, exemp);
+        clearSelectedItemAndUpdateView();
+    }
+
     private void setProjectAccessStage() {
         fxWeaver.loadController(ProjectAccessController.class).show("Доступ к проекту", exemp);
 
@@ -1012,6 +1036,10 @@ public class MainController {
 
     private void setRequestLinkStage() {
         fxWeaver.loadController(RequestLinkController.class).show("Привязка задач", exemp);
+    }
+
+    private void setTechActLinkStage() {
+        fxWeaver.loadController(TechActLinkController.class).show("Привязка задач", exemp);
     }
 
     private void setPassChangeStage(String title) {
@@ -1299,6 +1327,18 @@ public class MainController {
                                     "GROUP BY r.request_id, cr.customer_name, ct.contract_number, r.request_number, r.request_description, ra.mp_create, ra.aup_approve, ra.customer_approve " +
                                     "ORDER BY cr.customer_name, ct.contract_number, r.request_number";
                         }
+                        break;
+
+                    case "ТехАкты":
+                        sql = "SELECT ta.tech_act_id, r.request_number, ta.tech_act_number,  ta.tech_act_description, ta.period_start, " +
+                                "ta.period_end, s.status_name, ta.approved " +
+                                "FROM public.tech_act ta " +
+                                "left join public.request r on ta.parent_request_id = r.request_id " +
+                                "left join public.task t on t.request_id = r.request_id " +
+                                "left join public.status s on s.status_id = t.status_id " +
+                                "GROUP BY ta.tech_act_id, r.request_number , ta.tech_act_number, ta.tech_act_description, ta.period_start, " +
+                                "ta.period_end, s.status_name, ta.approved";
+
                         break;
                     case "Компания":
                         sql = "";
@@ -1907,7 +1947,7 @@ public class MainController {
             for (int i = 0; i < dataView.getItems().size(); i++) {
                 Optional<UserEntity> u = userRepository.findByUserIdNumber(dataView.getItems().get(i).getUser_id_number());
                 if (u.isPresent()) {
-                    System.out.println("user: "+ u.get().getUserInfoId().getUserLogin());
+                    System.out.println("user: " + u.get().getUserInfoId().getUserLogin());
                     boolean hasIndividualPrivilege = AccessController.checkIfUserHasIndividualPrivilege(u.get().getUserInfoId());
                     System.out.println("hasIndividualPrivilege: " + hasIndividualPrivilege);
                     if (hasIndividualPrivilege) {

@@ -218,7 +218,7 @@ public class FxmlViewAccessController {
             System.out.println("node: " + node.getId());
             for (MenuItem item :
                     ((MenuButton) node).getItems()) {
-                if(item.isVisible() && item.getId()!=null && !item.getId().equals("")){
+                if (item.isVisible() && item.getId() != null && !item.getId().equals("")) {
                     System.out.println("visible " + item.getId());
                     node.setDisable(false);
                     break;
@@ -288,6 +288,12 @@ public class FxmlViewAccessController {
                 break;
             case "Заявки":
                 v = "Request";
+                break;
+            case "ТехАкт":
+                v = "TechAct";
+                break;
+            case "ТехАкты":
+                v = "TechActs";
                 break;
             case "Мои проекты":
             case "Проекты (Направления)":

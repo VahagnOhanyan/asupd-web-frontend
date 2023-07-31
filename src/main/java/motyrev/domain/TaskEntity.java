@@ -83,6 +83,8 @@ public class TaskEntity {
     @Basic
     @Column(name = "req_date_end")
     private Date reqDateEnd;
-
+    @ManyToOne
+    @JoinColumn(name = "tech_act_id", referencedColumnName = "tech_act_id")
+    private TechActEntity techActId;
 
 }

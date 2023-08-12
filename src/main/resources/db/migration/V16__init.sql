@@ -1,0 +1,1 @@
+alter table public.task add column has_ind_plan bool;

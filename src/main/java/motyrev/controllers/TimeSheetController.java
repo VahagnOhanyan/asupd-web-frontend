@@ -181,7 +181,7 @@ public class TimeSheetController {
         stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
         System.out.println("Time Sheet Init");
-        FxmlViewAccessController.resolveAccess(anchorPane);
+        FxmlViewAccessController.resolveAccess(anchorPane, true);
         noteTxt.setWrapText(true);
         noteTxt2.setWrapText(true);
 

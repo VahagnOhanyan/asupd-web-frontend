@@ -6,17 +6,32 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import motyrev.domain.TaskEntity;
+import motyrev.domain.TaskExecutorEntity;
+import motyrev.domain.TaskPlanEntity;
+import motyrev.domain.UserEntity;
+import motyrev.repo.TaskExecutorRepository;
+import motyrev.repo.TaskPlanRepository;
+import motyrev.repo.TaskRepository;
+import motyrev.repo.UserRepository;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.controlsfx.control.ListSelectionView;
-import motyrev.code.DBconnection;
 import org.springframework.stereotype.Component;
 
-import java.sql.SQLException;
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Component
@@ -33,21 +48,21 @@ public class ExecutorController {
     @FXML
     private TextField fldSearch;
 
-    String taskNum = null;
-/*
-    private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-    private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-    private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
+    ArrayList<String> taskNumArray = null;
 
-    private ObservableList<ObservableList<String>> dataSelectSource = FXCollections.observableArrayList();
-    private ObservableList<ObservableList<String>> dataSelectTarget = FXCollections.observableArrayList();
-    private ObservableList<ObservableList> data = FXCollections.observableArrayList();
-
-    private final DBconnection dBconnection;
-
+    List<String> commonExecutorsString = null;
+    List<String> executorsString = null;
+    List<TaskExecutorEntity> taskExecutorsEntities = null;
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
+    private final UserRepository userRepository;
+    private final TaskExecutorRepository taskExecutorRepository;
+    private final TaskRepository taskRepository;
+    private String taskNum = "";
+    private final AlertController alertController;
+    ObservableList<String> executorList = FXCollections.observableArrayList();
+    private final TaskPlanRepository taskPlanRepository;
 
     @FXML
     private void initialize() {
@@ -61,130 +76,267 @@ public class ExecutorController {
         stage.setOnCloseRequest(arg0 -> formClear());
         executorView.setSourceHeader(new Label("Сотрудники"));
         executorView.setTargetHeader(new Label("Исполнители"));
-        fldSearch.textProperty().addListener((observable, oldValue, newValue) ->
-                executorView.getSourceItems().setAll(filterList(dataSelectSource, newValue))
+/*        executorView.getSourceItems().addListener((ListChangeListener) c -> {
+            while (c.next()) {
+                if (c.wasAdded()) {
+                    System.out.println("Added: " + c.getAddedSubList());
+                    for (int i = 0; i <= executorView.getSourceItems().size() - 1; i++) {
+                        if (executorView.getSourceItems().get(i) instanceof TaskExecutorEntity) {
+                            TaskExecutorEntity executorInfo = (TaskExecutorEntity) executorView.getSourceItems().get(i);
+                            System.out.println(executorInfo);
+                            Optional<UserEntity> userEntity = userRepository.findByUserId(executorInfo.getUserId().getUserId());
+                            if (userEntity.isPresent()) {
+                                String userInfo = userEntity.get().getUserIdNumber() + ", " + userEntity.get().getUserFullname();
+                                executorView.getSourceItems().set(i, userInfo);
+                            }
+
+                        }
+                    }
+                }
+
+            }
+        });
+        executorView.getTargetItems().addListener((ListChangeListener) c -> {
+            while (c.next()) {
+                if (c.wasAdded()) {
+                    System.out.println("Added: " + c.getAddedSubList());
+                    for (int i = 0; i <= executorView.getTargetItems().size() - 1; i++) {
+                        if (executorView.getTargetItems().get(i) instanceof String) {
+                            String userInfo = (String) executorView.getTargetItems().get(i);
+                            System.out.println(userInfo);
+                            Optional<TaskEntity> taskEntity = taskRepository.findByTaskNumber(taskNum);
+                            Optional<UserEntity> userEntity = userRepository.findByUserIdNumber(userInfo.substring(0, userInfo.indexOf(",")));
+                            if (userEntity.isPresent() && taskEntity.isPresent()) {
+                                TaskExecutorEntity taskExecutor = new TaskExecutorEntity();
+                                taskExecutor.setUserId(userEntity.get());
+                                taskExecutor.setTaskId(taskEntity.get());
+                                taskExecutor.setActiveFrom(Timestamp.valueOf(LocalDateTime.now()));
+                                executorView.getTargetItems().set(i, taskExecutor);
+                            }
+
+                        }
+                    }
+                }
+
+            }
+        });*/
+        fldSearch.textProperty().addListener((observable, oldValue, newValue) -> {
+                    executorView.getSourceItems().setAll(filterList(executorList, newValue));
+                }
 
         );
+
     }
 
-    private ObservableList<ObservableList<String>> filterList(ObservableList<ObservableList<String>> list, String searchText) {
-        ObservableList<ObservableList<String>> filteredList = FXCollections.observableArrayList();
+    private ObservableList<String> filterList(ObservableList<String> list, String searchText) {
+        ObservableList<String> filteredList = FXCollections.observableArrayList();
         if (searchText.trim().equals("")) {
-            return dataSelectSource;
+            return list;
         }
-        for (ObservableList<String> l : list) {
-            for (String txt : l) {
-                if (txt.toLowerCase().contains(searchText.toLowerCase())) {
-                    filteredList.add(l);
-                }
+        for (String l : list) {
+            if (l.toLowerCase().contains(searchText.toLowerCase())) {
+                filteredList.add(l);
+
             }
         }
         return filteredList;
     }
 
-    public void show(String title, String workNumber) {
-        addData(workNumber);
+    public void show(String title, ArrayList<String> workNumberArray) {
+        formClear();
+        addData(workNumberArray);
         stage.setTitle(title);
         stage.showAndWait();
     }
 
-    public void addData(String taskNum) {
-        this.taskNum = taskNum;
-        lblTask.setText("Задача: " + taskNum);
-        executorView.getSourceItems().setAll(dataSource("SELECT u.user_id_number, u.user_fullname FROM public.user u " +
-                "WHERE u.user_id NOT IN (SELECT ur.user_id FROM public.user ur " +
-                "join public.task_executor te on te.user_id = ur.user_id " +
-                "join public.task t on t.task_id = te.task_id " +
-                "WHERE t.task_number = '" + taskNum + "') AND u.user_fullname != 'super_user'" +
-                "ORDER BY u.user_fullname"));
+    public void addData(ArrayList<String> taskNumArray) {
+        this.taskNumArray = taskNumArray;
+        if (taskNumArray.size() == 1) {
+            taskNum = taskNumArray.get(0);
+        }
+        ArrayList<TaskExecutorEntity> allExecutors = new ArrayList<>();
+        ArrayList<String> allExecutorsString = new ArrayList<>();
+        if (taskNumArray.size() == 1) {
+            lblTask.setText("Задача: " + taskNumArray);
+            System.out.println("taskNum: " + taskNum);
+            Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskNum);
+            if (task.isPresent()) {
+                taskExecutorsEntities = taskExecutorRepository.findByTaskId(task.get());
+                allExecutors.addAll(taskExecutorsEntities);
+            }
+            executorsString = allExecutors.stream().map(t -> t.getUserId().getUserIdNumber() + ", " + t.getUserId().getUserFullname()).collect(Collectors.toList());
+            for (String c :
+                    executorsString) {
+                System.out.println("executors: " + c);
+                executorView.getTargetItems().add(c);
+            }
+            List<String> allUsers = userRepository.findAll().stream().filter(v -> !v.getUserFullname().equals("super_user")).sorted(Comparator.comparing(UserEntity::getUserFullname)).map(u -> u.getUserIdNumber() + ", " + u.getUserFullname()).collect(Collectors.toList());
+            allUsers.removeAll(executorsString);
+            for (String u :
+                    allUsers) {
+                executorView.getSourceItems().add(u);
+                executorList.add(u);
+            }
+        }
 
-        executorView.getTargetItems().setAll(dataTarget("SELECT u.user_id_number, u.user_fullname FROM public.user u " +
-                "WHERE u.user_id IN (SELECT ur.user_id FROM public.user ur " +
-                "join public.task_executor te on te.user_id = ur.user_id " +
-                "join public.task t on t.task_id = te.task_id " +
-                "WHERE t.task_number = '" + taskNum + "') AND u.user_fullname != 'super_user'" +
-                "ORDER BY u.user_fullname"));
+        if (taskNumArray.size() > 1) {
+            lblTask.setText("Задачи: " + taskNumArray);
+            executorView.setTargetHeader(new Label("Общие исполнители"));
+            for (String taskNum :
+                    taskNumArray) {
+                Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskNum);
+                if (task.isPresent()) {
+                    List<String> taskExecutors = taskExecutorRepository.findByTaskId(task.get()).stream().map(t -> t.getUserId().getUserIdNumber() + ", " + t.getUserId().getUserFullname()).collect(Collectors.toList());
+                    allExecutorsString.addAll(taskExecutors);
+                }
+            }
+            commonExecutorsString = allExecutorsString.stream().filter(executor -> Collections.frequency(allExecutorsString, executor) == taskNumArray.size()).distinct().collect(Collectors.toList());
+            System.out.println("allExecutorsString: " + allExecutorsString);
+            System.out.println("commonExecutorsString: " + commonExecutorsString);
+            for (String ex :
+                    commonExecutorsString) {
+                executorView.getTargetItems().add(ex);
+
+            }
+            List<String> allUsers = userRepository.findAll().stream().filter(v -> !v.getUserFullname().equals("super_user")).sorted(Comparator.comparing(UserEntity::getUserFullname)).map(u -> u.getUserIdNumber() + ", " + u.getUserFullname()).collect(Collectors.toList());
+            allUsers.removeAll(commonExecutorsString);
+            for (String u :
+                    allUsers) {
+                executorView.getSourceItems().add(u);
+                executorList.add(u);
+            }
+
+        }
     }
 
     public void saveData(ActionEvent actionEvent) {
-        dBconnection.openDB();
-        try {
-            dBconnection.getStmt().executeUpdate("DELETE FROM public.task_executor " +
-                    "WHERE task_id = (SELECT task_id FROM public.task WHERE task_number = '" + taskNum + "')");
+        if (taskNumArray.size() > 1) {
+            commonExecutorsString.removeAll(executorView.getTargetItems());
+            for (int i = 0; i <= commonExecutorsString.size() - 1; i++) {
+                System.out.println("commonExecutor: " + commonExecutorsString.get(i).substring(0, commonExecutorsString.get(i).indexOf(",")));
+                for (String taskNum :
+                        taskNumArray) {
+                    Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskNum);
+                    if (task.isPresent()) {
+                        System.out.println("task is present: " + task.get().getTaskNumber());
+                        Optional<UserEntity> user = userRepository.findByUserIdNumber(commonExecutorsString.get(i).substring(0, commonExecutorsString.get(i).indexOf(",")));
+                        if (user.isPresent()) {
+                            System.out.println("user is present: " + user.get().getUserFullname());
+                            Optional<TaskExecutorEntity> taskExecutor = taskExecutorRepository.findByTaskIdAndUserId(task.get(), user.get());
+                            if (taskExecutor.isPresent()) {
+                                System.out.println("taskExecutor is present: " + taskExecutor.get().getTaskExecutorId());
+                                taskExecutorRepository.delete(taskExecutor.get());
+                                System.out.println("1 deleted: " + taskExecutor.get().getUserId().getUserFullname());
+                            }
 
-            if (executorView.getTargetItems().size() != 0) {
-                for (Object executor : executorView.getTargetItems()) {
+                        }
 
-                    dBconnection.getStmt().executeUpdate("INSERT INTO public.task_executor (task_id, user_id) VALUES " +
-                            "((SELECT task_id FROM public.task WHERE task_number = '" + taskNum +
-                            "'), (SELECT user_id FROM public.user WHERE user_id_number = '" +
-                            executor.toString().substring(1, executor.toString().indexOf(",")) + "'))");
+                    }
+
                 }
             }
-
-            dBconnection.getC().commit();
-        } catch (SQLException e) {
-            e.printStackTrace();
+        } else {
+            Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskNum);
+            if (task.isPresent()) {
+                List<TaskExecutorEntity> taskExecutors = taskExecutorRepository.findByTaskId(task.get());
+                for (TaskExecutorEntity t :
+                        taskExecutors) {
+                    taskExecutorRepository.delete(t);
+                    System.out.println("2 deleted: " + t.getUserId().getUserFullname());
+                }
+            }
         }
-        dBconnection.closeDB();
+        if (taskNumArray.size() > 1) {
+            if (executorView.getTargetItems().size() != 0) {
+                for (Object executor : executorView.getTargetItems()) {
+                    if (executor instanceof String) {
+                        String taskExecutor = (String) executor;
+                        System.out.println("executor: " + executor);
+                        for (String taskNum :
+                                taskNumArray) {
+                            Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskNum);
+                            if (task.isPresent()) {
+                                System.out.println("task: " + task.get().getTaskNumber());
+                                Optional<UserEntity> user = userRepository.findByUserIdNumber(taskExecutor.substring(0, taskExecutor.indexOf(",")));
+                                user.ifPresent(userId -> {
+                                    System.out.println("user: " + user.get().getUserFullname());
+                                    Optional<TaskExecutorEntity> taskEx = taskExecutorRepository.findByTaskIdAndUserId(task.get(), user.get());
+                                    if (!taskEx.isPresent()) {
+                                        TaskExecutorEntity taskExecutorEntity = new TaskExecutorEntity();
+                                        taskExecutorEntity.setUserId(user.get());
+                                        taskExecutorEntity.setTaskId(task.get());
+                                        taskExecutorEntity.setActiveFrom(Timestamp.valueOf(LocalDateTime.now()));
+                                        taskExecutorRepository.save(taskExecutorEntity);
+                                        TaskPlanEntity taskPlan = new TaskPlanEntity();
+                                        taskPlan.setUserId(userId);
+                                        taskPlan.setTaskId(task.get());
+                                        taskPlan.setPlanIntensity(0.0);
+                                        taskPlan.setFactIntensity(0.0);
+                                        taskPlan.setDateStart(Date.valueOf(LocalDate.now()));
+                                        taskPlanRepository.save(taskPlan);
+                                        System.out.println("saved");
+                                    }
 
+                                });
+
+                            }
+                        }
+                    }
+                }
+
+            }
+        } else {
+            if (executorView.getTargetItems().size() != 0) {
+                for (Object executor : executorView.getTargetItems()) {
+                    if (executor instanceof String) {
+                        String taskExecutor = (String) executor;
+                        System.out.println("executor: " + executor);
+                        Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskNum);
+                        if (task.isPresent()) {
+                            System.out.println("task: " + task.get().getTaskNumber());
+                            Optional<UserEntity> user = userRepository.findByUserIdNumber(taskExecutor.substring(0, taskExecutor.indexOf(",")));
+                            user.ifPresent(userId -> {
+                                System.out.println("user: " + user.get().getUserFullname());
+
+                                TaskExecutorEntity taskExecutorEntity = new TaskExecutorEntity();
+                                taskExecutorEntity.setUserId(user.get());
+                                taskExecutorEntity.setTaskId(task.get());
+                                taskExecutorEntity.setActiveFrom(Timestamp.valueOf(LocalDateTime.now()));
+                                taskExecutorRepository.save(taskExecutorEntity);
+                                TaskPlanEntity taskPlan = new TaskPlanEntity();
+                                taskPlan.setUserId(userId);
+                                taskPlan.setTaskId(task.get());
+                                taskPlan.setPlanIntensity(0.0);
+                                taskPlan.setPlanIntensityOut(0.0);
+                                taskPlan.setFactIntensity(0.0);
+                                taskPlan.setDateStart(Date.valueOf(LocalDate.now()));
+                                taskPlan.setIsCurrentExecutor(true);
+                                taskPlanRepository.save(taskPlan);
+                                System.out.println("saved");
+
+
+                            });
+
+                        }
+
+                    }
+                }
+
+            }
+        }
         actionClose(actionEvent);
     }
 
-    private ObservableList dataSource(String k) {
-        return data("source", k);
-    }
-
-    private ObservableList dataTarget(String k) {
-        return data("target", k);
-    }
-
-    private ObservableList data(String type, String k) {
-        if (type.equals("target")) {
-            dataSelectTarget.clear();
-        }
-        if (type.equals("source")) {
-            dataSelectSource.clear();
-        }
-        try {
-            dBconnection.openDB();
-            dBconnection.query(k);
-            while (dBconnection.getRs().next()) {
-                ObservableList<String> row = FXCollections.observableArrayList();
-                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
-                    //Перебор колонок
-                    row.add(dBconnection.getRs().getString(i));
-                }
-                if (type.equals("target")) {
-                    dataSelectTarget.add(row);
-                }
-                if (type.equals("source")) {
-                    dataSelectSource.add(row);
-                }
-            }
-            dBconnection.queryClose();
-            dBconnection.closeDB();
-        } catch (Exception e) {
-          /*  errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
-            e.printStackTrace();
-        }
-        if (type.equals("target")) {
-            return dataSelectTarget;
-        }
-        if (type.equals("source")) {
-            return dataSelectSource;
-        }
-        return null;
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
     }
 
     public void formClear() {
-        data.clear();
-        dataSelectSource.clear();
-        dataSelectTarget.clear();
+        executorView.getTargetItems().clear();
+        executorView.getSourceItems().clear();
+        executorList.clear();
         fldSearch.clear();
-        taskNum = null;
+        taskNumArray = null;
     }
 
     public void actionClose(ActionEvent actionEvent) {

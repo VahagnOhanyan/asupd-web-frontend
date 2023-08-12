@@ -1,0 +1,119 @@
+package motyrev.code.custom;
+
+import javafx.collections.FXCollections;
+import javafx.scene.control.*;
+import motyrev.controllers.TableColumnController;
+import motyrev.domain.StatusEntity;
+import motyrev.repo.StatusRepository;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+public class TextFieldCell extends TableCell<TableColumnController, String> {
+
+
+    private final TextField textField = new TextField();
+    private final TreeView<String> treeView;
+
+    TableColumn<TableColumnController, String> tableCol;
+    int index;
+    String prevNode;
+    Map<Integer, Map<String, String>> changesMap;
+    Button btnChangesApply;
+    Button btnChangesCancel;
+
+    public TextFieldCell(TreeView<String> treeView, Button btnChangesApply, Button btnChangesCancel,
+                         Map<Integer, Map<String, String>> changes, TableColumn<TableColumnController,
+            String> tableCol, String prevNode) {
+        changesMap = changes;
+        this.tableCol = tableCol;
+        this.prevNode = prevNode;
+        this.treeView = treeView;
+        this.btnChangesApply = btnChangesApply;
+        this.btnChangesCancel = btnChangesCancel;
+
+    }
+    @Override
+    protected void updateItem(String item, boolean empty) {
+        super.updateItem(item, empty);
+        setText(item);
+        if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
+                prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
+            if (tableCol.getText().equals("Статус")) {
+                setPrefWidth(120);
+            } else {
+                setStyle("-fx-alignment: CENTER;");
+            }
+        }
+
+    }
+
+    @Override
+    public void startEdit() {
+        super.startEdit();
+        if (getTableRow() != null && getTableRow().getIndex() >= 0) {
+            index = getTableRow().getIndex();
+
+        }
+        textField.setOnAction(event -> {
+            Map<String, String> rowColumns;
+            if (!changesMap.containsKey(index)) {
+                rowColumns = new HashMap<>();
+                changesMap.put(index, rowColumns);
+            } else {
+                rowColumns = changesMap.get(index);
+            }
+            rowColumns.put(tableCol.getText(), textField.getText());
+            System.out.println("changesMap: " + changesMap);
+            boolean contains = false;
+            for (Map.Entry<String, String> column :
+                    rowColumns.entrySet()) {
+                if (column.getKey().equals("Статус")) {
+                    contains = getTableRow().getItem().toString().contains("status_name='" + column.getValue() + "'");
+                }
+            }
+            if (contains) {
+                System.out.println("remove status");
+                rowColumns.remove("Статус");
+            }
+            boolean isEmpty = true;
+            for (Map.Entry<Integer, Map<String, String>> kv :
+                    changesMap.entrySet()) {
+                if (!kv.getValue().isEmpty()) {
+                    isEmpty = false;
+                    break;
+                }
+            }
+
+            if (isEmpty) {
+                System.out.println("isEmpty");
+                treeView.setDisable(false);
+                btnChangesApply.setDisable(true);
+                btnChangesCancel.setDisable(true);
+            } else {
+                treeView.setDisable(true);
+                btnChangesApply.setDisable(false);
+                btnChangesCancel.setDisable(false);
+            }
+
+        });
+        if (textField.getText() == null) {
+            textField.setText(getText());
+        }
+        setGraphic(textField);
+        setText(null);
+    }
+
+    @Override
+    public void cancelEdit() {
+        super.cancelEdit();
+        setGraphic(null);
+        setText(textField.getText());
+        setItem(textField.getText());
+        // comboBox.setValue(String.valueOf(getItem()));
+      /*  setGraphic(comboBox);
+        setText(null);*/
+
+    }
+}

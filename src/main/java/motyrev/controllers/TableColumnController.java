@@ -14,6 +14,7 @@
 package motyrev.controllers;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * todo Document type TableColumnController
@@ -63,6 +64,8 @@ public class TableColumnController {
     private String АУП;
 
     private String Заказчик;
+
+    private String has_ind_plan;
 
     public TableColumnController(String bdColName, String value) {
         tableColValue = value;
@@ -123,6 +126,10 @@ public class TableColumnController {
             case "task_out":
                 tableColName = "Аутсорс";
                 task_out = tableColValue;
+                break;
+            case "has_ind_plan":
+                tableColName = "Индивид. план";
+                has_ind_plan = tableColValue;
                 break;
             case "status_name":
                 tableColName = "Статус";
@@ -743,6 +750,10 @@ public class TableColumnController {
         return percentage;
     }
 
+    public String getHas_ind_plan() {
+        return has_ind_plan;
+    }
+
     @Override
     public String toString() {
         return "TableColumnController{" +
@@ -784,5 +795,20 @@ public class TableColumnController {
                 ", site_id='" + site_id + '\'' +
                 ", site_code='" + site_code + '\'' +
                 '}';
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        TableColumnController that = (TableColumnController) o;
+        return Arrays.equals(days, that.days) && Objects.equals(tableColName, that.tableColName) && Objects.equals(tableColValue, that.tableColValue) && Objects.equals(percentage, that.percentage) && Objects.equals(user_id_number, that.user_id_number) && Objects.equals(task_name, that.task_name) && Objects.equals(task_id, that.task_id) && Objects.equals(customer_name, that.customer_name) && Objects.equals(contract_number, that.contract_number) && Objects.equals(project_name, that.project_name) && Objects.equals(request_number, that.request_number) && Objects.equals(task_number, that.task_number) && Objects.equals(task_income_date, that.task_income_date) && Objects.equals(task_pa_intensity, that.task_pa_intensity) && Objects.equals(task_tz_intensity, that.task_tz_intensity) && Objects.equals(task_out, that.task_out) && Objects.equals(status_name, that.status_name) && Objects.equals(project_id, that.project_id) && Objects.equals(contract_id, that.contract_id) && Objects.equals(contract_name, that.contract_name) && Objects.equals(user_fullname, that.user_fullname) && Objects.equals(user_tel, that.user_tel) && Objects.equals(user_adress, that.user_adress) && Objects.equals(user_email, that.user_email) && Objects.equals(customer_id, that.customer_id) && Objects.equals(customer_full_name, that.customer_full_name) && Objects.equals(user_role_name, that.user_role_name) && Objects.equals(site_name, that.site_name) && Objects.equals(user_activity_name, that.user_activity_name) && Objects.equals(request_id, that.request_id) && Objects.equals(request_description, that.request_description) && Objects.equals(task_unit_plan, that.task_unit_plan) && Objects.equals(task_unit_fact, that.task_unit_fact) && Objects.equals(task_uom_name, that.task_uom_name) && Objects.equals(task_state, that.task_state) && Objects.equals(site_id, that.site_id) && Objects.equals(site_code, that.site_code) && Objects.equals(МП, that.МП) && Objects.equals(АУП, that.АУП) && Objects.equals(Заказчик, that.Заказчик) && Objects.equals(has_ind_plan, that.has_ind_plan);
+    }
+
+    @Override
+    public int hashCode() {
+        int result = Objects.hash(tableColName, tableColValue, percentage, user_id_number, task_name, task_id, customer_name, contract_number, project_name, request_number, task_number, task_income_date, task_pa_intensity, task_tz_intensity, task_out, status_name, project_id, contract_id, contract_name, user_fullname, user_tel, user_adress, user_email, customer_id, customer_full_name, user_role_name, site_name, user_activity_name, request_id, request_description, task_unit_plan, task_unit_fact, task_uom_name, task_state, site_id, site_code, МП, АУП, Заказчик, has_ind_plan);
+        result = 31 * result + Arrays.hashCode(days);
+        return result;
     }
 }

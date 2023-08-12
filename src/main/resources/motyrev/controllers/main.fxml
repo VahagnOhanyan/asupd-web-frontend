@@ -61,6 +61,10 @@
                             <items>
                                 <MenuItem fx:id="menuAbout" mnemonicParsing="false" onAction="#actionMenuAbout"
                                           text="О программе"/>
+                                <MenuItem fx:id="help" mnemonicParsing="false" onAction="#actionMenuHelp"
+                                          text="Вызов справки"/>
+                                <MenuItem fx:id="whatsnew" mnemonicParsing="false" onAction="#actionMenuWhatsNew"
+                                          text="Что нового"/>
                             </items>
                         </Menu>
                     </menus>
@@ -105,8 +109,10 @@
                                 prefHeight="34.0" prefWidth="120.0" text="Вид"/>
                         <Button fx:id="editButton" disable="true" mnemonicParsing="false"
                                 onAction="#actionButtonPressed"
-                                prefHeight="34.0" prefWidth="135.0"
-                                text="Редактировать"/>
+                                prefHeight="34.0" prefWidth="40.0"/>
+                        <Button fx:id="cloneButton" disable="true" mnemonicParsing="false"
+                                onAction="#actionButtonPressed"
+                                prefHeight="34.0" prefWidth="40.0"/>
                         <Button fx:id="assignButton" mnemonicParsing="false" onAction="#actionButtonPressed"
                                 prefHeight="34.0" prefWidth="135.0"
                                 text="Связи объекта"/>
@@ -232,16 +238,22 @@
                                                 onAction="#actionEmplFilterClear" prefHeight="31.0"
                                                 prefWidth="79.0" text="Очистить"/>
                                         <Separator orientation="VERTICAL" prefHeight="25.0" prefWidth="14.0"/>
-                                        <Label text="Смена статуса">
+                                        <!--<Label text="Смена статуса">
                                             <font>
                                                 <Font name="System Bold" size="12.0"/>
                                             </font>
                                         </Label>
                                         <ComboBox fx:id="taskStatusBox" prefHeight="25.0" prefWidth="87.0"
-                                                  promptText="Выбор"/>
-                                        <Button fx:id="btnStatusChange" mnemonicParsing="false"
+                                                  promptText="Выбор"/>-->
+                                        <Button fx:id="btnChangesApply" disable="true" mnemonicParsing="false"
                                                 onAction="#actionButtonPressed" prefHeight="31.0"
-                                                prefWidth="93.0" text="изменить"/>
+                                                prefWidth="93.0" text="Сохранить"/>
+                                        <Button fx:id="btnChangesCancel" disable="true" mnemonicParsing="false"
+                                                onAction="#actionButtonPressed" prefHeight="31.0"
+                                                prefWidth="93.0" text="Сбросить"/>
+                                        <Button fx:id="btnPlan" disable="true" mnemonicParsing="false"
+                                                onAction="#actionButtonPressed" prefHeight="31.0"
+                                                prefWidth="93.0" text="План"/>
                                     </items>
                                 </ToolBar>
                                 <ToolBar fx:id="emplTools" layoutX="10.0" layoutY="10.0" prefHeight="34.0"

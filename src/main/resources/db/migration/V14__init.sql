@@ -1,0 +1,1 @@
+alter table public.task_executor add column plan_intensity numeric NULL;

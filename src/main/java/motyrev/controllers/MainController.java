@@ -30,6 +30,7 @@ import org.controlsfx.control.CheckComboBox;
 import org.hibernate.dialect.InformixDialect;
 import org.springframework.stereotype.Component;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.sql.Array;
@@ -1105,9 +1106,11 @@ public class MainController {
     }
 
     public void actionMenuWhatsNew(ActionEvent actionEvent) {
+        OpenFile.openFile("whatsNew");
     }
 
     public void actionMenuHelp(ActionEvent actionEvent) {
+        OpenFile.openFile("help");
     }
 
     private void setPeriodReportStage(String title) {

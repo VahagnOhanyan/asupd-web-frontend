@@ -15,6 +15,34 @@ import java.util.Optional;
 public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
     @Transactional
     @Modifying
+    @Query("update TaskEntity t set t.taskNumber = ?1 where t.taskNumber = ?2")
+    int updateTaskNumberByTaskNumber(String taskNumber, String taskNumber1);
+    @Transactional
+    @Modifying
+    @Query("update TaskEntity t set t.taskUnitPlan = ?1 where t.taskNumber = ?2")
+    int updateTaskUnitPlanByTaskNumber(Double taskUnitPlan, String taskNumber);
+    @Transactional
+    @Modifying
+    @Query("update TaskEntity t set t.taskUnitFact = ?1 where t.taskNumber = ?2")
+    int updateTaskUnitFactByTaskNumber(Double taskUnitFact, String taskNumber);
+    @Transactional
+    @Modifying
+    @Query("update TaskEntity t set t.hasIndPlan = ?1 where t.taskNumber = ?2")
+    int updateHasIndPlanByTaskNumber(Boolean hasIndPlan, String taskNumber);
+    @Transactional
+    @Modifying
+    @Query("update TaskEntity t set t.taskOut = ?1 where t.taskNumber = ?2")
+    int updateTaskOutByTaskNumber(Boolean taskOut, String taskNumber);
+    @Transactional
+    @Modifying
+    @Query("update TaskEntity t set t.taskName = ?1 where t.taskNumber = ?2")
+    int updateTaskNameByTaskNumber(String taskName, String taskNumber);
+    @Transactional
+    @Modifying
+    @Query("update TaskEntity t set t.taskUomId = ?1 where t.taskNumber = ?2")
+    int updateTaskUomIdByTaskNumber(TaskUomEntity taskUomId, String taskNumber);
+    @Transactional
+    @Modifying
     @Query("update TaskEntity t set t.taskIncomeDate = ?1 where t.taskNumber = ?2")
     int updateTaskIncomeDateByTaskNumber(Date taskIncomeDate, String taskNumber);
     @Transactional

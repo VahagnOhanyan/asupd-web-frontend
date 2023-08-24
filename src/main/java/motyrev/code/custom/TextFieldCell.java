@@ -6,6 +6,7 @@ import motyrev.controllers.TableColumnController;
 import motyrev.domain.StatusEntity;
 import motyrev.repo.StatusRepository;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -34,6 +35,7 @@ public class TextFieldCell extends TableCell<TableColumnController, String> {
         this.btnChangesCancel = btnChangesCancel;
 
     }
+
     @Override
     protected void updateItem(String item, boolean empty) {
         super.updateItem(item, empty);
@@ -56,7 +58,7 @@ public class TextFieldCell extends TableCell<TableColumnController, String> {
             index = getTableRow().getIndex();
 
         }
-        textField.setOnAction(event -> {
+        textField.textProperty().addListener(event -> {
             Map<String, String> rowColumns;
             if (!changesMap.containsKey(index)) {
                 rowColumns = new HashMap<>();
@@ -66,17 +68,64 @@ public class TextFieldCell extends TableCell<TableColumnController, String> {
             }
             rowColumns.put(tableCol.getText(), textField.getText());
             System.out.println("changesMap: " + changesMap);
-            boolean contains = false;
+            ArrayList<String> removeList = new ArrayList<>();
             for (Map.Entry<String, String> column :
                     rowColumns.entrySet()) {
-                if (column.getKey().equals("Статус")) {
-                    contains = getTableRow().getItem().toString().contains("status_name='" + column.getValue() + "'");
+                boolean contains = false;
+                if (column.getKey().equals("Номер задачи")) {
+                    contains = getTableRow().getItem().toString().contains("task_number='" + column.getValue() + "'");
+                }
+                if (contains) {
+                    System.out.println("remove task_number");
+                    removeList.add("Номер задачи");
+                    continue;
+                }
+                if (column.getKey().equals("Наименование задачи")) {
+                    contains = getTableRow().getItem().toString().contains("task_name='" + column.getValue() + "'");
+                }
+                if (contains) {
+                    System.out.println("remove task_name");
+                    removeList.add("Наименование задачи");
+                    continue;
+                }
+                if (column.getKey().equals("Тр-ть план. внешн.")) {
+                    contains = getTableRow().getItem().toString().contains("task_tz_intensity='" + column.getValue() + "'");
+                }
+                if (contains) {
+                    System.out.println("remove task_tz_intensity");
+                    removeList.add("Тр-ть план. внешн.");
+                    continue;
+                }
+                if (column.getKey().equals("Тр-ть план. внутр.")) {
+                    contains = getTableRow().getItem().toString().contains("task_pa_intensity='" + column.getValue() + "'");
+                }
+                if (contains) {
+                    System.out.println("remove task_pa_intensity");
+                    removeList.add("Тр-ть план. внутр.");
+                    continue;
+                }
+                if (column.getKey().equals("Ед. факт")) {
+                    contains = getTableRow().getItem().toString().contains("task_unit_fact='" + column.getValue() + "'");
+                }
+                if (contains) {
+                    System.out.println("remove task_unit_fact");
+                    removeList.add("Ед. факт");
+                    continue;
+                }
+                if (column.getKey().equals("Ед. план")) {
+                    contains = getTableRow().getItem().toString().contains("task_unit_plan='" + column.getValue() + "'");
+                }
+                if (contains) {
+                    System.out.println("remove task_unit_plan");
+                    removeList.add("Ед. план");
+                    continue;
                 }
             }
-            if (contains) {
-                System.out.println("remove status");
-                rowColumns.remove("Статус");
+            for (String column :
+                    removeList) {
+                rowColumns.remove(column);
             }
+            removeList.clear();
             boolean isEmpty = true;
             for (Map.Entry<Integer, Map<String, String>> kv :
                     changesMap.entrySet()) {
@@ -98,11 +147,23 @@ public class TextFieldCell extends TableCell<TableColumnController, String> {
             }
 
         });
-        if (textField.getText() == null) {
+        if (textField.getText().equals("")) {
             textField.setText(getText());
         }
+
         setGraphic(textField);
+        if (tableCol.getText().equals("Тр-ть план. внешн.") || tableCol.getText().equals("Тр-ть план. внутр.") ||
+                tableCol.getText().equals("Ед. факт") || tableCol.getText().equals("Ед. план")) {
+
+            textField.textProperty().addListener((ov, oldValue, newValue) -> {
+                if (!newValue.matches("^\\d*\\.?\\d*$")) {
+                    textField.setText(newValue.replaceAll("[^\\d.?]", ""));
+                }
+
+            });
+        }
         setText(null);
+
     }
 
     @Override

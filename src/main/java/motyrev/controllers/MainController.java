@@ -21,10 +21,7 @@ import motyrev.code.custom.*;
 import motyrev.code.*;
 import motyrev.code.custom.ComboBoxCell;
 import motyrev.code.custom.TreeCell;
-import motyrev.domain.StatusEntity;
-import motyrev.domain.TaskEntity;
-import motyrev.domain.UserEntity;
-import motyrev.domain.YearsRangeEntity;
+import motyrev.domain.*;
 import motyrev.repo.*;
 import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
@@ -213,6 +210,7 @@ public class MainController {
     private final FxWeaver fxWeaver;
     private final YearsRangeRepository yearsRangeRepository;
     private final StatusRepository statusRepository;
+    private final TaskUomRepository taskUomRepository;
     String[] months = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
     ResultSet resultSet;
     ArrayList<Integer> holidays = new ArrayList();
@@ -231,6 +229,8 @@ public class MainController {
     private final TaskRepository taskRepository;
     private boolean stay = false;
     private boolean isReturn = false;
+    private final TaskPlanRepository taskPlanRepository;
+    private final TaskExecutorRepository taskExecutorRepository;
 
     @FXML
     private void initialize() {
@@ -890,6 +890,17 @@ public class MainController {
                     for (Map.Entry<Integer, Map<String, String>> kv :
                             changes.entrySet()) {
                         taskNumber = dataView.getItems().get(kv.getKey()).getTask_number();
+                        if (kv.getValue().containsKey("Номер задачи")) {
+                            for (Map.Entry<String, String> kv2 :
+                                    kv.getValue().entrySet()) {
+                                if (kv2.getKey().equals("Номер задачи")) {
+                                    taskNumber = kv2.getValue();
+                                    System.out.println("new task number: " + taskNumber);
+                                    taskRepository.updateTaskNumberByTaskNumber(taskNumber, dataView.getItems().get(kv.getKey()).getTask_number());
+                                }
+                            }
+                        }
+
                         Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskNumber);
                         if (task.isPresent()) {
                             for (Map.Entry<String, String> column :
@@ -897,6 +908,57 @@ public class MainController {
                                 if (column.getKey().equals("Статус")) {
                                     Optional<StatusEntity> status = statusRepository.findByStatusName(column.getValue());
                                     status.ifPresent(statusEntity -> taskRepository.updateStatusIdByTaskNumber(statusEntity, task.get().getTaskNumber()));
+                                }
+                                if (column.getKey().equals("Ед. изм. задачи")) {
+                                    Optional<TaskUomEntity> taskUom = taskUomRepository.findByTaskUomName(column.getValue());
+                                    taskUom.ifPresent(taskUomEntity -> taskRepository.updateTaskUomIdByTaskNumber(taskUomEntity, task.get().getTaskNumber()));
+                                }
+                                if (column.getKey().equals("Индивид. план")) {
+                                    taskRepository.updateHasIndPlanByTaskNumber(Boolean.valueOf(column.getValue()), task.get().getTaskNumber());
+                                  /*  List<TaskExecutorEntity> taskExecutorsEntities = taskExecutorRepository.findByTaskId(task.get());
+                                    if (column.getValue().equals("t")) {
+                                        for (TaskExecutorEntity taskExecutor :
+                                                taskExecutorsEntities) {
+                                            TaskPlanEntity taskPlan = new TaskPlanEntity();
+                                            Optional<UserEntity> user = userRepository.findByUserId(taskExecutor.getUserId().getUserId());
+                                            if (user.isPresent()) {
+                                                taskPlan.setUserId(user.get());
+                                                taskPlan.setTaskId(task.get());
+                                                taskPlan.setPlanIntensity(0.0);
+                                                taskPlan.setFactIntensity(0.0);
+                                                taskPlan.setDateStart(Date.valueOf(LocalDate.now()));
+                                                taskPlanRepository.save(taskPlan);
+                                            }
+                                        }
+                                    } else {
+                                        for (TaskExecutorEntity taskExecutor :
+                                                taskExecutorsEntities) {
+                                            Optional<UserEntity> user = userRepository.findByUserId(taskExecutor.getUserId().getUserId());
+                                            if (user.isPresent()) {
+                                                Optional<TaskPlanEntity> taskPlan = taskPlanRepository.findByTaskIdAndUserId(task.get(), user.get());
+                                                taskPlan.ifPresent(taskPlanRepository::delete);
+                                            }
+
+                                        }
+                                    }*/
+                                }
+                                if (column.getKey().equals("Аутсорс")) {
+                                    taskRepository.updateTaskOutByTaskNumber(Boolean.valueOf(column.getValue()), task.get().getTaskNumber());
+                                }
+                                if (column.getKey().equals("Наименование задачи")) {
+                                    taskRepository.updateTaskNameByTaskNumber(column.getValue(), task.get().getTaskNumber());
+                                }
+                                if (column.getKey().equals("Тр-ть план. внешн.")) {
+                                    taskRepository.updateTaskTzIntensityByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
+                                }
+                                if (column.getKey().equals("Тр-ть план. внутр.")) {
+                                    taskRepository.updateTaskPaIntensityByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
+                                }
+                                if (column.getKey().equals("Ед. факт")) {
+                                    taskRepository.updateTaskUnitFactByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
+                                }
+                                if (column.getKey().equals("Ед. план")) {
+                                    taskRepository.updateTaskUnitPlanByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
                                 } else if (column.getKey().equals("Дата получения")) {
                                     taskRepository.updateTaskIncomeDateByTaskNumber(Date.valueOf(column.getValue()), task.get().getTaskNumber());
                                 }
@@ -1686,9 +1748,14 @@ public class MainController {
                 tableColumns[i - 1] = new TableColumn<>(tableColName);
                 tableColumns[i - 1].setCellValueFactory(new PropertyValueFactory<>(columnList.get(i - 1)));
                 if (tableColType.equals("ComboBox")) {
-                    tableColumns[i - 1].setCellFactory(c -> new ComboBoxCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode, statusRepository));
+                    tableColumns[i - 1].setCellFactory(c -> new ComboBoxCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode, statusRepository, taskUomRepository));
                 } else if (tableColType.equals("DatePicker")) {
-                    tableColumns[i - 1].setCellFactory(c -> new DatePickerCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode));
+                    tableColumns[i - 1].setCellFactory(c -> new DatePickerCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode, alertController));
+                } else if (tableColType.equals("CheckBox")) {
+                    tableColumns[i - 1].setCellFactory(c -> new CheckBoxCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode));
+                } else if (tableColType.equals("TextField")) {
+                    tableColumns[i - 1].setCellFactory(c -> new TextFieldCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode));
+
                 } else {
                     tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
                 }
@@ -2122,7 +2189,8 @@ public class MainController {
         return list;
     }
 
-    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType
+            type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }
 

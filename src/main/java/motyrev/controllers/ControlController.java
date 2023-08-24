@@ -38,7 +38,20 @@ public class ControlController {
                 prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
             switch (columnName) {
                 case "Статус":
+                case "Ед. изм. задачи":
                     type = "ComboBox";
+                    break;
+                case "Индивид. план":
+                case "Аутсорс":
+                    type = "CheckBox";
+                    break;
+                case "Номер задачи":
+                case "Наименование задачи":
+                case "Тр-ть план. внешн.":
+                case "Тр-ть план. внутр.":
+                case "Ед. факт":
+                case "Ед. план":
+                    type = "TextField";
                     break;
                 case "Дата получения":
                     type = "DatePicker";

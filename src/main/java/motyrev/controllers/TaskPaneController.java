@@ -83,7 +83,7 @@ public class TaskPaneController {
                 "join public.task_executor te on te.task_id = t.task_id " +
                 "join public.user u on u.user_id = te.user_id " +
                 "join public.status s on s.status_id = t.status_id " +
-                "WHERE u.user_id_number = '" + user.substring(1, user.indexOf(",")) + "' AND s.status_name != 'утверждено' " +
+                "WHERE u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "' AND s.status_name != 'утверждено' " +
                 "ORDER BY task_number");
     }
 

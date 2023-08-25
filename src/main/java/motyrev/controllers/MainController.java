@@ -21,8 +21,10 @@ import lombok.RequiredArgsConstructor;
 import motyrev.code.custom.*;
 import motyrev.code.*;
 import motyrev.code.custom.TreeCell;
+import motyrev.domain.CalendarEntity;
 import motyrev.domain.UserEntity;
 import motyrev.domain.YearsRangeEntity;
+import motyrev.repo.CalendarRepository;
 import motyrev.repo.UserInfoRepository;
 import motyrev.repo.UserRepository;
 import motyrev.repo.YearsRangeRepository;
@@ -197,7 +199,7 @@ public class MainController {
     private final FxWeaver fxWeaver;
     private final YearsRangeRepository yearsRangeRepository;
     String[] months = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
-    ResultSet resultSet;
+    List<CalendarEntity> resultSet;
     ArrayList<Integer> holidays = new ArrayList();
     ArrayList<Integer> workdays = new ArrayList();
     private static final DecimalFormat df = new DecimalFormat("0.0");
@@ -206,6 +208,7 @@ public class MainController {
     private final TimeSheetController timeSheetController2;
     private final UserInfoRepository userInfoRepository;
     private final UserRepository userRepository;
+    private final CalendarRepository calendarRepository;
     private int startYear = 2018;
     private int curYear = LocalDate.now().getYear();
 
@@ -239,23 +242,38 @@ public class MainController {
             inDetails.switchButton();
             holidays.clear();
             workdays.clear();
-            curYear = Integer.parseInt(yearsRangeRepository.findAll().get(0).getYear());
-            yearBox.setValue(String.valueOf(curYear));
-            monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
             defineToolBarVisibility(inDetails.isSelected());
+            if (inDetails.isSelected()) {
+
+                yearBox.getItems().clear();
+                List<YearsRangeEntity> yr = yearsRangeRepository.findAll();
+                curYear = Integer.parseInt(yr.get(0).getYear());
+                startYear = Integer.parseInt(yr.get(0).getStartYear());
+                for (int i = startYear; i <= curYear; i++) {
+                    yearBox.getItems().add(String.valueOf(i));
+                }
+                yearBox.setValue(String.valueOf(curYear));
+                System.out.println("yearBox.getValue(): " + yearBox.getValue());
+                yearBox.valueProperty().addListener((observable, oldValue, newValue) -> {
+                    monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
+                    date.set(Integer.parseInt(yearBox.getValue()),
+                            timeSheetController2.returnMonth(monthBox.getValue()),
+                            date.getActualMaximum(Calendar.MONTH));
+                    tableShowContent("Табель", true);
+                });
+                monthBox.valueProperty().addListener((observable, oldValue, newValue) -> {
+                    // yearBox.setValue(String.valueOf(LocalDate.now().withYear(curYear).getYear()));
+                    date.set(Integer.parseInt(yearBox.getValue()), timeSheetController2.returnMonth(monthBox.getValue()), date.getActualMaximum(Calendar.MONTH));
+                    tableShowContent("Табель", true);
+                });
+                monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
+            }
+
+
+
             tableShowContent("Табель", true);
         });
-        yearBox.valueProperty().addListener((observable, oldValue, newValue) -> {
-            monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
-            date.set(Integer.parseInt(yearBox.getValue()), timeSheetController2.returnMonth(monthBox.getValue()), date.getActualMaximum(Calendar.MONTH));
-            tableShowContent("Табель", true);
-        });
-        monthBox.valueProperty().addListener((observable, oldValue, newValue) -> {
-            // yearBox.setValue(String.valueOf(LocalDate.now().withYear(curYear).getYear()));
-            date.set(Integer.parseInt(yearBox.getValue()), timeSheetController2.returnMonth(monthBox.getValue()), date.getActualMaximum(Calendar.MONTH));
-            tableShowContent("Табель", true);
-        });
-        // tableShowContent("Заказчики", false);
+
         treeView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
 
             fldSearch.clear();
@@ -728,17 +746,9 @@ public class MainController {
     }
 
 
-    private ResultSet getCalendarData() {
-        System.out.println("getCalendarData");
-        dBconnection.openDB();
-        try {
-            resultSet = dBconnection.getC().prepareStatement("SELECT day, type FROM public.calendar where year =" + yearBox.getValue() + " and month= " +
-                            (timeSheetController2.returnMonth(monthBox.getValue()) + 1), ResultSet.TYPE_SCROLL_SENSITIVE, ResultSet.CONCUR_UPDATABLE)
-                    .executeQuery();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return resultSet;
+    private List<CalendarEntity> getCalendarData() {
+        List<CalendarEntity> byYearAndMonth = calendarRepository.findByYearAndMonth(Integer.parseInt(yearBox.getValue()), timeSheetController2.returnMonth(monthBox.getValue()) + 1);
+        return byYearAndMonth;
     }
 
 
@@ -1079,23 +1089,29 @@ public class MainController {
                     holidays.clear();
                     workdays.clear();
                     resultSet = getCalendarData();
-                    try {
-                        while (resultSet.next()) {
-                            String type = resultSet.getString(CalendarController.TYPE);
-                            int d = resultSet.getInt(CalendarController.DAY);
-                            if (type.equals("holiday")) {
-                                holidays.add(d);
-                            } else {
-                                workdays.add(d);
-                            }
+
+                    for (CalendarEntity c :
+                            resultSet) {
+                        String type = c.getType();
+                        int d = c.getDay();
+                        if (type.equals("holiday")) {
+                            holidays.add(d);
+                        } else {
+                            workdays.add(d);
                         }
-                    } catch (SQLException e) {
-                        e.printStackTrace();
                     }
-                    System.out.println("holidays: " + holidays);
-                    System.out.println("workdays: " + workdays);
+                    for (CalendarEntity c :
+                            resultSet) {
+                        String type = c.getType();
+                        int d = c.getDay();
+                        if (type.equals("holiday")) {
+                            holidays.add(d);
+                        } else {
+                            workdays.add(d);
+                        }
+                    }
+
                 }
-                // Проверка выделенного узла
                 switch (nodeName) {
                     case "Менеджмент":
                         sql = "";
@@ -1515,7 +1531,7 @@ public class MainController {
             System.out.println(columnList.size());
             if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
                 resultSet = calendarController.getCalendarData();
-                CalendarCell.setRes(resultSet);
+                CalendarCell.setCalendarData(resultSet);
                 CalendarCell.year = date.get(Calendar.YEAR);
             }
             for (int i = 1; i <= columnList.size(); i++) {
@@ -1532,8 +1548,8 @@ public class MainController {
                         int d = i - 3;
 
                         if (timeSheetController2.checkDateForCurrent(d)) {
-                            if ((timeSheetController2.checkDate(d) || CalendarCell.createCalendarCell().checkDateForHoliday(date.get(Calendar.MONTH), d)) &&
-                                    !CalendarCell.createCalendarCell().checkDateForWorkday(date.get(Calendar.MONTH), d)) {
+                            if ((timeSheetController2.checkDate(d) || CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), d)) &&
+                                    !CalendarCell.createCalendarCell(calendarRepository).checkDateForWorkday(date.get(Calendar.MONTH), d)) {
                                 tableColumns[i - 1].setCellFactory(column -> {
 
                                     WeekEndCell w = WeekEndCell.createStringEditCell();
@@ -1543,15 +1559,15 @@ public class MainController {
                             } else {
                                 tableColumns[i - 1].setCellFactory(column -> CurrentDateCell.createStringCurrentDateCell());
                             }
-                        } else if (timeSheetController2.checkDate(d) && !CalendarCell.createCalendarCell().checkDateForWorkday(date.get(Calendar.MONTH), d)) {
+                        } else if (timeSheetController2.checkDate(d) && !CalendarCell.createCalendarCell(calendarRepository).checkDateForWorkday(date.get(Calendar.MONTH), d)) {
                             tableColumns[i - 1].setCellFactory(column ->
                             {
                                 WeekEndCell w = WeekEndCell.createStringEditCell();
                                 //  w.setOnMouseClicked(null);
                                 return w;
                             });
-                        } else if (CalendarCell.createCalendarCell().checkDateForHoliday(date.get(Calendar.MONTH), d) &&
-                                !CalendarCell.createCalendarCell().checkDateForWorkday(date.get(Calendar.MONTH), d)) {
+                        } else if (CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), d) &&
+                                !CalendarCell.createCalendarCell(calendarRepository).checkDateForWorkday(date.get(Calendar.MONTH), d)) {
                             tableColumns[i - 1].setCellFactory(column -> {
                                 WeekEndCell w = WeekEndCell.createStringEditCell();
                                 return w;

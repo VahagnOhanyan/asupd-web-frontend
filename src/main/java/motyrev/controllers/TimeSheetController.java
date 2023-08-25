@@ -22,9 +22,11 @@ import motyrev.code.custom.CalendarCell;
 import motyrev.code.custom.CurrentDateCell;
 import motyrev.code.custom.EditCell;
 import motyrev.code.custom.WeekEndCell;
+import motyrev.domain.CalendarEntity;
 import motyrev.domain.YearsRangeEntity;
 import motyrev.interfaces.impls.CollectionTimeSheet;
 import motyrev.objects.TimeSheet;
+import motyrev.repo.CalendarRepository;
 import motyrev.repo.YearsRangeRepository;
 import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
@@ -145,6 +147,7 @@ public class TimeSheetController {
 
     private final DBconnection dBconnection;
     private final CalendarController calendarController;
+    private final CalendarRepository calendarRepository;
 
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> specData = FXCollections.observableArrayList();
@@ -1526,8 +1529,8 @@ public class TimeSheetController {
         });
 
         timeSheetView.getColumns().addAll(tableCol1, tableCol2, tableCol3, tableCol4);
-        ResultSet calendarRs = calendarController.getCalendarData();
-        CalendarCell.setRes(calendarRs);
+        List<CalendarEntity> calendarRs = calendarController.getCalendarData();
+        CalendarCell.setCalendarData(calendarRs);
         CalendarCell.year = date.get(Calendar.YEAR);
 
         for (int i = 1; i <= date.getActualMaximum(Calendar.DAY_OF_MONTH); i++) {
@@ -1546,8 +1549,8 @@ public class TimeSheetController {
             tableColumn.setCellValueFactory(new PropertyValueFactory<TimeSheet, String>("day" + i));
 
             if (checkDateForCurrent(i)) {
-                if ((checkDate(i) || CalendarCell.createCalendarCell().checkDateForHoliday(date.get(Calendar.MONTH), i)) &&
-                        !CalendarCell.createCalendarCell().checkDateForWorkday(date.get(Calendar.MONTH), i)) {
+                if ((checkDate(i) || CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), i)) &&
+                        !CalendarCell.createCalendarCell(calendarRepository).checkDateForWorkday(date.get(Calendar.MONTH), i)) {
                     tableColumn.setCellFactory(column -> {
 
                         WeekEndCell w = WeekEndCell.createStringEditCell();
@@ -1559,15 +1562,15 @@ public class TimeSheetController {
                 } else {
                     tableColumn.setCellFactory(column -> CurrentDateCell.createStringCurrentDateCell());
                 }
-            } else if (checkDate(i) && !CalendarCell.createCalendarCell().checkDateForWorkday(date.get(Calendar.MONTH), i)) {
+            } else if (checkDate(i) && !CalendarCell.createCalendarCell(calendarRepository).checkDateForWorkday(date.get(Calendar.MONTH), i)) {
                 tableColumn.setCellFactory(column ->
                 {
                     WeekEndCell w = WeekEndCell.createStringEditCell();
                     w.setOnMouseClicked(null);
                     return w;
                 });
-            } else if (CalendarCell.createCalendarCell().checkDateForHoliday(date.get(Calendar.MONTH), i) &&
-                    !CalendarCell.createCalendarCell().checkDateForWorkday(date.get(Calendar.MONTH), i)) {
+            } else if (CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), i) &&
+                    !CalendarCell.createCalendarCell(calendarRepository).checkDateForWorkday(date.get(Calendar.MONTH), i)) {
                 tableColumn.setCellFactory(column -> {
                     WeekEndCell w = WeekEndCell.createStringEditCell();
                     return w;
@@ -1593,7 +1596,7 @@ public class TimeSheetController {
 
             timeSheetView.getColumns().addAll(tableColumn);
         }
-        calendarController.closeResources();
+        // calendarController.closeResources();
         TableColumn tableCol5 = new TableColumn("Итого");
         if (procEndColWidth.equals("")) {
             tableCol5.setPrefWidth(70);

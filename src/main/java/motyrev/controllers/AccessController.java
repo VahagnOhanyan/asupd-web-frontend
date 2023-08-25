@@ -445,11 +445,8 @@ public class AccessController {
             Set<String> keySet = allOriginalPrivileges.get(i).keySet();
             for (String k :
                     keySet) {
-                System.out.println("k: " + k);
                 int v = allPrivileges.get(i).get(k);
-                System.out.println("v: " + v);
                 int vOriginal = allOriginalPrivileges.get(i).get(k);
-                System.out.println("vOriginal: " + vOriginal);
                 if (v != vOriginal) {
                     return true;
                 }

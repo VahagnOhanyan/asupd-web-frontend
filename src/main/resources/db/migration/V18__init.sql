@@ -1,0 +1,1 @@
+alter table public.task_plan add column is_current_executor bool;

@@ -24,7 +24,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class FxmlViewAccessController {
 
-    public static void resolveAccess(Node node) {
+    public static void resolveAccess(Node node, boolean hasAccess) {
         System.out.println("resolveAccess");
         if (node instanceof MenuBar) {
             MenuBar menuBar = (MenuBar) node;
@@ -34,7 +34,7 @@ public class FxmlViewAccessController {
                         for (String key : ContextController.authorities.keySet()) {
                             if (key.contains(menuItem.getId())) {
                                 int accessType = ContextController.authorities.get(key);
-                                if (accessType == 4) {
+                                if (accessType == 4 || !hasAccess) {
                                     menuItem.setVisible(false);
                                     break;
                                 }
@@ -42,6 +42,7 @@ public class FxmlViewAccessController {
                                     menuItem.setVisible(true);
                                     break;
                                 }
+
                             }
 
                         }
@@ -61,25 +62,27 @@ public class FxmlViewAccessController {
                             if (key.contains(n.getId())) {
                                 hasPrivilege = true;
                                 int accessType = ContextController.authorities.get(key);
-                                if (accessType == 4) {
+                                if (accessType == 4 || !hasAccess) {
                                     n.setVisible(false);
                                     break;
                                 }
                                 if (accessType == 1) {
                                     n.setVisible(true);
                                     Parent parent = (Parent) n;
-                                    resolveAccess(parent);
+                                    resolveAccess(parent, hasAccess);
                                     break;
                                 }
+
+
                             }
                             if (!hasPrivilege) {
                                 Parent parent = (Parent) n;
-                                resolveAccess(parent);
+                                resolveAccess(parent, hasAccess);
                             }
                         }
                     } else {
                         Parent parent = (Parent) n;
-                        resolveAccess(parent);
+                        resolveAccess(parent, hasAccess);
                     }
                 }
             }
@@ -94,7 +97,7 @@ public class FxmlViewAccessController {
                     if (key.contains(node.getId())) {
                         int accessType = ContextController.authorities.get(key);
                         System.out.println(accessType);
-                        if (accessType == 1) {
+                        if (accessType == 1 || !hasAccess) {
                             node.setDisable(false);
                             break;
                         }
@@ -102,6 +105,7 @@ public class FxmlViewAccessController {
                             node.setDisable(true);
                             break;
                         }
+
                     }
                 }
             }
@@ -115,7 +119,7 @@ public class FxmlViewAccessController {
                     for (String key : ContextController.authorities.keySet()) {
                         if (key.contains(menuItem.getId())) {
                             int accessType = ContextController.authorities.get(key);
-                            if (accessType == 4) {
+                            if (accessType == 4 || !hasAccess) {
                                 menuItem.setVisible(false);
                                 break;
                             }
@@ -123,6 +127,7 @@ public class FxmlViewAccessController {
                                 menuItem.setVisible(true);
                                 break;
                             }
+
                         }
                     }
                 }
@@ -141,26 +146,27 @@ public class FxmlViewAccessController {
                             if (key.contains(n.getId())) {
                                 hasPrivilege = true;
                                 int accessType = ContextController.authorities.get(key);
-                                if (accessType == 4) {
+                                if (accessType == 4 || !hasAccess) {
                                     n.setVisible(false);
                                     break;
                                 }
                                 if (accessType == 1) {
                                     n.setVisible(true);
                                     Parent parent = (Parent) n;
-                                    resolveAccess(parent);
+                                    resolveAccess(parent, hasAccess);
                                     break;
                                 }
+
                             }
 
                         }
                         if (!hasPrivilege) {
                             Parent parent = (Parent) n;
-                            resolveAccess(parent);
+                            resolveAccess(parent, hasAccess);
                         }
                     } else {
                         Parent parent = (Parent) n;
-                        resolveAccess(parent);
+                        resolveAccess(parent, hasAccess);
                     }
                 }
             }
@@ -174,6 +180,10 @@ public class FxmlViewAccessController {
                     if (k.contains(node.getId())) {
                         hasPrivilege = true;
                         int accessType = ContextController.authorities.get(k);
+                        if (!hasAccess) {
+                            node.setDisable(true);
+                            break;
+                        }
                         if (accessType == 4) {
                             node.setVisible(false);
                             break;
@@ -182,7 +192,7 @@ public class FxmlViewAccessController {
                             node.setVisible(true);
                             TreeView<String> treeView = (TreeView) node;
                             TreeItem<String> treeItem = treeView.getTreeItem(0);
-                            resolveAccess(treeItem);
+                            resolveAccess(treeItem, hasAccess);
                             deleteLeafItems(treeItem);
                             break;
                         }
@@ -190,14 +200,14 @@ public class FxmlViewAccessController {
                     if (!hasPrivilege) {
                         TreeView<String> treeView = (TreeView) node;
                         TreeItem<String> treeItem = treeView.getTreeItem(0);
-                        resolveAccess(treeItem);
+                        resolveAccess(treeItem, hasAccess);
                         deleteLeafItems(treeItem);
                     }
                 }
             } else {
                 TreeView<String> treeView = (TreeView) node;
                 TreeItem<String> treeItem = treeView.getTreeItem(0);
-                resolveAccess(treeItem);
+                resolveAccess(treeItem, hasAccess);
                 deleteLeafItems(treeItem);
             }
         }
@@ -206,7 +216,7 @@ public class FxmlViewAccessController {
             for (Node n : parent.getChildrenUnmodifiable()) {
                 if (n instanceof Parent) {
                     Parent parent1 = (Parent) n;
-                    resolveAccess(parent1);
+                    resolveAccess(parent1, hasAccess);
                 }
             }
         }
@@ -243,14 +253,14 @@ public class FxmlViewAccessController {
 
     }
 
-    public static void resolveAccess(TreeItem<String> rootItem) {
+    public static void resolveAccess(TreeItem<String> rootItem, boolean hasAccess) {
         for (int i = 0; i < rootItem.getChildren().size(); i++) {
             String value = rootItem.getChildren().get(i).getValue();
             TreeItem<String> child = rootItem.getChildren().get(i);
             for (String key : ContextController.authorities.keySet()) {
                 if (key.contains(getTranslatedValue(value)) && key.startsWith("read")) {
                     int accessType = ContextController.authorities.get(key);
-                    if (accessType == 4) {
+                    if (accessType == 4 || !hasAccess) {
                         rootItem.getChildren().remove(rootItem.getChildren().get(i));
                         --i;
                         break;
@@ -258,7 +268,7 @@ public class FxmlViewAccessController {
                 }
             }
             if (!child.getChildren().isEmpty()) {
-                resolveAccess(child);
+                resolveAccess(child, hasAccess);
             }
 
 

@@ -31,7 +31,7 @@ import java.io.InputStream;
 @RequiredArgsConstructor
 @Component
 public class AlertController {
-    enum AlertType {
+    public enum AlertType {
         INFO, WARN, ERROR
     }
 

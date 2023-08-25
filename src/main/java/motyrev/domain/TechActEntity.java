@@ -58,7 +58,7 @@ public class TechActEntity {
     private Date end;
     @Basic
     @Column(name = "intensity")
-    private Integer intensity;
+    private Double intensity;
     @Basic
     @Column(name = "inherited")
     private Boolean inherited;

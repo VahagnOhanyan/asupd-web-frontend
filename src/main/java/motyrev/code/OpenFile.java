@@ -1,0 +1,41 @@
+package motyrev.code;
+
+import java.awt.*;
+import java.io.File;
+import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
+
+public class OpenFile {
+    static String helpPath = "src/main/resources/help/Руководство_по_АСУ_ПД_Сотрудник.pdf";
+    static String whatsNewPath = "src/main/resources/help/whatsnew.txt";
+    static File whatsNew = new File(whatsNewPath);
+    static File help = new File(helpPath);
+
+    public static void openFile(String file) {
+        Desktop desktop = null;
+        try {
+            if (file.equals("whatsNew")) {
+                if (Desktop.isDesktopSupported()) {
+                    desktop = Desktop.getDesktop();
+                }
+                if (desktop != null) {
+                    desktop.open(whatsNew);
+                } else {
+                    Runtime.getRuntime().exec("cmd /c start " + whatsNew.getAbsolutePath());
+                }
+            } else {
+                if (Desktop.isDesktopSupported()) {
+                    desktop = Desktop.getDesktop();
+                }
+                if (desktop != null) {
+                    desktop.open(help);
+                } else {
+                    Runtime.getRuntime().exec("cmd /c start " + help.getAbsolutePath());
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+}

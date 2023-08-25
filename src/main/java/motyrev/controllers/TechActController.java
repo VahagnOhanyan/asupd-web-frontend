@@ -122,7 +122,7 @@ public class TechActController {
     private void calculateIntensityFromTasks(String techActId) {
         TechActEntity techAct = techActRepository.findByTechActId(Integer.parseInt(techActId));
         List<TaskEntity> taskList = taskRepository.findByTechActId(techAct);
-        int sum = taskList.stream().map(TaskEntity::getTaskPaIntensity).reduce(0, Integer::sum);
+        double sum = taskList.stream().map(TaskEntity::getTaskPaIntensity).reduce(0.0, Double::sum);
         intensity.setText(String.valueOf(sum));
         techAct.setIntensity(sum);
     }
@@ -155,7 +155,10 @@ public class TechActController {
         } else {
             techAct = techActRepository.findByTechActId(Integer.parseInt(id));
         }
-        techAct.setStatusId(statusRepository.findByStatusName(statusBox.getValue()));
+        Optional<StatusEntity> status = statusRepository.findByStatusName(statusBox.getValue());
+        if (status.isPresent()) {
+            techAct.setStatusId(status.get());
+        }
         techAct.setTechActDescription(txtTechActDesc.getText());
         LocalDate start = periodStart.getValue();
         if (start != null) {
@@ -176,7 +179,7 @@ public class TechActController {
             }
             techAct.setInherited(inheritedSwitch.isSelected());
             if (intensity.getText() != null) {
-                techAct.setIntensity(Integer.valueOf(intensity.getText()));
+                techAct.setIntensity(Double.valueOf(intensity.getText()));
             }
 
             techActRepository.save(techAct);

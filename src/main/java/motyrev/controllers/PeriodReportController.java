@@ -197,9 +197,9 @@ public class PeriodReportController {
         try {
             InputStream inp;
             if (!reportSwitch.isSelected()) {
-                inp = new FileInputStream("src/periodReport_template.xls");
+                inp = new FileInputStream("templates/periodReport_template.xls");
             } else {
-                inp = new FileInputStream("src/currentReport_template.xls");
+                inp = new FileInputStream("templates/currentReport_template.xls");
             }
 
 

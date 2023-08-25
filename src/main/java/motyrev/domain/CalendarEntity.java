@@ -15,6 +15,7 @@ package motyrev.domain;
 
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 
 import javax.persistence.*;
 
@@ -24,6 +25,7 @@ import javax.persistence.*;
 @Getter
 @Setter
 @Entity
+@ToString
 @Table(name = "calendar", schema = "public", catalog = "pm_db_alpha")
 public class CalendarEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)

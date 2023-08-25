@@ -27,7 +27,6 @@ import java.sql.Date;
 @Entity
 @AllArgsConstructor
 @NoArgsConstructor
-@EqualsAndHashCode
 @Table(name = "task", schema = "public", catalog = "pm_db_alpha")
 public class TaskEntity {
 
@@ -61,22 +60,22 @@ public class TaskEntity {
     private RequestEntity requestId;
     @Basic
     @Column(name = "task_pa_intensity")
-    private Integer taskPaIntensity;
+    private Double taskPaIntensity;
     @Basic
     @Column(name = "task_tz_intensity")
-    private Integer taskTzIntensity;
+    private Double taskTzIntensity;
     @Basic
     @Column(name = "task_out")
     private Boolean taskOut;
     @Basic
     @Column(name = "task_unit_fact")
-    private Integer taskUnitFact;
+    private Double taskUnitFact;
     @ManyToOne
     @JoinColumn(name = "task_uom_id", referencedColumnName = "task_uom_id")
     private TaskUomEntity taskUomId;
     @Basic
     @Column(name = "task_unit_plan")
-    private Integer taskUnitPlan;
+    private Double taskUnitPlan;
     @Basic
     @Column(name = "req_date_start")
     private Date reqDateStart;
@@ -86,5 +85,11 @@ public class TaskEntity {
     @ManyToOne
     @JoinColumn(name = "tech_act_id", referencedColumnName = "tech_act_id")
     private TechActEntity techActId;
+    @Basic
+    @Column(name = "has_ind_plan")
+    private Boolean hasIndPlan;
+    @Basic
+    @Column(name = "migrated")
+    private Boolean migrated;
 
 }

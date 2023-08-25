@@ -14,7 +14,7 @@ public interface TechActRepository extends JpaRepository<TechActEntity, Integer>
     @Transactional
     @Modifying
     @Query("update TechActEntity t set t.intensity = ?1 where t.techActId = ?2")
-    int updateIntensityByTechActId(Integer intensity, int techActId);
+    int updateIntensityByTechActId(Double intensity, int techActId);
 
     TechActEntity findByTechActId(int techActId);
 }

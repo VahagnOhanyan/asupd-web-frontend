@@ -13,8 +13,6 @@
  */
 package motyrev.controllers;
 
-import java.util.Arrays;
-
 /**
  * todo Document type TableColumnController
  */
@@ -82,6 +80,8 @@ public class TableColumnController {
     private String АУП;
 
     private String Заказчик;
+
+    private String has_ind_plan;
 
     public TableColumnController(String bdColName, String value) {
         tableColValue = value;
@@ -182,6 +182,10 @@ public class TableColumnController {
             case "task_out":
                 tableColName = "Аутсорс";
                 task_out = tableColValue;
+                break;
+            case "has_ind_plan":
+                tableColName = "Индивид. план";
+                has_ind_plan = tableColValue;
                 break;
             case "status_name":
                 tableColName = "Статус";
@@ -843,46 +847,11 @@ public class TableColumnController {
         return inherited;
     }
 
-    @Override
-    public String toString() {
-        return "TableColumnController{" +
-                "days=" + Arrays.toString(days) +
-                ", tableColName='" + tableColName + '\'' +
-                ", tableColValue='" + tableColValue + '\'' +
-                ", percentage='" + percentage + '\'' +
-                ", user_id_number='" + user_id_number + '\'' +
-                ", task_name='" + task_name + '\'' +
-                ", task_id='" + task_id + '\'' +
-                ", customer_name='" + customer_name + '\'' +
-                ", contract_number='" + contract_number + '\'' +
-                ", project_name='" + project_name + '\'' +
-                ", request_number='" + request_number + '\'' +
-                ", task_number='" + task_number + '\'' +
-                ", task_income_date='" + task_income_date + '\'' +
-                ", task_pa_intensity='" + task_pa_intensity + '\'' +
-                ", task_tz_intensity='" + task_tz_intensity + '\'' +
-                ", task_out='" + task_out + '\'' +
-                ", status_name='" + status_name + '\'' +
-                ", project_id='" + project_id + '\'' +
-                ", contract_id='" + contract_id + '\'' +
-                ", contract_name='" + contract_name + '\'' +
-                ", user_fullname='" + user_fullname + '\'' +
-                ", user_tel='" + user_tel + '\'' +
-                ", user_adress='" + user_adress + '\'' +
-                ", user_email='" + user_email + '\'' +
-                ", customer_id='" + customer_id + '\'' +
-                ", customer_full_name='" + customer_full_name + '\'' +
-                ", user_role_name='" + user_role_name + '\'' +
-                ", site_name='" + site_name + '\'' +
-                ", user_activity_name='" + user_activity_name + '\'' +
-                ", request_id='" + request_id + '\'' +
-                ", request_description='" + request_description + '\'' +
-                ", task_unit_plan='" + task_unit_plan + '\'' +
-                ", task_unit_fact='" + task_unit_fact + '\'' +
-                ", task_uom_name='" + task_uom_name + '\'' +
-                ", task_state='" + task_state + '\'' +
-                ", site_id='" + site_id + '\'' +
-                ", site_code='" + site_code + '\'' +
-                '}';
+    public String getHas_ind_plan() {
+        return has_ind_plan;
     }
+
+
 }
+
+

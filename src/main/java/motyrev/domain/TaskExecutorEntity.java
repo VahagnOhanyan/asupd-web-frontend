@@ -47,6 +47,9 @@ public class TaskExecutorEntity {
     @Basic
     @Column(name = "active_to")
     private Timestamp activeTo;
+    @Basic
+    @Column(name = "plan_intensity")
+    private Double planIntensity;
 
     @Override
     public boolean equals(Object o) {

@@ -2,10 +2,12 @@ package motyrev.repo;
 
 import motyrev.domain.StatusEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.lang.NonNull;
+
+import java.util.Optional;
 
 public interface StatusRepository extends JpaRepository<StatusEntity, Integer> {
-    StatusEntity findByStatusName(String statusName);
-    StatusEntity findByStatusHierarchy(Integer statusHierarchy);
 
+    Optional<StatusEntity> findByStatusName(String statusName);
+
+    Optional<StatusEntity> findByStatusHierarchy(Integer statusHierarchy);
 }

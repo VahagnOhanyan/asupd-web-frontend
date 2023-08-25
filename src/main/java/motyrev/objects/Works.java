@@ -5,6 +5,9 @@ import javafx.beans.property.SimpleStringProperty;
 public class Works {
     private SimpleStringProperty id = new SimpleStringProperty("");
     private SimpleStringProperty user_id = new SimpleStringProperty("");
+
+
+    private SimpleStringProperty user_fullname = new SimpleStringProperty("");
     private SimpleStringProperty year = new SimpleStringProperty("");
     private SimpleStringProperty month = new SimpleStringProperty("");
     private SimpleStringProperty num = new SimpleStringProperty("");
@@ -30,6 +33,11 @@ public class Works {
     private SimpleStringProperty uom_fact = new SimpleStringProperty("");
     private SimpleStringProperty pa_intensity = new SimpleStringProperty("");
     private SimpleStringProperty tz_intensity = new SimpleStringProperty("");
+
+
+    private SimpleStringProperty plan_intensity = new SimpleStringProperty("");
+
+    private SimpleStringProperty plan_intensity_out = new SimpleStringProperty("");
     private SimpleStringProperty outsource = new SimpleStringProperty("");
 
     private SimpleStringProperty stage_recieve = new SimpleStringProperty("");
@@ -39,9 +47,8 @@ public class Works {
     private SimpleStringProperty stage_approve = new SimpleStringProperty("");
 
 
-
     public Works(String customer, String contract, String request, String designation, String workName, String intensity, String overtime, String sum_intensity, String workStartDate,
-                                  String workEndDatePA, String workEndDate, String stage, String note) {
+                 String workEndDatePA, String workEndDate, String stage, String note) {
 
         this.customer = new SimpleStringProperty(customer);
         this.contract = new SimpleStringProperty(contract);
@@ -84,8 +91,35 @@ public class Works {
 
     }
 
+    public Works(String num, String userId, String userFullName, String customer, String contract, String request, String designation, String pa_intensity, String tz_intensity, String plan_intensity, String plan_intensity_out, String intensity, String uom, String uom_plan, String uom_fact, String stage_recieve, String stage_execute, String stage_escort,
+                 String stage_check, String stage_approve, String status_id, String outsource, String project) {
+        this.num = new SimpleStringProperty(num);
+        this.user_id = new SimpleStringProperty(userId);
+        this.user_fullname = new SimpleStringProperty(userFullName);
+        this.customer = new SimpleStringProperty(customer);
+        this.contract = new SimpleStringProperty(contract);
+        this.request = new SimpleStringProperty(request);
+        this.designation = new SimpleStringProperty(designation);
+        this.pa_intensity = new SimpleStringProperty(pa_intensity);
+        this.tz_intensity = new SimpleStringProperty(tz_intensity);
+        this.plan_intensity = new SimpleStringProperty(plan_intensity);
+        this.plan_intensity_out = new SimpleStringProperty(plan_intensity_out);
+        this.intensity = new SimpleStringProperty(intensity);
+        this.uom = new SimpleStringProperty(uom);
+        this.uom_plan = new SimpleStringProperty(uom_plan);
+        this.uom_fact = new SimpleStringProperty(uom_fact);
+        this.stage_recieve = new SimpleStringProperty(stage_recieve);
+        this.stage_execute = new SimpleStringProperty(stage_execute);
+        this.stage_escort = new SimpleStringProperty(stage_escort);
+        this.stage_check = new SimpleStringProperty(stage_check);
+        this.stage_approve = new SimpleStringProperty(stage_approve);
+        this.status_id = new SimpleStringProperty(status_id);
+        this.outsource = new SimpleStringProperty(outsource);
+        this.project = new SimpleStringProperty(project);
+    }
+
     public Works(String num, String customer, String contract, String request, String designation, String pa_intensity, String tz_intensity, String uom, String uom_plan, String uom_fact, String stage_recieve, String stage_execute, String stage_escort,
-    String stage_check, String stage_approve, String status_id, String outsource, String project) {
+                 String stage_check, String stage_approve, String status_id, String outsource, String project) {
         this.num = new SimpleStringProperty(num);
         this.customer = new SimpleStringProperty(customer);
         this.contract = new SimpleStringProperty(contract);
@@ -109,6 +143,7 @@ public class Works {
     public Works() {
 
     }
+
 
     public String getOutsource() {
         return outsource.get();
@@ -504,5 +539,29 @@ public class Works {
 
     public void setUom_fact(String uom_fact) {
         this.uom_fact.set(uom_fact);
+    }
+
+    public String getUser_fullname() {
+        return user_fullname.get();
+    }
+
+    public String getPlan_intensity() {
+        return plan_intensity.get();
+    }
+
+    public String getPlan_intensity_out() {
+        return plan_intensity_out.get();
+    }
+
+    public SimpleStringProperty plan_intensity_outProperty() {
+        return plan_intensity_out;
+    }
+
+    public SimpleStringProperty user_fullnameProperty() {
+        return user_fullname;
+    }
+
+    public SimpleStringProperty plan_intensityProperty() {
+        return plan_intensity;
     }
 }

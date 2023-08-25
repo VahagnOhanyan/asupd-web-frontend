@@ -14,18 +14,15 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import javafx.scene.text.Text;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
-import motyrev.code.custom.*;
-import motyrev.code.*;
+import motyrev.code.DBconnection;
+import motyrev.code.OpenFile;
 import motyrev.code.custom.TreeCell;
-import motyrev.domain.UserEntity;
-import motyrev.domain.YearsRangeEntity;
-import motyrev.repo.UserInfoRepository;
-import motyrev.repo.UserRepository;
-import motyrev.repo.YearsRangeRepository;
+import motyrev.code.custom.*;
+import motyrev.domain.*;
+import motyrev.repo.*;
 import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
@@ -35,7 +32,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.sql.ResultSet;
+import java.sql.Date;
 import java.sql.SQLException;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
@@ -63,6 +60,7 @@ public class MainController {
     public MenuItem editAccess;
 
     private final AlertController alertController;
+    private final DialogController dialogController;
     public TreeItem treeItemManagement;
     public TreeItem treeItemTimeSheet;
     public TreeItem treeItemSites;
@@ -82,6 +80,13 @@ public class MainController {
     public TreeItem treeItemMyTasks;
     @FXML
     public Label inDetailsLabel;
+    @FXML
+    public Button btnPlan;
+    @FXML
+    public Button btnChangesApply;
+    @FXML
+    public Button btnChangesCancel;
+
     private List<String> columnList = new ArrayList<>();
     @FXML
     public VBox mainVBox;
@@ -124,6 +129,7 @@ public class MainController {
     private String sql = "";
     private String tableColName;
     private String workNumber;
+    private ArrayList<String> workNumberArray;
     private String workName;
     private String workId;
     private String exemp;
@@ -133,7 +139,9 @@ public class MainController {
     private String root;
 
     private Integer count;
+    Map<Integer, Map<String, String>> changes = new HashMap<>();
 
+    /* ArrayList<Integer> nodeChanges = new ArrayList<>();*/
     @FXML
     private TableView<TableColumnController> dataView;
     @FXML
@@ -148,8 +156,8 @@ public class MainController {
     private ToolBar sheetTools;
     @FXML
     private ToolBar emplTools;
-    @FXML
-    private ComboBox taskStatusBox;
+    /* @FXML
+     private ComboBox taskStatusBox;*/
     @FXML
     private CheckComboBox siteFilterBox;
     @FXML
@@ -181,6 +189,8 @@ public class MainController {
     @FXML
     private Button deleteButton;
     @FXML
+    public Button cloneButton;
+    @FXML
     private MenuButton mBtnCreate;
     @FXML
     private MenuButton mBtnReports;
@@ -202,8 +212,10 @@ public class MainController {
     private final DBconnection dBconnection;
     private final FxWeaver fxWeaver;
     private final YearsRangeRepository yearsRangeRepository;
+    private final StatusRepository statusRepository;
+    private final TaskUomRepository taskUomRepository;
     String[] months = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
-    ResultSet resultSet;
+    List<CalendarEntity> resultSet;
     ArrayList<Integer> holidays = new ArrayList();
     ArrayList<Integer> workdays = new ArrayList();
     private static final DecimalFormat df = new DecimalFormat("0.0");
@@ -214,6 +226,15 @@ public class MainController {
     private final UserRepository userRepository;
     private int startYear = 2018;
     private int curYear = LocalDate.now().getYear();
+    private boolean hasIndPlan = false;
+    private String tableColType = "";
+    private boolean hasChange = false;
+    private final TaskRepository taskRepository;
+    private boolean stay = false;
+    private boolean isReturn = false;
+    private final TaskPlanRepository taskPlanRepository;
+    private final TaskExecutorRepository taskExecutorRepository;
+    private final CalendarRepository calendarRepository;
 
     @FXML
     private void initialize() {
@@ -224,7 +245,7 @@ public class MainController {
         stage.setMinWidth(800);
         stage.setScene(new Scene(mainVBox));
         stage.initModality(Modality.WINDOW_MODAL);
-        FxmlViewAccessController.resolveAccess(mainVBox);
+        FxmlViewAccessController.resolveAccess(mainVBox, true);
         monthBox.getItems().addAll(months);
         List<YearsRangeEntity> yearsRange = yearsRangeRepository.findAll();
         curYear = Integer.parseInt(yearsRange.get(0).getYear());
@@ -241,29 +262,44 @@ public class MainController {
             editAccess.setVisible(false);
             editCalendar.setVisible(false);
         }
+
         inDetails.setOnMouseClicked(e -> {
             inDetails.switchButton();
             holidays.clear();
             workdays.clear();
-            curYear = Integer.parseInt(yearsRangeRepository.findAll().get(0).getYear());
-            yearBox.setValue(String.valueOf(curYear));
-            monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
             defineToolBarVisibility(inDetails.isSelected());
-            tableShowContent("Табель", true);
-        });
-        yearBox.valueProperty().addListener((observable, oldValue, newValue) -> {
-            monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
-            date.set(Integer.parseInt(yearBox.getValue()), timeSheetController2.returnMonth(monthBox.getValue()), date.getActualMaximum(Calendar.MONTH));
-            tableShowContent("Табель", true);
-        });
-        monthBox.valueProperty().addListener((observable, oldValue, newValue) -> {
-            // yearBox.setValue(String.valueOf(LocalDate.now().withYear(curYear).getYear()));
-            date.set(Integer.parseInt(yearBox.getValue()), timeSheetController2.returnMonth(monthBox.getValue()), date.getActualMaximum(Calendar.MONTH));
-            tableShowContent("Табель", true);
-        });
-        // tableShowContent("Заказчики", false);
-        treeView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+            if (inDetails.isSelected()) {
 
+                yearBox.getItems().clear();
+                List<YearsRangeEntity> yr = yearsRangeRepository.findAll();
+                curYear = Integer.parseInt(yr.get(0).getYear());
+                startYear = Integer.parseInt(yr.get(0).getStartYear());
+                for (int i = startYear; i <= curYear; i++) {
+                    yearBox.getItems().add(String.valueOf(i));
+                }
+                yearBox.setValue(String.valueOf(curYear));
+                System.out.println("yearBox.getValue(): " + yearBox.getValue());
+                yearBox.valueProperty().addListener((observable, oldValue, newValue) -> {
+                    monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
+                    date.set(Integer.parseInt(yearBox.getValue()),
+                            timeSheetController2.returnMonth(monthBox.getValue()),
+                            date.getActualMaximum(Calendar.MONTH));
+                    tableShowContent("Табель", true);
+                });
+                monthBox.valueProperty().addListener((observable, oldValue, newValue) -> {
+                    // yearBox.setValue(String.valueOf(LocalDate.now().withYear(curYear).getYear()));
+                    date.set(Integer.parseInt(yearBox.getValue()), timeSheetController2.returnMonth(monthBox.getValue()), date.getActualMaximum(Calendar.MONTH));
+                    tableShowContent("Табель", true);
+                });
+                monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
+            }
+
+
+            tableShowContent("Табель", true);
+        });
+
+
+        treeView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             fldSearch.clear();
 
             systemLabel.setTextFill(Color.RED);
@@ -282,7 +318,7 @@ public class MainController {
                 customerFilterBox.getCheckModel().clearChecks();
                 contractFilterBox.getCheckModel().clearChecks();
                 projectFilterBox.getCheckModel().clearChecks();
-                taskStatusBox.getItems().clear();
+                //taskStatusBox.getItems().clear();
                 customerFilterBox.getItems().clear();
                 contractFilterBox.getItems().clear();
                 projectFilterBox.getItems().clear();
@@ -290,9 +326,9 @@ public class MainController {
                 contracts.clear();
                 projects.clear();
 
-                taskStatusBox.getItems().addAll(data("SELECT status_name FROM public.status s " +
+             /*   taskStatusBox.getItems().addAll(data("SELECT status_name FROM public.status s " +
                         "join public.status_type st on st.status_type_id = s.status_type " +
-                        "WHERE st.status_type_name = 'tasks'"));
+                        "WHERE st.status_type_name = 'tasks'"));*/
 
                 customers = data("SELECT customer_name FROM public.customer ORDER BY customer_name");
                 customerFilterBox.getItems().addAll(customers);
@@ -338,7 +374,14 @@ public class MainController {
                 siteFilterBox.getItems().addAll(data("SELECT site_name FROM public.site ORDER BY site_id"));
                 roleFilterBox.getItems().addAll(data(
                         "SELECT user_role_name FROM public.user_role WHERE user_role_name != 'Super_user' AND user_role_name != 'Admin' ORDER BY user_role_name"));
-                stateFilterBox.getItems().addAll(data("SELECT user_activity_name FROM public.user_activity ORDER BY user_activity_id"));
+
+                if (role.equalsIgnoreCase("ауп")) {
+                    stateFilterBox.getItems().addAll(data("SELECT user_activity_name FROM public.user_activity where user_activity_id != 2 ORDER BY user_activity_id"));
+
+                } else {
+                    stateFilterBox.getItems().addAll(data("SELECT user_activity_name FROM public.user_activity ORDER BY user_activity_id"));
+
+                }
                 if (newValue.getValue().contains("Табель")) {
                     stateFilterBox.setVisible(false);
                     stateLabel.setVisible(false);
@@ -352,6 +395,7 @@ public class MainController {
             dataView.getSelectionModel().clearSelection();
             checkEditAccesses(newValue.getValue());
             tableShowContent(newValue.getValue(), false);
+
         });
         customerFilterBox.getCheckModel().getCheckedItems().addListener((ListChangeListener<String>) c -> {
             taskfilterKeys = customerFilterBox.getCheckModel().getCheckedItems();
@@ -418,18 +462,29 @@ public class MainController {
                 checkEditAccesses(prevNode);
                 if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
                         prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
-                    for (int i = 0; i <= data.size() - 1; i++) {
-                        if (data.get(i) == dataView.getSelectionModel().getSelectedItem()) {
-                            workNumber = data.get(i).getTask_number();
-                            System.out.println("workNumber: " + workNumber);
+                    workNumberArray = new ArrayList<>();
+                    dataView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+                    for (int j = 0; j <= dataView.getSelectionModel().getSelectedItems().size() - 1; j++) {
+                        for (int i = 0; i <= data.size() - 1; i++) {
+                            if (data.get(i) == dataView.getSelectionModel().getSelectedItems().get(j)) {
+                                workNumberArray.add(data.get(i).getTask_number());
+                                workNumber = data.get(i).getTask_number();
+                                if (data.get(i).getHas_ind_plan() != null && data.get(i).getHas_ind_plan().equalsIgnoreCase("t")) {
+                                    btnPlan.setDisable(false);
+                                } else {
+                                    btnPlan.setDisable(true);
+                                }
+                                exemp = data.get(i).getTask_id();
+                                break;
+                            }
                         }
                     }
                 }
 
                 if (prevNode.equals("Заказчики") || prevNode.equals("Мои проекты") || prevNode.equals("Сотрудники") || prevNode.equals("Площадки") ||
-                        prevNode.equals("Контракты") || prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") ||
-                        prevNode.equals("Проверено") || prevNode.equals("Утверждено") || prevNode.equals("В ожидании") || prevNode.equals("Заявки") ||
-                        prevNode.equals("ТехАкты")) {
+                        prevNode.equals("Контракты") || prevNode.equals("Заявки") || prevNode.equals("ТехАкты")) {
+                    dataView.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
+
                     for (int i = 0; i <= data.size() - 1; i++) {
                         if (data.get(i) == dataView.getSelectionModel().getSelectedItem()) {
                             if (prevNode.equals("Сотрудники")) {
@@ -446,14 +501,14 @@ public class MainController {
                                 exemp = data.get(i).getProject_id();
                             } else if (prevNode.equals("Контракты")) {
                                 exemp = data.get(i).getContract_id();
-                            } else {
-                                exemp = data.get(i).getTask_id();
                             }
 
                             System.out.println("exemp: " + exemp);
                         }
                     }
                 }
+            } else {
+                btnPlan.setDisable(true);
             }
         });
        /* dataView.setOnMouseEntered(event -> {
@@ -480,9 +535,7 @@ public class MainController {
                         prevNode.equals("Заявки") || prevNode.equals("ТехАкты")) {
                     for (String key : ContextController.authorities.keySet()) {
                         if (getTranslatedValue(prevNode) != null && key.contains(getTranslatedValue(prevNode)) && key.startsWith("assign")) {
-                            System.out.println("key: " + key);
                             int accessType = ContextController.authorities.get(key);
-                            System.out.println("accessType: " + accessType);
                             if (accessType == 1) {
                                 editObjectLinks();
                                 break;
@@ -492,9 +545,7 @@ public class MainController {
                 } else if (prevNode.equals("Табель")) {
                     for (String key : ContextController.authorities.keySet()) {
                         if (getTranslatedValue(prevNode) != null && key.contains(getTranslatedValue(prevNode)) && key.startsWith("view")) {
-                            System.out.println("key: " + key);
                             int accessType = ContextController.authorities.get(key);
-                            System.out.println("accessType: " + accessType);
                             if (accessType == 1) {
                                 editObjectLinks();
                                 break;
@@ -556,6 +607,9 @@ public class MainController {
             image = this.getClass().getResource("/images/delete.png").openStream();
             Image deleteImage = new Image(image);
             image.close();
+            image = this.getClass().getResource("/images/duplicate.png").openStream();
+            Image duplicateImage = new Image(image);
+            image.close();
             image = this.getClass().getResource("/images/project.png").openStream();
             Image projectImage = new Image(image);
             image.close();
@@ -607,11 +661,16 @@ public class MainController {
             treeItemMyProjects.graphicProperty().setValue(new ImageView(folderImage));
             treeItemMyTasks.graphicProperty().setValue(new ImageView(inworkImage));
             mBtnCreate.graphicProperty().setValue(new ImageView(createImage));
-            editButton.graphicProperty().setValue(new ImageView(editImage));
+
             assignButton.graphicProperty().setValue(new ImageView(linksImage));
             mBtnReports.graphicProperty().setValue(new ImageView(reportImage));
             viewButton.graphicProperty().setValue(new ImageView(viewImage));
+            deleteButton.setTooltip(new Tooltip("Удалить"));
             deleteButton.graphicProperty().setValue(new ImageView(deleteImage));
+            editButton.setTooltip(new Tooltip("Редактировать"));
+            editButton.graphicProperty().setValue(new ImageView(editImage));
+            cloneButton.setTooltip(new Tooltip("Клонировать"));
+            cloneButton.graphicProperty().setValue(new ImageView(duplicateImage));
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -633,7 +692,6 @@ public class MainController {
 
     private void fillTableColumnList(int columnSize) throws SQLException {
         int count = 0;
-        System.out.println("columnSize: " + columnSize);
         while (dBconnection.getRs().next()) {
             int passedWorkDays = 0;
             int filledWorkDays = 0;
@@ -649,7 +707,6 @@ public class MainController {
                 if (i == 1) {
                     c = new TableColumnController(column, value);
                 } else {
-                    System.out.println("column: " + column);
                     c.setTableColValue(column, value);
                 }
                 if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
@@ -686,7 +743,6 @@ public class MainController {
         dBconnection.queryClose();
         dBconnection.closeDB();
         //Добавление данных в TableView
-        System.out.println(data);
         dataView.setItems(data);
 
     }
@@ -728,28 +784,42 @@ public class MainController {
                     } else if (accessType == 1) {
                         assignButton.setDisable(false);
                     }
+                } else if (key.startsWith("create" + getTranslatedValue(nodeName))) {
+                    if (nodeName.contains("Мои задачи") || nodeName.contains("В работе") || nodeName.contains("Выполнено") ||
+                            nodeName.contains("Проверено") || nodeName.contains("Утверждено") || nodeName.contains("В ожидании")) {
+                        int accessType = authorities.get(key);
+                        if (accessType == 4) {
+                            cloneButton.setDisable(true);
+                        } else if (accessType == 1) {
+                            cloneButton.setDisable(false);
+                        }
+                    } else {
+                        cloneButton.setDisable(true);
+                    }
                 }
+
             }
         } else {
             viewButton.setDisable(true);
             editButton.setDisable(true);
+            cloneButton.setDisable(true);
             deleteButton.setDisable(true);
             assignButton.setDisable(true);
         }
     }
 
 
-    private ResultSet getCalendarData() {
-        System.out.println("getCalendarData");
-        dBconnection.openDB();
+    private List<CalendarEntity> getCalendarData() {
+        List<CalendarEntity> byYearAndMonth = calendarRepository.findByYearAndMonth(Integer.parseInt(yearBox.getValue()), timeSheetController2.returnMonth(monthBox.getValue()) + 1);
+     /*   dBconnection.openDB();
         try {
             resultSet = dBconnection.getC().prepareStatement("SELECT day, type FROM public.calendar where year =" + yearBox.getValue() + " and month= " +
                             (timeSheetController2.returnMonth(monthBox.getValue()) + 1), ResultSet.TYPE_SCROLL_SENSITIVE, ResultSet.CONCUR_UPDATABLE)
                     .executeQuery();
         } catch (SQLException e) {
             e.printStackTrace();
-        }
-        return resultSet;
+        }*/
+        return byYearAndMonth;
     }
 
 
@@ -787,11 +857,19 @@ public class MainController {
         }
         Button clickedButton = (Button) source;
         switch (clickedButton.getId()) {
+            case "btnPlan":
+                setTaskPlanStage("План по задаче");
+                break;
             case "btnOpenSheet":
                 setSheetStage();
                 break;
+            case "cloneButton":
+                if (prevNode.contains("Мои задачи") || prevNode.contains("В работе") || prevNode.contains("Выполнено") ||
+                        prevNode.contains("Проверено") || prevNode.contains("Утверждено") || prevNode.contains("В ожидании")) {
+                    setTaskStage("Клонировать");
+                }
+                break;
             case "editButton":
-                System.out.println("prevNode: " + prevNode);
                 if (prevNode.equals("Контракты")) {
                     setContractStage("Изменить");
                     clearSelectedItemAndUpdateView();
@@ -822,8 +900,112 @@ public class MainController {
                     clearSelectedItemAndUpdateView();
                 }
                 break;
-            case "btnStatusChange":
-                if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user") ||
+            case "btnChangesCancel":
+                setDialogStage("", "", "Вы действительно хотите сбросить внесённый изменения?", DialogController.DialogType.QUESTION);
+                if (DialogController.result.equals("confirm")) {
+                    treeView.setDisable(false);
+                    btnChangesCancel.setDisable(true);
+                    btnChangesApply.setDisable(true);
+                    changes.clear();
+                    node = prevNode;
+                    prevNode = "";
+                    tableShowContent(node, false);
+                }
+
+                break;
+            case "btnChangesApply":
+                setDialogStage("", "", "Вы действительно хотите сохранить внесённый изменения?", DialogController.DialogType.QUESTION);
+                if (DialogController.result.equals("confirm")) {
+                    String taskNumber;
+                    for (Map.Entry<Integer, Map<String, String>> kv :
+                            changes.entrySet()) {
+                        taskNumber = dataView.getItems().get(kv.getKey()).getTask_number();
+                        if (kv.getValue().containsKey("Номер задачи")) {
+                            for (Map.Entry<String, String> kv2 :
+                                    kv.getValue().entrySet()) {
+                                if (kv2.getKey().equals("Номер задачи")) {
+                                    taskNumber = kv2.getValue();
+                                    System.out.println("new task number: " + taskNumber);
+                                    taskRepository.updateTaskNumberByTaskNumber(taskNumber, dataView.getItems().get(kv.getKey()).getTask_number());
+                                }
+                            }
+                        }
+
+                        Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskNumber);
+                        if (task.isPresent()) {
+                            for (Map.Entry<String, String> column :
+                                    kv.getValue().entrySet()) {
+                                if (column.getKey().equals("Статус")) {
+                                    Optional<StatusEntity> status = statusRepository.findByStatusName(column.getValue());
+                                    status.ifPresent(statusEntity -> taskRepository.updateStatusIdByTaskNumber(statusEntity, task.get().getTaskNumber()));
+                                }
+                                if (column.getKey().equals("Ед. изм. задачи")) {
+                                    Optional<TaskUomEntity> taskUom = taskUomRepository.findByTaskUomName(column.getValue());
+                                    taskUom.ifPresent(taskUomEntity -> taskRepository.updateTaskUomIdByTaskNumber(taskUomEntity, task.get().getTaskNumber()));
+                                }
+                                if (column.getKey().equals("Индивид. план")) {
+                                    taskRepository.updateHasIndPlanByTaskNumber(Boolean.valueOf(column.getValue()), task.get().getTaskNumber());
+                                  /*  List<TaskExecutorEntity> taskExecutorsEntities = taskExecutorRepository.findByTaskId(task.get());
+                                    if (column.getValue().equals("t")) {
+                                        for (TaskExecutorEntity taskExecutor :
+                                                taskExecutorsEntities) {
+                                            TaskPlanEntity taskPlan = new TaskPlanEntity();
+                                            Optional<UserEntity> user = userRepository.findByUserId(taskExecutor.getUserId().getUserId());
+                                            if (user.isPresent()) {
+                                                taskPlan.setUserId(user.get());
+                                                taskPlan.setTaskId(task.get());
+                                                taskPlan.setPlanIntensity(0.0);
+                                                taskPlan.setFactIntensity(0.0);
+                                                taskPlan.setDateStart(Date.valueOf(LocalDate.now()));
+                                                taskPlanRepository.save(taskPlan);
+                                            }
+                                        }
+                                    } else {
+                                        for (TaskExecutorEntity taskExecutor :
+                                                taskExecutorsEntities) {
+                                            Optional<UserEntity> user = userRepository.findByUserId(taskExecutor.getUserId().getUserId());
+                                            if (user.isPresent()) {
+                                                Optional<TaskPlanEntity> taskPlan = taskPlanRepository.findByTaskIdAndUserId(task.get(), user.get());
+                                                taskPlan.ifPresent(taskPlanRepository::delete);
+                                            }
+
+                                        }
+                                    }*/
+                                }
+                                if (column.getKey().equals("Аутсорс")) {
+                                    taskRepository.updateTaskOutByTaskNumber(Boolean.valueOf(column.getValue()), task.get().getTaskNumber());
+                                }
+                                if (column.getKey().equals("Наименование задачи")) {
+                                    taskRepository.updateTaskNameByTaskNumber(column.getValue(), task.get().getTaskNumber());
+                                }
+                                if (column.getKey().equals("Тр-ть план. внешн.")) {
+                                    taskRepository.updateTaskTzIntensityByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
+                                }
+                                if (column.getKey().equals("Тр-ть план. внутр.")) {
+                                    taskRepository.updateTaskPaIntensityByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
+                                }
+                                if (column.getKey().equals("Ед. факт")) {
+                                    taskRepository.updateTaskUnitFactByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
+                                }
+                                if (column.getKey().equals("Ед. план")) {
+                                    taskRepository.updateTaskUnitPlanByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
+                                } else if (column.getKey().equals("Дата получения")) {
+                                    taskRepository.updateTaskIncomeDateByTaskNumber(Date.valueOf(column.getValue()), task.get().getTaskNumber());
+                                }
+                            }
+                        }
+                    }
+                    btnChangesCancel.setDisable(true);
+                    btnChangesApply.setDisable(true);
+                    treeView.setDisable(false);
+                    changes.clear();
+                    node = prevNode;
+                    prevNode = "";
+                    tableShowContent(node, false);
+
+                }
+
+               /* if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user") ||
                         role.equalsIgnoreCase("Менеджер проекта") || role.equalsIgnoreCase("Начальник отдела")) {
                     if (!dataView.getSelectionModel().isEmpty() & !taskStatusBox.getSelectionModel().isEmpty()) {
                         dBconnection.openDB();
@@ -853,7 +1035,17 @@ public class MainController {
                     setAlertStage("Ошибка доступа", null,
                             "Недостаточно прав для выполнения действия", INFO, null);
 
-                }
+                }*/
+           /*     int i = 0;
+                for (TableColumnController t :
+                        dataView.getItems()) {
+                    int rowHash = calculateTableRowHash(t);
+                    if (nodeChanges.get(i) != rowHash) {
+                        hasChange = true;
+                    }
+                    i++;
+                }*/
+
                 break;
             case "assignButton":
                 editObjectLinks();
@@ -874,6 +1066,7 @@ public class MainController {
                 }
                 break;
         }
+
     }
 
     public void actionMenuItemPressed(ActionEvent actionEvent) throws SQLException {
@@ -942,6 +1135,16 @@ public class MainController {
 
     public void actionMenuAbout(ActionEvent actionEvent) {
         setAlertStage("О программе", "АСУ ПД, 2018-" + yearsRangeRepository.findAll().get(0).getYear() + " г.", version, INFO, null);
+
+    }
+
+    public void actionMenuWhatsNew(ActionEvent actionEvent) {
+        OpenFile.openFile("whatsNew");
+    }
+
+    public void actionMenuHelp(ActionEvent actionEvent) {
+        OpenFile.openFile("help");
+
     }
 
     private void setPeriodReportStage(String title) {
@@ -963,7 +1166,7 @@ public class MainController {
     }
 
     private void setExecutorStage() {
-        fxWeaver.loadController(ExecutorController.class).show("Исполнители", workNumber);
+        fxWeaver.loadController(ExecutorController.class).show("Исполнители", workNumberArray);
     }
 
     private void setCustomerStage(String title) {
@@ -1000,6 +1203,11 @@ public class MainController {
 
     private void setTaskStage(String title) {
         fxWeaver.loadController(TaskController.class).show(title, exemp);
+
+    }
+
+    private void setTaskPlanStage(String title) {
+        fxWeaver.loadController(TaskPlanController.class).show(title, workNumber);
 
     }
 
@@ -1091,8 +1299,6 @@ public class MainController {
     }
 
     private void tableShowContent(String nodeName, boolean isNewRequest) {
-        System.out.println("nodeName: " + nodeName);
-        System.out.println("prevNode: " + prevNode);
         if (nodeName != prevNode || isNewRequest) {
 
             if (!nodeName.equals(who)) {
@@ -1107,21 +1313,28 @@ public class MainController {
                     holidays.clear();
                     workdays.clear();
                     resultSet = getCalendarData();
-                    try {
-                        while (resultSet.next()) {
-                            String type = resultSet.getString(CalendarController.TYPE);
-                            int d = resultSet.getInt(CalendarController.DAY);
-                            if (type.equals("holiday")) {
-                                holidays.add(d);
-                            } else {
-                                workdays.add(d);
-                            }
+
+                    for (CalendarEntity c :
+                            resultSet) {
+                        String type = c.getType();
+                        int d = c.getDay();
+                        if (type.equals("holiday")) {
+                            holidays.add(d);
+                        } else {
+                            workdays.add(d);
                         }
-                    } catch (SQLException e) {
-                        e.printStackTrace();
                     }
-                    System.out.println("holidays: " + holidays);
-                    System.out.println("workdays: " + workdays);
+                    for (CalendarEntity c :
+                            resultSet) {
+                        String type = c.getType();
+                        int d = c.getDay();
+                        if (type.equals("holiday")) {
+                            holidays.add(d);
+                        } else {
+                            workdays.add(d);
+                        }
+                    }
+
                 }
                 // Проверка выделенного узла
                 switch (nodeName) {
@@ -1155,7 +1368,7 @@ public class MainController {
                     case "Мои задачи":
                         if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user")) {
                             sql =
-                                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name FROM public.task t " +
+                                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
                                             "join public.project p on p.project_id = t.project_id " +
                                             "left join public.request r on r.request_id = t.request_id " +
                                             "join public.customer cr on cr.customer_id = p.customer_id " +
@@ -1166,7 +1379,7 @@ public class MainController {
                                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
                         } else if (role.equalsIgnoreCase("Менеджер проекта")) {
                             sql =
-                                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name FROM public.task t " +
+                                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
                                             "join public.project p on p.project_id = t.project_id " +
                                             "left join public.request r on r.request_id = t.request_id " +
                                             "join public.customer cr on cr.customer_id = p.customer_id " +
@@ -1186,7 +1399,7 @@ public class MainController {
                                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
                         } else {
                             sql =
-                                    "SELECT t.task_id, cr.customer_name, t.task_number, t.task_name, t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, s.status_name FROM public.task t " +
+                                    "SELECT t.task_id, cr.customer_name, t.task_number, t.task_name, t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, s.status_name, t.has_ind_plan FROM public.task t " +
                                             "join public.project p on p.project_id = t.project_id " +
                                             "left join public.request r on r.request_id = t.request_id " +
                                             "join public.customer cr on cr.customer_id = p.customer_id " +
@@ -1344,7 +1557,7 @@ public class MainController {
                         sql = "";
                         break;
                     case "Сотрудники":
-                        if (role.equalsIgnoreCase("Super_user") || role.equalsIgnoreCase("Admin") || role.equalsIgnoreCase("АУП")) {
+                        if (role.equalsIgnoreCase("Super_user") || role.equalsIgnoreCase("Admin")) {
                             sql =
                                     "SELECT u.user_id_number, u.user_fullname, u.user_tel, u.user_adress, u.user_email, s.site_name, ur.user_role_name, ua.user_activity_name FROM public.user u " +
                                             "join public.user_info ui on ui.user_info_id = u.user_info_id " +
@@ -1352,6 +1565,15 @@ public class MainController {
                                             "left join public.site s on s.site_id = u.site_id " +
                                             "left join public.user_activity ua on ua.user_activity_id = u.user_activity_id " +
                                             "WHERE u.user_fullname != 'super_user' " +
+                                            "ORDER BY u.user_fullname";
+                        } else if (role.equalsIgnoreCase("АУП")) {
+                            sql =
+                                    "SELECT u.user_id_number, u.user_fullname, u.user_tel, u.user_adress, u.user_email, s.site_name, ur.user_role_name, ua.user_activity_name FROM public.user u " +
+                                            "join public.user_info ui on ui.user_info_id = u.user_info_id " +
+                                            "join public.user_role ur on ur.user_role_id = ui.user_role_id " +
+                                            "left join public.site s on s.site_id = u.site_id " +
+                                            "left join public.user_activity ua on ua.user_activity_id = u.user_activity_id " +
+                                            "WHERE u.user_fullname != 'super_user' AND ua.user_activity_id != 2 " +
                                             "ORDER BY u.user_fullname";
                         } else if (role.equalsIgnoreCase("Менеджер проекта")) {
                             sql =
@@ -1389,7 +1611,7 @@ public class MainController {
                         }
                         break;
                     case "Табель":
-                        if (role.equalsIgnoreCase("Super_user") || role.equalsIgnoreCase("Admin") || role.equalsIgnoreCase("АУП")) {
+                        if (role.equalsIgnoreCase("Super_user") || role.equalsIgnoreCase("Admin")) {
                             if (!inDetails.isSelected()) {
                                 sql = "SELECT u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name FROM public.user u " +
                                         "join public.user_info ui on ui.user_info_id = u.user_info_id " +
@@ -1405,6 +1627,36 @@ public class MainController {
                                         "where to_char(daily_work_date,''yyyy-MM'') = ''" + sdf2.format(date.getTime()) + "'') " +
                                         "as dw on u.user_id = dw.user_id " +
                                         "where u.user_id_number  != ''1'' " +
+                                        "GROUP BY u.user_id_number, u.user_fullname, dw.daily_work_date, dw.day_num " +
+                                        "ORDER BY u.user_fullname, dw.daily_work_date', " +
+                                        "'SELECT d from generate_series(1,31) d') " +
+                                        "AS (user_id_number text, user_fullname text, percentage text, " +
+                                        "day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric, " +
+                                        "day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric, " +
+                                        "day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric, " +
+                                        "day16 numeric, day17 numeric, day18 numeric, day19 numeric, day20 numeric, " +
+                                        "day21 numeric, day22 numeric, day23 numeric, day24 numeric, day25 numeric, " +
+                                        "day26 numeric, day27 numeric, day28 numeric, day29 numeric, day30 numeric, day31 numeric)";
+                            }
+                        } else if (role.equalsIgnoreCase("АУП")) {
+                            if (!inDetails.isSelected()) {
+                                sql = "SELECT u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name FROM public.user u " +
+                                        "join public.user_info ui on ui.user_info_id = u.user_info_id " +
+                                        "join public.user_role ur on ur.user_role_id = ui.user_role_id " +
+                                        "left join public.site s on s.site_id = u.site_id " +
+                                        "left join public.user_activity ua on ua.user_activity_id = u.user_activity_id " +
+                                        "WHERE user_fullname != 'super_user' AND ua.user_activity_id != 2 " +
+                                        "ORDER BY user_fullname";
+                            } else {
+                                sql = "SELECT * FROM crosstab(" +
+                                        "'SELECT u.user_id_number, u.user_fullname, ''percentage'', dw.day_num, sum(dw.daily_intensity) FROM " +
+                                        "public.user u " +
+                                        "left join public.user_activity ua on ua.user_activity_id = u.user_activity_id " +
+                                        "left join (select * from public.daily_work " +
+                                        "where to_char(daily_work_date,''yyyy-MM'') = ''" + sdf2.format(date.getTime()) + "'') " +
+                                        "as dw on u.user_id = dw.user_id " +
+                                        "where ua.user_activity_id != 2 " +
+                                        "and u.user_id_number != ''1'' " +
                                         "GROUP BY u.user_id_number, u.user_fullname, dw.daily_work_date, dw.day_num " +
                                         "ORDER BY u.user_fullname, dw.daily_work_date', " +
                                         "'SELECT d from generate_series(1,31) d') " +
@@ -1468,7 +1720,7 @@ public class MainController {
                 }
                 dataView.getItems().clear();
                 if (!sql.equals("")) {
-                    System.out.println(sql);
+                    //   System.out.println(sql);
                     actionFilter();
                 } else {
                     dataView.getColumns().clear();
@@ -1481,7 +1733,7 @@ public class MainController {
     private void worksGen(String status) {
         if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user")) {
             sql =
-                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name FROM public.task t " +
+                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
                             "join public.project p on p.project_id = t.project_id " +
                             "left join public.request r on r.request_id = t.request_id " +
                             "join public.customer cr on cr.customer_id = p.customer_id " +
@@ -1494,7 +1746,7 @@ public class MainController {
                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
         } else if (role.equalsIgnoreCase("Менеджер проекта")) {
             sql =
-                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name FROM public.task t " +
+                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
                             "join public.project p on p.project_id = t.project_id " +
                             "left join public.request r on r.request_id = t.request_id " +
                             "join public.customer cr on cr.customer_id = p.customer_id " +
@@ -1514,7 +1766,7 @@ public class MainController {
                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
         } else {
             sql =
-                    "SELECT t.task_id, cr.customer_name, t.task_number, t.task_name, t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, s.status_name FROM public.task t " +
+                    "SELECT t.task_id, cr.customer_name, t.task_number, t.task_name, t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, s.status_name, t.has_ind_plan FROM public.task t " +
                             "join public.project p on p.project_id = t.project_id " +
                             "left join public.request r on r.request_id = t.request_id " +
                             "join public.customer cr on cr.customer_id = p.customer_id " +
@@ -1540,31 +1792,40 @@ public class MainController {
         dBconnection.query(sql);
         try {
             TableColumnController tcc = new TableColumnController();
+            ControlController cc = new ControlController();
             ObservableList<TableColumn<TableColumnController, ?>> columns = dataView.getColumns();
             columnList.clear();
             columns.clear();
             int columnSize = dBconnection.getRs().getMetaData().getColumnCount();
-            System.out.println("columnSize: " + columnSize);
             if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
                 columnSize = date.getActualMaximum(Calendar.DAY_OF_MONTH) + 3;
-                System.out.println("11columnSize: " + columnSize);
             }
             TableColumn<TableColumnController, String>[] tableColumns = new TableColumn[columnSize];
             fillTableColumnList(columnSize);
-            System.out.println("columnList: " + columnList);
-            System.out.println(columnList.size());
             if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
-                resultSet = calendarController.getCalendarData();
-                CalendarCell.setRes(resultSet);
+                resultSet = calendarRepository.findAll();
+                CalendarCell.setCalendarData(resultSet);
                 CalendarCell.year = date.get(Calendar.YEAR);
             }
             for (int i = 1; i <= columnList.size(); i++) {
 
                 tableColName = columnList.get(i - 1);
                 tableColName = tcc.generateColName(tableColName);
+                tableColType = cc.defineColumnType(prevNode, tableColName);
                 tableColumns[i - 1] = new TableColumn<>(tableColName);
                 tableColumns[i - 1].setCellValueFactory(new PropertyValueFactory<>(columnList.get(i - 1)));
-                tableColumns[i - 1].setCellFactory(c -> new TreeCell());
+                if (tableColType.equals("ComboBox")) {
+                    tableColumns[i - 1].setCellFactory(c -> new ComboBoxCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode, statusRepository, taskUomRepository));
+                } else if (tableColType.equals("DatePicker")) {
+                    tableColumns[i - 1].setCellFactory(c -> new DatePickerCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode, alertController));
+                } else if (tableColType.equals("CheckBox")) {
+                    tableColumns[i - 1].setCellFactory(c -> new CheckBoxCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode));
+                } else if (tableColType.equals("TextField")) {
+                    tableColumns[i - 1].setCellFactory(c -> new TextFieldCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode));
+
+                } else {
+                    tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
+                }
                 if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
                     if (i > 3) {
 
@@ -1572,8 +1833,8 @@ public class MainController {
                         int d = i - 3;
 
                         if (timeSheetController2.checkDateForCurrent(d)) {
-                            if ((timeSheetController2.checkDate(d) || CalendarCell.createCalendarCell().checkDateForHoliday(date.get(Calendar.MONTH), d)) &&
-                                    !CalendarCell.createCalendarCell().checkDateForWorkday(date.get(Calendar.MONTH), d)) {
+                            if ((timeSheetController2.checkDate(d) || CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), d)) &&
+                                    !CalendarCell.createCalendarCell(calendarRepository).checkDateForWorkday(date.get(Calendar.MONTH), d)) {
                                 tableColumns[i - 1].setCellFactory(column -> {
 
                                     WeekEndCell w = WeekEndCell.createStringEditCell();
@@ -1583,15 +1844,15 @@ public class MainController {
                             } else {
                                 tableColumns[i - 1].setCellFactory(column -> CurrentDateCell.createStringCurrentDateCell());
                             }
-                        } else if (timeSheetController2.checkDate(d) && !CalendarCell.createCalendarCell().checkDateForWorkday(date.get(Calendar.MONTH), d)) {
+                        } else if (timeSheetController2.checkDate(d) && !CalendarCell.createCalendarCell(calendarRepository).checkDateForWorkday(date.get(Calendar.MONTH), d)) {
                             tableColumns[i - 1].setCellFactory(column ->
                             {
                                 WeekEndCell w = WeekEndCell.createStringEditCell();
                                 //  w.setOnMouseClicked(null);
                                 return w;
                             });
-                        } else if (CalendarCell.createCalendarCell().checkDateForHoliday(date.get(Calendar.MONTH), d) &&
-                                !CalendarCell.createCalendarCell().checkDateForWorkday(date.get(Calendar.MONTH), d)) {
+                        } else if (CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), d) &&
+                                !CalendarCell.createCalendarCell(calendarRepository).checkDateForWorkday(date.get(Calendar.MONTH), d)) {
                             tableColumns[i - 1].setCellFactory(column -> {
                                 WeekEndCell w = WeekEndCell.createStringEditCell();
                                 return w;
@@ -1601,61 +1862,11 @@ public class MainController {
                         }
                     }
                 }
-                if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
-                        prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
-                    if (tableColName.equals("Наименование задачи")) {
-                        final int j = i;
-                        tableColumns[i - 1].setCellFactory(param -> new TableCell<TableColumnController, String>() {
-
-                            private final Text newText;
-
-                            {
-                                newText = new Text();
-                                newText.wrappingWidthProperty().bind(tableColumns[j - 1].widthProperty());
-                            }
-
-                            @Override
-                            public void updateItem(String item, boolean empty) {
-                                super.updateItem(item, empty);
-
-                                setPrefHeight(Control.USE_COMPUTED_SIZE);
-
-                                if (empty || item == null) {
-                                    newText.setText("");
-                                    setGraphic(newText);
-                                    setStyle("");
-                                } else {
-                                    newText.setText(item);
-                                    setGraphic(newText);
-                                }
-                            }
-                        });
-
-                        tableColumns[i - 1].setPrefWidth(550);
-                    } else {
-                        tableColumns[i - 1].setStyle("-fx-alignment: CENTER;");
-                    }
-                } else {
-                    if (tableColName.equals("ФИО") || tableColName.equals("Номер контракта") || tableColName.equals("Проект") ||
-                            tableColName.equals("Название контракта")
-                            || tableColName.equals("Полное наименование") || tableColName.equals("Номер заявки") ||
-                            tableColName.equals("Описание заявки")) {
-
-                    } else {
-                        tableColumns[i - 1].setStyle("-fx-alignment: CENTER;");
-                    }
-                }
-
-                /*tableColumn.setOnEditCommit(((EventHandler<TableColumn.CellEditEvent<ObservableList, String>>) event -> {
-                    editCell(event);
-                }));*/
-
                 dataView.setRowFactory(row -> new TableRow<TableColumnController>() {
 
                     @Override
                     public void updateItem(TableColumnController item, boolean empty) {
                         super.updateItem(item, empty);
-
                         if (item == null || empty) {
                             setStyle("");
                         } else {
@@ -1703,17 +1914,26 @@ public class MainController {
                 });
 
             }
-            System.out.println("columns: " + columns);
-            System.out.println("tableColumns: " + tableColumns);
             if (columnList.size() > 0) {
                 Collections.addAll(columns, tableColumns);
             }
             //наполнение observableList данными из базы
 
+      /*      for (TableColumnController t :
+                    dataView.getItems()) {
+                int rowHash = calculateTableRowHash(t);
+                nodeChanges.add(rowHash);
+            }*/
+
+
             // dataView.setSelectionModel(null);
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    private int calculateTableRowHash(TableColumnController row) {
+        return row.hashCode();
     }
 
     public void actionChangeDate(ActionEvent actionEvent) {
@@ -1725,13 +1945,11 @@ public class MainController {
 
         switch (clickedButton.getId()) {
             case "backBtn":
-                System.out.println("1date2: " + date.getTime());
                 if (date.get(GregorianCalendar.MONTH) == 0) {
                     date.set(date.get(GregorianCalendar.YEAR) - 1, 11, 1);
                 } else {
                     date.set(date.get(GregorianCalendar.YEAR), date.get(GregorianCalendar.MONTH) - 1, 1);
                 }
-                System.out.println("date2: " + date.getTime());
                 monthBox.setValue(months[date.get(Calendar.MONTH)]);
                 yearBox.setValue(String.valueOf(date.get(Calendar.YEAR)));
                 tableShowContent("Табель", true);
@@ -1947,11 +2165,11 @@ public class MainController {
             for (int i = 0; i < dataView.getItems().size(); i++) {
                 Optional<UserEntity> u = userRepository.findByUserIdNumber(dataView.getItems().get(i).getUser_id_number());
                 if (u.isPresent()) {
+
                     System.out.println("user: " + u.get().getUserInfoId().getUserLogin());
+
                     boolean hasIndividualPrivilege = AccessController.checkIfUserHasIndividualPrivilege(u.get().getUserInfoId());
-                    System.out.println("hasIndividualPrivilege: " + hasIndividualPrivilege);
                     if (hasIndividualPrivilege) {
-                        System.out.println(dataView.getItems().get(i).getUser_id_number());
                         dataView.getItems().get(i).setTableColValue("user_role_name", "* " + dataView.getItems().get(i).getUser_role_name());
                     }
 
@@ -2041,8 +2259,16 @@ public class MainController {
         return list;
     }
 
-    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType
+            type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
+    }
+
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
+
+        dialogController.show(title, header, content, dialogType);
+
+
     }
 
     public void show() {

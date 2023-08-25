@@ -15,18 +15,18 @@ import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import motyrev.code.custom.CalendarCell;
 import motyrev.code.DBconnection;
+import motyrev.domain.CalendarEntity;
 import motyrev.domain.YearsRangeEntity;
+import motyrev.repo.CalendarRepository;
 import motyrev.repo.YearsRangeRepository;
 import net.rgielen.fxweaver.core.FxmlView;
+import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 
 
 @RequiredArgsConstructor
@@ -48,8 +48,7 @@ public class CalendarController {
     private TableColumn<Months, String>[] tableColumnDays = new TableColumn[31];
     private Calendar c = Calendar.getInstance();
     private Calendar calendar = Calendar.getInstance();
-    private final DBconnection dBconnection;
-    private static ResultSet res;
+    private static List<CalendarEntity> res;
     public static final String YEAR = "year";
     public static final String MONTH = "month";
     public static final String DAY = "day";
@@ -57,13 +56,15 @@ public class CalendarController {
     private Stage stage;
     @FXML
     AnchorPane calendarPane;
-    private final YearsRangeRepository
-            yearsRangeRepository;
+
     private static String currentYearValue = String.valueOf(LocalDate.now().getYear());
     private String startYearValue = "2018";
     private final int maxLength = 4;
+    private final YearsRangeRepository yearsRangeRepository;
     private final DialogController dialogController;
     private final AlertController alertController;
+    private final CalendarRepository calendarRepository;
+
 
     @FXML
     private void initialize() {
@@ -149,8 +150,8 @@ public class CalendarController {
     }
 
     private void fillCalendar(int year, String action) {
-        getCalendarData();
-        CalendarCell.setRes(res);
+        List<CalendarEntity> calendarEntities = calendarRepository.findAll();
+        CalendarCell.setCalendarData(calendarEntities);
         for (int i = 1; i <= tableColumnDays.length; i++) {
             if (action.equals("create")) {
                 tableColumnDays[i - 1] = new TableColumn<>("" + i);
@@ -158,134 +159,20 @@ public class CalendarController {
             }
             tableColumnDays[i - 1].setCellValueFactory(new PropertyValueFactory<>("day" + i));
             tableColumnDays[i - 1].setCellFactory(column -> {
-                CalendarCell<Months, String> cc = CalendarCell.createCalendarCell();
+                CalendarCell<Months, String> cc = CalendarCell.createCalendarCell(calendarRepository);
                 cc.setYear(year);
+
                 return cc;
             });
         }
 
-        closeResources();
+        //closeResources();
     }
 
-    ResultSet getCalendarData() {
-        dBconnection.openDB();
-        try {
-            res = dBconnection.getC().prepareStatement("SELECT * FROM public.calendar", ResultSet.TYPE_SCROLL_SENSITIVE, ResultSet.CONCUR_UPDATABLE)
-                    .executeQuery();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return res;
+    List<CalendarEntity> getCalendarData() {
+        return calendarRepository.findAll();
     }
 
-    public void updateCalendarCell(CalendarCell<Months, String> cc, ActionEvent event) {
-        dBconnection.openDB();
-        try {
-            res = dBconnection.getC().prepareStatement("SELECT * FROM public.calendar", ResultSet.TYPE_SCROLL_SENSITIVE, ResultSet.CONCUR_UPDATABLE)
-                    .executeQuery();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        Object source = event.getSource();
-        if (!(source instanceof MenuItem)) {
-            return;
-        }
-        MenuItem menuItem = (MenuItem) source;
-        calendar.set(cc.getYear(), cc.getIndex(), Integer.parseInt(cc.getItem()));
-        int m = cc.getIndex() + 1;
-        boolean deleted = false;
-        setBeforeFirst();
-        if (menuItem.getId().equals("1")) {
-            try {
-                while (res.next()) {
-
-                    int yyyy = res.getInt(YEAR);
-                    int mm = res.getInt(MONTH);
-                    int dd = res.getInt(DAY);
-                    String type = res.getString(TYPE);
-                    if (calendar.get(Calendar.YEAR) == yyyy && calendar.get(Calendar.MONTH) + 1 == mm && calendar.get(Calendar.DAY_OF_MONTH) == dd &&
-                            type.equals("workday")) {
-                        deleted = true;
-                        dBconnection
-                                .getStmt().execute(
-                                        "DELETE from public.calendar where year = " + yyyy + " and month = " + mm + " and day = " + dd + " and type = " +
-                                                "\'" +
-                                                type + "\'");
-                        dBconnection.getC().commit();
-                    }
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-
-            if (!deleted) {
-                try {
-                    dBconnection.getStmt().execute(
-                            "INSERT INTO public.calendar (year, month, day, type) VALUES ( " + cc.getYear() + ", " + m + ", " +
-                                    Integer.parseInt(cc.getItem()) + ", " + "\'" + "holiday" + "\'" + " )");
-                    dBconnection.getC().commit();
-                } catch (SQLException e) {
-                    e.printStackTrace();
-                }
-            }
-            if (!cc.getStyle().contains("#ddebf7")) {
-                cc.setStyle("-fx-alignment: CENTER;  -fx-background-color:#fff2cc;");
-            } else {
-                cc.setStyle("-fx-alignment: CENTER;  -fx-background-color:#fce4d6;");
-            }
-        } else if (menuItem.getId().equals("2")) {
-            try {
-                while (res.next()) {
-                    int yyyy = res.getInt(YEAR);
-                    int mm = res.getInt(MONTH);
-                    int dd = res.getInt(DAY);
-                    String type = res.getString(TYPE);
-                    if (calendar.get(Calendar.YEAR) == yyyy && calendar.get(Calendar.MONTH) + 1 == mm && calendar.get(Calendar.DAY_OF_MONTH) == dd &&
-                            type.equals("holiday")) {
-                        deleted = true;
-                        dBconnection
-                                .getStmt().execute(
-                                        "DELETE from public.calendar where year = " + yyyy + " and month = " + mm + " and day = " + dd + " and type = " +
-                                                "\'" +
-                                                type + "\'");
-                        dBconnection.getC().commit();
-                    }
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-
-            if (!deleted) {
-                try {
-                    dBconnection.getStmt().execute(
-                            "INSERT INTO public.calendar (year, month, day, type) VALUES ( " + cc.getYear() + ", " + m + ", " +
-                                    Integer.parseInt(cc.getItem()) + ", " + "\'" + "workday" + "\'" + " )");
-                    dBconnection.getC().commit();
-                } catch (SQLException e) {
-                    e.printStackTrace();
-                }
-            }
-            if (cc.getStyle().contains("#fff2cc")) {
-                cc.setStyle("-fx-alignment: CENTER;");
-            }
-            if (cc.getStyle().contains("#fce4d6")) {
-                cc.setStyle("-fx-alignment: CENTER;  -fx-background-color:#ddebf7;");
-            }
-            closeResources();
-        }
-    }
-
-    private void setBeforeFirst() {
-        try {
-            res.beforeFirst();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-    }
-
-    void closeResources() {
-        dBconnection.closeDB();
-    }
 
     public void actionChangeYear(ActionEvent actionEvent) {
         Object source = actionEvent.getSource();
@@ -351,7 +238,8 @@ public class CalendarController {
 
     }
 
-    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType
+            type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }
 

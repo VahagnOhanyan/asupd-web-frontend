@@ -8,16 +8,22 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import motyrev.code.custom.ToggleSwitchCustom;
+import motyrev.domain.*;
+import motyrev.repo.*;
 import net.rgielen.fxweaver.core.FxmlView;
 import motyrev.code.DBconnection;
 import org.springframework.stereotype.Component;
 
+import java.sql.Date;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 import static java.time.LocalDate.parse;
 
@@ -25,7 +31,15 @@ import static java.time.LocalDate.parse;
 @Component
 @FxmlView("task.fxml")
 public class TaskController {
-
+    @FXML
+    public ComboBox statusBox;
+    @FXML
+    public Label statusLabel;
+    @FXML
+    public Label countLabel;
+    @FXML
+    public Spinner<Integer> countSpinner;
+    public ToggleSwitchCustom indPlanSwitch;
     @FXML
     private Button btnSave;
     @FXML
@@ -50,14 +64,8 @@ public class TaskController {
     private TextArea txtAreaDesc;
     @FXML
     private ToggleSwitchCustom outCheck;
-
     private Boolean out = false;
     private String exemp = null;
-
-/*    private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-    private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-    private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
-
     LocalDate taskCurrentDate = null;
 
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
@@ -68,6 +76,16 @@ public class TaskController {
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
+    private final DialogController dialogController;
+    private final AlertController alertController;
+    private final TaskRepository taskRepository;
+    private final TaskUomRepository taskUomRepository;
+    private final ProjectRepository projectRepository;
+    private final ContractRepository contractRepository;
+    private final CustomerRepository customerRepository;
+    private final ContractProjectRepository contractProjectRepository;
+    private final StatusRepository statusRepository;
+    private int amount = 1;
 
     @FXML
     private void initialize() {
@@ -80,6 +98,7 @@ public class TaskController {
 
         txtAreaName.setWrapText(true);
         txtAreaDesc.setWrapText(true);
+
 
         projectBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             if (!projectBox.getSelectionModel().isEmpty()) {
@@ -100,7 +119,17 @@ public class TaskController {
             }
 
         });
+        statusBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+            if (!statusBox.getSelectionModel().isEmpty()) {
+                btnSave.setDisable(false);
+            } else {
+                btnSave.setDisable(true);
+            }
 
+        });
+        countSpinner.valueProperty().addListener((observable, oldValue, newValue) -> {
+            amount = newValue;
+        });
         txtPA.focusedProperty().addListener((observable, oldValue, newValue) -> {
             if (!newValue & txtPA.getText().equalsIgnoreCase("")) {
                 txtPA.setText("0");
@@ -146,7 +175,6 @@ public class TaskController {
                 txtAreaDesc.setDisable(false);
             }
         });
-
         txtAreaName.textProperty().addListener((observable, oldValue, newValue) -> {
             if (newValue.equals("")) {
                 taskDate.setDisable(true);
@@ -188,7 +216,16 @@ public class TaskController {
                 out = false;
             }
         });
+        indPlanSwitch.setOnMouseClicked(e -> {
+            indPlanSwitch.switchButton();
+            txtTZ.setDisable(indPlanSwitch.isSelected());
+            txtPA.setDisable(indPlanSwitch.isSelected());
+            txt_uom_plan.setDisable(indPlanSwitch.isSelected());
+            txt_uom_fact.setDisable(indPlanSwitch.isSelected());
+            uomBox.setDisable(indPlanSwitch.isSelected());
 
+
+        });
         taskDate.valueProperty().addListener(observable -> {
             btnSave.setDisable(false);
         });
@@ -207,7 +244,7 @@ public class TaskController {
         if (title.contains("Добавить")) {
             addData();
         } else {
-            setData(exemp);
+            setData(exemp, title);
         }
         stage.setTitle(title);
         stage.showAndWait();
@@ -216,6 +253,10 @@ public class TaskController {
     public void addData() {
         formClear();
 
+        statusLabel.setVisible(false);
+        statusBox.setVisible(false);
+        countLabel.setVisible(false);
+        countSpinner.setVisible(false);
         if (MainController.role.equalsIgnoreCase("Super_user") || MainController.role.equalsIgnoreCase("Admin") || MainController.role.equalsIgnoreCase("АУП")) {
             projectBox.getItems().addAll(data("SELECT p.project_id, cr.customer_name, c.contract_number, p.project_name FROM public.project p " +
                     "join public.customer cr on cr.customer_id = p.customer_id " +
@@ -237,7 +278,7 @@ public class TaskController {
                 "ORDER BY task_uom_id"));
     }
 
-    public void setData(String exemp) {
+    public void setData(String exemp, String title) {
         formClear();
         this.exemp = exemp;
 
@@ -261,7 +302,7 @@ public class TaskController {
         uomBox.getItems().addAll(data("SELECT task_uom_name FROM public.task_uom " +
                 "ORDER BY task_uom_id"));
 
-        dataEdit("SELECT t.task_number, t.task_name, t.task_description, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, t.task_out, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact FROM public.task t " +
+        dataEdit("SELECT t.task_number, t.task_name, t.task_description, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, t.task_out, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.project_id, t.status_id, t.has_ind_plan FROM public.task t " +
                 "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
                 "WHERE task_id = '" + exemp + "'");
 
@@ -274,7 +315,36 @@ public class TaskController {
         txtPA.setDisable(false);
         txtTZ.setDisable(false);
         btnSave.setDisable(false);
-        btnSave.setText("Изменить");
+
+        if (title.equals("Изменить")) {
+            statusLabel.setVisible(false);
+            statusBox.setVisible(false);
+            countLabel.setVisible(false);
+            countSpinner.setVisible(false);
+            btnSave.setText("Изменить");
+        } else {
+            amount = 1;
+            countLabel.setVisible(true);
+            countSpinner.setVisible(true);
+
+
+            statusLabel.setVisible(true);
+            statusBox.getItems().addAll(statusRepository.findAll().stream().filter(s -> s.getStatusHierarchy() != null).map(StatusEntity::getStatusName).collect(Collectors.toList()));
+            Optional<StatusEntity> status = statusRepository.findByStatusHierarchy(2);
+            status.ifPresent(statusEntity -> statusBox.setValue(statusEntity.getStatusName()));
+            btnSave.setText("Создать");
+        }
+        Optional<ProjectEntity> project = projectRepository.findById(Integer.valueOf(data.get(0).get(10).toString()));
+        project.ifPresent(projectEntity -> {
+            Optional<CustomerEntity> customer = customerRepository.findById(project.get().getCustomerId().getCustomerId());
+            if (customer.isPresent()) {
+                ContractProjectEntity contractProject = contractProjectRepository.findByProjectId(project.get());
+                ContractEntity contract = contractProject.getContractId();
+                projectBox.setValue("[" + projectEntity.getProjectId() + "," + customer.get().getCustomerName() + ", " + contract.getContractNumber() + ", " + projectEntity.getProjectName() + "]");
+                txtTask.setDisable(false);
+            }
+
+        });
 
         txtTask.setText(data.get(0).get(0).toString());
         txtAreaName.setText(data.get(0).get(1).toString());
@@ -292,6 +362,14 @@ public class TaskController {
             out = false;
             outCheck.setSelected(false);
         }
+
+        if (data.get(0).get(12) != null && data.get(0).get(12).toString().equalsIgnoreCase("t")) {
+            indPlanSwitch.setSelected(true);
+
+        } else {
+            indPlanSwitch.setSelected(false);
+        }
+
 
         if (!(data.get(0).get(7) == null)) {
             uomBox.getSelectionModel().select("[" + data.get(0).get(7).toString() + "]");
@@ -311,6 +389,11 @@ public class TaskController {
 
         txt_uom_plan.setDisable(false);
         txt_uom_fact.setDisable(false);
+        txtTZ.setDisable(indPlanSwitch.isSelected());
+        txtPA.setDisable(indPlanSwitch.isSelected());
+        txt_uom_plan.setDisable(indPlanSwitch.isSelected());
+        txt_uom_fact.setDisable(indPlanSwitch.isSelected());
+        uomBox.setDisable(indPlanSwitch.isSelected());
     }
 
     public void saveData(ActionEvent actionEvent) {
@@ -341,53 +424,83 @@ public class TaskController {
                 }
 
                 dBconnection.getC().commit();
+            } else if (btnSave.getText().equals("Изменить")) {
+                setDialogStage("Подтвердите выбор", null, "Вы действительно хотите изменить параметры задачи? Это приведет к изменениям во всех связанных структурах системы.", DialogController.DialogType.QUESTION);
+
+
+                if (DialogController.result.equals("confirm")) {
+
+                    if (!projectBox.getSelectionModel().isEmpty()) {
+                        dBconnection.getStmt().executeUpdate("UPDATE public.task SET project_id = '" + projectBox.getSelectionModel().getSelectedItem().toString().substring(1, projectBox.getSelectionModel().getSelectedItem().toString().indexOf(",")) + "' " +
+                                "WHERE task_id = '" + exemp + "'");
+                    }
+
+                    dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_number = '" + txtTask.getText() + "' " +
+                            "WHERE task_id = '" + exemp + "'");
+                    dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_name = '" + txtAreaName.getText() + "' " +
+                            "WHERE task_id = '" + exemp + "'");
+                    dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_description = '" + txtAreaDesc.getText() + "' " +
+                            "WHERE task_id = '" + exemp + "'");
+                    dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_income_date = '" + taskDate.getValue() + "' " +
+                            "WHERE task_id = '" + exemp + "'");
+                    dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_pa_intensity = '" + txtPA.getText() + "' " +
+                            "WHERE task_id = '" + exemp + "'");
+                    dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_tz_intensity = '" + txtTZ.getText() + "' " +
+                            "WHERE task_id = '" + exemp + "'");
+                    dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_out = '" + out + "' " +
+                            "WHERE task_id = '" + exemp + "'");
+                    dBconnection.getStmt().executeUpdate("UPDATE public.task SET has_ind_plan = '" + indPlanSwitch.isSelected() + "' " +
+                            "WHERE task_id = '" + exemp + "'");
+                    if (!uomBox.getSelectionModel().isEmpty()) {
+                        dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_uom_id = " +
+                                "(SELECT task_uom_id FROM public.task_uom WHERE task_uom_name = '" + uomBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "') " +
+                                "WHERE task_id = '" + exemp + "'");
+                    }
+                    dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_unit_plan = '" + txt_uom_plan.getText() + "' " +
+                            "WHERE task_id = '" + exemp + "'");
+                    dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_unit_fact = '" + txt_uom_fact.getText() + "' " +
+                            "WHERE task_id = '" + exemp + "'");
+
+                    dBconnection.getC().commit();
+                }
             } else {
-                    /*confirmAlert.setTitle("Подтвердите выбор");
-                    confirmAlert.setHeaderText(null);
-                    confirmAlert.setContentText("Вы действительно хотите изменить параметры задачи? Это приведет к изменениям во всех связанных структурах системы.");
-
-                    Optional<ButtonType> result = confirmAlert.showAndWait();
-
-                    if (result.get() == ButtonType.OK) {
-
-                        if (!projectBox.getSelectionModel().isEmpty()) {
-                            dBconnection.getStmt().executeUpdate("UPDATE public.task SET project_id = '" + projectBox.getSelectionModel().getSelectedItem().toString().substring(1, projectBox.getSelectionModel().getSelectedItem().toString().indexOf(",")) + "' " +
-                                    "WHERE task_id = '" + exemp + "'");
+                String newTasks = amount > 1 ? amount + " новых задач" : amount + " новую задачу";
+                newTasks = amount == 2 || amount == 3 || amount == 4 ? amount + " новые задачи" : newTasks;
+                setDialogStage("Подтвердите выбор", null, "Вы действительно хотите создать " + newTasks + " с текущими параметрами?", DialogController.DialogType.QUESTION);
+                if (DialogController.result.equals("confirm")) {
+                    for (int i = 1; i <= amount; i++) {
+                        TaskEntity task = new TaskEntity();
+                        Optional<ProjectEntity> project = projectRepository.findById(Integer.valueOf(projectBox.getSelectionModel().getSelectedItem().toString().substring(1, projectBox.getSelectionModel().getSelectedItem().toString().indexOf(","))));
+                        if (project.isPresent()) {
+                            task.setProjectId(project.get());
+                            if (uomBox.getSelectionModel().getSelectedItem() != null) {
+                                Optional<TaskUomEntity> taskUom = taskUomRepository.getByTaskUomName(uomBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", ""));
+                                taskUom.ifPresent(task::setTaskUomId);
+                            }
+                            long count = taskRepository.findByTaskNumberStartsWith(txtTask.getText()).size();
+                            task.setTaskNumber(txtTask.getText() + "(" + count + ")");
+                            task.setTaskName(txtAreaName.getText());
+                            task.setTaskDescription(txtAreaDesc.getText());
+                            task.setTaskIncomeDate(Date.valueOf(taskDate.getValue()));
+                            task.setTaskPaIntensity(Double.valueOf(txtPA.getText()));
+                            task.setTaskTzIntensity(Double.valueOf(txtTZ.getText()));
+                            task.setTaskUnitPlan(Double.valueOf(txt_uom_plan.getText()));
+                            task.setTaskUnitFact(Double.valueOf(txt_uom_fact.getText()));
+                            task.setTaskOut(out);
+                            Optional<StatusEntity> status = statusRepository.findByStatusName(statusBox.getValue().toString());
+                            status.ifPresent(task::setStatusId);
+                            task.setHasIndPlan(indPlanSwitch.isSelected());
+                            taskRepository.save(task);
                         }
+                    }
+                } else {
+                    return;
+                }
 
-                        dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_number = '" + txtTask.getText() + "' " +
-                                "WHERE task_id = '" + exemp + "'");
-                        dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_name = '" + txtAreaName.getText() + "' " +
-                                "WHERE task_id = '" + exemp + "'");
-                        dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_description = '" + txtAreaDesc.getText() + "' " +
-                                "WHERE task_id = '" + exemp + "'");
-                        dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_income_date = '" + taskDate.getValue() + "' " +
-                                "WHERE task_id = '" + exemp + "'");
-                        dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_pa_intensity = '" + txtPA.getText() + "' " +
-                                "WHERE task_id = '" + exemp + "'");
-                        dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_tz_intensity = '" + txtTZ.getText() + "' " +
-                                "WHERE task_id = '" + exemp + "'");
-                        dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_out = '" + out + "' " +
-                                "WHERE task_id = '" + exemp + "'");
-
-                        if (!uomBox.getSelectionModel().isEmpty()) {
-                            dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_uom_id = " +
-                                    "(SELECT task_uom_id FROM public.task_uom WHERE task_uom_name = '" + uomBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "') " +
-                                    "WHERE task_id = '" + exemp + "'");
-                        }
-                            dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_unit_plan = '" + txt_uom_plan.getText() + "' " +
-                                    "WHERE task_id = '" + exemp + "'");
-                            dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_unit_fact = '" + txt_uom_fact.getText() + "' " +
-                                    "WHERE task_id = '" + exemp + "'");
-
-                        dBconnection.getC().commit();
-                    }*/
             }
         } catch (SQLException e) {
             e.printStackTrace();
-     /*       infoAlert.setTitle("Ошибка");
-            infoAlert.setContentText("Задача уже существует или произошла ошибка базы данных");
-            infoAlert.showAndWait();*/
+            setAlertStage("Ошибка", null, "Задача уже существует или произошла ошибка базы данных", AlertController.AlertType.ERROR, null);
             dBconnection.closeDB();
             return;
         }
@@ -411,9 +524,8 @@ public class TaskController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-           /* errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", null, e.getMessage(), AlertController.AlertType.ERROR, null);
+
             e.printStackTrace();
         }
         return dataSelect;
@@ -435,12 +547,21 @@ public class TaskController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-          /*  errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", null, e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return data;
+    }
+
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
+
+        dialogController.show(title, header, content, dialogType);
+
+
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
     }
 
     private void formClear() {

@@ -142,7 +142,7 @@ public class TechActLinkController {
     private void calculateIntensityFromTasks(String techActId) {
         TechActEntity techAct = techActRepository.findByTechActId(Integer.parseInt(techActId));
         List<TaskEntity> taskList = taskRepository.findByTechActId(techAct);
-        int sum = taskList.stream().map(TaskEntity::getTaskPaIntensity).reduce(0, Integer::sum);
+        double sum = taskList.stream().map(TaskEntity::getTaskPaIntensity).reduce(0.0, Double::sum);
         techAct.setIntensity(sum);
         techActRepository.updateIntensityByTechActId(sum, Integer.parseInt(techActId));
     }

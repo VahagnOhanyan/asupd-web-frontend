@@ -120,7 +120,7 @@ public class TechActLinkController {
                 "join public.contract_project cp on cp.project_id = p.project_id " +
                 "join public.contract c on c.contract_id = cp.contract_id " +
                 "join public.request r on r.contract_id = c.contract_id " +
-                "WHERE r.request_id = '" + requestNum + "' AND t.request_id IS NULL " + "ORDER BY t.task_number ASC"));
+                "WHERE r.request_id = '" + requestNum + "' AND t.tech_act_id IS NULL " + "ORDER BY t.task_number ASC"));
 
         taskView.getTargetItems().setAll(dataTarget("SELECT task_number, task_name FROM public.task " +
                 "WHERE tech_act_id = '" + techActId + "' " + "ORDER BY task_number ASC"));
@@ -129,13 +129,20 @@ public class TechActLinkController {
     public void saveData(ActionEvent actionEvent) {
 
         if (taskView.getTargetItems().size() != 0) {
+
             for (Object taskTarget : taskView.getTargetItems()) {
 
                 taskRepository.updateTechActIdByTaskNumber(techActRepository.findByTechActId(Integer.parseInt(techActId)), taskTarget.toString().substring(1, taskTarget.toString().indexOf(",")));
             }
             calculateIntensityFromTasks(techActId);
         }
+        if (taskView.getSourceItems().size() != 0) {
+            for (Object taskSource : taskView.getSourceItems()) {
+                taskRepository.updateTechActIdByTaskNumber(null, taskSource.toString().substring(1, taskSource.toString().indexOf(",")));
 
+            }
+            calculateIntensityFromTasks(techActId);
+        }
         actionClose(actionEvent);
     }
 

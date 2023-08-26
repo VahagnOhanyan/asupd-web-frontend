@@ -85,7 +85,7 @@ public class TechActController {
         intensity.textProperty().addListener((ov, oldValue, newValue) -> {
             if (newValue != null) {
                 if (!newValue.matches("\\d*")) {
-                    intensity.setText(newValue.replaceAll("[^\\d]", ""));
+                    intensity.setText(newValue.replaceAll("[^\\d.?]", ""));
                 }
             }
         });

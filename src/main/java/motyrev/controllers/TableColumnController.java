@@ -156,7 +156,7 @@ public class TableColumnController {
                 approved = tableColValue;
                 break;
             case "intensity":
-                tableColName = "Оценка";
+                tableColName = "Трудоёмкость, ч*ч";
                 intensity = tableColValue;
                 break;
             case "inherited":

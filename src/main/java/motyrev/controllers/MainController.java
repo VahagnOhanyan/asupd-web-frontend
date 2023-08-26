@@ -111,6 +111,7 @@ public class MainController {
     private ObservableList<ObservableList> customers = FXCollections.observableArrayList();
     private ObservableList<ObservableList> contracts = FXCollections.observableArrayList();
     private ObservableList<ObservableList> projects = FXCollections.observableArrayList();
+    private ObservableList<ObservableList> techActs = FXCollections.observableArrayList();
 
     //ключи основной фильтрации
     private ObservableList<ObservableList> filterKeys = FXCollections.observableArrayList();
@@ -170,6 +171,8 @@ public class MainController {
     private CheckComboBox contractFilterBox;
     @FXML
     private CheckComboBox projectFilterBox;
+    @FXML
+    private CheckComboBox techActFilterBox;
     @FXML
     private ToggleSwitchCustom inDetails;
     @FXML
@@ -318,13 +321,16 @@ public class MainController {
                 customerFilterBox.getCheckModel().clearChecks();
                 contractFilterBox.getCheckModel().clearChecks();
                 projectFilterBox.getCheckModel().clearChecks();
+                techActFilterBox.getCheckModel().clearChecks();
                 //taskStatusBox.getItems().clear();
                 customerFilterBox.getItems().clear();
                 contractFilterBox.getItems().clear();
                 projectFilterBox.getItems().clear();
+                techActFilterBox.getItems().clear();
                 customers.clear();
                 contracts.clear();
                 projects.clear();
+                techActs.clear();
 
              /*   taskStatusBox.getItems().addAll(data("SELECT status_name FROM public.status s " +
                         "join public.status_type st on st.status_type_id = s.status_type " +
@@ -350,6 +356,15 @@ public class MainController {
                 for (ObservableList project : projects) {
                     projectFilterBox.getItems().add(project.get(2));
                 }
+
+                filteredFill(techActs, "SELECT ta.tech_act_number, ta.parent_request_id FROM public.tech_act ta " +
+                        "ORDER BY ta.tech_act_number");
+
+                for (ObservableList project : techActs) {
+                    techActFilterBox.getItems().add(project.get(0));
+                }
+
+
             } else {
                 sheetTools.setVisible(false);
             }
@@ -402,6 +417,7 @@ public class MainController {
 
             contractFilterBox.getItems().clear();
             projectFilterBox.getItems().clear();
+            techActFilterBox.getItems().clear();
 
             if (!customerFilterBox.getCheckModel().isEmpty()) {
                 for (Object customer : taskfilterKeys) {
@@ -417,6 +433,12 @@ public class MainController {
                             projectFilterBox.getItems().add(project.get(2));
                         }
                     }
+
+                    for (ObservableList techAct : techActs) {
+                        if (customer.toString().replace("[", "").replace("]", "").equalsIgnoreCase(techAct.get(1).toString())) {
+                            techActFilterBox.getItems().add(techAct.get(0));
+                        }
+                    }
                 }
             } else {
 
@@ -427,16 +449,21 @@ public class MainController {
                 for (ObservableList project : projects) {
                     projectFilterBox.getItems().add(project.get(2));
                 }
+                for (ObservableList techAct : techActs) {
+                    techActFilterBox.getItems().add(techAct.get(0));
+                }
             }
 
             contractFilterBox.autosize();
             projectFilterBox.autosize();
+            techActFilterBox.autosize();
         });
 
         contractFilterBox.getCheckModel().getCheckedItems().addListener((ListChangeListener<String>) c -> {
             taskfilterKeys = contractFilterBox.getCheckModel().getCheckedItems();
 
             projectFilterBox.getItems().clear();
+            techActFilterBox.getItems().clear();
 
             if (!contractFilterBox.getCheckModel().isEmpty()) {
                 for (Object contract : taskfilterKeys) {
@@ -445,14 +472,44 @@ public class MainController {
                             projectFilterBox.getItems().add(project.get(2));
                         }
                     }
+                    for (ObservableList techAct : techActs) {
+                        if (contract.toString().replace("[", "").replace("]", "").equalsIgnoreCase(techAct.get(1).toString())) {
+                            techActFilterBox.getItems().add(techAct.get(0));
+                        }
+                    }
                 }
             } else {
                 for (ObservableList project : projects) {
                     projectFilterBox.getItems().add(project.get(2));
                 }
+                for (ObservableList techAct : techActs) {
+                    techActFilterBox.getItems().add(techAct.get(0));
+                }
             }
 
             projectFilterBox.autosize();
+            techActFilterBox.autosize();
+        });
+        projectFilterBox.getCheckModel().getCheckedItems().addListener((ListChangeListener<String>) c -> {
+            taskfilterKeys = projectFilterBox.getCheckModel().getCheckedItems();
+
+            techActFilterBox.getItems().clear();
+
+            if (!projectFilterBox.getCheckModel().isEmpty()) {
+                for (Object contract : taskfilterKeys) {
+                    for (ObservableList techAct : techActs) {
+                        if (contract.toString().replace("[", "").replace("]", "").equalsIgnoreCase(techAct.get(1).toString())) {
+                            techActFilterBox.getItems().add(techAct.get(0));
+                        }
+                    }
+                }
+            } else {
+                for (ObservableList techAct : techActs) {
+                    techActFilterBox.getItems().add(techAct.get(0));
+                }
+            }
+
+            techActFilterBox.autosize();
         });
 
         data.addListener((ListChangeListener) c -> lblQty.setText("Количество записей: " + data.size()));
@@ -1290,7 +1347,7 @@ public class MainController {
                 treeView.getSelectionModel().getSelectedItem().getValue().equalsIgnoreCase("Утверждено") ||
                 treeView.getSelectionModel().getSelectedItem().getValue().equalsIgnoreCase("В ожидании")) {
 
-            if (!customerFilterBox.getCheckModel().isEmpty() || !contractFilterBox.getCheckModel().isEmpty() || !projectFilterBox.getCheckModel().isEmpty()) {
+            if (!customerFilterBox.getCheckModel().isEmpty() || !contractFilterBox.getCheckModel().isEmpty() || !projectFilterBox.getCheckModel().isEmpty() || !techActFilterBox.getCheckModel().isEmpty()) {
                 actionFilter();
             } else if (!fldSearch.getText().equalsIgnoreCase("")) {
                 actionSearch();
@@ -1368,7 +1425,8 @@ public class MainController {
                     case "Мои задачи":
                         if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user")) {
                             sql =
-                                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
+                                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan " +
+                                            "FROM public.task t " +
                                             "join public.project p on p.project_id = t.project_id " +
                                             "left join public.request r on r.request_id = t.request_id " +
                                             "join public.customer cr on cr.customer_id = p.customer_id " +
@@ -1376,10 +1434,11 @@ public class MainController {
                                             "join public.contract c on c.contract_id = cp.contract_id " +
                                             "join public.status s on s.status_id = t.status_id " +
                                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                                            "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
                                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
                         } else if (role.equalsIgnoreCase("Менеджер проекта")) {
                             sql =
-                                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
+                                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
                                             "join public.project p on p.project_id = t.project_id " +
                                             "left join public.request r on r.request_id = t.request_id " +
                                             "join public.customer cr on cr.customer_id = p.customer_id " +
@@ -1391,15 +1450,18 @@ public class MainController {
                                             "left join public.task_executor te on te.task_id = t.task_id " +
                                             "left join public.user ute on ute.user_id = te.user_id " +
                                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                                            "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
                                             "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
                                             "') OR ute.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
                                             "') OR ute.user_id IN (SELECT us_su.user_sub_id FROM public.user_subordination us_su join public.user usr on usr.user_id = us_su.user_id WHERE usr.user_fullname = '" +
                                             who + "') " +
-                                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name " +
+                                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name " +
                                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
                         } else {
                             sql =
-                                    "SELECT t.task_id, cr.customer_name, t.task_number, t.task_name, t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, s.status_name, t.has_ind_plan FROM public.task t " +
+                                    "SELECT t.task_id, cr.customer_name, ta.tech_act_number, t.task_number, t.task_name, " +
+                                            "t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, " +
+                                            "s.status_name, t.has_ind_plan FROM public.task t " +
                                             "join public.project p on p.project_id = t.project_id " +
                                             "left join public.request r on r.request_id = t.request_id " +
                                             "join public.customer cr on cr.customer_id = p.customer_id " +
@@ -1409,6 +1471,7 @@ public class MainController {
                                             "join public.task_executor te on te.task_id = t.task_id " +
                                             "join public.user u on u.user_id = te.user_id " +
                                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                                            "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
                                             "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
                                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
                         }
@@ -1543,14 +1606,17 @@ public class MainController {
                         break;
 
                     case "ТехАкты":
-                        sql = "SELECT ta.tech_act_id, r.request_number, ta.tech_act_number,  ta.tech_act_description, ta.period_start, " +
-                                "ta.period_end, s.status_name, ta.approved " +
-                                "FROM public.tech_act ta " +
-                                "left join public.request r on ta.parent_request_id = r.request_id " +
-                                "left join public.task t on t.request_id = r.request_id " +
-                                "left join public.status s on s.status_id = t.status_id " +
-                                "GROUP BY ta.tech_act_id, r.request_number , ta.tech_act_number, ta.tech_act_description, ta.period_start, " +
-                                "ta.period_end, s.status_name, ta.approved";
+                        sql = "SELECT ta.tech_act_id, cr.customer_name, ct.contract_number, r.request_number, ta.tech_act_number,  ta.tech_act_description, ta.period_start,\n" +
+                                "ta.period_end, s.status_name, ta.approved, ta.intensity \n" +
+                                "FROM public.tech_act ta\n" +
+                                "left join public.request r on ta.parent_request_id = r.request_id\n" +
+                                "left join public.task t on t.request_id = r.request_id\n" +
+                                "left join public.status s on s.status_id = t.status_id\n" +
+                                "left join public.contract ct on ct.contract_id = r.contract_id\n" +
+                                "left join public.customer cr on cr.customer_id = ct.customer_id\n" +
+                                "GROUP BY ta.tech_act_id, cr.customer_name, ct.contract_number, r.request_number , ta.tech_act_number, ta.tech_act_description, ta.period_start,\n" +
+                                "ta.period_end, s.status_name, ta.approved, ta.intensity\n" +
+                                "ORDER BY cr.customer_name, ct.contract_number, r.request_number, ta.tech_act_number";
 
                         break;
                     case "Компания":
@@ -1733,7 +1799,7 @@ public class MainController {
     private void worksGen(String status) {
         if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user")) {
             sql =
-                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
+                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
                             "join public.project p on p.project_id = t.project_id " +
                             "left join public.request r on r.request_id = t.request_id " +
                             "join public.customer cr on cr.customer_id = p.customer_id " +
@@ -1742,11 +1808,12 @@ public class MainController {
                             "join public.status s on s.status_id = t.status_id " +
                             "join public.status_type st on st.status_type_id = s.status_type " +
                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                            "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
                             "WHERE s.status_name = '" + status + "' " +
                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
         } else if (role.equalsIgnoreCase("Менеджер проекта")) {
             sql =
-                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
+                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
                             "join public.project p on p.project_id = t.project_id " +
                             "left join public.request r on r.request_id = t.request_id " +
                             "join public.customer cr on cr.customer_id = p.customer_id " +
@@ -1758,15 +1825,16 @@ public class MainController {
                             "left join public.task_executor te on te.task_id = t.task_id " +
                             "left join public.user ute on ute.user_id = te.user_id " +
                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                            "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
                             "WHERE (u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
                             "') OR ute.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
                             "') OR ute.user_id IN (SELECT us_su.user_sub_id FROM public.user_subordination us_su join public.user usr on usr.user_id = us_su.user_id WHERE usr.user_fullname = '" +
                             who + "')) AND s.status_name = '" + status + "' " +
-                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name " +
+                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name " +
                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
         } else {
             sql =
-                    "SELECT t.task_id, cr.customer_name, t.task_number, t.task_name, t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, s.status_name, t.has_ind_plan FROM public.task t " +
+                    "SELECT t.task_id, cr.customer_name, ta.tech_act_number, t.task_number, t.task_name, t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, s.status_name, t.has_ind_plan FROM public.task t " +
                             "join public.project p on p.project_id = t.project_id " +
                             "left join public.request r on r.request_id = t.request_id " +
                             "join public.customer cr on cr.customer_id = p.customer_id " +
@@ -1777,6 +1845,7 @@ public class MainController {
                             "join public.task_executor te on te.task_id = t.task_id " +
                             "join public.user u on u.user_id = te.user_id " +
                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                            "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
                             "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') AND s.status_name = '" + status + "' " +
                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
         }
@@ -2158,6 +2227,33 @@ public class MainController {
                         systemLabel.getText() + " / " +
                                 projectFilterBox.getCheckModel().getCheckedItems().toString().replace("[", "").replace("]", ""));
             }
+
+            if (!techActFilterBox.getCheckModel().getCheckedItems().isEmpty()) {
+
+                filterKeys.clear();
+                filterKeys.addAll(techActFilterBox.getCheckModel().getCheckedItems());
+
+                for (TableColumnController t : backupList) {
+                    for (Object siteFilter : filterKeys) {
+                        if (t.toString().contains(siteFilter.toString().replace("[", "").replace("]", ""))) {
+                            contains = true;
+                        }
+                    }
+
+                    if (!contains) {
+                        filteredBackup.add(t);
+                    }
+
+                    contains = false;
+                }
+
+                backupList.removeAll(filteredBackup);
+                filteredBackup.clear();
+
+                systemLabel.setText(
+                        systemLabel.getText() + " / " +
+                                techActFilterBox.getCheckModel().getCheckedItems().toString().replace("[", "").replace("]", ""));
+            }
         }
 
         dataView.getItems().addAll(backupList);
@@ -2193,6 +2289,7 @@ public class MainController {
             customerFilterBox.getCheckModel().clearChecks();
             contractFilterBox.getCheckModel().clearChecks();
             projectFilterBox.getCheckModel().clearChecks();
+            techActFilterBox.getCheckModel().clearChecks();
         }
         actionFilter();
     }

@@ -236,6 +236,12 @@
                                             </font>
                                         </Label>
                                         <CheckComboBox fx:id="projectFilterBox" prefHeight="25.0" prefWidth="33.0"/>
+                                        <Label text="ТехАкт">
+                                            <font>
+                                                <Font name="System Bold" size="12.0"/>
+                                            </font>
+                                        </Label>
+                                        <CheckComboBox fx:id="techActFilterBox" prefHeight="25.0" prefWidth="33.0"/>
                                         <Button fx:id="taskFiltersBtn" mnemonicParsing="false" onAction="#actionFilter"
                                                 prefHeight="31.0" prefWidth="84.0"
                                                 text="Применить"/>

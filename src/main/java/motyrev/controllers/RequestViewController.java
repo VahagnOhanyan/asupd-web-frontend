@@ -284,7 +284,7 @@ public class RequestViewController {
         requestDescrArea.setWrapText(true);
         requestDescrArea.setText(dataSelect.get(0).get(1).toString());
 
-        sql = "SELECT row_number() OVER(ORDER BY t.task_number), t.task_number, t.task_name, to_char(t.req_date_start, 'DD.MM.YYYY') req_start, to_char(t.req_date_end, 'DD.MM.YYYY') req_end, " +
+        sql = "SELECT row_number() OVER(ORDER BY t.task_number), t.task_number, t.task_name, ta.tech_act_number, to_char(t.req_date_start, 'DD.MM.YYYY') req_start, to_char(t.req_date_end, 'DD.MM.YYYY') req_end, " +
                 "to_char(min(dw.daily_work_date), 'DD.MM.YYYY') min_start, t.req_date_start-min(dw.daily_work_date) delta_start, to_char(max(dw.daily_work_date), 'DD.MM.YYYY') max_start, " +
                 "t.req_date_end-max(dw.daily_work_date) delta_end, s.status_name, t.task_unit_plan, " +
                 "t.task_unit_fact, (round(t.task_unit_fact/nullif(t.task_unit_plan, 0), 2))*100 vip, " +
@@ -303,11 +303,12 @@ public class RequestViewController {
                 "join public.stage st on st.task_id = t.task_id " +
                 "left join public.stage_daily sd on sd.stage_id = st.stage_id " +
                 "left join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
+                "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
                 "WHERE request_id = '" + request + "' " +
-                "GROUP BY t.task_number, t.task_name, s.status_name, t.task_unit_plan, t.task_unit_fact, t.task_pa_intensity, t.task_tz_intensity, t.req_date_start, t.req_date_end, t.task_out " +
+                "GROUP BY t.task_number, t.task_name, ta.tech_act_number, s.status_name, t.task_unit_plan, t.task_unit_fact, t.task_pa_intensity, t.task_tz_intensity, t.req_date_start, t.req_date_end, t.task_out " +
                 "ORDER BY t.task_number";
 
-        sqlSum = "SELECT '-', 'Итого', '-', to_char(min(t.req_date_start), 'DD.MM.YYYY') req_start, to_char(max(t.req_date_end), 'DD.MM.YYYY') req_end, " +
+        sqlSum = "SELECT '-', 'Итого', '-', '-', to_char(min(t.req_date_start), 'DD.MM.YYYY') req_start, to_char(max(t.req_date_end), 'DD.MM.YYYY') req_end, " +
                 "to_char(min(dw.daily_work_date), 'DD.MM.YYYY') min_start, min(t.req_date_start)-min(dw.daily_work_date) delta_start, to_char(max(dw.daily_work_date), 'DD.MM.YYYY') max_start, " +
                 "max(t.req_date_end)-max(dw.daily_work_date) delta_end, " +
                 "(SELECT CASE WHEN min(s.status_hierarchy) = 1 THEN 'в ожидании' " +
@@ -1349,6 +1350,9 @@ public class RequestViewController {
     // генерация русскоязычных названий колонок таблицы
     private void generateColName(String bdColName) {
         switch (bdColName) {
+            case "tech_act_number":
+                tableColName = "Номер ТехАкта";
+                break;
             case "task_name":
                 tableColName = "Наименование задачи";
                 break;

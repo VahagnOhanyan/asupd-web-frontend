@@ -14,8 +14,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import motyrev.code.DBconnection;
-import motyrev.domain.TaskEntity;
-import motyrev.domain.TechActEntity;
+import motyrev.domain.*;
 import motyrev.repo.RequestRepository;
 import motyrev.repo.TaskRepository;
 import motyrev.repo.TechActRepository;
@@ -24,6 +23,8 @@ import org.controlsfx.control.ListSelectionView;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Component
@@ -115,6 +116,18 @@ public class TechActLinkController {
         }
         this.requestNum = requestNum;
         lblRequest.setText("Номер ТехАкта: " + techActId);
+        /*Optional<RequestEntity> request = requestRepository.findById(requestNum);
+        if (request.isPresent()) {
+            ContractEntity contractEntity = request.get().getContractId();
+            if (contractEntity != null) {
+                List<String> taskList = taskRepository.findByRequestId(request.get()).stream().filter(v -> v.getTechActId().getTechActId() == 0 && v.getProjectId() != null).map(v -> v.getTaskNumber() + ", " + v.getTaskName()).collect(Collectors.toList());
+                for (String task :
+                        taskList) {
+
+                }
+            }
+        }*/
+
         taskView.getSourceItems().setAll(dataSource("SELECT t.task_number, t.task_name FROM public.task t " +
                 "join public.project p on p.project_id = t.project_id " +
                 "join public.contract_project cp on cp.project_id = p.project_id " +

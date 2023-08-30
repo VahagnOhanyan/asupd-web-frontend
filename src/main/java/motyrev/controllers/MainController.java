@@ -1304,7 +1304,7 @@ public class MainController {
     }
 
     private void setTechActLinkStage() {
-        fxWeaver.loadController(TechActLinkController.class).show("Привязка задач", exemp);
+        fxWeaver.loadController(TechActLinkController.class).show("Привязка задач", "", exemp);
     }
 
     private void setPassChangeStage(String title) {
@@ -1612,7 +1612,7 @@ public class MainController {
                                 "left join public.request r on ta.parent_request_id = r.request_id\n" +
                                 "left join public.task t on t.request_id = r.request_id\n" +
                                 "left join public.status s on s.status_id = t.status_id\n" +
-                                "left join public.contract ct on ct.contract_id = r.contract_id\n" +
+                                "left join public.contract ct on ct.contract_id = ta.parent_contract_id\n" +
                                 "left join public.customer cr on cr.customer_id = ct.customer_id\n" +
                                 "GROUP BY ta.tech_act_id, cr.customer_name, ct.contract_number, r.request_number , ta.tech_act_number, ta.tech_act_description, ta.period_start,\n" +
                                 "ta.period_end, s.status_name, ta.approved, ta.intensity\n" +

@@ -90,11 +90,13 @@ public class CheckBoxCell extends TableCell<TableColumnController, String> {
                 }
 
             }
+            System.out.println(removeList);
             for (String column :
                     removeList) {
                 rowColumns.remove(column);
             }
             removeList.clear();
+
             boolean isEmpty = true;
             for (Map.Entry<Integer, Map<String, String>> kv :
                     changesMap.entrySet()) {

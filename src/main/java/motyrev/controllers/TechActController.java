@@ -11,11 +11,11 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import motyrev.code.custom.ToggleSwitchCustom;
-import motyrev.domain.RequestEntity;
+import motyrev.domain.ContractEntity;
 import motyrev.domain.StatusEntity;
 import motyrev.domain.TaskEntity;
 import motyrev.domain.TechActEntity;
-import motyrev.repo.RequestRepository;
+import motyrev.repo.ContractRepository;
 import motyrev.repo.StatusRepository;
 import motyrev.repo.TaskRepository;
 import motyrev.repo.TechActRepository;
@@ -47,7 +47,7 @@ public class TechActController {
     @FXML
     private Button btnSave;
     @FXML
-    private ComboBox<String> requestBox;
+    private ComboBox<String> contractBox;
     @FXML
     private TextField txtTechAct;
     @FXML
@@ -56,12 +56,13 @@ public class TechActController {
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
-    private final RequestRepository requestRepository;
+    private final ContractRepository contractRepository;
     private final TechActRepository techActRepository;
-    RequestEntity requestEntity;
+    ContractEntity contractEntity;
     private final StatusRepository statusRepository;
     private final TaskRepository taskRepository;
     private final AlertController alertController;
+
 
     @FXML
     private void initialize() {
@@ -89,11 +90,11 @@ public class TechActController {
                 }
             }
         });
-        requestBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
-            if (!requestBox.getSelectionModel().isEmpty()) {
-                String requestId = requestBox.getValue().substring(0, requestBox.getValue().indexOf(","));
-                Optional<RequestEntity> request = requestRepository.findById(Integer.valueOf(requestId));
-                request.ifPresent(entity -> requestEntity = entity);
+        contractBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+            if (!contractBox.getSelectionModel().isEmpty()) {
+                String contractId = contractBox.getValue().substring(0, contractBox.getValue().indexOf(","));
+                Optional<ContractEntity> contract = contractRepository.findById(Integer.valueOf(contractId));
+                contract.ifPresent(entity -> contractEntity = entity);
                 txtTechAct.setDisable(false);
 
             }
@@ -120,11 +121,13 @@ public class TechActController {
     }
 
     private void calculateIntensityFromTasks(String techActId) {
-        TechActEntity techAct = techActRepository.findByTechActId(Integer.parseInt(techActId));
-        List<TaskEntity> taskList = taskRepository.findByTechActId(techAct);
-        double sum = taskList.stream().map(TaskEntity::getTaskPaIntensity).reduce(0.0, Double::sum);
-        intensity.setText(String.valueOf(sum));
-        techAct.setIntensity(sum);
+        Optional<TechActEntity> techAct = techActRepository.findById(Integer.parseInt(techActId));
+        if (techAct.isPresent()) {
+            List<TaskEntity> taskList = taskRepository.findByTechActId(techAct.get());
+            double sum = taskList.stream().map(TaskEntity::getTaskPaIntensity).reduce(0.0, Double::sum);
+            intensity.setText(String.valueOf(sum));
+            techAct.get().setIntensity(sum);
+        }
     }
 
     public void show(String title, String exemp) {
@@ -141,7 +144,7 @@ public class TechActController {
     }
 
     public void addData() {
-        requestBox.getItems().addAll(requestRepository.findAll().stream().map(v -> v.getRequestId() + ", " + v.getRequestNumber()).collect(Collectors.toList()));
+        contractBox.getItems().addAll(contractRepository.findAll().stream().map(v -> v.getContractId() + ", " + v.getContractNumber()).collect(Collectors.toList()));
 
     }
 
@@ -150,10 +153,13 @@ public class TechActController {
         if (btnSave.getText().contains("Добавить")) {
             techAct = new TechActEntity();
             techAct.setTechActNumber(txtTechAct.getText());
-            techAct.setParentRequestId(requestEntity);
-            techAct.setTechActName(requestEntity.getRequestNumber());
+            techAct.setParentContractId(contractEntity);
+            techAct.setTechActName(contractEntity.getContractNumber());
         } else {
-            techAct = techActRepository.findByTechActId(Integer.parseInt(id));
+            Optional<TechActEntity> techActOpt = techActRepository.findById(Integer.parseInt(id));
+            if (techActOpt.isPresent()) {
+                techAct = techActOpt.get();
+            }
         }
         Optional<StatusEntity> status = statusRepository.findByStatusName(statusBox.getValue());
         if (status.isPresent()) {
@@ -190,7 +196,7 @@ public class TechActController {
 
     public void setData(String id) {
         this.id = id;
-        requestBox.setDisable(true);
+        contractBox.setDisable(true);
         txtTechAct.setDisable(false);
         txtTechActDesc.setDisable(false);
         periodStart.setDisable(false);
@@ -200,31 +206,32 @@ public class TechActController {
         intensity.setDisable(false);
         inheritedSwitch.setDisable(false);
 
-        TechActEntity techAct = techActRepository.findByTechActId(Integer.parseInt(id));
-
-        txtTechAct.setText(techAct.getTechActNumber());
-        txtTechActDesc.setText(techAct.getTechActDescription());
-        if (techAct.getStart() != null) {
-            periodStart.setValue(techAct.getStart().toLocalDate());
-        }
-        if (techAct.getEnd() != null) {
-            periodEnd.setValue(techAct.getEnd().toLocalDate());
-        }
-        if (techAct.getApproved() != null) {
-            approvedDate.setValue(techAct.getApproved().toLocalDate());
-        }
-        if (techAct.getParentRequestId() != null) {
-            requestBox.setValue(techAct.getParentRequestId().getRequestNumber());
-        }
-        if (techAct.getStatusId() != null) {
-            statusBox.setValue(techAct.getStatusId().getStatusName());
-        }
-        if (techAct.getInherited() != null) {
-            inheritedSwitch.setSelected(techAct.getInherited());
-            intensity.setDisable(inheritedSwitch.isSelected());
-        }
-        if (techAct.getIntensity() != null) {
-            intensity.setText(String.valueOf(techAct.getIntensity()));
+        Optional<TechActEntity> techAct = techActRepository.findById(Integer.parseInt(id));
+        if (techAct.isPresent()) {
+            txtTechAct.setText(techAct.get().getTechActNumber());
+            txtTechActDesc.setText(techAct.get().getTechActDescription());
+            if (techAct.get().getStart() != null) {
+                periodStart.setValue(techAct.get().getStart().toLocalDate());
+            }
+            if (techAct.get().getEnd() != null) {
+                periodEnd.setValue(techAct.get().getEnd().toLocalDate());
+            }
+            if (techAct.get().getApproved() != null) {
+                approvedDate.setValue(techAct.get().getApproved().toLocalDate());
+            }
+            if (techAct.get().getParentContractId() != null) {
+                contractBox.setValue(techAct.get().getParentContractId().getContractNumber());
+            }
+            if (techAct.get().getStatusId() != null) {
+                statusBox.setValue(techAct.get().getStatusId().getStatusName());
+            }
+            if (techAct.get().getInherited() != null) {
+                inheritedSwitch.setSelected(techAct.get().getInherited());
+                intensity.setDisable(inheritedSwitch.isSelected());
+            }
+            if (techAct.get().getIntensity() != null) {
+                intensity.setText(String.valueOf(techAct.get().getIntensity()));
+            }
         }
     }
 
@@ -236,8 +243,8 @@ public class TechActController {
         txtTechAct.clear();
         txtTechActDesc.clear();
         btnSave.setDisable(true);
-        requestBox.getSelectionModel().clearSelection();
-        requestBox.getItems().clear();
+        contractBox.getSelectionModel().clearSelection();
+        contractBox.getItems().clear();
         periodStart.setValue(null);
         periodEnd.setValue(null);
         approvedDate.setValue(null);

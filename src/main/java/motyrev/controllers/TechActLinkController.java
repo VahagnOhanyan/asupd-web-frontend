@@ -36,16 +36,9 @@ public class TechActLinkController {
     @FXML
     private ListSelectionView taskView;
     @FXML
-    private Label lblRequest;
+    private Label lblTechAct;
     @FXML
     private TextField fldSearch;
-
-    int requestNum;
-    String requestNumber = null;
-
-/*    private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-    private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-    private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
 
     private ObservableList<ObservableList<String>> dataSelectSource = FXCollections.observableArrayList();
     private ObservableList<ObservableList<String>> dataSelectTarget = FXCollections.observableArrayList();
@@ -58,7 +51,10 @@ public class TechActLinkController {
     private final RequestRepository requestRepository;
     private final TechActRepository techActRepository;
     private String techActId;
+    private String techActNumber;
+    private int contractNum;
     private final TaskRepository taskRepository;
+    private TechActEntity techActEntity;
 
     @FXML
     private void initialize() {
@@ -91,31 +87,28 @@ public class TechActLinkController {
         return filteredList;
     }
 
-    public void show(String title, String exemp) {
-        addData(exemp);
+    public void show(String title, String techActNumber, String techActId) {
+        addData(techActNumber, techActId);
         stage.setTitle(title);
         stage.showAndWait();
     }
 
-    public void addData(String techActId) {
+    public void addData(String techActNumber, String techActId) {
+        Optional<TechActEntity> techAct = Optional.empty();
+        this.techActNumber = techActNumber;
         this.techActId = techActId;
-        int requestNum = techActRepository.findByTechActId(Integer.parseInt(techActId)).getParentRequestId().getRequestId();
-        dBconnection.openDB();
-        dBconnection.query("select request_number from request r WHERE r.request_id = " + requestNum);
-        try {
-            while (dBconnection.getRs().next()) {
-                requestNumber = dBconnection.getRs().getString(1);
-            }
-            dBconnection.queryClose();
-            dBconnection.closeDB();
-        } catch (Exception e) {
-        /*    errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
-            e.printStackTrace();
+        if (!techActNumber.equals("")) {
+            techAct = techActRepository.findByTechActNumber(techActNumber);
+        } else if (!techActId.equals("")) {
+            techAct = techActRepository.findById(Integer.valueOf(techActId));
         }
-        this.requestNum = requestNum;
-        lblRequest.setText("Номер ТехАкта: " + techActId);
+
+        if (techAct.isPresent()) {
+            techActEntity = techAct.get();
+            this.techActId = String.valueOf(techActEntity.getTechActId());
+            this.techActNumber = techActEntity.getTechActNumber();
+            contractNum = techActEntity.getParentContractId().getContractId();
+            lblTechAct.setText("Номер ТехАкта: " + techActNumber);
         /*Optional<RequestEntity> request = requestRepository.findById(requestNum);
         if (request.isPresent()) {
             ContractEntity contractEntity = request.get().getContractId();
@@ -128,15 +121,16 @@ public class TechActLinkController {
             }
         }*/
 
-        taskView.getSourceItems().setAll(dataSource("SELECT t.task_number, t.task_name FROM public.task t " +
-                "join public.project p on p.project_id = t.project_id " +
-                "join public.contract_project cp on cp.project_id = p.project_id " +
-                "join public.contract c on c.contract_id = cp.contract_id " +
-                "join public.request r on r.contract_id = c.contract_id " +
-                "WHERE r.request_id = '" + requestNum + "' AND t.tech_act_id IS NULL " + "ORDER BY t.task_number ASC"));
+            taskView.getSourceItems().setAll(dataSource("SELECT t.task_number, t.task_name FROM public.task t " +
+                    "join public.project p on p.project_id = t.project_id " +
+                    "join public.contract_project cp on cp.project_id = p.project_id " +
+                    "join public.contract c on c.contract_id = cp.contract_id " +
+                    /*   "join public.request r on r.contract_id = c.contract_id " +*/
+                    "WHERE c.contract_id = '" + contractNum + "' AND t.tech_act_id IS NULL " + "ORDER BY t.task_number ASC"));
 
-        taskView.getTargetItems().setAll(dataTarget("SELECT task_number, task_name FROM public.task " +
-                "WHERE tech_act_id = '" + techActId + "' " + "ORDER BY task_number ASC"));
+            taskView.getTargetItems().setAll(dataTarget("SELECT task_number, task_name FROM public.task " +
+                    "WHERE tech_act_id = " + this.techActId +  " ORDER BY task_number ASC"));
+        }
     }
 
     public void saveData(ActionEvent actionEvent) {
@@ -145,7 +139,7 @@ public class TechActLinkController {
 
             for (Object taskTarget : taskView.getTargetItems()) {
 
-                taskRepository.updateTechActIdByTaskNumber(techActRepository.findByTechActId(Integer.parseInt(techActId)), taskTarget.toString().substring(1, taskTarget.toString().indexOf(",")));
+                taskRepository.updateTechActIdByTaskNumber(techActEntity, taskTarget.toString().substring(1, taskTarget.toString().indexOf(",")));
             }
             calculateIntensityFromTasks(techActId);
         }
@@ -160,11 +154,13 @@ public class TechActLinkController {
     }
 
     private void calculateIntensityFromTasks(String techActId) {
-        TechActEntity techAct = techActRepository.findByTechActId(Integer.parseInt(techActId));
-        List<TaskEntity> taskList = taskRepository.findByTechActId(techAct);
-        double sum = taskList.stream().map(TaskEntity::getTaskPaIntensity).reduce(0.0, Double::sum);
-        techAct.setIntensity(sum);
-        techActRepository.updateIntensityByTechActId(sum, Integer.parseInt(techActId));
+        Optional<TechActEntity> techAct = techActRepository.findByTechActNumber(techActNumber);
+        if (techAct.isPresent()) {
+            List<TaskEntity> taskList = taskRepository.findByTechActId(techAct.get());
+            double sum = taskList.stream().map(TaskEntity::getTaskPaIntensity).reduce(0.0, Double::sum);
+            techAct.get().setIntensity(sum);
+            techActRepository.updateIntensityByTechActId(sum, Integer.parseInt(techActId));
+        }
     }
 
     private ObservableList dataSource(String k) {

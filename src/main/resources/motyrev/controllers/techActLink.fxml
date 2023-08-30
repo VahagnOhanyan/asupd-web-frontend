@@ -9,7 +9,7 @@
     <children>
         <TextField fx:id="fldSearch" alignment="CENTER_RIGHT" layoutX="23.0" layoutY="40.0" prefHeight="25.0" prefWidth="230.0" promptText="Введите значение"/>
         <ListSelectionView fx:id="taskView" layoutX="14.0" layoutY="66.0" prefHeight="257.0" prefWidth="441.0" AnchorPane.bottomAnchor="-1.0" AnchorPane.leftAnchor="14.0" AnchorPane.rightAnchor="135.0" AnchorPane.topAnchor="66.0"/>
-        <Label fx:id="lblRequest" layoutX="23.0" layoutY="14.0" text="Задача" AnchorPane.leftAnchor="23.0" AnchorPane.topAnchor="14.0"/>
+        <Label fx:id="lblTechAct" layoutX="23.0" layoutY="14.0" AnchorPane.leftAnchor="23.0" AnchorPane.topAnchor="14.0"/>
         <Button fx:id="btnSave" layoutX="474.0" layoutY="108.0" mnemonicParsing="false" onAction="#saveData" prefHeight="31.0" prefWidth="91.0" text="Сохранить" AnchorPane.rightAnchor="28.0"/>
         <Button layoutX="474.0" layoutY="160.0" mnemonicParsing="false" onAction="#actionClose" prefHeight="31.0" prefWidth="91.0" text="Отмена" AnchorPane.rightAnchor="28.0"/>
     </children>

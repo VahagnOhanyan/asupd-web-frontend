@@ -13,22 +13,36 @@ import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import motyrev.code.DBconnection;
+import motyrev.code.custom.ListButtonCell;
+import motyrev.domain.ContractEntity;
+import motyrev.domain.RequestEntity;
+import motyrev.domain.TechActEntity;
+import motyrev.repo.ContractRepository;
+import motyrev.repo.RequestRepository;
+import motyrev.repo.TechActRepository;
+import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.controlsfx.control.ListSelectionView;
-import motyrev.code.DBconnection;
 import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Component
 @FxmlView("requestLink.fxml")
 public class RequestLinkController {
 
+
     @FXML
     private Button btnSave;
     @FXML
     private ListSelectionView taskView;
+    @FXML
+    public ListSelectionView<String> techActView;
     @FXML
     private Label lblRequest;
     @FXML
@@ -36,11 +50,12 @@ public class RequestLinkController {
 
     String requestNum = null;
     String requestNumber = null;
+    String contractId = null;
 
-/*    private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-    private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-    private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
-
+    /*    private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
+        private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
+        private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
+    private final FxWeaver fxWeaver;
     private ObservableList<ObservableList<String>> dataSelectSource = FXCollections.observableArrayList();
     private ObservableList<ObservableList<String>> dataSelectTarget = FXCollections.observableArrayList();
 
@@ -49,6 +64,9 @@ public class RequestLinkController {
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
+    private final TechActRepository techActRepository;
+    private final RequestRepository requestRepository;
+    private final ContractRepository contractRepository;
 
     @FXML
     private void initialize() {
@@ -59,9 +77,15 @@ public class RequestLinkController {
         stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
         stage.setOnCloseRequest(arg0 -> formClear());
-
+        //techActView.setVisible(!(ContextController.authorities.containsKey("readTechActs") && ContextController.authorities.get("readTechActs") == 1));
+       /* if(!techActView.isVisible()){
+            taskView.s
+        }*/
         taskView.setSourceHeader(new Label("Свободные задачи"));
         taskView.setTargetHeader(new Label("Задачи в заявке"));
+        techActView.setSourceHeader(new Label("Свободные ТехАкты"));
+        techActView.setTargetHeader(new Label("ТехАкты в заявке"));
+
         fldSearch.textProperty().addListener((observable, oldValue, newValue) ->
                 taskView.getSourceItems().setAll(filterList(dataSelectSource, newValue)));
     }
@@ -88,21 +112,10 @@ public class RequestLinkController {
     }
 
     public void addData(String requestNum) {
-        dBconnection.openDB();
-        dBconnection.query("select request_number from request r WHERE r.request_id = " + requestNum);
-        try {
-            while (dBconnection.getRs().next()) {
-                requestNumber = dBconnection.getRs().getString(1);
-            }
-            dBconnection.queryClose();
-            dBconnection.closeDB();
-        } catch (Exception e) {
-        /*    errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
-            e.printStackTrace();
-        }
         this.requestNum = requestNum;
+        Optional<RequestEntity> request = requestRepository.findById(Integer.valueOf(requestNum));
+        request.ifPresent(requestEntity -> requestNumber = requestEntity.getRequestNumber());
+        request.ifPresent(requestEntity -> contractId = String.valueOf(requestEntity.getContractId().getContractId()));
         lblRequest.setText("Номер заявки: " + requestNumber);
         taskView.getSourceItems().setAll(dataSource("SELECT t.task_number, t.task_name FROM public.task t " +
                 "join public.project p on p.project_id = t.project_id " +
@@ -113,6 +126,45 @@ public class RequestLinkController {
 
         taskView.getTargetItems().setAll(dataTarget("SELECT task_number, task_name FROM public.task " +
                 "WHERE request_id = '" + requestNum + "' " + "ORDER BY task_number ASC"));
+
+        // techActView.setOnMouseClicked(event -> setTechActLinkStage(requestNum));
+        Optional<ContractEntity> contract = contractRepository.findById(Integer.valueOf(contractId));
+        if (contract.isPresent()) {
+            List<String> techActs = techActRepository.findByParentContractIdAndParentRequestIdOrderByTechActNumberAsc(contract.get(), null).stream().map(v -> v.getTechActNumber() + ", " + v.getTechActName()).collect(Collectors.toList());
+            for (String ta :
+                    techActs) {
+                techActView.getSourceItems().add(ta);
+
+            }
+
+        }
+
+        /*        techActView.getSourceItems().setAll(dataSource("SELECT ta.tech_act_number, ta.tech_act_name FROM public.tech_act ta " +
+         *//* "left join public.task t on t.tech_act_id = ta.tech_act_id " +
+                "join public.project p on p.project_id = t.project_id " +
+                "join public.contract_project cp on cp.project_id = p.project_id " +
+                "join public.contract c on c.contract_id = cp.contract_id " +
+                "join public.request r on r.contract_id = c.contract_id " +*//*
+                "WHERE ta.parent_contract_id = '" + contractId + "' AND ta.parent_request_id IS NULL " + "ORDER BY ta.tech_act_number ASC"));*/
+        Optional<RequestEntity> req = requestRepository.findById(Integer.valueOf(requestNum));
+        if (req.isPresent()) {
+            List<String> techActs = techActRepository.findByParentRequestIdOrderByTechActNumberAsc(req.get()).stream().map(v -> v.getTechActNumber() + ", " + v.getTechActName()).collect(Collectors.toList());
+            for (String ta :
+                    techActs) {
+                techActView.getTargetItems().add(ta);
+
+            }
+        }
+        techActView.setCellFactory(param -> new ListButtonCell(fxWeaver));
+
+     /*   techActView.getTargetItems().setAll(dataTarget("SELECT ta.tech_act_number, ta.tech_act_name FROM public.tech_act ta " +
+                "WHERE ta.parent_request_id = '" + requestNum + "' " + "ORDER BY ta.tech_act_number ASC"));*/
+        //   techActView.setOnMouseClicked(event -> setTechActLinkStage(requestNum));
+
+     /*   techActView.sourceItemsProperty().addListener((observable, oldValue, newValue) -> {
+            setTechActLinkStage(requestNum);
+
+        });*/
     }
 
     public void saveData(ActionEvent actionEvent) {
@@ -133,6 +185,27 @@ public class RequestLinkController {
 
                     dBconnection.getStmt().executeUpdate("UPDATE public.task SET request_id = default " +
                             "WHERE task_number = '" + taskSource.toString().substring(1, taskSource.toString().indexOf(",")) + "'");
+                }
+            }
+
+            dBconnection.getC().commit();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        try {
+            if (techActView.getTargetItems().size() != 0) {
+                for (Object techActTarget : techActView.getTargetItems()) {
+                    Optional<RequestEntity> request = requestRepository.findById(Integer.valueOf(requestNum));
+                    request.ifPresent(requestEntity -> techActRepository.updateParentRequestIdByTechActNumber(requestEntity, techActTarget.toString().substring(0, techActTarget.toString().indexOf(","))));
+                }
+            }
+
+            dBconnection.getC().commit();
+
+            if (techActView.getSourceItems().size() != 0) {
+                for (Object techActSource : techActView.getSourceItems()) {
+                    techActRepository.updateParentRequestIdByTechActNumber(null, techActSource.toString().substring(0, techActSource.toString().indexOf(",")));
+
                 }
             }
 

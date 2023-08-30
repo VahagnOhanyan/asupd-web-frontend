@@ -45,6 +45,9 @@ public class TechActEntity {
     @JoinColumn(name = "parent_request_id", referencedColumnName = "request_id")
     private RequestEntity parentRequestId;
     @ManyToOne
+    @JoinColumn(name = "parent_contract_id", referencedColumnName = "contract_id")
+    private ContractEntity parentContractId;
+    @ManyToOne
     @JoinColumn(name = "status_id")
     private StatusEntity statusId;
     @Basic

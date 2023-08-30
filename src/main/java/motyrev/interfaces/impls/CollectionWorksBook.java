@@ -47,6 +47,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
     private String customer;
     private String contract;
     private String request;
+    private String techAct;
     private String designation;
     private String workName;
     private String intensity;
@@ -90,6 +91,8 @@ public class CollectionWorksBook implements WorksBook, Serializable {
     private final StageTypeRepository stageTypeRepository;
     private final UserRepository userRepository;
     private final TaskPlanRepository taskPlanRepository;
+    private final TechActRepository techActRepository;
+    private final ContractRepository contractRepository;
 
 
     //deprecated since 07.04.2018 in order to import modifying
@@ -594,8 +597,9 @@ public class CollectionWorksBook implements WorksBook, Serializable {
 
         dBconnection.openDB();
         if (MainController.role.equalsIgnoreCase("Super_user") || MainController.role.equalsIgnoreCase("Admin") || MainController.role.equalsIgnoreCase("АУП") || MainController.role.equalsIgnoreCase("Менеджер проекта")) {
-            dBconnection.query("SELECT cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name FROM public.task t " +
+            dBconnection.query("SELECT cr.customer_name, r.request_number, ta.tech_act_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name FROM public.task t " +
                     "join public.stage s on s.task_id = t.task_id " +
+                    "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
                     "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
                     "join public.project p on p.project_id = t.project_id " +
                     "join public.contract_project cp on cp.project_id = p.project_id " +
@@ -606,11 +610,12 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     "left join public.request r on r.request_id = t.request_id " +
                     "join public.customer cr on cr.customer_id = ct.customer_id " +
                     "WHERE ct.contract_number = '" + contractNumber + "' AND " + period + " " +
-                    "GROUP BY cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 " +
+                    "GROUP BY cr.customer_name, r.request_number, ta.tech_act_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 " +
                     "ORDER BY t.task_number");
         } else if (MainController.role.equalsIgnoreCase("Начальник отдела") || MainController.role.equalsIgnoreCase("Ведущий специалист")) {
-            dBconnection.query("SELECT cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name FROM public.task t " +
+            dBconnection.query("SELECT cr.customer_name, r.request_number, ta.tech_act_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name FROM public.task t " +
                     "join public.stage s on s.task_id = t.task_id " +
+                    "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
                     "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
                     "join public.project p on p.project_id = t.project_id " +
                     "join public.contract_project cp on cp.project_id = p.project_id " +
@@ -624,7 +629,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     "left join public.user_subordination us on us.user_sub_id = u.user_id " +
                     "WHERE ct.contract_number = '" + contractNumber + "' AND " + period + " AND " +
                     "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
-                    "GROUP BY cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 " +
+                    "GROUP BY cr.customer_name, r.request_number, ta.tech_act_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 " +
                     "ORDER BY t.task_number");
         } else {
             dBconnection.query("");
@@ -638,12 +643,13 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             customer = dBconnection.getRs().getString(1);
             contract = contractNumber;
             request = dBconnection.getRs().getString(2);
-            designation = dBconnection.getRs().getString(3);
-            pa_intensity = dBconnection.getRs().getString(4);
-            tz_intensity = dBconnection.getRs().getString(5);
-            uom = dBconnection.getRs().getString(6);
-            uom_plan = dBconnection.getRs().getString(7);
-            uom_fact = dBconnection.getRs().getString(8);
+            techAct = dBconnection.getRs().getString(3);
+            designation = dBconnection.getRs().getString(4);
+            pa_intensity = dBconnection.getRs().getString(5);
+            tz_intensity = dBconnection.getRs().getString(6);
+            uom = dBconnection.getRs().getString(7);
+            uom_plan = dBconnection.getRs().getString(8);
+            uom_fact = dBconnection.getRs().getString(9);
 
             if (MainController.role.equalsIgnoreCase("Super_user") || MainController.role.equalsIgnoreCase("Admin") || MainController.role.equalsIgnoreCase("АУП") || MainController.role.equalsIgnoreCase("Менеджер проекта")) {
                 dBconnection.serviceQuery("SELECT sum(daily_intensity) FROM public.daily_work dw " +
@@ -805,16 +811,16 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                 uom_fact = "0";
             }
 
-            status_id = dBconnection.getRs().getString(9);
-            outsource = dBconnection.getRs().getString(10);
-            project = dBconnection.getRs().getString(11);
+            status_id = dBconnection.getRs().getString(10);
+            outsource = dBconnection.getRs().getString(11);
+            project = dBconnection.getRs().getString(12);
 
-            workslist.add(new Works(num, customer, contract, request, designation, pa_intensity, tz_intensity, uom, uom_plan, uom_fact, stage_recieve, stage_execute, stage_escort,
+            workslist.add(new Works(num, customer, contract, request, techAct, designation, pa_intensity, tz_intensity, uom, uom_plan, uom_fact, stage_recieve, stage_execute, stage_escort,
                     stage_check, stage_approve, status_id, outsource, project));
         }
 
-
     }
+
 
     private String getCellStringValue(HSSFCell cell) {
         String cellValue = "";

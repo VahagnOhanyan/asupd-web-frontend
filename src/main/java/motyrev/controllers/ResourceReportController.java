@@ -1265,62 +1265,64 @@ public class ResourceReportController {
                         row.getCell(3).setCellStyle(cellStyle);
                         row.createCell(4).setCellValue(work.getRequest());
                         row.getCell(4).setCellStyle(cellStyle);
-                        row.createCell(5).setCellValue(work.getDesignation());
-                        row.getCell(5).setCellStyle(cellStyle5);
-                        row.createCell(6).setCellValue(Double.parseDouble(work.getStage_recieve()));
-                        row.getCell(6).setCellStyle(cellStyle2);
+                        row.createCell(5).setCellValue(work.getTechAct());
+                        row.getCell(5).setCellStyle(cellStyle);
+                        row.createCell(6).setCellValue(work.getDesignation());
+                        row.getCell(6).setCellStyle(cellStyle5);
+                        row.createCell(7).setCellValue(Double.parseDouble(work.getStage_recieve()));
+                        row.getCell(7).setCellStyle(cellStyle2);
 
                         if (work.getOutsource().equals("f")) {
-                            row.createCell(7).setCellValue(Double.parseDouble(work.getStage_execute()));
+                            row.createCell(8).setCellValue(Double.parseDouble(work.getStage_execute()));
                             if (Double.parseDouble(work.getPa_intensity()) - Double.parseDouble(work.getStage_execute()) >= 0) {
-                                row.getCell(7).setCellStyle(cellStyle2);
+                                row.getCell(8).setCellStyle(cellStyle2);
                             } else {
-                                row.getCell(7).setCellStyle(cellStyle13);
+                                row.getCell(8).setCellStyle(cellStyle13);
                             }
                         } else {
-                            row.createCell(7).setCellValue("outsource:" + work.getPa_intensity());
-                            row.getCell(7).setCellStyle(cellStyle3);
+                            row.createCell(8).setCellValue("outsource:" + work.getPa_intensity());
+                            row.getCell(8).setCellStyle(cellStyle3);
 
                             count_outsource += Double.parseDouble(work.getPa_intensity());
                         }
 
-                        row.createCell(8).setCellValue(Double.parseDouble(work.getStage_escort()));
-                        row.getCell(8).setCellStyle(cellStyle2);
-                        row.createCell(9).setCellValue(Double.parseDouble(work.getStage_check()));
+                        row.createCell(9).setCellValue(Double.parseDouble(work.getStage_escort()));
                         row.getCell(9).setCellStyle(cellStyle2);
-                        row.createCell(10).setCellValue(Double.parseDouble(work.getStage_approve()));
+                        row.createCell(10).setCellValue(Double.parseDouble(work.getStage_check()));
                         row.getCell(10).setCellStyle(cellStyle2);
+                        row.createCell(11).setCellValue(Double.parseDouble(work.getStage_approve()));
+                        row.getCell(11).setCellStyle(cellStyle2);
 
-                        row.createCell(11).setCellValue(work.getStatus_id());
+                        row.createCell(12).setCellValue(work.getStatus_id());
                         if (work.getStatus_id().equals("утверждено")) {
-                            row.getCell(11).setCellStyle(cellStyle8);
+                            row.getCell(12).setCellStyle(cellStyle8);
                         } else if (work.getStatus_id().equals("в работе")) {
-                            row.getCell(11).setCellStyle(cellStyle9);
+                            row.getCell(12).setCellStyle(cellStyle9);
                         } else if (work.getStatus_id().equals("проверено")) {
-                            row.getCell(11).setCellStyle(cellStyle11);
+                            row.getCell(12).setCellStyle(cellStyle11);
                         } else if (work.getStatus_id().equals("выполнено")) {
-                            row.getCell(11).setCellStyle(cellStyle10);
+                            row.getCell(12).setCellStyle(cellStyle10);
                         } else if (work.getStatus_id().equals("в ожидании")) {
-                            row.getCell(11).setCellStyle(cellStyle12);
+                            row.getCell(12).setCellStyle(cellStyle12);
                         }
 
-                        row.createCell(12).setCellValue(work.getUom() + ": " + Double.parseDouble(work.getUom_plan()));
-                        row.getCell(12).setCellStyle(cellStyle2);
-
-                        row.createCell(13).setCellValue(Double.parseDouble(work.getUom_fact()));
+                        row.createCell(13).setCellValue(work.getUom() + ": " + Double.parseDouble(work.getUom_plan()));
                         row.getCell(13).setCellStyle(cellStyle2);
 
-                        if (Double.parseDouble(work.getUom_plan()) > 0) {
-                            row.createCell(14).setCellValue(Double.parseDouble(work.getUom_fact()) / Double.parseDouble(work.getUom_plan()));
-                        } else {
-                            row.createCell(14).setCellValue(0);
-                        }
-                        row.getCell(14).setCellStyle(cellStyle17);
+                        row.createCell(14).setCellValue(Double.parseDouble(work.getUom_fact()));
+                        row.getCell(14).setCellStyle(cellStyle2);
 
-                        row.createCell(15).setCellValue(Double.parseDouble(work.getPa_intensity()));
-                        row.getCell(15).setCellStyle(cellStyle4);
-                        row.createCell(16).setCellValue(Double.parseDouble(work.getTz_intensity()));
+                        if (Double.parseDouble(work.getUom_plan()) > 0) {
+                            row.createCell(15).setCellValue(Double.parseDouble(work.getUom_fact()) / Double.parseDouble(work.getUom_plan()));
+                        } else {
+                            row.createCell(15).setCellValue(0);
+                        }
+                        row.getCell(15).setCellStyle(cellStyle17);
+
+                        row.createCell(16).setCellValue(Double.parseDouble(work.getPa_intensity()));
                         row.getCell(16).setCellStyle(cellStyle4);
+                        row.createCell(17).setCellValue(Double.parseDouble(work.getTz_intensity()));
+                        row.getCell(17).setCellStyle(cellStyle4);
 
                         if (work.getOutsource().equals("f")) {
                             sum_intensity = Double.parseDouble(work.getStage_recieve()) + Double.parseDouble(work.getStage_execute()) +
@@ -1334,31 +1336,31 @@ public class ResourceReportController {
                             count_spent += sum_intensity - Double.parseDouble(work.getPa_intensity());
                         }
 
-                        row.createCell(17).setCellValue(sum_intensity);
-                        row.getCell(17).setCellStyle(cellStyle4);
+                        row.createCell(18).setCellValue(sum_intensity);
+                        row.getCell(18).setCellStyle(cellStyle4);
 
                         if (sum_intensity != 0) {
-                            row.createCell(18).setCellValue(Double.parseDouble(work.getTz_intensity()) / sum_intensity);
+                            row.createCell(19).setCellValue(Double.parseDouble(work.getTz_intensity()) / sum_intensity);
                         } else {
-                            row.createCell(18).setCellValue(0);
+                            row.createCell(19).setCellValue(0);
                         }
 
                         if ((sum_intensity != 0) && ((Double.parseDouble(work.getTz_intensity()) / sum_intensity) >= 1)) {
-                            row.getCell(18).setCellStyle(cellStyle16);
+                            row.getCell(19).setCellStyle(cellStyle16);
                         } else if ((sum_intensity != 0) && ((Double.parseDouble(work.getTz_intensity()) / sum_intensity) < 1) &&
                                 ((Double.parseDouble(work.getTz_intensity()) / sum_intensity) > 0)) {
-                            row.getCell(18).setCellStyle(cellStyle13);
+                            row.getCell(19).setCellStyle(cellStyle13);
                         } else if ((sum_intensity == 0) || (Double.parseDouble(work.getTz_intensity()) == 0)) {
-                            row.getCell(18).setCellStyle(cellStyle2);
+                            row.getCell(19).setCellStyle(cellStyle2);
                         }
 
                         delta = Double.parseDouble(work.getTz_intensity()) - sum_intensity;
 
-                        row.createCell(19).setCellValue(delta);
+                        row.createCell(20).setCellValue(delta);
                         if (delta > 0) {
-                            row.getCell(19).setCellStyle(cellStyle4);
+                            row.getCell(20).setCellStyle(cellStyle4);
                         } else {
-                            row.getCell(19).setCellStyle(cellStyle6);
+                            row.getCell(20).setCellStyle(cellStyle6);
                         }
 
                         count_pa_intensity += Double.parseDouble(work.getPa_intensity());
@@ -1375,49 +1377,49 @@ public class ResourceReportController {
                     }
 
                     Row row = nextSheet.createRow(i + 1);
-                    row.createCell(5).setCellValue(TOTAL);
-                    row.getCell(5).setCellStyle(cellStyle);
-                    row.createCell(6).setCellValue(count_recieve);
-                    row.getCell(6).setCellStyle(cellStyle2);
-                    row.createCell(7).setCellValue(count_execute);
+                    row.createCell(6).setCellValue(TOTAL);
+                    row.getCell(6).setCellStyle(cellStyle);
+                    row.createCell(7).setCellValue(count_recieve);
                     row.getCell(7).setCellStyle(cellStyle2);
-                    row.createCell(8).setCellValue(count_escort);
+                    row.createCell(8).setCellValue(count_execute);
                     row.getCell(8).setCellStyle(cellStyle2);
-                    row.createCell(9).setCellValue(count_check);
+                    row.createCell(9).setCellValue(count_escort);
                     row.getCell(9).setCellStyle(cellStyle2);
-                    row.createCell(10).setCellValue(count_approve);
+                    row.createCell(10).setCellValue(count_check);
                     row.getCell(10).setCellStyle(cellStyle2);
-                    row.createCell(11).setCellValue("-");
-                    row.getCell(11).setCellStyle(cellStyle);
+                    row.createCell(11).setCellValue(count_approve);
+                    row.getCell(11).setCellStyle(cellStyle2);
                     row.createCell(12).setCellValue("-");
                     row.getCell(12).setCellStyle(cellStyle);
                     row.createCell(13).setCellValue("-");
                     row.getCell(13).setCellStyle(cellStyle);
                     row.createCell(14).setCellValue("-");
                     row.getCell(14).setCellStyle(cellStyle);
-                    row.createCell(15).setCellValue(count_pa_intensity);
-                    row.getCell(15).setCellStyle(cellStyle4);
-                    row.createCell(16).setCellValue(count_tz_intensity);
+                    row.createCell(15).setCellValue("-");
+                    row.getCell(15).setCellStyle(cellStyle);
+                    row.createCell(16).setCellValue(count_pa_intensity);
                     row.getCell(16).setCellStyle(cellStyle4);
-                    row.createCell(17).setCellValue(count_spent);
+                    row.createCell(17).setCellValue(count_tz_intensity);
                     row.getCell(17).setCellStyle(cellStyle4);
+                    row.createCell(18).setCellValue(count_spent);
+                    row.getCell(18).setCellStyle(cellStyle4);
 
                     if (count_spent != 0) {
-                        row.createCell(18).setCellValue(count_tz_intensity / count_spent);
+                        row.createCell(19).setCellValue(count_tz_intensity / count_spent);
                     } else {
-                        row.createCell(18).setCellValue(0);
+                        row.createCell(19).setCellValue(0);
                     }
 
                     if ((count_spent != 0) && (count_tz_intensity / count_spent >= 1)) {
-                        row.getCell(18).setCellStyle(cellStyle16);
+                        row.getCell(19).setCellStyle(cellStyle16);
                     } else if ((count_spent != 0) && (count_tz_intensity / count_spent < 1) && (count_tz_intensity / count_spent > 0)) {
-                        row.getCell(18).setCellStyle(cellStyle13);
+                        row.getCell(19).setCellStyle(cellStyle13);
                     } else if ((count_spent == 0) || (count_tz_intensity == 0)) {
-                        row.getCell(18).setCellStyle(cellStyle2);
+                        row.getCell(19).setCellStyle(cellStyle2);
                     }
 
-                    row.createCell(19).setCellValue(count_delta);
-                    row.getCell(19).setCellStyle(cellStyle4);
+                    row.createCell(20).setCellValue(count_delta);
+                    row.getCell(20).setCellStyle(cellStyle4);
 
                     Row firstSheetRow = sheet.createRow(j);
                     firstSheetRow.createCell(1).setCellValue(j - 1);

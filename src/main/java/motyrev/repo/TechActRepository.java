@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface TechActRepository extends JpaRepository<TechActEntity, Integer> {
+    List<TechActEntity> findByParentContractId(ContractEntity parentContractId);
     List<TechActEntity> findByParentRequestIdOrderByTechActNumberAsc(RequestEntity parentRequestId);
 
     List<TechActEntity> findByParentContractIdAndParentRequestIdOrderByTechActNumberAsc(ContractEntity parentContractId, RequestEntity parentRequestId);

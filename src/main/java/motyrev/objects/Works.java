@@ -14,6 +14,8 @@ public class Works {
     private SimpleStringProperty customer = new SimpleStringProperty("");
     private SimpleStringProperty contract = new SimpleStringProperty("");
     private SimpleStringProperty request = new SimpleStringProperty("");
+
+    private SimpleStringProperty techAct = new SimpleStringProperty("");
     private SimpleStringProperty designation = new SimpleStringProperty("");
     private SimpleStringProperty workName = new SimpleStringProperty("");
     private SimpleStringProperty intensity = new SimpleStringProperty("");
@@ -118,12 +120,13 @@ public class Works {
         this.project = new SimpleStringProperty(project);
     }
 
-    public Works(String num, String customer, String contract, String request, String designation, String pa_intensity, String tz_intensity, String uom, String uom_plan, String uom_fact, String stage_recieve, String stage_execute, String stage_escort,
+    public Works(String num, String customer, String contract, String request,String techAct, String designation, String pa_intensity, String tz_intensity, String uom, String uom_plan, String uom_fact, String stage_recieve, String stage_execute, String stage_escort,
                  String stage_check, String stage_approve, String status_id, String outsource, String project) {
         this.num = new SimpleStringProperty(num);
         this.customer = new SimpleStringProperty(customer);
         this.contract = new SimpleStringProperty(contract);
         this.request = new SimpleStringProperty(request);
+        this.techAct = new SimpleStringProperty(techAct);
         this.designation = new SimpleStringProperty(designation);
         this.pa_intensity = new SimpleStringProperty(pa_intensity);
         this.tz_intensity = new SimpleStringProperty(tz_intensity);
@@ -395,6 +398,30 @@ public class Works {
 
     public void setRequest(String request) {
         this.request.set(request);
+    }
+
+    public void setUser_fullname(String user_fullname) {
+        this.user_fullname.set(user_fullname);
+    }
+
+    public String getTechAct() {
+        return techAct.get();
+    }
+
+    public SimpleStringProperty techActProperty() {
+        return techAct;
+    }
+
+    public void setTechAct(String techAct) {
+        this.techAct.set(techAct);
+    }
+
+    public void setPlan_intensity(String plan_intensity) {
+        this.plan_intensity.set(plan_intensity);
+    }
+
+    public void setPlan_intensity_out(String plan_intensity_out) {
+        this.plan_intensity_out.set(plan_intensity_out);
     }
 
     public String getDesignation() {

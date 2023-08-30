@@ -14,6 +14,10 @@ import java.util.Optional;
 public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
     @Transactional
     @Modifying
+    @Query("update TaskEntity t set t.requestId = ?1 where t.taskNumber = ?2")
+    int updateRequestIdByTaskNumber(RequestEntity requestId, String taskNumber);
+    @Transactional
+    @Modifying
     @Query("update TaskEntity t set t.techActId = ?1 where t.taskNumber = ?2")
     int updateTechActIdByTaskNumber(TechActEntity techActId, String taskNumber);
 

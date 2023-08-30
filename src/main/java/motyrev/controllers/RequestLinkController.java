@@ -17,9 +17,11 @@ import motyrev.code.DBconnection;
 import motyrev.code.custom.ListButtonCell;
 import motyrev.domain.ContractEntity;
 import motyrev.domain.RequestEntity;
+import motyrev.domain.TaskEntity;
 import motyrev.domain.TechActEntity;
 import motyrev.repo.ContractRepository;
 import motyrev.repo.RequestRepository;
+import motyrev.repo.TaskRepository;
 import motyrev.repo.TechActRepository;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
@@ -67,20 +69,19 @@ public class RequestLinkController {
     private final TechActRepository techActRepository;
     private final RequestRepository requestRepository;
     private final ContractRepository contractRepository;
+    private final TaskRepository taskRepository;
 
     @FXML
     private void initialize() {
         stage = new Stage();
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(400);
-        stage.setMinWidth(800);
-        stage.setResizable(true);
+        stage.setMinWidth(1000);
+        stage.setResizable(false);
         stage.initModality(Modality.WINDOW_MODAL);
         stage.setOnCloseRequest(arg0 -> formClear());
-        //techActView.setVisible(!(ContextController.authorities.containsKey("readTechActs") && ContextController.authorities.get("readTechActs") == 1));
-       /* if(!techActView.isVisible()){
-            taskView.s
-        }*/
+        techActView.setVisible(!(ContextController.authorities.containsKey("readTechActs") && ContextController.authorities.get("readTechActs") == 1));
+
         taskView.setSourceHeader(new Label("Свободные задачи"));
         taskView.setTargetHeader(new Label("Задачи в заявке"));
         techActView.setSourceHeader(new Label("Свободные ТехАкты"));
@@ -122,7 +123,7 @@ public class RequestLinkController {
                 "join public.contract_project cp on cp.project_id = p.project_id " +
                 "join public.contract c on c.contract_id = cp.contract_id " +
                 "join public.request r on r.contract_id = c.contract_id " +
-                "WHERE r.request_id = '" + requestNum + "' AND t.request_id IS NULL " + "ORDER BY t.task_number ASC"));
+                "WHERE r.request_id = '" + requestNum + "' AND t.request_id IS NULL AND t.tech_act_id IS NULL " + "ORDER BY t.task_number ASC"));
 
         taskView.getTargetItems().setAll(dataTarget("SELECT task_number, task_name FROM public.task " +
                 "WHERE request_id = '" + requestNum + "' " + "ORDER BY task_number ASC"));
@@ -196,7 +197,18 @@ public class RequestLinkController {
             if (techActView.getTargetItems().size() != 0) {
                 for (Object techActTarget : techActView.getTargetItems()) {
                     Optional<RequestEntity> request = requestRepository.findById(Integer.valueOf(requestNum));
-                    request.ifPresent(requestEntity -> techActRepository.updateParentRequestIdByTechActNumber(requestEntity, techActTarget.toString().substring(0, techActTarget.toString().indexOf(","))));
+                    if (request.isPresent()) {
+                        Optional<TechActEntity> techAct = techActRepository.findByTechActNumber(techActTarget.toString().substring(0, techActTarget.toString().indexOf(",")));
+                        if (techAct.isPresent()) {
+                            techActRepository.updateParentRequestIdByTechActNumber(request.get(), techAct.get().getTechActNumber());
+                            List<TaskEntity> tasksList = taskRepository.findByTechActId(techAct.get());
+                            for (TaskEntity t :
+                                    tasksList) {
+                                taskRepository.updateRequestIdByTaskNumber(request.get(), t.getTaskNumber());
+                            }
+                        }
+                    }
+
                 }
             }
 
@@ -204,7 +216,15 @@ public class RequestLinkController {
 
             if (techActView.getSourceItems().size() != 0) {
                 for (Object techActSource : techActView.getSourceItems()) {
-                    techActRepository.updateParentRequestIdByTechActNumber(null, techActSource.toString().substring(0, techActSource.toString().indexOf(",")));
+                    Optional<TechActEntity> techAct = techActRepository.findByTechActNumber(techActSource.toString().substring(0, techActSource.toString().indexOf(",")));
+                    if (techAct.isPresent()) {
+                        techActRepository.updateParentRequestIdByTechActNumber(null, techAct.get().getTechActNumber());
+                        List<TaskEntity> tasksList = taskRepository.findByTechActId(techAct.get());
+                        for (TaskEntity t :
+                                tasksList) {
+                            taskRepository.updateRequestIdByTaskNumber(null, t.getTaskNumber());
+                        }
+                    }
 
                 }
             }

@@ -52,7 +52,8 @@ public class TechActLinkController {
     private final TechActRepository techActRepository;
     private String techActId;
     private String techActNumber;
-    private int contractNum;
+    private Integer contractNum;
+    private String requestQueryString;
     private final TaskRepository taskRepository;
     private TechActEntity techActEntity;
 
@@ -108,6 +109,11 @@ public class TechActLinkController {
             this.techActId = String.valueOf(techActEntity.getTechActId());
             this.techActNumber = techActEntity.getTechActNumber();
             contractNum = techActEntity.getParentContractId().getContractId();
+            if (techActEntity.getParentRequestId() != null) {
+                requestQueryString = "= " + techActEntity.getParentRequestId().getRequestId();
+            } else {
+                requestQueryString = "IS NULL";
+            }
             lblTechAct.setText("Номер ТехАкта: " + techActNumber);
         /*Optional<RequestEntity> request = requestRepository.findById(requestNum);
         if (request.isPresent()) {
@@ -126,10 +132,10 @@ public class TechActLinkController {
                     "join public.contract_project cp on cp.project_id = p.project_id " +
                     "join public.contract c on c.contract_id = cp.contract_id " +
                     /*   "join public.request r on r.contract_id = c.contract_id " +*/
-                    "WHERE c.contract_id = '" + contractNum + "' AND t.tech_act_id IS NULL " + "ORDER BY t.task_number ASC"));
+                    "WHERE c.contract_id = " + contractNum + " AND t.tech_act_id IS NULL AND t.request_id " + requestQueryString + " ORDER BY t.task_number ASC"));
 
             taskView.getTargetItems().setAll(dataTarget("SELECT task_number, task_name FROM public.task " +
-                    "WHERE tech_act_id = " + this.techActId +  " ORDER BY task_number ASC"));
+                    "WHERE tech_act_id = " + this.techActId + " ORDER BY task_number ASC"));
         }
     }
 

@@ -878,6 +878,18 @@ public class ResourceReportController {
                                 count_approve, cellStyle, cellStyle2, cellStyle4, cellStyle13, cellStyle16);
                         previousUserId = currentUserId;
                         previousUserFullName = work.getUser_fullname();
+                        sum_intensity = 0;
+                        count_pa_intensity = 0;
+                        count_tz_intensity = 0;
+                        count_recieve = 0;
+                        count_execute = 0;
+                        count_escort = 0;
+                        count_check = 0;
+                        count_approve = 0;
+                        count_spent = 0;
+                        count_outsource = 0;
+                        delta = 0;
+                        count_delta = 0;
                         ++ui;
                         ++ui;
                     }
@@ -995,14 +1007,11 @@ public class ResourceReportController {
                     rowTask.getCell(21).setCellStyle(cellStyle5);
                     rowTask.createCell(22).setCellValue(work.getProject());
                     rowTask.getCell(22).setCellStyle(cellStyle5);
-                    // count_pa_intensity += Double.parseDouble(work.getPa_intensity());
-                    // count_tz_intensity += Double.parseDouble(work.getTz_intensity());
                     count_recieve += Double.parseDouble(work.getStage_recieve());
                     count_execute += Double.parseDouble(work.getStage_execute());
                     count_escort += Double.parseDouble(work.getStage_escort());
                     count_check += Double.parseDouble(work.getStage_check());
                     count_approve += Double.parseDouble(work.getStage_approve());
-                    /*count_spent += sum_intensity;*/
                     count_delta += delta;
                     ui++;
 
@@ -1089,6 +1098,18 @@ public class ResourceReportController {
                         addTotal(nextSheet, ti, count_delta, count_spent, count_recieve, count_execute, count_escort, count_check,
                                 count_approve, cellStyle, cellStyle2, cellStyle4, cellStyle13, cellStyle16);
                         previousTaskName = currentTaskName;
+                        sum_intensity = 0;
+                        count_pa_intensity = 0;
+                        count_tz_intensity = 0;
+                        count_recieve = 0;
+                        count_execute = 0;
+                        count_escort = 0;
+                        count_check = 0;
+                        count_approve = 0;
+                        count_spent = 0;
+                        count_outsource = 0;
+                        delta = 0;
+                        count_delta = 0;
                         ++ti;
                         ++ti;
                     }
@@ -1204,8 +1225,8 @@ public class ResourceReportController {
                     rowTask.getCell(21).setCellStyle(cellStyle5);
                     rowTask.createCell(22).setCellValue(work.getProject());
                     rowTask.getCell(22).setCellStyle(cellStyle5);
-                    // count_pa_intensity += Double.parseDouble(work.getPa_intensity());
-                    // count_tz_intensity += Double.parseDouble(work.getTz_intensity());
+                    count_pa_intensity += Double.parseDouble(work.getPa_intensity());
+                    count_tz_intensity += Double.parseDouble(work.getTz_intensity());
                     count_recieve += Double.parseDouble(work.getStage_recieve());
                     count_execute += Double.parseDouble(work.getStage_execute());
                     count_escort += Double.parseDouble(work.getStage_escort());

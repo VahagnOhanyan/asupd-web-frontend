@@ -271,6 +271,7 @@ public class ExecutorController {
                                         taskPlan.setUserId(userId);
                                         taskPlan.setTaskId(task.get());
                                         taskPlan.setPlanIntensity(0.0);
+                                        taskPlan.setPlanIntensityOut(0.0);
                                         taskPlan.setFactIntensity(0.0);
                                         taskPlan.setDateStart(Date.valueOf(LocalDate.now()));
                                         taskPlanRepository.save(taskPlan);

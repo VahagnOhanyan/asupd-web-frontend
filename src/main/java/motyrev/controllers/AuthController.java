@@ -36,6 +36,7 @@ import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static motyrev.controllers.AlertController.AlertType.ERROR;
 import static motyrev.controllers.AlertController.AlertType.INFO;
 
 @RequiredArgsConstructor
@@ -160,15 +161,18 @@ public class AuthController {
                         MainController.who = ContextController.who;
                         Main.authStage.close();
                     } else {
-                        setAlertStage("Ошибка аутентификации", null, "Проверьте правильность ввода данных для аутентификации", INFO, null);
+                        setAlertStage("Ошибка аутентификации", null, "Проверьте правильность ввода данных для аутентификации", ERROR, null);
                     }
+                } else {
+                    setAlertStage("Ошибка аутентификации", null, "Проверьте правильность ввода данных для аутентификации", ERROR, null);
+
                 }
             } else {
-                setAlertStage("Ошибка аутентификации", null, "Введите данные для аутентификации", INFO, null);
+                setAlertStage("Ошибка аутентификации", null, "Введите данные для аутентификации", ERROR, null);
             }
         } else {
             setAlertStage("Ошибка аутентификации", null,
-                    "Версия клиента не совпадает с версией базы данных. Обратитесь к системному администратору для обновления ПО.", INFO, null);
+                    "Версия клиента не совпадает с версией базы данных. Обратитесь к системному администратору для обновления ПО.", ERROR, null);
         }
     }
 

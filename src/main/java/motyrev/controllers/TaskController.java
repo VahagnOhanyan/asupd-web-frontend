@@ -22,6 +22,7 @@ import org.springframework.stereotype.Component;
 import java.sql.Date;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -86,6 +87,7 @@ public class TaskController {
     private final ContractProjectRepository contractProjectRepository;
     private final StatusRepository statusRepository;
     private int amount = 1;
+    private final TaskExecutorRepository taskExecutorRepository;
 
     @FXML
     private void initialize() {
@@ -468,29 +470,45 @@ public class TaskController {
                 newTasks = amount == 2 || amount == 3 || amount == 4 ? amount + " новые задачи" : newTasks;
                 setDialogStage("Подтвердите выбор", null, "Вы действительно хотите создать " + newTasks + " с текущими параметрами?", DialogController.DialogType.QUESTION);
                 if (DialogController.result.equals("confirm")) {
-                    for (int i = 1; i <= amount; i++) {
-                        TaskEntity task = new TaskEntity();
-                        Optional<ProjectEntity> project = projectRepository.findById(Integer.valueOf(projectBox.getSelectionModel().getSelectedItem().toString().substring(1, projectBox.getSelectionModel().getSelectedItem().toString().indexOf(","))));
-                        if (project.isPresent()) {
-                            task.setProjectId(project.get());
-                            if (uomBox.getSelectionModel().getSelectedItem() != null) {
-                                Optional<TaskUomEntity> taskUom = taskUomRepository.getByTaskUomName(uomBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", ""));
-                                taskUom.ifPresent(task::setTaskUomId);
+                    Optional<TaskEntity> cloningTask = taskRepository.findById(Integer.valueOf(exemp));
+                    if (cloningTask.isPresent()) {
+                        List<TaskExecutorEntity> executors = taskExecutorRepository.findByTaskId(cloningTask.get());
+
+                        for (int i = 1; i <= amount; i++) {
+                            TaskEntity task = new TaskEntity();
+                            Optional<ProjectEntity> project = projectRepository.findById(Integer.valueOf(projectBox.getSelectionModel().getSelectedItem().toString().substring(1, projectBox.getSelectionModel().getSelectedItem().toString().indexOf(","))));
+                            if (project.isPresent()) {
+                                task.setProjectId(project.get());
+                                if (uomBox.getSelectionModel().getSelectedItem() != null) {
+                                    Optional<TaskUomEntity> taskUom = taskUomRepository.getByTaskUomName(uomBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", ""));
+                                    taskUom.ifPresent(task::setTaskUomId);
+                                }
+                                long count = taskRepository.findByTaskNumberStartsWith(txtTask.getText()).size();
+                                task.setTaskNumber(txtTask.getText() + "(" + count + ")");
+                                task.setTaskName(txtAreaName.getText());
+                                task.setTaskDescription(txtAreaDesc.getText());
+                                task.setTaskIncomeDate(Date.valueOf(taskDate.getValue()));
+                                task.setTaskPaIntensity(Double.valueOf(txtPA.getText()));
+                                task.setTaskTzIntensity(Double.valueOf(txtTZ.getText()));
+                                task.setTaskUnitPlan(Double.valueOf(txt_uom_plan.getText()));
+                                task.setTaskUnitFact(Double.valueOf(txt_uom_fact.getText()));
+                                task.setTaskOut(out);
+                                Optional<StatusEntity> status = statusRepository.findByStatusName(statusBox.getValue().toString());
+                                status.ifPresent(task::setStatusId);
+                                task.setHasIndPlan(indPlanSwitch.isSelected());
+                                taskRepository.save(task);
+                                Optional<TaskEntity> clonedTask = taskRepository.findByTaskNumber(txtTask.getText() + "(" + count + ")");
+                                if (clonedTask.isPresent()) {
+                                    for (TaskExecutorEntity executor :
+                                            executors) {
+                                        TaskExecutorEntity ex = new TaskExecutorEntity();
+                                        ex.setTaskId(clonedTask.get());
+                                        ex.setUserId(executor.getUserId());
+                                        taskExecutorRepository.save(ex);
+
+                                    }
+                                }
                             }
-                            long count = taskRepository.findByTaskNumberStartsWith(txtTask.getText()).size();
-                            task.setTaskNumber(txtTask.getText() + "(" + count + ")");
-                            task.setTaskName(txtAreaName.getText());
-                            task.setTaskDescription(txtAreaDesc.getText());
-                            task.setTaskIncomeDate(Date.valueOf(taskDate.getValue()));
-                            task.setTaskPaIntensity(Double.valueOf(txtPA.getText()));
-                            task.setTaskTzIntensity(Double.valueOf(txtTZ.getText()));
-                            task.setTaskUnitPlan(Double.valueOf(txt_uom_plan.getText()));
-                            task.setTaskUnitFact(Double.valueOf(txt_uom_fact.getText()));
-                            task.setTaskOut(out);
-                            Optional<StatusEntity> status = statusRepository.findByStatusName(statusBox.getValue().toString());
-                            status.ifPresent(task::setStatusId);
-                            task.setHasIndPlan(indPlanSwitch.isSelected());
-                            taskRepository.save(task);
                         }
                     }
                 } else {

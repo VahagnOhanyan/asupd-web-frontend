@@ -155,9 +155,11 @@ public class TaskPlanController {
 
             List<TaskExecutorEntity> taskExecutorEntities = taskExecutorRepository.findByTaskId(task.get());
             List<TaskPlanEntity> currentExecutorsInTaskPlan = taskPlanRepository.findByTaskIdAndIsCurrentExecutor(task.get(), true);
-            currentExecutorsInTaskPlan.stream().map(TaskPlanEntity::getTaskId).collect(toList()).retainAll(taskExecutorEntities.stream().map(TaskExecutorEntity::getTaskId).collect(toList()));
+            List<TaskPlanEntity> taskPlanForRemove = currentExecutorsInTaskPlan.stream().filter(v -> !taskExecutorEntities.stream().map(v1 -> v1.getUserId().getUserIdNumber()).collect(toList()).contains(v.getUserId().getUserIdNumber())).collect(toList());
+            //removeAll(taskExecutorEntities.stream().map(TaskExecutorEntity::getUserId).collect(toList()));
             for (TaskPlanEntity ce :
-                    currentExecutorsInTaskPlan) {
+                    taskPlanForRemove) {
+                System.out.println("delete: " + ce.getUserId().getUserFullname());
                 taskPlanRepository.delete(ce);
                 isRemoved = true;
             }

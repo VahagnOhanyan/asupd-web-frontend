@@ -67,7 +67,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
 
     private ObservableList<Works> workslist = FXCollections.observableArrayList();
 
-   /* Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);*/
+    /* Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);*/
 
     SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy");
     SimpleDateFormat sdf2 = new SimpleDateFormat("dd.MM.yyyy'_'HH-mm-ss");
@@ -78,9 +78,9 @@ public class CollectionWorksBook implements WorksBook, Serializable {
 
 
     //deprecated since 07.04.2018 in order to import modifying
-    public void sheetParsingCollection(File file){
+    public void sheetParsingCollection(File file) {
         try {
-            writer = new PrintWriter(file.getAbsolutePath()+ sdf2.format(new Date()) + "_" + "parsing.log", "UTF-8");
+            writer = new PrintWriter(file.getAbsolutePath() + sdf2.format(new Date()) + "_" + "parsing.log", "UTF-8");
             writer.println("[" + new Date(System.currentTimeMillis()) + "] файл " + file.getName() + ". Инициализация чтения.");
             FileInputStream fis = new FileInputStream(file);
             /*XSSFWorkbook wb = new XSSFWorkbook(fis);
@@ -88,52 +88,52 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             Iterator< Row > it = sheet.iterator();*/
             HSSFWorkbook wb = new HSSFWorkbook(fis);
             HSSFSheet sheet = wb.getSheetAt(0);
-            Iterator< Row > it = sheet.iterator();
-            writer.println("[" + new Date(System.currentTimeMillis()) + "] файл " +file.getName() + ". Чтение начато успешно.");
-                while (it.hasNext()) {
-                    HSSFRow row = (HSSFRow) it.next();
-                    if (row.getRowNum() > 2) {
+            Iterator<Row> it = sheet.iterator();
+            writer.println("[" + new Date(System.currentTimeMillis()) + "] файл " + file.getName() + ". Чтение начато успешно.");
+            while (it.hasNext()) {
+                HSSFRow row = (HSSFRow) it.next();
+                if (row.getRowNum() > 2) {
                         /*Iterator <Cell> cellIterator = row.cellIterator();
                         while (cellIterator.hasNext()) {
                             XSSFCell cell = (XSSFCell) cellIterator.next();
 
                         }*/
-                        writer.println("[" + new Date(System.currentTimeMillis()) + "] строка " +row.getRowNum() + " файла " + file.getName() + ". Начато чтение.");
-                        customer = getCellStringValue(row.getCell(2));
-                        contract = getCellStringValue(row.getCell(3));
-                        request = getCellStringValue(row.getCell(4));
-                        designation = getCellStringValue(row.getCell(5));
-                        workName = getCellStringValue(row.getCell(6));
-                        intensity = getCellStringValue(row.getCell(7));
-                        overtime = getCellStringValue(row.getCell(8));
-                        if (overtime.equals("") || overtime.equals("N") || overtime.equals("N/A")) {
-                            overtime = "0";
-                        }
-                        sum_intensity = getCellStringValue(row.getCell(9));
-                        workStartDate = getCellStringValue(row.getCell(10));
-                        workEndDatePA = getCellStringValue(row.getCell(11));
-                        workEndDate = getCellStringValue(row.getCell(12));
-                        stage = getCellStringValue(row.getCell(13));
-                        if (designation.equals("") || designation.length()<4) {
-                            if (stage.equals("") && customer.equals("") && contract.equals("") && request.equals("")) {
-                                writer.println("[" + new Date(System.currentTimeMillis()) + "] ОШИБКА: отсутствуют данные, строка считана не будет");
-                                continue;
-                            } else {
-                                designation = "ОШИБКА";
-                            }
-                        }
-                        if (intensity.equals("") || intensity.equals("N") || intensity.equals("N/A")) {
-                            intensity = "0";
-                        }
-                        note = getCellStringValue(row.getCell(14));
-
-                        workslist.add(new Works(customer, contract, request, designation, workName, intensity, overtime, sum_intensity, workStartDate, workEndDatePA, workEndDate, stage, note));
-                        writer.println("[" + new Date(System.currentTimeMillis()) + "] чтение строки " +row.getRowNum() + " файла " + file.getName() + " завершено");
-
-
+                    writer.println("[" + new Date(System.currentTimeMillis()) + "] строка " + row.getRowNum() + " файла " + file.getName() + ". Начато чтение.");
+                    customer = getCellStringValue(row.getCell(2));
+                    contract = getCellStringValue(row.getCell(3));
+                    request = getCellStringValue(row.getCell(4));
+                    designation = getCellStringValue(row.getCell(5));
+                    workName = getCellStringValue(row.getCell(6));
+                    intensity = getCellStringValue(row.getCell(7));
+                    overtime = getCellStringValue(row.getCell(8));
+                    if (overtime.equals("") || overtime.equals("N") || overtime.equals("N/A")) {
+                        overtime = "0";
                     }
+                    sum_intensity = getCellStringValue(row.getCell(9));
+                    workStartDate = getCellStringValue(row.getCell(10));
+                    workEndDatePA = getCellStringValue(row.getCell(11));
+                    workEndDate = getCellStringValue(row.getCell(12));
+                    stage = getCellStringValue(row.getCell(13));
+                    if (designation.equals("") || designation.length() < 4) {
+                        if (stage.equals("") && customer.equals("") && contract.equals("") && request.equals("")) {
+                            writer.println("[" + new Date(System.currentTimeMillis()) + "] ОШИБКА: отсутствуют данные, строка считана не будет");
+                            continue;
+                        } else {
+                            designation = "ОШИБКА";
+                        }
+                    }
+                    if (intensity.equals("") || intensity.equals("N") || intensity.equals("N/A")) {
+                        intensity = "0";
+                    }
+                    note = getCellStringValue(row.getCell(14));
+
+                    workslist.add(new Works(customer, contract, request, designation, workName, intensity, overtime, sum_intensity, workStartDate, workEndDatePA, workEndDate, stage, note));
+                    writer.println("[" + new Date(System.currentTimeMillis()) + "] чтение строки " + row.getRowNum() + " файла " + file.getName() + " завершено");
+
+
                 }
-            writer.println("[" + new Date(System.currentTimeMillis()) + "] Чтение файла " +file.getName() + " завершено");
+            }
+            writer.println("[" + new Date(System.currentTimeMillis()) + "] Чтение файла " + file.getName() + " завершено");
             fis.close();
             wb.close();
             writer.close();
@@ -158,10 +158,10 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             HSSFWorkbook wb = new HSSFWorkbook(fis);
 //            HSSFSheet sheet = wb.getSheetAt(0);
 //            Iterator< Row > it = sheet.iterator();
-            Iterator <Sheet> sht = wb.iterator();
+            Iterator<Sheet> sht = wb.iterator();
 
             while (sht.hasNext()) {
-                Iterator< Row > it = sht.next().iterator();
+                Iterator<Row> it = sht.next().iterator();
                 while (it.hasNext()) {
                     HSSFRow row = (HSSFRow) it.next();
                     if (row.getRowNum() > 2) {
@@ -170,7 +170,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                         project = getCellStringValue(row.getCell(3));
                         request = getCellStringValue(row.getCell(4));
                         incomingDate = getCellStringValue(row.getCell(6));
-                        designation = getCellStringValue(row.getCell(7)).replace("Т","T");
+                        designation = getCellStringValue(row.getCell(7)).replace("Т", "T");
 
                         if (customer.equals("") & contract.equals("") & designation.equals("")) {
                             continue;
@@ -179,9 +179,9 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                         workName = getCellStringValue(row.getCell(8));
                         outsource = getCellStringValue(row.getCell(10)).replace(" ", "");
 
-                        if (outsource.equalsIgnoreCase("ереван") || outsource.equalsIgnoreCase("рига")){
+                        if (outsource.equalsIgnoreCase("ереван") || outsource.equalsIgnoreCase("рига")) {
                             outsource = "true";
-                        }else{
+                        } else {
                             outsource = "false";
                         }
 
@@ -213,18 +213,18 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             fis.close();
             wb.close();
 
-            } catch (FileNotFoundException e) {
-                e.printStackTrace();
+        } catch (FileNotFoundException e) {
+            e.printStackTrace();
             /*    infoAlert.setTitle("Файл не найден");
                 infoAlert.setHeaderText(null);
                 infoAlert.setContentText("В директории с программой не найден excel файл с показаниями, попробуйте указать путь к файлу или заполнить показания вручную");
                 infoAlert.showAndWait();*/
-                return;
-            } catch (IOException e) {
-                e.printStackTrace();
-            } catch (NullPointerException e) {
-                e.printStackTrace();
-            }
+            return;
+        } catch (IOException e) {
+            e.printStackTrace();
+        } catch (NullPointerException e) {
+            e.printStackTrace();
+        }
     }
 
     public void fillCollectionDB() throws SQLException {
@@ -292,11 +292,26 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     "join public.user u on u.user_id = dw.user_id " +
                     "left join public.user_subordination us on us.user_sub_id = u.user_id " +
                     "WHERE ct.contract_number = '" + contractNumber + "' AND " + period + " AND " +
-                    "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +"') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +"')) " +
+                    "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
                     "GROUP BY cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 " +
                     "ORDER BY t.task_number");
         } else {
-            dBconnection.query("");
+            dBconnection.query("SELECT cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name FROM public.task t " +
+                    "join public.stage s on s.task_id = t.task_id " +
+                    "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                    "join public.project p on p.project_id = t.project_id " +
+                    "join public.contract_project cp on cp.project_id = p.project_id " +
+                    "join public.contract ct on ct.contract_id = cp.contract_id " +
+                    "join public.status ss on ss.status_id = t.status_id " +
+                    "join public.stage_daily sd on sd.stage_id = s.stage_id " +
+                    "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
+                    "join public.user u on u.user_id = dw.user_id " +
+                    "left join public.request r on r.request_id = t.request_id " +
+                    "join public.customer cr on cr.customer_id = ct.customer_id " +
+                    "WHERE ct.contract_number = '" + contractNumber + "' " +
+                    "AND " + period + " AND u.user_fullname = '" + MainController.who + "' " +
+                    "GROUP BY cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 " +
+                    "ORDER BY t.task_number");
         }
         System.out.println("4 period: " + period);
         while (dBconnection.getRs().next()) {
@@ -331,10 +346,18 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                         "WHERE t.task_number = '" + designation + "' AND st.stage_type_name = 'Подготовка' AND " + period + " AND " +
                         "u.user_id IN (SELECT ur.user_id FROM public.user ur " +
                         "left join public.user_subordination us on us.user_sub_id = ur.user_id " +
-                        "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +"') OR ur.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +"')) " +
+                        "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') OR ur.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
                         "GROUP BY ur.user_id HAVING count(ur.user_id) >= 1)");
             } else {
-                dBconnection.serviceQuery("");
+                dBconnection.serviceQuery("SELECT sum(daily_intensity) FROM public.daily_work dw " +
+                        "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
+                        "join public.user u on u.user_id = dw.user_id " +
+                        "join public.stage s on s.stage_id = sd.stage_id " +
+                        "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
+                        "join public.task t on t.task_id = s.task_id " +
+                        "WHERE t.task_number = '" + designation + "' AND st.stage_type_name = 'Подготовка' " +
+                        "AND " + period + " AND u.user_fullname = '" + MainController.who + "'");
+
             }
             while (dBconnection.getServiceRs().next()) {
                 stage_recieve = dBconnection.getServiceRs().getString(1);
@@ -347,7 +370,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                         "join public.stage s on s.stage_id = sd.stage_id " +
                         "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
                         "join public.task t on t.task_id = s.task_id " +
-                        "WHERE t.task_number = '"+designation+"' AND (st.stage_type_name = 'ПА' OR st.stage_type_name = 'КЭМ' OR st.stage_type_name = 'Расчет' OR st.stage_type_name = 'Оформление') AND "+period+"");
+                        "WHERE t.task_number = '" + designation + "' AND (st.stage_type_name = 'ПА' OR st.stage_type_name = 'КЭМ' OR st.stage_type_name = 'Расчет' OR st.stage_type_name = 'Оформление') AND " + period + "");
             } else if (MainController.role.equalsIgnoreCase("Начальник отдела") || MainController.role.equalsIgnoreCase("Ведущий специалист")) {
                 dBconnection.serviceQuery("SELECT sum(daily_intensity) FROM public.daily_work dw " +
                         "join public.user u on u.user_id = dw.user_id " +
@@ -355,13 +378,21 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                         "join public.stage s on s.stage_id = sd.stage_id " +
                         "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
                         "join public.task t on t.task_id = s.task_id " +
-                        "WHERE t.task_number = '"+designation+"' AND (st.stage_type_name = 'ПА' OR st.stage_type_name = 'КЭМ' OR st.stage_type_name = 'Расчет' OR st.stage_type_name = 'Оформление') AND "+period+" AND " +
+                        "WHERE t.task_number = '" + designation + "' AND (st.stage_type_name = 'ПА' OR st.stage_type_name = 'КЭМ' OR st.stage_type_name = 'Расчет' OR st.stage_type_name = 'Оформление') AND " + period + " AND " +
                         "u.user_id IN (SELECT ur.user_id FROM public.user ur " +
                         "left join public.user_subordination us on us.user_sub_id = ur.user_id " +
-                        "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +"') OR ur.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +"')) " +
+                        "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') OR ur.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
                         "GROUP BY ur.user_id HAVING count(ur.user_id) >= 1)");
             } else {
-                dBconnection.serviceQuery("");
+                dBconnection.serviceQuery("SELECT sum(daily_intensity) FROM public.daily_work dw " +
+                        "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
+                        "join public.user u on u.user_id = dw.user_id " +
+                        "join public.stage s on s.stage_id = sd.stage_id " +
+                        "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
+                        "join public.task t on t.task_id = s.task_id " +
+                        "WHERE t.task_number = '" + designation + "' AND (st.stage_type_name = 'ПА' OR st.stage_type_name = 'КЭМ' OR st.stage_type_name = 'Расчет' OR st.stage_type_name = 'Оформление') " +
+                        "AND " + period + " AND u.user_fullname = '" + MainController.who + "'");
+
             }
             while (dBconnection.getServiceRs().next()) {
                 stage_execute = dBconnection.getServiceRs().getString(1);
@@ -385,10 +416,17 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                         "WHERE t.task_number = '" + designation + "' AND st.stage_type_name = 'Сопровождение' AND " + period + " AND " +
                         "u.user_id IN (SELECT ur.user_id FROM public.user ur " +
                         "left join public.user_subordination us on us.user_sub_id = ur.user_id " +
-                        "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +"') OR ur.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +"')) " +
+                        "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') OR ur.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
                         "GROUP BY ur.user_id HAVING count(ur.user_id) >= 1)");
             } else {
-                dBconnection.serviceQuery("");
+                dBconnection.serviceQuery("SELECT sum(daily_intensity) FROM public.daily_work dw " +
+                        "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
+                        "join public.user u on u.user_id = dw.user_id " +
+                        "join public.stage s on s.stage_id = sd.stage_id " +
+                        "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
+                        "join public.task t on t.task_id = s.task_id " +
+                        "WHERE t.task_number = '" + designation + "' AND st.stage_type_name = 'Сопровождение' " +
+                        "AND " + period + " AND u.user_fullname = '" + MainController.who + "'");
             }
             while (dBconnection.getServiceRs().next()) {
                 stage_escort = dBconnection.getServiceRs().getString(1);
@@ -412,10 +450,17 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                         "WHERE t.task_number = '" + designation + "' AND st.stage_type_name = 'Проверка' AND " + period + " AND " +
                         "u.user_id IN (SELECT ur.user_id FROM public.user ur " +
                         "left join public.user_subordination us on us.user_sub_id = ur.user_id " +
-                        "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +"') OR ur.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +"')) " +
+                        "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') OR ur.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
                         "GROUP BY ur.user_id HAVING count(ur.user_id) >= 1)");
             } else {
-                dBconnection.serviceQuery("");
+                dBconnection.serviceQuery("SELECT sum(daily_intensity) FROM public.daily_work dw " +
+                        "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
+                        "join public.user u on u.user_id = dw.user_id " +
+                        "join public.stage s on s.stage_id = sd.stage_id " +
+                        "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
+                        "join public.task t on t.task_id = s.task_id " +
+                        "WHERE t.task_number = '" + designation + "' AND st.stage_type_name = 'Проверка' " +
+                        "AND " + period + " AND u.user_fullname = '" + MainController.who + "'");
             }
             while (dBconnection.getServiceRs().next()) {
                 stage_check = dBconnection.getServiceRs().getString(1);
@@ -439,10 +484,18 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                         "WHERE t.task_number = '" + designation + "' AND st.stage_type_name = 'Утверждение' AND " + period + " AND " +
                         "u.user_id IN (SELECT ur.user_id FROM public.user ur " +
                         "left join public.user_subordination us on us.user_sub_id = ur.user_id " +
-                        "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +"') OR ur.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +"')) " +
+                        "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') OR ur.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
                         "GROUP BY ur.user_id HAVING count(ur.user_id) >= 1)");
             } else {
-                dBconnection.serviceQuery("");
+                dBconnection.serviceQuery("SELECT sum(daily_intensity) FROM public.daily_work dw " +
+                        "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
+                        "join public.user u on u.user_id = dw.user_id " +
+                        "join public.stage s on s.stage_id = sd.stage_id " +
+                        "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
+                        "join public.task t on t.task_id = s.task_id " +
+                        "WHERE t.task_number = '" + designation + "' AND st.stage_type_name = 'Утверждение' " +
+                        "AND " + period + " AND u.user_fullname = '" + MainController.who + "'");
+
             }
             while (dBconnection.getServiceRs().next()) {
                 stage_approve = dBconnection.getServiceRs().getString(1);
@@ -483,13 +536,12 @@ public class CollectionWorksBook implements WorksBook, Serializable {
         }
 
 
-
     }
 
-    private String getCellStringValue (HSSFCell cell) {
+    private String getCellStringValue(HSSFCell cell) {
         String cellValue = "";
         try {
-            if (!(cell==null)) {
+            if (!(cell == null)) {
                 switch (cell.getCellType()) {
                     case NUMERIC:
                         if (DateUtil.isCellDateFormatted(cell)) {
@@ -502,10 +554,10 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                         cellValue = cell.getStringCellValue();
                         break;
                     case BLANK:
-                        cellValue ="";
+                        cellValue = "";
                         break;
                     case FORMULA:
-                        cellValue ="" + (int) cell.getNumericCellValue();
+                        cellValue = "" + (int) cell.getNumericCellValue();
                         break;
                 }
             }
@@ -518,10 +570,14 @@ public class CollectionWorksBook implements WorksBook, Serializable {
 
 
     @Override
-    public void add(Works work) {workslist.add(work);}
+    public void add(Works work) {
+        workslist.add(work);
+    }
 
     @Override
-    public void delete(Works work) {workslist.remove(work);}
+    public void delete(Works work) {
+        workslist.remove(work);
+    }
 
     public ObservableList<Works> getWorkslist() {
         return workslist;

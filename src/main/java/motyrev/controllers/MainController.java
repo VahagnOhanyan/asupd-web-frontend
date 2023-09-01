@@ -293,7 +293,6 @@ public class MainController {
             }
 
 
-
             tableShowContent("Табель", true);
         });
 
@@ -1632,13 +1631,36 @@ public class MainController {
                                         "day26 numeric, day27 numeric, day28 numeric, day29 numeric, day30 numeric, day31 numeric)";
                             }
                         } else if (role.equalsIgnoreCase("Сотрудник")) {
-                            sql = "SELECT u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name FROM public.user u " +
-                                    "left join public.user_activity ua on ua.user_activity_id = u.user_activity_id " +
-                                    "join public.user_info ui on ui.user_info_id = u.user_info_id " +
-                                    "join public.user_role ur on ur.user_role_id = ui.user_role_id " +
-                                    "left join public.site s on s.site_id = u.site_id " +
-                                    "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
-                                    "ORDER BY u.user_fullname";
+                            if (!inDetails.isSelected()) {
+                                sql = "SELECT u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name FROM public.user u " +
+                                        "left join public.user_activity ua on ua.user_activity_id = u.user_activity_id " +
+                                        "join public.user_info ui on ui.user_info_id = u.user_info_id " +
+                                        "join public.user_role ur on ur.user_role_id = ui.user_role_id " +
+                                        "left join public.site s on s.site_id = u.site_id " +
+                                        "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
+                                        "ORDER BY u.user_fullname";
+                            } else {
+                                sql =
+                                        "SELECT * FROM crosstab('select u.user_id_number, u.user_fullname, ''percentage'', dw.day_num, sum(dw.daily_intensity) FROM public.user u" +
+                                                " left join public.user_activity ua on ua.user_activity_id = u.user_activity_id" +
+                                                " join public.user_info ui on ui.user_info_id = u.user_info_id" +
+                                                " join public.user_role ur on ur.user_role_id = ui.user_role_id" +
+                                                " left join (select * from public.daily_work" +
+                                                " where to_char(daily_work_date,''yyyy-MM'') = ''" + sdf2.format(date.getTime()) + "'')" +
+                                                " as dw on u.user_id = dw.user_id" +
+                                                " WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = ''" + who + "'')" +
+                                                " AND (ua.user_activity_name != ''Уволен'' OR ua.user_activity_name IS NULL)" +
+                                                " GROUP BY u.user_id_number, u.user_fullname, dw.day_num, ur.user_role_name" +
+                                                " ORDER BY u.user_fullname'," +
+                                                "'SELECT d from generate_series(1,31) d')" +
+                                                " AS (user_id_number text, user_fullname text, percentage text," +
+                                                " day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric," +
+                                                " day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric," +
+                                                " day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric," +
+                                                " day16 numeric, day17 numeric, day18 numeric, day19 numeric, day20 numeric," +
+                                                " day21 numeric, day22 numeric, day23 numeric, day24 numeric, day25 numeric," +
+                                                " day26 numeric, day27 numeric, day28 numeric, day29 numeric, day30 numeric, day31 numeric)";
+                            }
                         } else {
                             if (!inDetails.isSelected()) {
                                 sql = "SELECT u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name FROM public.user u " +

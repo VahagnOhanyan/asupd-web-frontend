@@ -255,7 +255,9 @@ public class MainController {
         current.set(Calendar.YEAR, curYear);
         if (role.equalsIgnoreCase("super_user")) {
             editAccess.setVisible(true);
+            editAccess.setDisable(false);
             editCalendar.setVisible(true);
+            editCalendar.setDisable(false);
         } else {
             editAccess.setVisible(false);
             editCalendar.setVisible(false);

@@ -69,4 +69,16 @@ public class OnecEntity {
     public int hashCode() {
         return Objects.hash(num, fullname, monthyear, worked, hospital, vacation, total);
     }
+
+    @Override
+    public String toString() {
+        return
+                "num=" + num +
+                        ", fullname=" + fullname +
+                        ", monthyear=" + monthyear +
+                        ", worked=" + worked +
+                        ", hospital=" + hospital +
+                        ", vacation=" + vacation +
+                        ", total=" + total;
+    }
 }

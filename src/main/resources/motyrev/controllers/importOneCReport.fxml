@@ -3,14 +3,12 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<AnchorPane fx:id="anchorPane" prefHeight="205.0" prefWidth="296.0" xmlns="http://javafx.com/javafx/11.0.2" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="motyrev.controllers.ImportOneCReportController">
-    <Button fx:id="browse" layoutX="84.0" layoutY="50.0" mnemonicParsing="false" onAction="#browse" prefHeight="26.0" prefWidth="127.0" text="Открыть"/>
-    <Button fx:id="upload1C" disable="true" layoutX="84.0" layoutY="95.0" mnemonicParsing="false" onAction="#upload1C" prefHeight="26.0" prefWidth="127.0"
-            text="Импорт 1С"/>
-    <Button fx:id="openExportToExcelWindow" disable="true" layoutX="84.0" layoutY="135.0" mnemonicParsing="false" onAction="#openExportToExcelWindow"
-            prefHeight="26.0" prefWidth="127.0" text="Отчёт 1С - АСУ ПД"/>
-    <Label fx:id="alreadyImported" layoutX="14.0" layoutY="14.0" text="Отчёт за данный период уже загружен" visible="false"/>
-    <Label fx:id="noReportImported" layoutX="77.0" layoutY="170.0" text="Нет загруженных отчётов" visible="false"/>
-
+<AnchorPane fx:id="anchorPane" prefHeight="214.0" prefWidth="296.0" xmlns="http://javafx.com/javafx/11.0.14-internal" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.ImportOneCReportController">
+    <Button fx:id="browse" layoutX="85.0" layoutY="90.0" mnemonicParsing="false" onAction="#browse" prefHeight="26.0" prefWidth="127.0" text="Открыть 1C файл" />
+    <Button fx:id="import1C" disable="true" layoutX="85.0" layoutY="134.0" mnemonicParsing="false" onAction="#import1C" prefHeight="26.0" prefWidth="127.0" text="Загрузить 1С файл" />
+    <Button fx:id="openExportToExcelWindow" disable="true" layoutX="85.0" layoutY="47.0" mnemonicParsing="false" onAction="#openExportToExcelWindow" prefHeight="26.0" prefWidth="127.0" text="Отчёт 1С - АСУ ПД" />
+    <Label fx:id="alreadyImported" layoutX="14.0" layoutY="14.0" text="Отчёт за данный период уже загружен" visible="false" />
+    <Label fx:id="noReportImported" layoutX="77.0" layoutY="170.0" text="Нет загруженных отчётов" visible="false" />
+    <Label fx:id="pgBarLabel" visible="false" layoutX="14.0" layoutY="170.0" text="производится загрузка, пожалуйста подождите..." />
+    <ProgressBar fx:id="pgBar" visible="false" layoutX="19.0" layoutY="192.0" prefHeight="17.0" prefWidth="258.0" progress="0.0" />
 </AnchorPane>

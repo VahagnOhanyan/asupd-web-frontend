@@ -2259,14 +2259,8 @@ public class ResourceReportController {
             }
         };
 
-        genProgress.progressProperty().
-
-                bind(taskResourceCalculate.progressProperty());
-        new
-
-                Thread(taskResourceCalculate).
-
-                start();
+        genProgress.progressProperty().bind(taskResourceCalculate.progressProperty());
+        new Thread(taskResourceCalculate).start();
 
     }
 

@@ -265,6 +265,16 @@
                                         <Button fx:id="btnPlan" disable="true" mnemonicParsing="false"
                                                 onAction="#actionButtonPressed" prefHeight="31.0"
                                                 prefWidth="93.0" text="План"/>
+                                        <Label fx:id="assignedToCurrentUserLabel" visible="false"
+                                               text="Назначенные на мне" layoutX="26.0"
+                                               layoutY="181.0">
+                                            <font>
+                                                <Font name="System Bold" size="12.0"/>
+                                            </font>
+                                        </Label>
+                                        <ToggleSwitchCustom fx:id="assignedToCurrentUser" visible="false" layoutX="66.0"
+                                                            layoutY="181.0"/>
+
                                     </items>
                                 </ToolBar>
                                 <ToolBar fx:id="emplTools" layoutX="10.0" layoutY="10.0" prefHeight="34.0"

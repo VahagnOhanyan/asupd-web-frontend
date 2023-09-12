@@ -298,7 +298,7 @@ public class ExportToExcelController {
             monthYearList.add(onecImportedEntity.getMonthyear());
         }
         monthYear.getItems().addAll(monthYearList);
-        monthYear.getSelectionModel().selectFirst();
+        monthYear.getSelectionModel().selectLast();
         exportToExcel.setDisable(monthYearList.isEmpty());
     }
 

@@ -221,6 +221,7 @@ public class AuthController {
         if (userInfo.isPresent()) {
             Optional<UserEntity> user = userRepository.findByUserInfoId(userInfo.get());
             user.ifPresent(userEntity -> ContextController.who = userEntity.getUserFullname());
+            user.ifPresent(userEntity -> ContextController.userIdNumber = userEntity.getUserIdNumber());
         }
     }
 

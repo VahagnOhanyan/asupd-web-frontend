@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface TaskExecutorRepository extends JpaRepository<TaskExecutorEntity, Integer> {
+    List<TaskExecutorEntity> findByUserId(UserEntity userId);
     long deleteByTaskIdAndUserId(TaskEntity taskId, UserEntity userId);
     Optional<TaskExecutorEntity> findByTaskIdAndUserId(TaskEntity taskId, UserEntity userId);
     List<TaskExecutorEntity> findByTaskId(TaskEntity taskId);

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<?import javafx.geometry.Insets?>
+<BorderPane fx:id="anchorPane" prefHeight="214.0" prefWidth="296.0" xmlns="http://javafx.com/javafx/11.0.14-internal"
+            xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.OneCReportController">
+    <left>
+        <HBox alignment="CENTER">
+            <padding>
+                <Insets left="10"/>
+            </padding>
+            <Button fx:id="openExportToExcelWindow" disable="true" layoutX="85.0" layoutY="70.0" mnemonicParsing="false"
+                    onAction="#openExportToExcelWindow" prefHeight="26.0" prefWidth="127.0" text="Отчёт 1С - АСУ ПД">
+
+            </Button>
+        </HBox>
+    </left>
+    <right>
+        <HBox alignment="CENTER">
+            <padding>
+                <Insets right="10"/>
+            </padding>
+            <Button fx:id="openImportOneCReportWindow" layoutX="85.0" layoutY="114.0" mnemonicParsing="false"
+                    onAction="#openImportOneCReportWindow" prefHeight="26.0" prefWidth="127.0"
+                    text="Загрузить 1С файл"/>
+
+        </HBox>
+    </right>
+
+    <bottom>
+        <HBox alignment="CENTER">
+            <padding>
+                <Insets bottom="10"/>
+            </padding>
+            <Label fx:id="noReportImported" layoutX="77.0" layoutY="170.0" text="Нет загруженных отчётов"
+                   visible="false"/>
+        </HBox>
+    </bottom>
+
+</BorderPane>

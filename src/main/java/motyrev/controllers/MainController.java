@@ -38,6 +38,7 @@ import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 import static motyrev.controllers.AlertController.AlertType.*;
@@ -47,6 +48,7 @@ import static motyrev.controllers.FxmlViewAccessController.getTranslatedValue;
 @Component
 @FxmlView("main.fxml")
 public class MainController {
+
 
     @Value("${version}")
     String version;
@@ -105,16 +107,16 @@ public class MainController {
 
     //основные массивы заполнения данных
     private ObservableList<TableColumnController> data = FXCollections.observableArrayList();
-    private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
+    private ObservableList<ObservableList<String>> dataSelect = FXCollections.observableArrayList();
 
     //массивы заполнения филтров перспективы задач
-    private ObservableList<ObservableList> customers = FXCollections.observableArrayList();
-    private ObservableList<ObservableList> contracts = FXCollections.observableArrayList();
-    private ObservableList<ObservableList> projects = FXCollections.observableArrayList();
-    private ObservableList<ObservableList> techActs = FXCollections.observableArrayList();
+    private ObservableList<ObservableList<String>> customers = FXCollections.observableArrayList();
+    private ObservableList<ObservableList<String>> contracts = FXCollections.observableArrayList();
+    private ObservableList<ObservableList<String>> projects = FXCollections.observableArrayList();
+    private ObservableList<ObservableList<String>> techActs = FXCollections.observableArrayList();
 
     //ключи основной фильтрации
-    private ObservableList<ObservableList> filterKeys = FXCollections.observableArrayList();
+    private ObservableList<ObservableList<String>> filterKeys = FXCollections.observableArrayList();
 
     //массивы основной фильтрации
     private ObservableList<TableColumnController> backupList = FXCollections.observableArrayList();
@@ -166,15 +168,21 @@ public class MainController {
     @FXML
     private CheckComboBox stateFilterBox;
     @FXML
-    private CheckComboBox customerFilterBox;
+    private CheckComboBox<String> customerFilterBox;
     @FXML
-    private CheckComboBox contractFilterBox;
+    private CheckComboBox<String> contractFilterBox;
     @FXML
-    private CheckComboBox projectFilterBox;
+    private CheckComboBox<String> projectFilterBox;
     @FXML
-    private CheckComboBox techActFilterBox;
+    private CheckComboBox<String> techActFilterBox;
+    private List<ContractEntity> contractList;
+    List<ContractProjectEntity> projectList;
     @FXML
     private ToggleSwitchCustom inDetails;
+    @FXML
+    public ToggleSwitchCustom assignedToCurrentUser;
+    @FXML
+    public Label assignedToCurrentUserLabel;
     @FXML
     private Button backBtn;
     @FXML
@@ -238,6 +246,21 @@ public class MainController {
     private final TaskPlanRepository taskPlanRepository;
     private final TaskExecutorRepository taskExecutorRepository;
     private final CalendarRepository calendarRepository;
+    private final CustomerRepository customerRepository;
+    private final ContractRepository contractRepository;
+    private final ContractProjectRepository contractProjectRepository;
+    private final TechActRepository techActRepository;
+    private ObservableList<String> customerFilterKeys;
+    private ObservableList<String> contractFilterKeys;
+    private ObservableList<String> projectFilterKeys;
+    private ObservableList<String> techActFilterKeys;
+    private Map<String, String> contractListCustomer;
+    private List<String> projectListCustomer;
+    private List<String> projectListContract;
+    private List<String> techActListCustomer;
+    private List<String> techActListContract;
+    private List<String> techActListProject;
+
 
     @FXML
     private void initialize() {
@@ -265,7 +288,6 @@ public class MainController {
             editAccess.setVisible(false);
             editCalendar.setVisible(false);
         }
-
         inDetails.setOnMouseClicked(e -> {
             inDetails.switchButton();
             holidays.clear();
@@ -301,10 +323,24 @@ public class MainController {
             tableShowContent("Табель", true);
         });
 
-
+        assignedToCurrentUser.setOnMouseClicked(e -> {
+            assignedToCurrentUser.switchButton();
+            if (assignedToCurrentUser.isSelected()) {
+                Optional<UserEntity> user = userRepository.findByUserIdNumber(ContextController.userIdNumber);
+                if (user.isPresent()) {
+                    List<String> taskList = taskExecutorRepository.findByUserId(user.get()).stream().map(v -> v.getTaskId().getTaskNumber()).collect(Collectors.toList());
+                    List<TableColumnController> filteredList = backupList.stream().filter(v -> taskList.contains(v.getTask_number())).collect(Collectors.toList());
+                    dataView.getItems().clear();
+                    dataView.getItems().addAll(filteredList);
+                }
+            } else {
+                actionFilter();
+            }
+        });
         treeView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             fldSearch.clear();
-
+            assignedToCurrentUser.setVisible(false);
+            assignedToCurrentUserLabel.setVisible(false);
             systemLabel.setTextFill(Color.RED);
             systemLabel.setText("Фильтр не применен");
             if (newValue.getValue().contains("Табель")) {
@@ -317,12 +353,12 @@ public class MainController {
             if (newValue.getValue().contains("Мои задачи") || newValue.getValue().contains("В работе") || newValue.getValue().contains("Выполнено") ||
                     newValue.getValue().contains("Проверено") || newValue.getValue().contains("Утверждено") || newValue.getValue().contains("В ожидании")) {
                 sheetTools.setVisible(true);
-
+                assignedToCurrentUser.setVisible(true);
+                assignedToCurrentUserLabel.setVisible(true);
                 customerFilterBox.getCheckModel().clearChecks();
                 contractFilterBox.getCheckModel().clearChecks();
                 projectFilterBox.getCheckModel().clearChecks();
                 techActFilterBox.getCheckModel().clearChecks();
-                //taskStatusBox.getItems().clear();
                 customerFilterBox.getItems().clear();
                 contractFilterBox.getItems().clear();
                 projectFilterBox.getItems().clear();
@@ -332,38 +368,22 @@ public class MainController {
                 projects.clear();
                 techActs.clear();
 
-             /*   taskStatusBox.getItems().addAll(data("SELECT status_name FROM public.status s " +
-                        "join public.status_type st on st.status_type_id = s.status_type " +
-                        "WHERE st.status_type_name = 'tasks'"));*/
+                List<String> customerList = customerRepository.findAll().stream()
+                        .map(CustomerEntity::getCustomerName).sorted().collect(Collectors.toList());
+                customerFilterBox.getItems().addAll(customerList);
 
-                customers = data("SELECT customer_name FROM public.customer ORDER BY customer_name");
-                customerFilterBox.getItems().addAll(customers);
+                contractList = contractRepository.findAll();
+                contractListCustomer = contractList.stream().collect(Collectors.toMap(ContractEntity::getContractNumber, v -> v.getCustomerId().getCustomerName()));
+                contractFilterBox.getItems().addAll(contractList.stream().map(ContractEntity::getContractName).sorted().collect(Collectors.toList()));
 
-                filteredFill(contracts, "SELECT cr.customer_name, c.contract_number FROM public.contract c " +
-                        "join public.customer cr on cr.customer_id = c.customer_id " +
-                        "ORDER BY cr.customer_name, c.contract_number");
 
-                for (ObservableList contract : contracts) {
-                    contractFilterBox.getItems().add(contract.get(1));
-                }
+                projectList = contractProjectRepository.findAll();
 
-                filteredFill(projects, "SELECT cr.customer_name, c.contract_number, p.project_name FROM public.project p " +
-                        "join public.contract_project cp on cp.project_id = p.project_id " +
-                        "join public.contract c on c.contract_id = cp.contract_id " +
-                        "join public.customer cr on cr.customer_id = c.customer_id " +
-                        "ORDER BY cr.customer_name, c.contract_number, p.project_name");
+                projectListCustomer = projectList.stream().map(v -> v.getProjectId().getProjectName() + "," + v.getContractId().getCustomerId().getCustomerName()).collect(Collectors.toList());
+                projectListContract = projectList.stream().map(v -> v.getProjectId().getProjectName() + "," + v.getContractId().getContractNumber()).collect(Collectors.toList());
 
-                for (ObservableList project : projects) {
-                    projectFilterBox.getItems().add(project.get(2));
-                }
-
-                filteredFill(techActs, "SELECT ta.tech_act_number, ta.parent_request_id FROM public.tech_act ta " +
-                        "ORDER BY ta.tech_act_number");
-
-                for (ObservableList project : techActs) {
-                    techActFilterBox.getItems().add(project.get(0));
-                }
-
+                projectFilterBox.getItems().addAll(projectList.stream().map(v -> v.getProjectId().getProjectName()).sorted().collect(Collectors.toList()));
+                techActFilterBox.getItems().addAll(techActRepository.findAll().stream().map(TechActEntity::getTechActName).collect(Collectors.toSet()));
 
             } else {
                 sheetTools.setVisible(false);
@@ -411,105 +431,41 @@ public class MainController {
             checkEditAccesses(newValue.getValue());
             tableShowContent(newValue.getValue(), false);
 
+
         });
         customerFilterBox.getCheckModel().getCheckedItems().addListener((ListChangeListener<String>) c -> {
-            taskfilterKeys = customerFilterBox.getCheckModel().getCheckedItems();
 
+            customerFilterKeys = customerFilterBox.getCheckModel().getCheckedItems();
             contractFilterBox.getItems().clear();
             projectFilterBox.getItems().clear();
-            techActFilterBox.getItems().clear();
-
-            if (!customerFilterBox.getCheckModel().isEmpty()) {
-                for (Object customer : taskfilterKeys) {
-
-                    for (ObservableList contract : contracts) {
-                        if (customer.toString().replace("[", "").replace("]", "").equalsIgnoreCase(contract.get(0).toString())) {
-                            contractFilterBox.getItems().add(contract.get(1));
-                        }
-                    }
-
-                    for (ObservableList project : projects) {
-                        if (customer.toString().replace("[", "").replace("]", "").equalsIgnoreCase(project.get(0).toString())) {
-                            projectFilterBox.getItems().add(project.get(2));
-                        }
-                    }
-
-                    for (ObservableList techAct : techActs) {
-                        if (customer.toString().replace("[", "").replace("]", "").equalsIgnoreCase(techAct.get(1).toString())) {
-                            techActFilterBox.getItems().add(techAct.get(0));
-                        }
-                    }
-                }
+            if (customerFilterKeys.size() != 0) {
+                contractFilterBox.getItems().addAll(contractListCustomer.entrySet().stream().filter(v -> customerFilterKeys.contains(v.getValue())).map(Map.Entry::getKey).collect(Collectors.toSet()));
+                System.out.println(projectListCustomer);
+                projectFilterBox.getItems().addAll(projectListCustomer.stream().filter(v -> customerFilterKeys.contains(v.substring(v.indexOf(",") + 1)))
+                        .map(v -> v.substring(0, v.indexOf(","))).collect(Collectors.toSet()));
             } else {
 
-                for (ObservableList contract : contracts) {
-                    contractFilterBox.getItems().add(contract.get(1));
-                }
+                contractFilterBox.getItems().addAll(contractList.stream().map(ContractEntity::getContractNumber).sorted().collect(Collectors.toSet()));
+                projectFilterBox.getItems().addAll(projectList.stream().map(v -> v.getProjectId().getProjectName()).sorted().collect(Collectors.toSet()));
 
-                for (ObservableList project : projects) {
-                    projectFilterBox.getItems().add(project.get(2));
-                }
-                for (ObservableList techAct : techActs) {
-                    techActFilterBox.getItems().add(techAct.get(0));
-                }
             }
-
             contractFilterBox.autosize();
             projectFilterBox.autosize();
-            techActFilterBox.autosize();
+
         });
 
         contractFilterBox.getCheckModel().getCheckedItems().addListener((ListChangeListener<String>) c -> {
-            taskfilterKeys = contractFilterBox.getCheckModel().getCheckedItems();
-
+            contractFilterKeys = contractFilterBox.getCheckModel().getCheckedItems();
             projectFilterBox.getItems().clear();
-            techActFilterBox.getItems().clear();
-
-            if (!contractFilterBox.getCheckModel().isEmpty()) {
-                for (Object contract : taskfilterKeys) {
-                    for (ObservableList project : projects) {
-                        if (contract.toString().replace("[", "").replace("]", "").equalsIgnoreCase(project.get(1).toString())) {
-                            projectFilterBox.getItems().add(project.get(2));
-                        }
-                    }
-                    for (ObservableList techAct : techActs) {
-                        if (contract.toString().replace("[", "").replace("]", "").equalsIgnoreCase(techAct.get(1).toString())) {
-                            techActFilterBox.getItems().add(techAct.get(0));
-                        }
-                    }
-                }
+            if (contractFilterKeys.size() != 0) {
+                projectFilterBox.getItems().addAll(projectListContract.stream().filter(v -> contractFilterKeys.contains(v.substring(v.indexOf(",") + 1)))
+                        .map(v -> v.substring(0, v.indexOf(","))).collect(Collectors.toSet()));
             } else {
-                for (ObservableList project : projects) {
-                    projectFilterBox.getItems().add(project.get(2));
-                }
-                for (ObservableList techAct : techActs) {
-                    techActFilterBox.getItems().add(techAct.get(0));
-                }
-            }
+                projectFilterBox.getItems().addAll(projectList.stream().map(v -> v.getProjectId().getProjectName()).collect(Collectors.toSet()));
 
+            }
             projectFilterBox.autosize();
-            techActFilterBox.autosize();
-        });
-        projectFilterBox.getCheckModel().getCheckedItems().addListener((ListChangeListener<String>) c -> {
-            taskfilterKeys = projectFilterBox.getCheckModel().getCheckedItems();
 
-            techActFilterBox.getItems().clear();
-
-            if (!projectFilterBox.getCheckModel().isEmpty()) {
-                for (Object contract : taskfilterKeys) {
-                    for (ObservableList techAct : techActs) {
-                        if (contract.toString().replace("[", "").replace("]", "").equalsIgnoreCase(techAct.get(1).toString())) {
-                            techActFilterBox.getItems().add(techAct.get(0));
-                        }
-                    }
-                }
-            } else {
-                for (ObservableList techAct : techActs) {
-                    techActFilterBox.getItems().add(techAct.get(0));
-                }
-            }
-
-            techActFilterBox.autosize();
         });
 
         data.addListener((ListChangeListener) c -> lblQty.setText("Количество записей: " + data.size()));
@@ -1245,7 +1201,7 @@ public class MainController {
     }
 
     private void importOneCReportDetail() {
-        fxWeaver.loadController(ImportOneCReportController.class).show("Отчёт табелей АСУ ПД vs 1С");
+        fxWeaver.loadController(OneCReportController.class).show("Отчёт табелей АСУ ПД vs 1С");
     }
 
     private void setSiteStage(String title) {
@@ -2060,7 +2016,7 @@ public class MainController {
         tableGenerator(sql);
         backupList.addAll(data);
         dataView.getItems().clear();
-        Boolean contains = false;
+        boolean contains = false;
         systemLabel.setText("Текущий фильтр");
         systemLabel.setTextFill(Color.RED);
 
@@ -2151,21 +2107,17 @@ public class MainController {
 
                 filterKeys.clear();
                 filterKeys.addAll(customerFilterBox.getCheckModel().getCheckedItems());
-
                 for (TableColumnController t : backupList) {
-                    for (ObservableList siteFilter : filterKeys) {
-                        if (t.toString().contains(siteFilter.toString().replace("[", "").replace("]", ""))) {
+                    contains = false;
+                    for (ObservableList<String> siteFilter : filterKeys) {
+                        if (siteFilter.contains(t.getCustomer_name())) {
                             contains = true;
                         }
                     }
-
                     if (!contains) {
                         filteredBackup.add(t);
                     }
-
-                    contains = false;
                 }
-
                 backupList.removeAll(filteredBackup);
                 filteredBackup.clear();
 
@@ -2180,8 +2132,9 @@ public class MainController {
                 filterKeys.addAll(contractFilterBox.getCheckModel().getCheckedItems());
 
                 for (TableColumnController t : backupList) {
-                    for (Object siteFilter : filterKeys) {
-                        if (t.toString().contains(siteFilter.toString().replace("[", "").replace("]", ""))) {
+                    contains = false;
+                    for (ObservableList<String> siteFilter : filterKeys) {
+                        if (siteFilter.contains(t.getContract_number())) {
                             contains = true;
                         }
                     }
@@ -2189,8 +2142,6 @@ public class MainController {
                     if (!contains) {
                         filteredBackup.add(t);
                     }
-
-                    contains = false;
                 }
 
                 backupList.removeAll(filteredBackup);
@@ -2207,17 +2158,15 @@ public class MainController {
                 filterKeys.addAll(projectFilterBox.getCheckModel().getCheckedItems());
 
                 for (TableColumnController t : backupList) {
-                    for (Object siteFilter : filterKeys) {
-                        if (t.toString().contains(siteFilter.toString().replace("[", "").replace("]", ""))) {
+                    contains = false;
+                    for (ObservableList<String> siteFilter : filterKeys) {
+                        if (siteFilter.contains(t.getProject_name())) {
                             contains = true;
                         }
                     }
-
                     if (!contains) {
                         filteredBackup.add(t);
                     }
-
-                    contains = false;
                 }
 
                 backupList.removeAll(filteredBackup);
@@ -2234,8 +2183,9 @@ public class MainController {
                 filterKeys.addAll(techActFilterBox.getCheckModel().getCheckedItems());
 
                 for (TableColumnController t : backupList) {
-                    for (Object siteFilter : filterKeys) {
-                        if (t.toString().contains(siteFilter.toString().replace("[", "").replace("]", ""))) {
+                    contains = false;
+                    for (ObservableList<String> siteFilter : filterKeys) {
+                        if (siteFilter.contains(t.getTech_act_name())) {
                             contains = true;
                         }
                     }
@@ -2243,8 +2193,6 @@ public class MainController {
                     if (!contains) {
                         filteredBackup.add(t);
                     }
-
-                    contains = false;
                 }
 
                 backupList.removeAll(filteredBackup);
@@ -2254,8 +2202,17 @@ public class MainController {
                         systemLabel.getText() + " / " +
                                 techActFilterBox.getCheckModel().getCheckedItems().toString().replace("[", "").replace("]", ""));
             }
-        }
 
+            if (assignedToCurrentUser.isSelected()) {
+                Optional<UserEntity> user = userRepository.findByUserIdNumber(ContextController.userIdNumber);
+                if (user.isPresent()) {
+                    List<String> taskList = taskExecutorRepository.findByUserId(user.get()).stream().map(v -> v.getTaskId().getTaskNumber()).collect(Collectors.toList());
+                    backupList = backupList.stream().filter(v -> taskList.contains(v.getTask_number())).collect(Collectors.collectingAndThen(Collectors.toList(), FXCollections::observableArrayList));
+
+                }
+
+            }
+        }
         dataView.getItems().addAll(backupList);
         if (prevNode.equalsIgnoreCase("Сотрудники")) {
             for (int i = 0; i < dataView.getItems().size(); i++) {

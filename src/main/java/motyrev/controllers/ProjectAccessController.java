@@ -13,12 +13,15 @@ import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import motyrev.domain.ProjectEntity;
+import motyrev.repo.ProjectRepository;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.controlsfx.control.ListSelectionView;
 import motyrev.code.DBconnection;
 import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
+import java.util.Optional;
 
 import static org.apache.commons.io.filefilter.FileFilterUtils.filterList;
 
@@ -44,6 +47,7 @@ public class ProjectAccessController {
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
+    private final ProjectRepository projectRepository;
 
     @FXML
     private void initialize() {
@@ -84,20 +88,23 @@ public class ProjectAccessController {
 
     public void addData(String projectNum) {
         this.projectNum = projectNum;
-        lblProject.setText("ID проекта: " + projectNum);
-        accessView.getSourceItems().setAll(dataSource("SELECT u.user_id_number, u.user_fullname FROM public.user u " +
-                "WHERE u.user_id NOT IN (SELECT ur.user_id FROM public.user ur " +
-                "join public.project_manager pm on pm.user_id = ur.user_id " +
-                "join public.project p on p.project_id = pm.project_id " +
-                "WHERE p.project_id = '" + projectNum + "') AND u.user_fullname != 'super_user' " +
-                "ORDER BY u.user_fullname"));
+        Optional<ProjectEntity> project = projectRepository.findById(Integer.valueOf(projectNum));
+        if (project.isPresent()) {
+            lblProject.setText("Название проекта: " + project.get().getProjectName());
+            accessView.getSourceItems().setAll(dataSource("SELECT u.user_id_number, u.user_fullname FROM public.user u " +
+                    "WHERE u.user_id NOT IN (SELECT ur.user_id FROM public.user ur " +
+                    "join public.project_manager pm on pm.user_id = ur.user_id " +
+                    "join public.project p on p.project_id = pm.project_id " +
+                    "WHERE p.project_id = '" + projectNum + "') AND u.user_fullname != 'super_user' " +
+                    "ORDER BY u.user_fullname"));
 
-        accessView.getTargetItems().setAll(dataTarget("SELECT u.user_id_number, u.user_fullname FROM public.user u " +
-                "WHERE u.user_id IN (SELECT ur.user_id FROM public.user ur " +
-                "join public.project_manager pm on pm.user_id = ur.user_id " +
-                "join public.project p on p.project_id = pm.project_id " +
-                "WHERE p.project_id = '" + projectNum + "') AND u.user_fullname != 'super_user' " +
-                "ORDER BY u.user_fullname"));
+            accessView.getTargetItems().setAll(dataTarget("SELECT u.user_id_number, u.user_fullname FROM public.user u " +
+                    "WHERE u.user_id IN (SELECT ur.user_id FROM public.user ur " +
+                    "join public.project_manager pm on pm.user_id = ur.user_id " +
+                    "join public.project p on p.project_id = pm.project_id " +
+                    "WHERE p.project_id = '" + projectNum + "') AND u.user_fullname != 'super_user' " +
+                    "ORDER BY u.user_fullname"));
+        }
     }
 
     private ObservableList dataSource(String k) {

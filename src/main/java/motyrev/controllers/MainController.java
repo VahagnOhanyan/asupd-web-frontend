@@ -1121,6 +1121,7 @@ public class MainController {
     }
 
     public void actionMenuAbout(ActionEvent actionEvent) {
+
         setAlertStage("О программе", "АСУ ПД, 2018-" + yearsRangeRepository.findAll().get(0).getYear() + " г.", "v 2.1.0", INFO, null);
     }
 
@@ -1130,6 +1131,7 @@ public class MainController {
 
     public void actionMenuHelp(ActionEvent actionEvent) {
         OpenFile.openFile("help");
+
     }
 
     private void setPeriodReportStage(String title) {

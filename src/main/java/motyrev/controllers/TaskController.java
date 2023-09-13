@@ -425,6 +425,7 @@ public class TaskController {
 
                 dBconnection.getC().commit();
             } else if (btnSave.getText().equals("Изменить")) {
+
                 setDialogStage("Подтвердите выбор", null, "Вы действительно хотите изменить параметры задачи? Это приведет к изменениям во всех связанных структурах системы.", DialogController.DialogType.QUESTION);
 
 
@@ -498,6 +499,7 @@ public class TaskController {
                 }
 
             }
+
         } catch (SQLException e) {
             e.printStackTrace();
             setAlertStage("Ошибка", null, "Задача уже существует или произошла ошибка базы данных", AlertController.AlertType.ERROR, null);
@@ -548,6 +550,7 @@ public class TaskController {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", null, e.getMessage(), AlertController.AlertType.ERROR, null);
+
             e.printStackTrace();
         }
         return data;
@@ -593,7 +596,6 @@ public class TaskController {
         outCheck.setSelected(false);
         out = false;
         taskCurrentDate = null;
-
     }
 
     public void actionClose(ActionEvent actionEvent) {

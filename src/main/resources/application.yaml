@@ -5,6 +5,7 @@ spring:
     #for test
     #url: jdbc:postgresql://10.230.5.104:5432/pm_db_alpha
     #password: M6k4V@9$rXuih~!Fer
+
     #url: jdbc:postgresql://localhost:5432/pm_db_alpha2
     #url: jdbc:postgresql://localhost:5432/pm_db_alpha
     #password: root

@@ -31,6 +31,7 @@ import motyrev.repo.YearsRangeRepository;
 import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
+import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import java.io.*;
@@ -45,6 +46,7 @@ import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 
 @RequiredArgsConstructor
 @Component
+@Scope("prototype")
 @FxmlView("timeSheet.fxml")
 public class TimeSheetController {
     @FXML

@@ -216,7 +216,7 @@ public class MainController {
     private void initialize() {
 
         stage = new Stage();
-        stage.setTitle("АСУ ПД v 2.0.0");
+        stage.setTitle("АСУ ПД v 2.0.1");
         stage.setMinHeight(600);
         stage.setMinWidth(800);
         stage.setScene(new Scene(mainVBox));
@@ -933,7 +933,7 @@ public class MainController {
     }
 
     public void actionMenuAbout(ActionEvent actionEvent) {
-        setAlertStage("О программе", "АСУ ПД, 2018-" + yearsRangeRepository.findAll().get(0).getYear() + " г.", "v 2.0.0", INFO, null);
+        setAlertStage("О программе", "АСУ ПД, 2018-" + yearsRangeRepository.findAll().get(0).getYear() + " г.", "v 2.0.1", INFO, null);
     }
 
     private void setPeriodReportStage(String title) {

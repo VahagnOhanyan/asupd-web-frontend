@@ -149,7 +149,7 @@ public class AuthController {
 
     private void authentication() {
 
-        if (!systemBuildService.getSystemBuildVersion().equals("")) {
+        if (!systemBuildService.getSystemBuildVersion().equals("") || !systemBuildService.getSystemBuildVersion().equals("2.0.1")) {
             if (!fldLogin.getText().equals("") && !fldPass.getText().equals("")) {
                 Optional<UserInfoEntity> userInfoEntity = userInfoRepository.findByUserLoginAndUserPass(fldLogin.getText(), fldPass.getText());
                 if (userInfoEntity.isPresent()) {

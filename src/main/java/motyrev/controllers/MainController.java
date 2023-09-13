@@ -1193,6 +1193,7 @@ public class MainController {
     }
 
     public void actionMenuAbout(ActionEvent actionEvent) {
+
         setAlertStage("О программе", "АСУ ПД, 2018-" + yearsRangeRepository.findAll().get(0).getYear() + " г.", version, INFO, null);
 
     }

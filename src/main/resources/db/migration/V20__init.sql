@@ -1,4 +1,3 @@
-/*
 CREATE TABLE public."tech_act" (
 	tech_act_id serial4 NOT NULL,
 	tech_act_number text NOT NULL,
@@ -15,4 +14,4 @@ CREATE TABLE public."tech_act" (
 
 ALTER TABLE public.task add column tech_act_id int4;
 
-INSERT INTO public."module" (module_id, module_name, access_section_id) VALUES(18, 'ТехАкты', 2);*/
+INSERT INTO public."module" (module_id, module_name, access_section_id) VALUES(18, 'ТехАкты', 2);

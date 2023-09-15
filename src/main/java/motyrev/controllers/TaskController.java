@@ -66,6 +66,7 @@ public class TaskController {
     private ToggleSwitchCustom outCheck;
     private Boolean out = false;
     private String exemp = null;
+
     LocalDate taskCurrentDate = null;
 
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
@@ -424,7 +425,9 @@ public class TaskController {
                 }
 
                 dBconnection.getC().commit();
+
             } else if (btnSave.getText().equals("Изменить")) {
+
                 setDialogStage("Подтвердите выбор", null, "Вы действительно хотите изменить параметры задачи? Это приведет к изменениям во всех связанных структурах системы.", DialogController.DialogType.QUESTION);
 
 
@@ -463,7 +466,7 @@ public class TaskController {
 
                     dBconnection.getC().commit();
                 }
-            } else {
+            } else{
                 String newTasks = amount > 1 ? amount + " новых задач" : amount + " новую задачу";
                 newTasks = amount == 2 || amount == 3 || amount == 4 ? amount + " новые задачи" : newTasks;
                 setDialogStage("Подтвердите выбор", null, "Вы действительно хотите создать " + newTasks + " с текущими параметрами?", DialogController.DialogType.QUESTION);
@@ -497,16 +500,21 @@ public class TaskController {
                     return;
                 }
 
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-            setAlertStage("Ошибка", null, "Задача уже существует или произошла ошибка базы данных", AlertController.AlertType.ERROR, null);
-            dBconnection.closeDB();
-            return;
         }
+    } catch(
+    SQLException e)
+
+    {
+        e.printStackTrace();
+        setAlertStage("Ошибка", null, "Задача уже существует или произошла ошибка базы данных", AlertController.AlertType.ERROR, null);
         dBconnection.closeDB();
-        actionClose(actionEvent);
+        return;
     }
+        dBconnection.closeDB();
+
+    actionClose(actionEvent);
+
+}
 
     private ObservableList data(String k) {
         try {
@@ -595,6 +603,7 @@ public class TaskController {
         taskCurrentDate = null;
 
     }
+
 
     public void actionClose(ActionEvent actionEvent) {
         Node source = (Node) actionEvent.getSource();

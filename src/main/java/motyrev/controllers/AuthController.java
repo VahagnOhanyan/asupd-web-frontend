@@ -23,6 +23,7 @@ import motyrev.repo.*;
 import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -36,6 +37,7 @@ import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static motyrev.controllers.AlertController.AlertType.ERROR;
 import static motyrev.controllers.AlertController.AlertType.INFO;
 
 @RequiredArgsConstructor
@@ -55,7 +57,8 @@ public class AuthController {
     private ImageView logoView;
     private final UserDetailsService userDetailsService;
     String userprofile = System.getenv("USERPROFILE");
-
+    @Value("${version}")
+    String version;
     private static String host;
     private static String port;
     private static String dbName;
@@ -148,7 +151,7 @@ public class AuthController {
 
     private void authentication() {
 
-        if (!systemBuildService.getSystemBuildVersion().equals("")) {
+        if (!systemBuildService.getSystemBuildVersion().equals("") || !systemBuildService.getSystemBuildVersion().equals(version.substring(2))) {
             if (!fldLogin.getText().equals("") && !fldPass.getText().equals("")) {
                 Optional<UserInfoEntity> userInfoEntity = userInfoRepository.findByUserLoginAndUserPass(fldLogin.getText(), fldPass.getText());
                 if (userInfoEntity.isPresent()) {
@@ -160,15 +163,18 @@ public class AuthController {
                         MainController.who = ContextController.who;
                         Main.authStage.close();
                     } else {
-                        setAlertStage("Ошибка аутентификации", null, "Проверьте правильность ввода данных для аутентификации", INFO, null);
+                        setAlertStage("Ошибка аутентификации", null, "Проверьте правильность ввода данных для аутентификации", ERROR, null);
                     }
+                } else {
+                    setAlertStage("Ошибка аутентификации", null, "Проверьте правильность ввода данных для аутентификации", ERROR, null);
+
                 }
             } else {
-                setAlertStage("Ошибка аутентификации", null, "Введите данные для аутентификации", INFO, null);
+                setAlertStage("Ошибка аутентификации", null, "Введите данные для аутентификации", ERROR, null);
             }
         } else {
             setAlertStage("Ошибка аутентификации", null,
-                    "Версия клиента не совпадает с версией базы данных. Обратитесь к системному администратору для обновления ПО.", INFO, null);
+                    "Версия клиента не совпадает с версией базы данных. Обратитесь к системному администратору для обновления ПО.", ERROR, null);
         }
     }
 

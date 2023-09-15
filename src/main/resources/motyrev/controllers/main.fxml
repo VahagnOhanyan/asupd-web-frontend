@@ -51,8 +51,8 @@
                         </Menu>
                         <Menu mnemonicParsing="false" text="Настройки">
                             <items>
-                                <MenuItem fx:id="menuAccess" disable="true" mnemonicParsing="false"
-                                          onAction="#actionMenuItemPressed" text="Права доступа"/>
+                                <!--<MenuItem fx:id="menuAccess" disable="true" mnemonicParsing="false"
+                                          onAction="#actionMenuItemPressed" text="Права доступа"/>-->
                                 <MenuItem fx:id="menuChangePass" mnemonicParsing="false"
                                           onAction="#actionMenuItemPressed" text="Изменить пароль"/>
                             </items>

@@ -153,7 +153,11 @@ public class CollectionUserState implements UserStateInterface, Serializable {
                     "GROUP BY u.user_id_number, u.user_fullname HAVING count(u.user_id)>=1 " +
                     "ORDER BY u.user_fullname");
         } else {
-            dBconnection.query("");
+            dBconnection.query("SELECT u.user_id_number, u.user_fullname FROM public.user u " +
+                    "join public.daily_work dw on dw.user_id = u.user_id " +
+                    "WHERE " + period + " AND user_fullname = '" + MainController.who + "' " +
+                    "GROUP BY u.user_id_number, u.user_fullname HAVING count(u.user_id)>=1 " +
+                    "ORDER BY u.user_fullname");
         }
         while (dBconnection.getRs().next()) {
 

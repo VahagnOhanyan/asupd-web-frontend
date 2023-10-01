@@ -116,7 +116,7 @@ public class TaskPlanController {
             TaskPlanEntity taskPlan = event.getRowValue();
             taskPlanRepository.updatePlanIntensityByTaskPlanId(Double.valueOf(event.getNewValue()), taskPlan.getTaskPlanId());
             List<TaskPlanEntity> taskPlanEntityList = taskPlanRepository.findByTaskId(taskPlan.getTaskId());
-            List<TaskPlanEntity> sortedExecutorList = taskPlanEntityList.stream().filter(v -> !v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
+            List<TaskPlanEntity> sortedExecutorList = taskPlanEntityList.stream().filter(v -> v.getIsCurrentExecutor() == null || !v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
             executorView.setItems(FXCollections.observableArrayList(sortedExecutorList));
             plan_intensity_total.setText(String.valueOf(taskPlanEntityList.stream().map(TaskPlanEntity::getPlanIntensity).reduce(0.0, Double::sum)));
             taskRepository.updateTaskPaIntensityByTaskNumber(Double.valueOf(plan_intensity_total.getText()), exemp);
@@ -125,7 +125,7 @@ public class TaskPlanController {
             TaskPlanEntity taskPlan = event.getRowValue();
             taskPlanRepository.updatePlanIntensityOutByTaskPlanId(Double.valueOf(event.getNewValue()), taskPlan.getTaskPlanId());
             List<TaskPlanEntity> taskPlanEntityList = taskPlanRepository.findByTaskId(taskPlan.getTaskId());
-            List<TaskPlanEntity> sortedExecutorList = taskPlanEntityList.stream().filter(v -> !v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
+            List<TaskPlanEntity> sortedExecutorList = taskPlanEntityList.stream().filter(v -> v.getIsCurrentExecutor() == null || !v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
             executorView.setItems(FXCollections.observableArrayList(sortedExecutorList));
             plan_intensity_out_total.setText(String.valueOf(taskPlanEntityList.stream().map(TaskPlanEntity::getPlanIntensityOut).reduce(0.0, Double::sum)));
             taskRepository.updateTaskTzIntensityByTaskNumber(Double.valueOf(plan_intensity_out_total.getText()), exemp);
@@ -134,7 +134,7 @@ public class TaskPlanController {
             TaskPlanEntity taskPlan = event.getRowValue();
             taskPlanRepository.updatePlanIntensityByTaskPlanId(Double.valueOf(event.getNewValue()), taskPlan.getTaskPlanId());
             List<TaskPlanEntity> taskPlanEntityList = taskPlanRepository.findByTaskId(taskPlan.getTaskId());
-            List<TaskPlanEntity> sortedCurrentExecutorList = taskPlanEntityList.stream().filter(TaskPlanEntity::getIsCurrentExecutor).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
+            List<TaskPlanEntity> sortedCurrentExecutorList = taskPlanEntityList.stream().filter(v -> v.getIsCurrentExecutor() != null && v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
             currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));
             plan_intensity_total.setText(String.valueOf(taskPlanEntityList.stream().map(TaskPlanEntity::getPlanIntensity).reduce(0.0, Double::sum)));
             taskRepository.updateTaskPaIntensityByTaskNumber(Double.valueOf(plan_intensity_total.getText()), exemp);
@@ -143,7 +143,7 @@ public class TaskPlanController {
             TaskPlanEntity taskPlan = event.getRowValue();
             taskPlanRepository.updatePlanIntensityOutByTaskPlanId(Double.valueOf(event.getNewValue()), taskPlan.getTaskPlanId());
             List<TaskPlanEntity> taskPlanEntityList = taskPlanRepository.findByTaskId(taskPlan.getTaskId());
-            List<TaskPlanEntity> sortedCurrentExecutorList = taskPlanEntityList.stream().filter(TaskPlanEntity::getIsCurrentExecutor).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
+            List<TaskPlanEntity> sortedCurrentExecutorList = taskPlanEntityList.stream().filter(v -> v.getIsCurrentExecutor() != null && v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
             currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));
             plan_intensity_out_total.setText(String.valueOf(taskPlanEntityList.stream().map(TaskPlanEntity::getPlanIntensityOut).reduce(0.0, Double::sum)));
             taskRepository.updateTaskTzIntensityByTaskNumber(Double.valueOf(plan_intensity_out_total.getText()), exemp);
@@ -232,8 +232,12 @@ public class TaskPlanController {
 
             fact_intensity.setCellValueFactory(cellData -> new SimpleStringProperty(String.valueOf(cellData.getValue().getFactIntensity())));
             fact_intensity_curEx.setCellValueFactory(cellData -> new SimpleStringProperty(String.valueOf(cellData.getValue().getFactIntensity())));
-            List<TaskPlanEntity> sortedExecutorList = taskPlanRepository.findByTaskId(task.get()).stream().filter(v -> !v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
-            List<TaskPlanEntity> sortedCurrentExecutorList = taskPlanRepository.findByTaskId(task.get()).stream().filter(TaskPlanEntity::getIsCurrentExecutor).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
+            List<TaskPlanEntity> sortedExecutorList = taskPlanRepository.findByTaskId(task.get())
+                    .stream()
+                    .filter(v -> v.getIsCurrentExecutor() == null || !v.getIsCurrentExecutor())
+                    .sorted(Comparator.comparing(v -> v.getUserId().getUserFullname()))
+                    .collect(toList());
+            List<TaskPlanEntity> sortedCurrentExecutorList = taskPlanRepository.findByTaskId(task.get()).stream().filter(v -> v.getIsCurrentExecutor() != null && v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
             executorView.setItems(FXCollections.observableArrayList(sortedExecutorList));
             currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));
 

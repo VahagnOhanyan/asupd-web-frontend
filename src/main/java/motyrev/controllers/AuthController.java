@@ -165,7 +165,7 @@ public class AuthController {
                     }
 
                 } else {
-                    setAlertStage("Ошибка аутентификации", null, "Введите данные для аутентификации", ERROR, null);
+                    setAlertStage("Ошибка аутентификации", null, "Проверьте правильность ввода данных для аутентификации", ERROR, null);
 
                 }
             } else {

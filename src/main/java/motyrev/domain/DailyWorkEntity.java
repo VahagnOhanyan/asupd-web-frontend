@@ -41,7 +41,7 @@ public class DailyWorkEntity {
     private Date dailyWorkDate;
     @Basic
     @Column(name = "daily_intensity")
-    private Integer dailyIntensity;
+    private Double dailyIntensity;
     @Basic
     @Column(name = "daily_overtime")
     private BigInteger dailyOvertime;

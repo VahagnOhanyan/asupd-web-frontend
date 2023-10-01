@@ -754,6 +754,7 @@ public class TableColumnController {
         return has_ind_plan;
     }
 
+
     @Override
     public String toString() {
         return "TableColumnController{" +
@@ -794,6 +795,10 @@ public class TableColumnController {
                 ", task_state='" + task_state + '\'' +
                 ", site_id='" + site_id + '\'' +
                 ", site_code='" + site_code + '\'' +
+                ", МП='" + МП + '\'' +
+                ", АУП='" + АУП + '\'' +
+                ", Заказчик='" + Заказчик + '\'' +
+                ", has_ind_plan='" + has_ind_plan + '\'' +
                 '}';
     }
 

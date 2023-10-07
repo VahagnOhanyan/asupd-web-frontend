@@ -71,11 +71,7 @@ public class TaskPaneController {
 
     public void show(String title, String user, TimeSheetController timeSheetController) {
         addData(user);
-<<<<<<< HEAD
-        System.out.println("user: " + user);
-=======
         stage.setOnHiding(arg0 -> timeSheetController.chooseTask());
->>>>>>> 28d3e0c (adding task by +)
         stage.setTitle(title);
         stage.showAndWait();
     }

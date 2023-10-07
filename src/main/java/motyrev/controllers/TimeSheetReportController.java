@@ -14,6 +14,7 @@ import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import lombok.RequiredArgsConstructor;
 import motyrev.code.DBconnection;
+import motyrev.domain.TaskEntity;
 import motyrev.domain.YearsRangeEntity;
 import motyrev.interfaces.impls.CollectionUserState;
 import motyrev.interfaces.impls.CollectionWorksBook;
@@ -574,19 +575,24 @@ public class TimeSheetReportController {
         }
         int k = 0;
         for (String t : tasks) {
-            dBconnection.query(
-
-                    "SELECT round(t.task_tz_intensity/nullif(sum(dw.daily_intensity),0),2) as intense, t.task_tz_intensity, sum(dw.daily_intensity)  FROM" +
+            dBconnection.query("SELECT round(t.task_tz_intensity/(" +
+                            "CASE " +
+                            "WHEN t.task_out = false " +
+                            "THEN sum(dw.daily_intensity) " +
+                            "ELSE t.task_pa_intensity+sum(dw.daily_intensity) " +
+                            "END " +
+                            "), 1) as intense, t.task_tz_intensity, sum(dw.daily_intensity), t.task_out, t.task_pa_intensity FROM" +
                             " public.stage s" +
                             " join public.task t on t.task_id = s.task_id" +
                             " join public.stage_type st on st.stage_type_id = s.stage_type_id" +
-                            " join public.stage_daily sd on sd.stage_id = s.stage_id\n" +
+                            " join public.stage_daily sd on sd.stage_id = s.stage_id " +
                             " join public.daily_work dw on dw.daily_work_id = sd.daily_work_id" +
                             " AND t.task_number='" + t + "'" +
-                            " group by t.task_number, t.task_tz_intensity");
+                            " group by t.task_number, t.task_tz_intensity, t.task_out, t.task_pa_intensity");
             try {
                 while (dBconnection.getRs().next()) {
                     effectivity = dBconnection.getRs().getString(1);
+
                     System.out.println("effectivity: " + effectivity);
                 }
             } catch (SQLException e) {

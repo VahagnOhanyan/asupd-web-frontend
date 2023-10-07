@@ -23,7 +23,6 @@ public class OpenFile {
                     desktop.open(whatsNew);
                 } else {
                     String absolutePath = whatsNew.getAbsolutePath().replaceAll("\\\\([^\\\\]+)", "\\\\\"$1\"");
-                    ;
                     Runtime.getRuntime().exec("cmd /c start " + absolutePath);
                 }
             } else {

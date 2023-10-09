@@ -6,7 +6,7 @@ spring:
     #for test
     #url: jdbc:postgresql://10.230.5.104:5432/pm_db_alpha
     #password: M6k4V@9$rXuih~!Fer
-    url: jdbc:postgresql://localhost/pm_db_alpha
+    url: jdbc:postgresql://localhost/ctp
     password: root
     username: postgres
     driver-class-name: org.postgresql.Driver

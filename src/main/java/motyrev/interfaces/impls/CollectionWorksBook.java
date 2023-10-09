@@ -867,7 +867,11 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             status_id = dBconnection.getRs().getString(10);
             outsource = dBconnection.getRs().getString(11);
             project = dBconnection.getRs().getString(12);
-
+            System.out.println(num + " " + customer + " " + contract + " " +  request + " " + techAct +
+                            " " + designation + " " + pa_intensity + " " + tz_intensity + " " + uom + " " +
+                            uom_plan + " " + uom_fact + " " + stage_recieve + " " + stage_execute + " " +
+                            stage_escort + " " + stage_check + " " + stage_approve + " " + status_id + " " +
+                    outsource + " " + project);
             workslist.add(new Works(num, customer, contract, request, techAct, designation, pa_intensity, tz_intensity, uom, uom_plan, uom_fact, stage_recieve, stage_execute, stage_escort,
                     stage_check, stage_approve, status_id, outsource, project));
         }

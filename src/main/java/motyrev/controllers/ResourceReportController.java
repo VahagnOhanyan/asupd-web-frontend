@@ -913,6 +913,18 @@ public class ResourceReportController {
                         ++ui;
                         addTotal(nextSheet, ui, count_delta, count_spent, count_recieve, count_execute, count_escort, count_check,
                                 count_approve, work.getPa_intensity(), work.getTz_intensity(), cellStyle, cellStyle2, cellStyle4, cellStyle13, cellStyle16);
+                        sum_intensity = 0;
+                        count_pa_intensity = 0;
+                        count_tz_intensity = 0;
+                        count_recieve = 0;
+                        count_execute = 0;
+                        count_escort = 0;
+                        count_check = 0;
+                        count_approve = 0;
+                        count_spent = 0;
+                        count_outsource = 0;
+                        delta = 0;
+                        count_delta = 0;
                         previousUserId = currentUserId;
                         previousUserFullName = work.getUser_fullname();
                         ++ui;
@@ -1016,18 +1028,23 @@ public class ResourceReportController {
                     } else if ((sum_intensity == 0) || (Double.parseDouble(work.getTz_intensity()) == 0)) {
                         rowTask.getCell(17).setCellStyle(cellStyle2);
                     }
-                  /*  if(startDate.getValue().isAfter(Date.valueOf(work.getIncomingDate()).toLocalDate()) ||
-                            endDate.getValue().isBefore(Date.valueOf(work.getIncomingDate()).toLocalDate())){
-                        delta = "N/A";
-                    }else{*/
-                    delta = Double.parseDouble(work.getTz_intensity()) - sum_intensity;
 
-                    rowTask.createCell(18).setCellValue(delta);
-                    if (delta > 0) {
-                        rowTask.getCell(18).setCellStyle(cellStyle4);
-                    } else {
+                    if (startDate.getValue().isAfter(Date.valueOf(work.getIncomingDate()).toLocalDate()) ||
+                            endDate.getValue().isBefore(Date.valueOf(work.getIncomingDate()).toLocalDate())) {
+                        String deltaStr = "N/A";
+                        rowTask.createCell(18).setCellValue(deltaStr);
                         rowTask.getCell(18).setCellStyle(cellStyle6);
+                    } else {
+                        delta = Double.parseDouble(work.getTz_intensity()) - sum_intensity;
+                        rowTask.createCell(18).setCellValue(delta);
+                        if (delta > 0) {
+                            rowTask.getCell(18).setCellStyle(cellStyle4);
+                        } else {
+                            rowTask.getCell(18).setCellStyle(cellStyle6);
+                        }
                     }
+
+
                     rowTask.createCell(19).setCellValue(work.getCustomer());
                     rowTask.getCell(19).setCellStyle(cellStyle5);
                     rowTask.createCell(20).setCellValue(work.getContract());
@@ -1094,8 +1111,19 @@ public class ResourceReportController {
                     }
                     ++ui;
                     addTotal(nextSheet, ui, count_delta, count_spent, count_recieve, count_execute, count_escort, count_check,
-                            count_approve, worksBook.getWorkslist().get(worksBook.getWorkslist().size() - 1).getPa_intensity(), worksBook.getWorkslist().get(worksBook.getWorkslist().size() - 1).getTz_intensity(),  cellStyle, cellStyle2, cellStyle4, cellStyle13, cellStyle16);
-
+                            count_approve, worksBook.getWorkslist().get(worksBook.getWorkslist().size() - 1).getPa_intensity(), worksBook.getWorkslist().get(worksBook.getWorkslist().size() - 1).getTz_intensity(), cellStyle, cellStyle2, cellStyle4, cellStyle13, cellStyle16);
+                    sum_intensity = 0;
+                    count_pa_intensity = 0;
+                    count_tz_intensity = 0;
+                    count_recieve = 0;
+                    count_execute = 0;
+                    count_escort = 0;
+                    count_check = 0;
+                    count_approve = 0;
+                    count_spent = 0;
+                    count_outsource = 0;
+                    delta = 0;
+                    count_delta = 0;
                 }
 
 
@@ -1128,7 +1156,19 @@ public class ResourceReportController {
                     }
                     if (!currentTaskName.equalsIgnoreCase(previousTaskName) && !previousTaskName.equals("")) {
                         addTotal(nextSheet, ti, count_delta, count_spent, count_recieve, count_execute, count_escort, count_check,
-                                count_approve, work.getPa_intensity(), work.getTz_intensity(), cellStyle, cellStyle2, cellStyle4, cellStyle13, cellStyle16);
+                                count_approve, String.valueOf(count_pa_intensity), String.valueOf(count_tz_intensity), cellStyle, cellStyle2, cellStyle4, cellStyle13, cellStyle16);
+                        sum_intensity = 0;
+                        count_pa_intensity = 0;
+                        count_tz_intensity = 0;
+                        count_recieve = 0;
+                        count_execute = 0;
+                        count_escort = 0;
+                        count_check = 0;
+                        count_approve = 0;
+                        count_spent = 0;
+                        count_outsource = 0;
+                        delta = 0;
+                        count_delta = 0;
                         previousTaskName = currentTaskName;
                         ++ti;
                         ++ti;
@@ -1261,7 +1301,7 @@ public class ResourceReportController {
                 }
                 if (worksBook.getWorkslist().size() > 0) {
                     addTotal(nextSheet, ti, count_delta, count_spent, count_recieve, count_execute, count_escort, count_check,
-                            count_approve, worksBook.getWorkslist().get(worksBook.getWorkslist().size() - 1).getPa_intensity(), worksBook.getWorkslist().get(worksBook.getWorkslist().size() - 1).getTz_intensity(),  cellStyle, cellStyle2, cellStyle4, cellStyle13, cellStyle16);
+                            count_approve, String.valueOf(count_pa_intensity), String.valueOf(count_tz_intensity), cellStyle, cellStyle2, cellStyle4, cellStyle13, cellStyle16);
                 }
                 for (int k = 0; k < dataSelect.size(); k++) {
 

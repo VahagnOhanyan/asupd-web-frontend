@@ -269,10 +269,11 @@ public class CollectionWorksBook implements WorksBook, Serializable {
     }
 
     public void fillTaskActivityByUsersReportCollectionDB(String period) throws SQLException {
+        System.out.println("fillTaskActivityByUsersReportCollectionDB");
         workslist.clear();
         dBconnection.openDB();
-        if (MainController.role.equalsIgnoreCase("Super_user") || MainController.role.equalsIgnoreCase("Admin") || MainController.role.equalsIgnoreCase("АУП") || MainController.role.equalsIgnoreCase("Менеджер проекта")) {
-
+     //   if (MainController.role.equalsIgnoreCase("Super_user") || MainController.role.equalsIgnoreCase("Admin") || MainController.role.equalsIgnoreCase("АУП") || MainController.role.equalsIgnoreCase("Менеджер проекта")) {
+/*
             dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
                     "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, " +
                     "p.project_name FROM public.task t " +
@@ -290,7 +291,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     "WHERE " + period + " AND u.user_fullname = '" + MainController.who + "' " +
                     "GROUP BY u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
                     "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 ORDER BY u.user_fullname");
-        } else if (MainController.role.equalsIgnoreCase("Начальник отдела") || MainController.role.equalsIgnoreCase("Ведущий специалист")) {
+        } else if (MainController.role.equalsIgnoreCase("Начальник отдела") || MainController.role.equalsIgnoreCase("Ведущий специалист")) {*/
             dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
                     "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, " +
                     "p.project_name FROM public.task t " +
@@ -312,7 +313,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     "GROUP BY u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
                     "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 ORDER BY u.user_fullname");
 
-        }
+       // }
         int number = 0;
         while (dBconnection.getRs().next()) {
             number++;
@@ -450,7 +451,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
     public void fillUserTaskActivityReportCollectionDB(String period) throws SQLException {
         workslist.clear();
         dBconnection.openDB();
-        if (MainController.role.equalsIgnoreCase("Super_user") || MainController.role.equalsIgnoreCase("Admin") || MainController.role.equalsIgnoreCase("АУП") || MainController.role.equalsIgnoreCase("Менеджер проекта")) {
+       /* if (MainController.role.equalsIgnoreCase("Super_user") || MainController.role.equalsIgnoreCase("Admin") || MainController.role.equalsIgnoreCase("АУП") || MainController.role.equalsIgnoreCase("Менеджер проекта")) {
 
             dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
                     "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, " +
@@ -470,7 +471,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     "GROUP BY u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
                     "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 ORDER BY t.task_number");
         } else if (MainController.role.equalsIgnoreCase("Начальник отдела") || MainController.role.equalsIgnoreCase("Ведущий специалист")) {
-            dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
+      */      dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
                     "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, " +
                     "p.project_name FROM public.task t " +
                     "join public.stage s on s.task_id = t.task_id left " +
@@ -491,7 +492,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     "GROUP BY u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
                     "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 ORDER BY t.task_number");
 
-        }
+     //   }
         int number = 0;
         while (dBconnection.getRs().next()) {
             number++;

@@ -1203,7 +1203,7 @@ public class MainController {
     }
 
     private void setContractStage(String title) {
-        fxWeaver.loadController(ContractController.class).show(title);
+        fxWeaver.loadController(ContractController.class).show(title, exemp);
     }
 
     private void setRequestStage(String title) {

@@ -20,8 +20,8 @@ import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import lombok.RequiredArgsConstructor;
 import motyrev.code.custom.ToggleSwitchCustom;
-import motyrev.domain.YearsRangeEntity;
-import motyrev.repo.YearsRangeRepository;
+import motyrev.domain.*;
+import motyrev.repo.*;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.apache.poi.hssf.usermodel.HSSFCellStyle;
 import org.apache.poi.ss.usermodel.*;
@@ -42,7 +42,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.DateTimeFormatter;
-import java.util.Calendar;
+import java.util.*;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -132,6 +132,11 @@ public class ResourceReportController {
     private final CollectionWorksBook worksBook;
     private final CollectionUserState userState;
     private final TimeSheetController timeSheetController;
+    private final TaskRepository taskRepository;
+    private final DailyWorkRepository dailyWorkRepository;
+    private final StageRepository stageRepository;
+    private final StageDailyRepository stageDailyRepository;
+
     private static final String pattern = "yyyy-MM-dd";
     private String filePath;
     private final AlertController alertController;
@@ -852,8 +857,11 @@ public class ResourceReportController {
                 double count_outsource = 0;
                 double delta = 0;
                 double count_delta = 0;
+                boolean applicable = false;
+                boolean hasIndPlan = false;
                 String currentUserId = "";
                 String previousUserId = "";
+                Optional<TaskEntity> task = Optional.empty();
                 try {
                     worksBook.fillTaskActivityByUsersReportCollectionDB(generatePeriod());
                 } catch (SQLException e) {
@@ -862,6 +870,7 @@ public class ResourceReportController {
                 Sheet nextSheet = wb.getSheetAt(4);
                 System.out.println(nextSheet.getSheetName());
                 for (Works work : worksBook.getWorkslist()) {
+                    task = Optional.empty();
                     currentUserId = work.getUser_id();
                     if (previousUserId.equals("")) {
                         previousUserId = work.getUser_id();
@@ -912,7 +921,7 @@ public class ResourceReportController {
                         }
                         ++ui;
                         addTotal(nextSheet, ui, count_delta, count_spent, count_recieve, count_execute, count_escort, count_check,
-                                count_approve, work.getPa_intensity(), work.getTz_intensity(), cellStyle, cellStyle2, cellStyle4, cellStyle13, cellStyle16);
+                                count_approve, String.valueOf(count_pa_intensity), String.valueOf(count_tz_intensity), cellStyle, cellStyle2, cellStyle4, cellStyle13, cellStyle16);
                         sum_intensity = 0;
                         count_pa_intensity = 0;
                         count_tz_intensity = 0;
@@ -926,6 +935,7 @@ public class ResourceReportController {
                         delta = 0;
                         count_delta = 0;
                         previousUserId = currentUserId;
+                        task = Optional.empty();
                         previousUserFullName = work.getUser_fullname();
                         ++ui;
                         ++ui;
@@ -986,81 +996,101 @@ public class ResourceReportController {
 
                     rowTask.createCell(12).setCellValue(Double.parseDouble(work.getUom_fact()));
                     rowTask.getCell(12).setCellStyle(cellStyle2);
-                    System.out.println("5 ti: " + ui);
                     if (Double.parseDouble(work.getUom_plan()) > 0) {
-                        System.out.println("5 ti2: " + ui);
                         rowTask.createCell(13).setCellValue(Double.parseDouble(work.getUom_fact()) / Double.parseDouble(work.getUom_plan()));
                     } else {
                         rowTask.createCell(13).setCellValue(0);
                     }
                     rowTask.getCell(13).setCellStyle(cellStyle17);
-                    System.out.println("5 ti3: " + ui);
                     if (work.getPlan_intensity() != null) {
-                        System.out.println("ttttttt");
                         rowTask.createCell(14).setCellValue(Double.parseDouble(work.getPlan_intensity()));
                         rowTask.getCell(14).setCellStyle(cellStyle4);
-                        System.out.println("qqqqqqqqqqq");
                     }
-                    System.out.println("yyyyyyyyyyyyyyyyyyyy");
                     if (work.getPlan_intensity_out() != null) {
-                        System.out.println("bbbbbbbbbbbbb");
                         rowTask.createCell(15).setCellValue(Double.parseDouble(work.getPlan_intensity_out()));
                         rowTask.getCell(15).setCellStyle(cellStyle4);
-                        System.out.println("ppppppppppppppp");
                     }
-                    System.out.println("xxxxxxxxxxxxxxxxxxxx");
                     if (work.getOutsource().equals("f")) {
-                        System.out.println("uuuuuuuuuuuuuuu");
                         sum_intensity = Double.parseDouble(work.getStage_recieve()) + Double.parseDouble(work.getStage_execute()) +
                                 Double.parseDouble(work.getStage_escort()) + Double.parseDouble(work.getStage_check()) +
                                 Double.parseDouble(work.getStage_approve());
                         count_spent += sum_intensity;
-                        System.out.println("wwwwwwwwwwwwwwww");
                     } else {
-                        sum_intensity = Double.parseDouble(work.getStage_recieve()) + Double.parseDouble(work.getPa_intensity()) +
+                        sum_intensity = Double.parseDouble(work.getStage_recieve()) +
                                 Double.parseDouble(work.getStage_escort()) + Double.parseDouble(work.getStage_check()) +
                                 Double.parseDouble(work.getStage_approve());
-                        count_spent += sum_intensity - Double.parseDouble(work.getPa_intensity());
-                        System.out.println("lllllllllllllll");
+                        count_spent += sum_intensity;
                     }
-                    System.out.println("kkkkkkkkkkk");
                     rowTask.createCell(16).setCellValue(sum_intensity);
                     rowTask.getCell(16).setCellStyle(cellStyle4);
                     if (sum_intensity != 0) {
-                        rowTask.createCell(17).setCellValue(Double.parseDouble(work.getTz_intensity()) / sum_intensity);
+                        rowTask.createCell(17).setCellValue(Double.parseDouble(work.getPlan_intensity_out()) / sum_intensity);
                     } else {
                         rowTask.createCell(17).setCellValue(0);
                     }
-                    System.out.println("ggggggggggggggggg");
-                    if ((sum_intensity != 0) && ((Double.parseDouble(work.getTz_intensity()) / sum_intensity) >= 1)) {
+                    if ((sum_intensity != 0) && ((Double.parseDouble(work.getPlan_intensity_out()) / sum_intensity) >= 1)) {
                         rowTask.getCell(17).setCellStyle(cellStyle16);
-                    } else if ((sum_intensity != 0) && ((Double.parseDouble(work.getTz_intensity()) / sum_intensity) < 1) &&
-                            ((Double.parseDouble(work.getTz_intensity()) / sum_intensity) > 0)) {
+                    } else if ((sum_intensity != 0) && ((Double.parseDouble(work.getPlan_intensity_out()) / sum_intensity) < 1) &&
+                            ((Double.parseDouble(work.getPlan_intensity_out()) / sum_intensity) > 0)) {
                         rowTask.getCell(17).setCellStyle(cellStyle13);
-                    } else if ((sum_intensity == 0) || (Double.parseDouble(work.getTz_intensity()) == 0)) {
+                    } else if ((sum_intensity == 0) || (Double.parseDouble(work.getPlan_intensity_out()) == 0)) {
                         rowTask.getCell(17).setCellStyle(cellStyle2);
                     }
-                    System.out.println("hhhhhhhhhhh");
-                    if (startDate.getValue().isAfter(Date.valueOf(work.getIncomingDate()).toLocalDate()) ||
-                            endDate.getValue().isBefore(Date.valueOf(work.getIncomingDate()).toLocalDate())) {
-                        String deltaStr = "N/A";
-                        System.out.println("delta");
-                        rowTask.createCell(18).setCellValue(deltaStr);
-                        rowTask.getCell(18).setCellStyle(cellStyle5);
-                        System.out.println("5 ti4: " + ui);
-                    } else {
-                        System.out.println("delta 2");
-                        delta = Double.parseDouble(work.getTz_intensity()) - sum_intensity;
+                    System.out.println("work.getDesignation(): " + work.getDesignation());
+                    if (task.equals(Optional.empty())) {
+                        task = taskRepository.findByTaskNumber(work.getDesignation());
+                        if (task.isPresent() && (task.get().getStatusId().getStatusHierarchy() == 3 ||
+                                task.get().getStatusId().getStatusHierarchy() == 4 ||
+                                task.get().getStatusId().getStatusHierarchy() == 5)) {
+                            ArrayList<Date> dailyWork = new ArrayList<>();
+                            List<StageEntity> stageList = stageRepository.findByTaskId(task.get());
+                            for (StageEntity stageEntity : stageList) {
+                                List<StageDailyEntity> stageDailyEntities = stageDailyRepository.findByStageId(stageEntity);
+                                for (StageDailyEntity stageDailyEntity : stageDailyEntities) {
+                                    Optional<DailyWorkEntity> dw = dailyWorkRepository.findByDailyWorkId(stageDailyEntity.getDailyWorkId().getDailyWorkId());
+                                    if (dw.isPresent() && dw.get().getDailyIntensity() != 0) {
+                                        dailyWork.add(dw.get().getDailyWorkDate());
+                                    }
 
+                                }
+
+                            }
+                            dailyWork.sort(Comparator.naturalOrder());
+                            System.out.println("dailyWork: " + dailyWork);
+                            if (!dailyWork.isEmpty() && startDate.getValue().isAfter(dailyWork.get(0).toLocalDate()) ||
+                                    endDate.getValue().isBefore(dailyWork.get(dailyWork.size() - 1).toLocalDate())) {
+                                applicable = false;
+
+                            } else {
+                                count_delta = Double.parseDouble(work.getTz_intensity()) - sum_intensity;
+                                applicable = true;
+                                System.out.println("applicable: " + applicable);
+                                System.out.println("task.get().getHasIndPlan(): " + task.get().getHasIndPlan());
+                                if (task.get().getHasIndPlan() != null && task.get().getHasIndPlan()) {
+                                    hasIndPlan = true;
+                                }
+                            }
+                        }
+                    }
+                    System.out.println("hasIndPlan: " + hasIndPlan);
+                    if (hasIndPlan) {
+                        delta = Double.parseDouble(work.getPlan_intensity_out()) - sum_intensity;
                         rowTask.createCell(18).setCellValue(delta);
                         if (delta > 0) {
                             rowTask.getCell(18).setCellStyle(cellStyle4);
                         } else {
                             rowTask.getCell(18).setCellStyle(cellStyle6);
                         }
+                    } else {
+                        if (applicable) {
+                            rowTask.createCell(18).setCellValue(0.0);
+                            rowTask.getCell(18).setCellStyle(cellStyle6);
+                        } else {
+                            String deltaStr = "N/A";
+                            rowTask.createCell(18).setCellValue(deltaStr);
+                            rowTask.getCell(18).setCellStyle(cellStyle5);
+                        }
                     }
-
-                    System.out.println("5 ti5: " + ui);
                     rowTask.createCell(19).setCellValue(work.getCustomer());
                     rowTask.getCell(19).setCellStyle(cellStyle5);
                     rowTask.createCell(20).setCellValue(work.getContract());
@@ -1069,15 +1099,13 @@ public class ResourceReportController {
                     rowTask.getCell(21).setCellStyle(cellStyle5);
                     rowTask.createCell(22).setCellValue(work.getProject());
                     rowTask.getCell(22).setCellStyle(cellStyle5);
-                    // count_pa_intensity += Double.parseDouble(work.getPa_intensity());
-                    // count_tz_intensity += Double.parseDouble(work.getTz_intensity());
+                    count_pa_intensity += Double.parseDouble(work.getPlan_intensity());
+                    count_tz_intensity += Double.parseDouble(work.getPlan_intensity_out());
                     count_recieve += Double.parseDouble(work.getStage_recieve());
                     count_execute += Double.parseDouble(work.getStage_execute());
                     count_escort += Double.parseDouble(work.getStage_escort());
                     count_check += Double.parseDouble(work.getStage_check());
                     count_approve += Double.parseDouble(work.getStage_approve());
-                    /*count_spent += sum_intensity;*/
-                    count_delta += delta;
                     ui++;
 
                 }
@@ -1128,23 +1156,12 @@ public class ResourceReportController {
                     }
                     ++ui;
                     addTotal(nextSheet, ui, count_delta, count_spent, count_recieve, count_execute, count_escort, count_check,
-                            count_approve, worksBook.getWorkslist().get(worksBook.getWorkslist().size() - 1).getPa_intensity(), worksBook.getWorkslist().get(worksBook.getWorkslist().size() - 1).getTz_intensity(), cellStyle, cellStyle2, cellStyle4, cellStyle13, cellStyle16);
-                    sum_intensity = 0;
-                    count_pa_intensity = 0;
-                    count_tz_intensity = 0;
-                    count_recieve = 0;
-                    count_execute = 0;
-                    count_escort = 0;
-                    count_check = 0;
-                    count_approve = 0;
-                    count_spent = 0;
-                    count_outsource = 0;
-                    delta = 0;
-                    count_delta = 0;
+                            count_approve, String.valueOf(count_pa_intensity), String.valueOf(count_tz_intensity), cellStyle, cellStyle2, cellStyle4, cellStyle13, cellStyle16);
                 }
 
                 System.out.println("1");
                 try {
+
                     worksBook.fillUserTaskActivityReportCollectionDB(generatePeriod());
                 } catch (SQLException e) {
                     e.printStackTrace();
@@ -1167,6 +1184,9 @@ public class ResourceReportController {
                 count_delta = 0;
                 String previousTaskName = "";
                 String currentTaskName = "";
+                applicable = false;
+                hasIndPlan = false;
+                task = Optional.empty();
                 for (Works work : worksBook.getWorkslist()) {
                     currentTaskName = work.getDesignation();
                     if (previousTaskName.equals("")) {
@@ -1187,6 +1207,7 @@ public class ResourceReportController {
                         count_outsource = 0;
                         delta = 0;
                         count_delta = 0;
+                        task = Optional.empty();
                         previousTaskName = currentTaskName;
                         ++ti;
                         ++ti;
@@ -1269,34 +1290,83 @@ public class ResourceReportController {
                                 Double.parseDouble(work.getStage_approve());
                         count_spent += sum_intensity;
                     } else {
-                        sum_intensity = Double.parseDouble(work.getStage_recieve()) + Double.parseDouble(work.getPa_intensity()) +
+                        sum_intensity = Double.parseDouble(work.getStage_recieve()) +
                                 Double.parseDouble(work.getStage_escort()) + Double.parseDouble(work.getStage_check()) +
                                 Double.parseDouble(work.getStage_approve());
-                        count_spent += sum_intensity - Double.parseDouble(work.getPa_intensity());
+                        count_spent += sum_intensity;
                     }
                     rowTask.createCell(16).setCellValue(sum_intensity);
                     rowTask.getCell(16).setCellStyle(cellStyle4);
                     if (sum_intensity != 0) {
-                        rowTask.createCell(17).setCellValue(Double.parseDouble(work.getTz_intensity()) / sum_intensity);
+                        rowTask.createCell(17).setCellValue(Double.parseDouble(work.getPlan_intensity_out()) / sum_intensity);
                     } else {
                         rowTask.createCell(17).setCellValue(0);
                     }
-                    if ((sum_intensity != 0) && ((Double.parseDouble(work.getTz_intensity()) / sum_intensity) >= 1)) {
+                    if ((sum_intensity != 0) && ((Double.parseDouble(work.getPlan_intensity_out()) / sum_intensity) >= 1)) {
                         rowTask.getCell(17).setCellStyle(cellStyle16);
-                    } else if ((sum_intensity != 0) && ((Double.parseDouble(work.getTz_intensity()) / sum_intensity) < 1) &&
-                            ((Double.parseDouble(work.getTz_intensity()) / sum_intensity) > 0)) {
+                    } else if ((sum_intensity != 0) && ((Double.parseDouble(work.getPlan_intensity_out()) / sum_intensity) < 1) &&
+                            ((Double.parseDouble(work.getPlan_intensity_out()) / sum_intensity) > 0)) {
                         rowTask.getCell(17).setCellStyle(cellStyle13);
-                    } else if ((sum_intensity == 0) || (Double.parseDouble(work.getTz_intensity()) == 0)) {
+                    } else if ((sum_intensity == 0) || (Double.parseDouble(work.getPlan_intensity_out()) == 0)) {
                         rowTask.getCell(17).setCellStyle(cellStyle2);
                     }
-                    delta = Double.parseDouble(work.getTz_intensity()) - sum_intensity;
+                    System.out.println("work.getDesignation() 2: " + work.getDesignation());
+                    if (task.equals(Optional.empty())) {
+                        task = taskRepository.findByTaskNumber(work.getDesignation());
+                        if (task.isPresent() && (task.get().getStatusId().getStatusHierarchy() == 3 ||
+                                task.get().getStatusId().getStatusHierarchy() == 4 ||
+                                task.get().getStatusId().getStatusHierarchy() == 5)) {
+                            ArrayList<Date> dailyWork = new ArrayList<>();
+                            List<StageEntity> stageList = stageRepository.findByTaskId(task.get());
+                            for (StageEntity stageEntity : stageList) {
+                                List<StageDailyEntity> stageDailyEntities = stageDailyRepository.findByStageId(stageEntity);
+                                for (StageDailyEntity stageDailyEntity : stageDailyEntities) {
+                                    Optional<DailyWorkEntity> dw = dailyWorkRepository.findByDailyWorkId(stageDailyEntity.getDailyWorkId().getDailyWorkId());
+                                    if (dw.isPresent() && dw.get().getDailyIntensity() != 0) {
+                                        dailyWork.add(dw.get().getDailyWorkDate());
+                                    }
 
-                    rowTask.createCell(18).setCellValue(delta);
-                    if (delta > 0) {
-                        rowTask.getCell(18).setCellStyle(cellStyle4);
-                    } else {
-                        rowTask.getCell(18).setCellStyle(cellStyle6);
+                                }
+
+                            }
+                            dailyWork.sort(Comparator.naturalOrder());
+                            System.out.println("dailyWork: " + dailyWork);
+                            if (!dailyWork.isEmpty() && startDate.getValue().isAfter(dailyWork.get(0).toLocalDate()) ||
+                                    endDate.getValue().isBefore(dailyWork.get(dailyWork.size() - 1).toLocalDate())) {
+                                applicable = false;
+
+                            } else {
+                                count_delta = Double.parseDouble(work.getTz_intensity()) - sum_intensity;
+                                ;
+                                applicable = true;
+                                System.out.println("applicable 2: " + applicable);
+                                System.out.println("task.get().getHasIndPlan() 2: " + task.get().getHasIndPlan());
+                                if (task.get().getHasIndPlan() != null && task.get().getHasIndPlan()) {
+                                    hasIndPlan = true;
+                                }
+                            }
+                        }
                     }
+                    System.out.println("hasIndPlan 2: " + hasIndPlan);
+                    if (hasIndPlan) {
+                        delta = Double.parseDouble(work.getPlan_intensity_out()) - sum_intensity;
+                        rowTask.createCell(18).setCellValue(delta);
+                        if (delta > 0) {
+                            rowTask.getCell(18).setCellStyle(cellStyle4);
+                        } else {
+                            rowTask.getCell(18).setCellStyle(cellStyle6);
+                        }
+                    } else {
+                        if (applicable) {
+                            rowTask.createCell(18).setCellValue(0.0);
+                            rowTask.getCell(18).setCellStyle(cellStyle6);
+                        } else {
+                            String deltaStr = "N/A";
+                            rowTask.createCell(18).setCellValue(deltaStr);
+                            rowTask.getCell(18).setCellStyle(cellStyle5);
+                        }
+                    }
+                    System.out.println("delta end");
                     rowTask.createCell(19).setCellValue(work.getCustomer());
                     rowTask.getCell(19).setCellStyle(cellStyle5);
                     rowTask.createCell(20).setCellValue(work.getContract());
@@ -1305,17 +1375,15 @@ public class ResourceReportController {
                     rowTask.getCell(21).setCellStyle(cellStyle5);
                     rowTask.createCell(22).setCellValue(work.getProject());
                     rowTask.getCell(22).setCellStyle(cellStyle5);
-                    // count_pa_intensity += Double.parseDouble(work.getPa_intensity());
-                    // count_tz_intensity += Double.parseDouble(work.getTz_intensity());
+                    count_pa_intensity = Double.parseDouble(work.getPa_intensity());
+                    count_tz_intensity = Double.parseDouble(work.getTz_intensity());
                     count_recieve += Double.parseDouble(work.getStage_recieve());
                     count_execute += Double.parseDouble(work.getStage_execute());
                     count_escort += Double.parseDouble(work.getStage_escort());
                     count_check += Double.parseDouble(work.getStage_check());
                     count_approve += Double.parseDouble(work.getStage_approve());
-                    /*count_spent += sum_intensity;*/
-                    count_delta += delta;
                     ti++;
-
+                    System.out.println("end 2");
 
                 }
                 if (worksBook.getWorkslist().size() > 0) {
@@ -2395,9 +2463,11 @@ public class ResourceReportController {
 
     }
 
-    private void addTotal(Sheet sheet, int row, double count_delta, double count_spent, double count_recieve, double count_execute, double count_escort,
+    private void addTotal(Sheet sheet, int row, double count_delta, double count_spent, double count_recieve,
+                          double count_execute, double count_escort,
                           double count_check, double count_approve, String pa, String tz,
-                          HSSFCellStyle cellStyle, HSSFCellStyle cellStyle2, HSSFCellStyle cellStyle4, HSSFCellStyle cellStyle13, HSSFCellStyle cellStyle16) {
+                          HSSFCellStyle cellStyle, HSSFCellStyle cellStyle2, HSSFCellStyle cellStyle4, HSSFCellStyle
+                                  cellStyle13, HSSFCellStyle cellStyle16) {
         System.out.println("TOTAL: " + TOTAL);
         Row taskRow = sheet.createRow(row);
         taskRow.createCell(4).setCellValue(TOTAL);

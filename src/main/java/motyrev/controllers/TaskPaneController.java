@@ -50,7 +50,7 @@ public class TaskPaneController {
         stage.setMinWidth(1000);
         stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
-        // stage.setOnHiding(arg0 -> chooseTask());
+
         taskView.setOnMouseClicked(event -> {
             Object src = event.getSource();
             if (!(src instanceof TableView)) {
@@ -69,9 +69,9 @@ public class TaskPaneController {
 
     }
 
-    public void show(String title, String user) {
+    public void show(String title, String user, TimeSheetController timeSheetController) {
         addData(user);
-        System.out.println("user: " + user);
+        stage.setOnHiding(arg0 -> timeSheetController.chooseTask());
         stage.setTitle(title);
         stage.showAndWait();
     }

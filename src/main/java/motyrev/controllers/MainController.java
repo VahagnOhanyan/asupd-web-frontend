@@ -1149,9 +1149,7 @@ public class MainController {
     }
 
     public void actionMenuAbout(ActionEvent actionEvent) {
-
         setAlertStage("О программе", "АСУ ПД, 2018-" + yearsRangeRepository.findAll().get(0).getYear() + " г.", version, INFO, null);
-
     }
 
     public void actionMenuWhatsNew(ActionEvent actionEvent) {
@@ -1232,7 +1230,7 @@ public class MainController {
     }
 
     private void setContractStage(String title) {
-        fxWeaver.loadController(ContractController.class).show(title);
+        fxWeaver.loadController(ContractController.class).show(title, exemp);
     }
 
     private void setRequestStage(String title) {

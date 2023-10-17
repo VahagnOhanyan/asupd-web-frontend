@@ -8,6 +8,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +17,7 @@ import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
-import java.util.Optional;
+
 @RequiredArgsConstructor
 @Component
 @FxmlView("contract.fxml")
@@ -33,7 +34,8 @@ public class ContractController {
     private String exemp = null;
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> data = FXCollections.observableArrayList();
-
+    private final DialogController dialogController;
+    private final AlertController alertController;
     private final DBconnection dBconnection;
 
     private Stage stage;
@@ -69,8 +71,11 @@ public class ContractController {
         txtName.setWrapText(true);
     }
 
-    public void show(String title) {
+    public void show(String title, String exemp) {
         addData();
+        if (title.equals("Изменить")) {
+            setData(exemp);
+        }
         stage.setTitle(title);
         stage.showAndWait();
     }
@@ -80,7 +85,7 @@ public class ContractController {
         customerBox.getItems().addAll(data("SELECT customer_id, customer_name FROM public.customer"));
     }
 
-    public void setData (String exemp) {
+    public void setData(String exemp) {
         formClear();
         this.exemp = exemp;
 
@@ -104,39 +109,29 @@ public class ContractController {
         try {
             if (btnSave.getText().equals("Добавить")) {
                 if (!customerBox.getSelectionModel().isEmpty() & !txtNumber.getText().equals("")) {
-                        if (txtName.getText().equals("")) {
-                            txtName.setText("нет");
-                        }
-                        dBconnection.getStmt().executeUpdate("INSERT INTO public.contract (contract_number, contract_name, customer_id) VALUES " +
-                                "('" + txtNumber.getText() + "', '" + txtName.getText() + "', '" + customerBox.getSelectionModel().getSelectedItem().toString().substring(1, customerBox.getSelectionModel().getSelectedItem().toString().indexOf(",")) + "')");
-                        dBconnection.getC().commit();
+                    if (txtName.getText().equals("")) {
+                        txtName.setText("нет");
+                    }
+                    dBconnection.getStmt().executeUpdate("INSERT INTO public.contract (contract_number, contract_name, customer_id) VALUES " +
+                            "('" + txtNumber.getText() + "', '" + txtName.getText() + "', '" + customerBox.getSelectionModel().getSelectedItem().toString().substring(1, customerBox.getSelectionModel().getSelectedItem().toString().indexOf(",")) + "')");
+                    dBconnection.getC().commit();
                 } else {
-                    /*infoAlert.setTitle("Ошибка ввода");
-                    infoAlert.setContentText("Выберите заказчика и внесите номер контракта");
-                    infoAlert.showAndWait();*/
+                    setAlertStage("Ошибка ввода", null, "Выберите заказчика и внесите номер контракта", AlertController.AlertType.INFO, null);
                 }
             } else {
                 if (!txtNumber.getText().equals("")) {
-                   /* confirmAlert.setTitle("Подтвердите выбор");
-                    confirmAlert.setHeaderText(null);
-                    confirmAlert.setContentText("Вы действительно хотите изменить параметры контракта? Это приведет к изменениям во всех связанных структурах системы.");
-
-                    Optional<ButtonType> result = confirmAlert.showAndWait();
-
-                    if (result.get() == ButtonType.OK) {
+                    setDialogStage("Подтвердите выбор", null, "Вы действительно хотите изменить параметры контракта? Это приведет к изменениям во всех связанных структурах системы.", DialogController.DialogType.QUESTION);
+                    if (DialogController.result.equals("confirm")) {
                         dBconnection.getStmt().executeUpdate("UPDATE public.contract SET contract_number = '" + txtNumber.getText() + "' " +
                                 "WHERE contract_id = '" + exemp + "'");
                         dBconnection.getStmt().executeUpdate("UPDATE public.contract SET contract_name = '" + txtName.getText() + "' " +
                                 "WHERE contract_id = '" + exemp + "'");
                         dBconnection.getC().commit();
-                    }*/
+                    }
                 }
             }
         } catch (SQLException e) {
-            /*warningAlert.setTitle("Ошибка уникальности");
-            warningAlert.setHeaderText(null);
-            warningAlert.setContentText("Номер контракта должен быть уникален в базе");
-            warningAlert.showAndWait();*/
+            setAlertStage("Ошибка уникальности", null, "Номер контракта должен быть уникален в базе", AlertController.AlertType.WARN, null);
             dBconnection.closeDB();
             return;
         }
@@ -151,7 +146,7 @@ public class ContractController {
             dBconnection.query(k);
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
-                for(int i=1 ; i<=dBconnection.getRs().getMetaData().getColumnCount(); i++){
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
                     //Перебор колонок
                     row.add(dBconnection.getRs().getString(i));
                 }
@@ -159,13 +154,22 @@ public class ContractController {
             }
             dBconnection.queryClose();
             dBconnection.closeDB();
-        } catch ( Exception e ) {
-            /*errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+        } catch (Exception e) {
+            setAlertStage("Ошибка data", null, e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return dataSelect;
+    }
+
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
+
+        dialogController.show(title, header, content, dialogType);
+
+
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
     }
 
     private void formClear() {

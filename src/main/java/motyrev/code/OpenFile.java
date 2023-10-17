@@ -7,7 +7,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 
 public class OpenFile {
-    static String helpPath = "src/main/resources/help/Руководство_по_АСУ_ПД_Сотрудник.pdf";
+    static String helpPath = "src/main/resources/help/Руководство по_АСУ_ПД_Сотрудник.pdf";
     static String whatsNewPath = "src/main/resources/help/whatsnew.txt";
     static File whatsNew = new File(whatsNewPath);
     static File help = new File(helpPath);
@@ -22,7 +22,8 @@ public class OpenFile {
                 if (desktop != null) {
                     desktop.open(whatsNew);
                 } else {
-                    Runtime.getRuntime().exec("cmd /c start " + whatsNew.getAbsolutePath());
+                    String absolutePath = whatsNew.getAbsolutePath().replaceAll("\\\\([^\\\\]+)", "\\\\\"$1\"");
+                    Runtime.getRuntime().exec("cmd /c start " + absolutePath);
                 }
             } else {
                 if (Desktop.isDesktopSupported()) {
@@ -31,7 +32,8 @@ public class OpenFile {
                 if (desktop != null) {
                     desktop.open(help);
                 } else {
-                    Runtime.getRuntime().exec("cmd /c start " + help.getAbsolutePath());
+                    String absolutePath = help.getAbsolutePath().replaceAll("\\\\([^\\\\]+)", "\\\\\"$1\"");
+                    Runtime.getRuntime().exec("cmd /c start " + absolutePath);
                 }
             }
         } catch (IOException e) {

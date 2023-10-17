@@ -8,6 +8,8 @@ spring:
     #password: M6k4V@9$rXuih~!Fer
     url: jdbc:postgresql://localhost/ctp
     password: root
+    #url: jdbc:postgresql://localhost:5432/united
+    #password: root
     username: postgres
     driver-class-name: org.postgresql.Driver
   #jpa:

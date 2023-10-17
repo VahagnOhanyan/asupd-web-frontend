@@ -51,6 +51,7 @@ import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 public class TimeSheetController {
     @FXML
     public Group diffBox;
+
     @FXML
     public Group totalBox;
     @FXML
@@ -429,7 +430,7 @@ public class TimeSheetController {
     }
 
     public void showTaskPane() {
-        fxWeaver.loadController(TaskPaneController.class).show("Выбор задачи", user);
+        fxWeaver.loadController(TaskPaneController.class).show("Выбор задачи", user, this);
     }
 
     private void editState() {

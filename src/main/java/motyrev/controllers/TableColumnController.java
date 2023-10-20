@@ -84,6 +84,9 @@ public class TableColumnController {
     private String Заказчик;
 
     private String has_ind_plan;
+    private String НО;
+    private String В;
+    private String Итого;
 
     public TableColumnController(String bdColName, String value) {
         tableColValue = value;
@@ -387,6 +390,18 @@ public class TableColumnController {
             case "percentage":
                 tableColName = "Процент заполн-ти";
                 percentage = tableColValue;
+                break;
+            case "Итого":
+                tableColName = "Итого";
+                Итого = tableColValue;
+                break;
+            case "НО":
+                tableColName = "НО";
+                НО = tableColValue;
+                break;
+            case "В":
+                tableColName = "В";
+                В = tableColValue;
                 break;
             case "day1":
                 tableColName = "01";
@@ -854,6 +869,18 @@ public class TableColumnController {
     }
 
 
+    public String getНО() {
+        return НО;
+    }
+
+    public String getВ() {
+        return В;
+    }
+
+    public String getИтого() {
+        return Итого;
+    }
+
     @Override
     public String toString() {
         return "TableColumnController{" +
@@ -905,6 +932,9 @@ public class TableColumnController {
                 ", site_id='" + site_id + '\'' +
                 ", site_code='" + site_code + '\'' +
                 ", МП='" + МП + '\'' +
+                ", НО='" + НО + '\'' +
+                ", В='" + В + '\'' +
+                ", Итого='" + Итого + '\'' +
                 ", АУП='" + АУП + '\'' +
                 ", Заказчик='" + Заказчик + '\'' +
                 ", has_ind_plan='" + has_ind_plan + '\'' +

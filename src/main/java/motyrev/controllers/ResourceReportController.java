@@ -1159,7 +1159,7 @@ public class ResourceReportController {
                         rowTask.getCell(16).setCellStyle(cellStyle19);
                     }
                     ++ui;
-                    addTotal(nextSheet, ui, count_delta, count_spent, count_recieve, count_execute, count_escort, count_check, count_approve, String.valueOf(count_pa_intensity), String.valueOf(count_tz_intensity), cellStyle, cellStyle2, cellStyle4, cellStyle13, cellStyle16)
+                    addTotal(nextSheet, ui, count_delta, count_spent, count_recieve, count_execute, count_escort, count_check, count_approve, String.valueOf(count_pa_intensity), String.valueOf(count_tz_intensity), cellStyle, cellStyle2, cellStyle4, cellStyle13, cellStyle16);
                 }
 
                 System.out.println("1");

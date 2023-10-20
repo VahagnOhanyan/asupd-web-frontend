@@ -28,6 +28,9 @@ public class ControlController {
                     break;
                 case "Индивид. план":
                 case "Аутсорс":
+              /*  case "МП":
+                case "НО":
+                case "В":*/
                     type = "CheckBox";
                     break;
                 case "Номер задачи":

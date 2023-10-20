@@ -260,6 +260,7 @@ public class MainController {
     private List<String> techActListCustomer;
     private List<String> techActListContract;
     private List<String> techActListProject;
+    private final CurrentApproveRepository currentApproveRepository;
 
 
     @FXML
@@ -707,9 +708,12 @@ public class MainController {
 
     private void fillTableColumnList(int columnSize) throws SQLException {
         int count = 0;
+
         while (dBconnection.getRs().next()) {
             int passedWorkDays = 0;
             int filledWorkDays = 0;
+            String userIdNumber = "";
+            double sum = 0.0;
             TableColumnController c = null;
 
             for (int i = 1; i <= columnSize; i++) {
@@ -721,18 +725,22 @@ public class MainController {
 
                 if (i == 1) {
                     c = new TableColumnController(column, value);
+                    userIdNumber = value;
                 } else {
                     c.setTableColValue(column, value);
                 }
                 if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
-                    if (i > 3) {
-                        if (date.getActualMaximum(Calendar.DAY_OF_MONTH) >= (i - 3)) {
-                            date.set(Calendar.DAY_OF_MONTH, i - 3);
+                    if (i > 7) {
+                        if (value != null && !value.isEmpty()) {
+                            sum += Double.parseDouble(value);
+                        }
+                        if (date.getActualMaximum(Calendar.DAY_OF_MONTH) >= (i - 7)) {
+                            date.set(Calendar.DAY_OF_MONTH, i - 7);
                             if (date.before(current)) {
-                                if (!holidays.contains(i - 3) && date.get(Calendar.DAY_OF_WEEK) != Calendar.SATURDAY &&
+                                if (!holidays.contains(i - 7) && date.get(Calendar.DAY_OF_WEEK) != Calendar.SATURDAY &&
                                         date.get(Calendar.DAY_OF_WEEK) != Calendar.SUNDAY) {
                                     passedWorkDays++;
-                                    if (value != null && !value.equals("")) {
+                                    if (value != null && !value.isEmpty()) {
                                         filledWorkDays++;
                                     }
                                 }
@@ -745,6 +753,24 @@ public class MainController {
 
             }
             if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
+                c.setTableColValue("Итого", String.valueOf(sum));
+                if (!userIdNumber.isEmpty()) {
+                    Optional<UserEntity> user = userRepository.findByUserIdNumber(userIdNumber);
+                    if (user.isPresent()) {
+                        String month = date.get(Calendar.MONTH) < 10 ? "0" + date.get(Calendar.MONTH) : "" + date.get(Calendar.MONTH);
+                        Optional<CurrentApproveEntity> curApprove = currentApproveRepository.findByUserIdAndSheetMonthAndSheetYear(user.get(), month, String.valueOf(date.get(Calendar.YEAR)));
+                        if (curApprove.isPresent()) {
+                            c.setTableColValue("МП", String.valueOf(curApprove.get().isManagerApprove()).equals("true") ? "Да" : "Нет");
+                            c.setTableColValue("НО", String.valueOf(curApprove.get().isDepHeadApprove()).equals("true") ? "Да" : "Нет");
+                            c.setTableColValue("В", String.valueOf(curApprove.get().isLeadApprove()).equals("true") ? "Да" : "Нет");
+                        } else {
+                            c.setTableColValue("МП", "Нет");
+                            c.setTableColValue("НО", "Нет");
+                            c.setTableColValue("В", "Нет");
+                        }
+                    }
+                }
+
                 if (filledWorkDays == 0) {
                     c.setTableColValue("percentage", "0 %");
                 } else {
@@ -1644,7 +1670,8 @@ public class MainController {
                                         "ORDER BY user_fullname";
                             } else {
                                 sql = "SELECT * FROM crosstab(" +
-                                        "'SELECT u.user_id_number, u.user_fullname, ''percentage'', dw.day_num, sum(dw.daily_intensity) FROM " +
+                                        "'SELECT u.user_id_number, u.user_fullname, ''percentage'', ''Итого'', ''В'',''НО'',''МП'',dw.day_num, sum(dw.daily_intensity) " +
+                                        "FROM " +
                                         "public.user u " +
                                         "left join (select * from public.daily_work " +
                                         "where to_char(daily_work_date,''yyyy-MM'') = ''" + sdf2.format(date.getTime()) + "'') " +
@@ -1653,7 +1680,7 @@ public class MainController {
                                         "GROUP BY u.user_id_number, u.user_fullname, dw.daily_work_date, dw.day_num " +
                                         "ORDER BY u.user_fullname, dw.daily_work_date', " +
                                         "'SELECT d from generate_series(1,31) d') " +
-                                        "AS (user_id_number text, user_fullname text, percentage text, " +
+                                        "AS (user_id_number text, user_fullname text, percentage text,  Итого text, В text, НО text, МП text," +
                                         "day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric, " +
                                         "day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric, " +
                                         "day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric, " +
@@ -1672,7 +1699,7 @@ public class MainController {
                                         "ORDER BY user_fullname";
                             } else {
                                 sql = "SELECT * FROM crosstab(" +
-                                        "'SELECT u.user_id_number, u.user_fullname, ''percentage'', dw.day_num, sum(dw.daily_intensity) FROM " +
+                                        "'SELECT u.user_id_number, u.user_fullname, ''percentage'', ''Итого'', ''В'',''НО'',''МП'',dw.day_num, sum(dw.daily_intensity) FROM " +
                                         "public.user u " +
                                         "left join public.user_activity ua on ua.user_activity_id = u.user_activity_id " +
                                         "left join (select * from public.daily_work " +
@@ -1683,7 +1710,7 @@ public class MainController {
                                         "GROUP BY u.user_id_number, u.user_fullname, dw.daily_work_date, dw.day_num " +
                                         "ORDER BY u.user_fullname, dw.daily_work_date', " +
                                         "'SELECT d from generate_series(1,31) d') " +
-                                        "AS (user_id_number text, user_fullname text, percentage text, " +
+                                        "AS (user_id_number text, user_fullname text, percentage text,  Итого text, В text, НО text, МП text," +
                                         "day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric, " +
                                         "day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric, " +
                                         "day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric, " +
@@ -1702,7 +1729,7 @@ public class MainController {
                                         "ORDER BY u.user_fullname";
                             } else {
                                 sql =
-                                        "SELECT * FROM crosstab('select u.user_id_number, u.user_fullname, ''percentage'', dw.day_num, sum(dw.daily_intensity) FROM public.user u" +
+                                        "SELECT * FROM crosstab('select u.user_id_number, u.user_fullname, ''percentage'', ''Итого'', ''В'',''НО'',''МП'',dw.day_num, sum(dw.daily_intensity) FROM public.user u" +
                                                 " left join public.user_activity ua on ua.user_activity_id = u.user_activity_id" +
                                                 " join public.user_info ui on ui.user_info_id = u.user_info_id" +
                                                 " join public.user_role ur on ur.user_role_id = ui.user_role_id" +
@@ -1714,7 +1741,7 @@ public class MainController {
                                                 " GROUP BY u.user_id_number, u.user_fullname, dw.day_num, ur.user_role_name" +
                                                 " ORDER BY u.user_fullname'," +
                                                 "'SELECT d from generate_series(1,31) d')" +
-                                                " AS (user_id_number text, user_fullname text, percentage text," +
+                                                " AS (user_id_number text, user_fullname text, percentage text,Итого text, В text, НО text, МП text," +
                                                 " day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric," +
                                                 " day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric," +
                                                 " day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric," +
@@ -1737,7 +1764,7 @@ public class MainController {
                                         "ORDER BY u.user_fullname";
                             } else {
                                 sql =
-                                        "SELECT * FROM crosstab('select u.user_id_number, u.user_fullname, ''percentage'', dw.day_num, sum(dw.daily_intensity) FROM public.user u" +
+                                        "SELECT * FROM crosstab('select u.user_id_number, u.user_fullname, ''percentage'', ''Итого'', ''В'',''НО'',''МП'',dw.day_num, sum(dw.daily_intensity) FROM public.user u" +
                                                 " left join public.user_subordination us on us.user_sub_id = u.user_id" +
                                                 " left join public.user_activity ua on ua.user_activity_id = u.user_activity_id" +
                                                 " join public.user_info ui on ui.user_info_id = u.user_info_id" +
@@ -1750,7 +1777,7 @@ public class MainController {
                                                 " GROUP BY u.user_id_number, u.user_fullname, dw.day_num, ur.user_role_name" +
                                                 " ORDER BY u.user_fullname'," +
                                                 "'SELECT d from generate_series(1,31) d')" +
-                                                " AS (user_id_number text, user_fullname text, percentage text," +
+                                                " AS (user_id_number text, user_fullname text, percentage text,Итого text, В text, НО text, МП text," +
                                                 " day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric," +
                                                 " day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric," +
                                                 " day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric," +
@@ -1847,7 +1874,7 @@ public class MainController {
             columns.clear();
             int columnSize = dBconnection.getRs().getMetaData().getColumnCount();
             if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
-                columnSize = date.getActualMaximum(Calendar.DAY_OF_MONTH) + 3;
+                columnSize = date.getActualMaximum(Calendar.DAY_OF_MONTH) + 7;
             }
             TableColumn<TableColumnController, String>[] tableColumns = new TableColumn[columnSize];
             fillTableColumnList(columnSize);
@@ -1864,7 +1891,8 @@ public class MainController {
                 tableColumns[i - 1] = new TableColumn<>(tableColName);
                 tableColumns[i - 1].setCellValueFactory(new PropertyValueFactory<>(columnList.get(i - 1)));
                 if (tableColType.equals("ComboBox")) {
-                    tableColumns[i - 1].setCellFactory(c -> new ComboBoxCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode, statusRepository, taskUomRepository));
+                    tableColumns[i - 1].setCellFactory(c ->
+                            new ComboBoxCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode, statusRepository, taskUomRepository));
                 } else if (tableColType.equals("DatePicker")) {
                     tableColumns[i - 1].setCellFactory(c -> new DatePickerCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode, alertController));
                 } else if (tableColType.equals("CheckBox")) {
@@ -1876,10 +1904,10 @@ public class MainController {
                     tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
                 }
                 if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
-                    if (i > 3) {
-
+                    if (i > 7) {
+                        tableColumns[i - 1].prefWidthProperty().bind(dataView.widthProperty().divide(60));
                         timeSheetController2.date = date;
-                        int d = i - 3;
+                        int d = i - 7;
 
                         if (timeSheetController2.checkDateForCurrent(d)) {
                             if ((timeSheetController2.checkDate(d) || CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), d)) &&

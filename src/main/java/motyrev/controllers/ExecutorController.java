@@ -263,19 +263,23 @@ public class ExecutorController {
                                     Optional<TaskExecutorEntity> taskEx = taskExecutorRepository.findByTaskIdAndUserId(task.get(), user.get());
                                     if (!taskEx.isPresent()) {
                                         TaskExecutorEntity taskExecutorEntity = new TaskExecutorEntity();
-                                        taskExecutorEntity.setUserId(user.get());
+                                        taskExecutorEntity.setUserId(userId);
                                         taskExecutorEntity.setTaskId(task.get());
                                         taskExecutorEntity.setActiveFrom(Timestamp.valueOf(LocalDateTime.now()));
                                         taskExecutorRepository.save(taskExecutorEntity);
-                                        TaskPlanEntity taskPlan = new TaskPlanEntity();
-                                        taskPlan.setUserId(userId);
-                                        taskPlan.setTaskId(task.get());
-                                        taskPlan.setPlanIntensity(0.0);
-                                        taskPlan.setPlanIntensityOut(0.0);
-                                        taskPlan.setFactIntensity(0.0);
-                                        taskPlan.setDateStart(Date.valueOf(LocalDate.now()));
-                                        taskPlanRepository.save(taskPlan);
-                                        System.out.println("saved");
+                                        Optional<TaskPlanEntity> taskPlanOpt = taskPlanRepository.findByTaskIdAndUserId(task.get(), userId);
+                                        if (!taskPlanOpt.isPresent()) {
+                                            TaskPlanEntity taskPlan = new TaskPlanEntity();
+                                            taskPlan.setUserId(userId);
+                                            taskPlan.setTaskId(task.get());
+                                            taskPlan.setPlanIntensity(0.0);
+                                            taskPlan.setPlanIntensityOut(0.0);
+                                            taskPlan.setFactIntensity(0.0);
+                                            taskPlan.setDateStart(Date.valueOf(LocalDate.now()));
+                                            taskPlan.setIsCurrentExecutor(true);
+                                            taskPlanRepository.save(taskPlan);
+                                            System.out.println("saved");
+                                        }
                                     }
 
                                 });
@@ -298,22 +302,24 @@ public class ExecutorController {
                             Optional<UserEntity> user = userRepository.findByUserIdNumber(taskExecutor.substring(0, taskExecutor.indexOf(",")));
                             user.ifPresent(userId -> {
                                 System.out.println("user: " + user.get().getUserFullname());
-
                                 TaskExecutorEntity taskExecutorEntity = new TaskExecutorEntity();
-                                taskExecutorEntity.setUserId(user.get());
+                                taskExecutorEntity.setUserId(userId);
                                 taskExecutorEntity.setTaskId(task.get());
                                 taskExecutorEntity.setActiveFrom(Timestamp.valueOf(LocalDateTime.now()));
                                 taskExecutorRepository.save(taskExecutorEntity);
-                                TaskPlanEntity taskPlan = new TaskPlanEntity();
-                                taskPlan.setUserId(userId);
-                                taskPlan.setTaskId(task.get());
-                                taskPlan.setPlanIntensity(0.0);
-                                taskPlan.setPlanIntensityOut(0.0);
-                                taskPlan.setFactIntensity(0.0);
-                                taskPlan.setDateStart(Date.valueOf(LocalDate.now()));
-                                taskPlan.setIsCurrentExecutor(true);
-                                taskPlanRepository.save(taskPlan);
-                                System.out.println("saved");
+                                Optional<TaskPlanEntity> taskPlanOpt = taskPlanRepository.findByTaskIdAndUserId(task.get(), userId);
+                                if (!taskPlanOpt.isPresent()) {
+                                    TaskPlanEntity taskPlan = new TaskPlanEntity();
+                                    taskPlan.setUserId(userId);
+                                    taskPlan.setTaskId(task.get());
+                                    taskPlan.setPlanIntensity(0.0);
+                                    taskPlan.setPlanIntensityOut(0.0);
+                                    taskPlan.setFactIntensity(0.0);
+                                    taskPlan.setDateStart(Date.valueOf(LocalDate.now()));
+                                    taskPlan.setIsCurrentExecutor(true);
+                                    taskPlanRepository.save(taskPlan);
+                                    System.out.println("saved");
+                                }
 
 
                             });

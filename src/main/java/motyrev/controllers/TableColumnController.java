@@ -388,7 +388,7 @@ public class TableColumnController {
                 tableColName = "Код";
                 break;
             case "percentage":
-                tableColName = "Процент заполн-ти";
+                tableColName = "% заполн.";
                 percentage = tableColValue;
                 break;
             case "Итого":

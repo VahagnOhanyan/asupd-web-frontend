@@ -781,6 +781,22 @@ public class MainController {
             data.add(c);
             ++count;
         }
+
+        if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
+            List<String> tempColumnList = new ArrayList<>();
+            List<String> tempColumnListEnd = new ArrayList<>();
+            int i = 1;
+            for (String s : columnList) {
+                if(i > 3 && i < 8) {
+                    tempColumnListEnd.add(s);
+                } else {
+                    tempColumnList.add(s);
+                }
+                i++;
+            }
+            tempColumnList.addAll(tempColumnListEnd);
+            columnList = tempColumnList;
+        }
         dBconnection.queryClose();
         dBconnection.closeDB();
         //Добавление данных в TableView
@@ -1904,10 +1920,10 @@ public class MainController {
                     tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
                 }
                 if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
-                    if (i > 7) {
-                        tableColumns[i - 1].prefWidthProperty().bind(dataView.widthProperty().divide(60));
+                    if (i > 3 && i < columnSize - 3) {
+                        tableColumns[i - 1].prefWidthProperty().bind(dataView.widthProperty().divide(63));
                         timeSheetController2.date = date;
-                        int d = i - 7;
+                        int d = i - 3;
 
                         if (timeSheetController2.checkDateForCurrent(d)) {
                             if ((timeSheetController2.checkDate(d) || CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), d)) &&

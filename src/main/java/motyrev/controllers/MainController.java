@@ -60,6 +60,7 @@ public class MainController {
     @FXML
     public MenuItem editAccess;
 
+    private final DialogController dialogController;
     private final AlertController alertController;
     public TreeItem treeItemManagement;
     public TreeItem treeItemTimeSheet;
@@ -221,7 +222,7 @@ public class MainController {
         stage.setMinWidth(800);
         stage.setScene(new Scene(mainVBox));
         stage.initModality(Modality.WINDOW_MODAL);
-        FxmlViewAccessController.resolveAccess(mainVBox);
+        FxmlViewAccessController.resolveAccess(mainVBox,null);
         monthBox.getItems().addAll(months);
         List<YearsRangeEntity> yearsRange = yearsRangeRepository.findAll();
         curYear = Integer.parseInt(yearsRange.get(0).getYear());
@@ -642,7 +643,7 @@ public class MainController {
 
     private void fillTableColumnList(int columnSize) throws SQLException {
         int count = 0;
-        System.out.println("columnSize: " + columnSize);
+        System.out.println("_ columnSize: " + columnSize);
         while (dBconnection.getRs().next()) {
             int passedWorkDays = 0;
             int filledWorkDays = 0;
@@ -707,7 +708,8 @@ public class MainController {
                     if (nodeName.equals("Заявки") ||
                             nodeName.equals("Табель") ||
                             nodeName.equals("Мои задачи") ||
-                            nodeName.equals("В работе")) {
+                            nodeName.equals("В работе") ||
+                            nodeName.equals("Сотрудники") ) {
                         int accessType = authorities.get(key);
                         if (accessType == 4) {
                             viewButton.setDisable(true);
@@ -860,12 +862,20 @@ public class MainController {
                     setTimeSheetStage();
                 } else if (prevNode.equals("Мои задачи") || prevNode.equals("В работе")) {
                     setTaskViewStage();
+                }else if (prevNode.equals("Сотрудники")) {
+                    setUserViewStage();
                 }
                 break;
             case "deleteButton":
                 if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
                         prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
-                    deleteItem(workNumber);
+                    deleteItem(workNumber,"task");
+                } else if(prevNode.equals("Мои проекты")) {
+                    deleteItem(exemp,"project");
+                } else if(prevNode.equals("Заявки")) {
+                    deleteItem(exemp,"request");
+                } else if(prevNode.equals("Сотрудники")) {
+                    deleteItem(exemp,"user");
                 }
                 break;
         }
@@ -1036,6 +1046,10 @@ public class MainController {
 
     private void setTaskViewStage() {
         fxWeaver.loadController(TaskViewController.class).show("Перспектива 'Задача'", workNumber);
+    }
+
+    private void setUserViewStage() {
+        fxWeaver.loadController(UserViewController.class).show("Перспектива 'Сотрудник'", exemp);
     }
 
     private void clearSelectedItemAndUpdateView() {
@@ -1544,10 +1558,10 @@ public class MainController {
             columnList.clear();
             columns.clear();
             int columnSize = dBconnection.getRs().getMetaData().getColumnCount();
-            System.out.println("columnSize: " + columnSize);
+            System.out.println("_ _ columnSize: " + columnSize);
             if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
                 columnSize = date.getActualMaximum(Calendar.DAY_OF_MONTH) + 3;
-                System.out.println("11columnSize: " + columnSize);
+                System.out.println("_ _ _ columnSize: " + columnSize);
             }
             TableColumn<TableColumnController, String>[] tableColumns = new TableColumn[columnSize];
             fillTableColumnList(columnSize);
@@ -1979,21 +1993,95 @@ public class MainController {
         actionFilter();
     }
 
-    public void deleteItem(String itemID) {
-        dBconnection.openDB();
-        try {
-            dBconnection.getStmt().executeUpdate("DELETE FROM public.task WHERE task_number = '" + itemID + "'");
-            dBconnection.getC().commit();
-            setAlertStage("Действие выполнено", "Удаление задачи", "Выбранная задача была удалена из системы.", INFO, null);
-            updateTableView();
-        } catch (SQLException throwables) {
-            setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
-                    "Возможно на задачу назначены исполнители или списаны часы.", WARN, null);
+    public void deleteItem(String itemID, String elementType) {
+        setDialogStage("Подтвердите выбор", null, "Вы хотите выполнить удаление?", DialogController.DialogType.QUESTION);
+
+
+        if (DialogController.result.equals("confirm")) {
+
+            if (elementType.equals("task")) {
+                dBconnection.openDB();
+                try {
+                    dBconnection.getStmt().executeUpdate("DELETE FROM public.task WHERE task_number = '" + itemID + "'");
+                    dBconnection.getC().commit();
+                    setAlertStage("Действие выполнено", "Удаление задачи", "Выбранная задача была удалена из системы.", INFO, null);
+                    updateTableView();
+                } catch (SQLException throwables) {
+                    setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
+                            "Возможно на задачу назначены исполнители или списаны часы.", WARN, null);
+
+                    dBconnection.closeDB();
+                    return;
+                }
+            }
+            if (elementType.equals("project")) {
+                if (data("SELECT t.*  FROM public.task t where t.project_id = " + itemID).size() > 0)
+                    setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
+                            "В системе присутствуют задачи, связанные с данным проектом.", WARN, null);
+                else {
+                    dBconnection.openDB();
+                    try {
+                        dBconnection.getStmt().executeUpdate("DELETE FROM public.contract_project WHERE project_id = " + itemID);
+                        dBconnection.getStmt().executeUpdate("DELETE FROM public.project_manager WHERE project_id = " + itemID);
+                        dBconnection.getStmt().executeUpdate("DELETE FROM public.project WHERE project_id = " + itemID);
+                        dBconnection.getC().commit();
+                        setAlertStage("Действие выполнено", "Удаление проекта", "Выбранный проект был удалён из системы.", INFO, null);
+                        updateTableView();
+                    } catch (SQLException throwables) {
+                        setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
+                                "В системе присутствуют задачи, связанные с данным проектом.", WARN, null);
+
+                        throwables.printStackTrace();
+                        dBconnection.closeDB();
+                        return;
+                    }
+                }
+            }
+            if (elementType.equals("request")) {
+                if (data("SELECT t.*  FROM public.task t where t.request_id = " + itemID).size() > 0)
+                    setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
+                            "В системе присутствуют задачи, связанные с данной заявкой.", WARN, null);
+                else {
+                    dBconnection.openDB();
+                    try {
+                        dBconnection.getStmt().executeUpdate("DELETE FROM public.request WHERE request_id = " + itemID);
+                        dBconnection.getC().commit();
+                        setAlertStage("Действие выполнено", "Удаление заявки", "Выбранная заявка была удалена из системы.", INFO, null);
+                        updateTableView();
+                    } catch (SQLException throwables) {
+                        setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
+                                "В системе присутствуют задачи, связанные с данной заявкой.", WARN, null);
+
+                        throwables.printStackTrace();
+                        dBconnection.closeDB();
+                        return;
+                    }
+                }
+            }
+            if (elementType.equals("user")) {
+                //if( data("SELECT t.*  FROM public.task t where t.request_id = "+itemID).size() > 0 )
+                //    setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
+                //            "В системе присутствуют задачи, связанные с данной заявкой.", WARN, null);
+                //else {
+                dBconnection.openDB();
+                try {
+                    dBconnection.getStmt().executeUpdate("DELETE FROM public.user WHERE user_id_number = '" + itemID + "'");
+                    dBconnection.getC().commit();
+                    setAlertStage("Действие выполнено", "Удаление пользователя", "Выбраннаый пользователь был удалён из системы.", INFO, null);
+                    updateTableView();
+                } catch (SQLException throwables) {
+                    setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
+                            " Объекты : " + throwables.getMessage(), WARN, null);
+
+                    throwables.printStackTrace();
+                    dBconnection.closeDB();
+                    return;
+                }
+                //}
+            }
 
             dBconnection.closeDB();
-            return;
         }
-        dBconnection.closeDB();
     }
 
     private ObservableList data(String k) {
@@ -2043,6 +2131,11 @@ public class MainController {
 
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
+    }
+
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
+
+        dialogController.show(title, header, content, dialogType);
     }
 
     public void show() {

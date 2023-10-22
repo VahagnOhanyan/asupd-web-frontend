@@ -269,30 +269,10 @@ public class CollectionWorksBook implements WorksBook, Serializable {
     }
 
     public void fillTaskActivityByUsersReportCollectionDB(String period) throws SQLException {
-        System.out.println("fillTaskActivityByUsersReportCollectionDB");
+        System.out.println("fillTaskActivityByUsersReportCollectionDB start");
         workslist.clear();
         dBconnection.openDB();
-     //   if (MainController.role.equalsIgnoreCase("Super_user") || MainController.role.equalsIgnoreCase("Admin") || MainController.role.equalsIgnoreCase("АУП") || MainController.role.equalsIgnoreCase("Менеджер проекта")) {
-/*
-            dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
-                    "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, " +
-                    "p.project_name FROM public.task t " +
-                    "join public.stage s on s.task_id = t.task_id left " +
-                    "join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
-                    "join public.project p on p.project_id = t.project_id " +
-                    "join public.contract_project cp on cp.project_id = p.project_id " +
-                    "join public.contract ct on ct.contract_id = cp.contract_id " +
-                    "join public.status ss on ss.status_id = t.status_id " +
-                    "join public.stage_daily sd on sd.stage_id = s.stage_id " +
-                    "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
-                    "join public.user u on u.user_id = dw.user_id " +
-                    "left join public.request r on r.request_id = t.request_id " +
-                    "join public.customer cr on cr.customer_id = ct.customer_id " +
-                    "WHERE " + period + " AND u.user_fullname = '" + MainController.who + "' " +
-                    "GROUP BY u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
-                    "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 ORDER BY u.user_fullname");
-        } else if (MainController.role.equalsIgnoreCase("Начальник отдела") || MainController.role.equalsIgnoreCase("Ведущий специалист")) {*/
-            dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
+     dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
                     "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, " +
                     "p.project_name FROM public.task t " +
                     "join public.stage s on s.task_id = t.task_id left " +
@@ -313,7 +293,6 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     "GROUP BY u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
                     "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 ORDER BY u.user_fullname");
 
-       // }
         int number = 0;
         while (dBconnection.getRs().next()) {
             number++;
@@ -449,30 +428,10 @@ public class CollectionWorksBook implements WorksBook, Serializable {
     }
 
     public void fillUserTaskActivityReportCollectionDB(String period) throws SQLException {
-        System.out.println("fillUserTaskActivityReportCollectionDB");
+        System.out.println("fillUserTaskActivityReportCollectionDB start");
         workslist.clear();
         dBconnection.openDB();
-       /* if (MainController.role.equalsIgnoreCase("Super_user") || MainController.role.equalsIgnoreCase("Admin") || MainController.role.equalsIgnoreCase("АУП") || MainController.role.equalsIgnoreCase("Менеджер проекта")) {
-
-            dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
-                    "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, " +
-                    "p.project_name FROM public.task t " +
-                    "join public.stage s on s.task_id = t.task_id left " +
-                    "join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
-                    "join public.project p on p.project_id = t.project_id " +
-                    "join public.contract_project cp on cp.project_id = p.project_id " +
-                    "join public.contract ct on ct.contract_id = cp.contract_id " +
-                    "join public.status ss on ss.status_id = t.status_id " +
-                    "join public.stage_daily sd on sd.stage_id = s.stage_id " +
-                    "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
-                    "join public.user u on u.user_id = dw.user_id " +
-                    "left join public.request r on r.request_id = t.request_id " +
-                    "join public.customer cr on cr.customer_id = ct.customer_id " +
-                    "WHERE " + period + " AND u.user_fullname = '" + MainController.who + "' " +
-                    "GROUP BY u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
-                    "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 ORDER BY t.task_number");
-        } else if (MainController.role.equalsIgnoreCase("Начальник отдела") || MainController.role.equalsIgnoreCase("Ведущий специалист")) {
-      */      dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
+           dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
                     "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, " +
                     "p.project_name FROM public.task t " +
                     "join public.stage s on s.task_id = t.task_id left " +
@@ -492,8 +451,6 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     "AND " + period + " " +
                     "GROUP BY u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
                     "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 ORDER BY t.task_number");
-
-     //   }
         int number = 0;
         while (dBconnection.getRs().next()) {
             number++;

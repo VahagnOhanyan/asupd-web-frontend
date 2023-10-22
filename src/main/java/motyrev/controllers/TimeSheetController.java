@@ -41,6 +41,7 @@ import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 
@@ -1586,10 +1587,49 @@ public class TimeSheetController {
                 if (timeSheetList.getTimesheetlist().size() != 0) {
                     if (!timeSheetList.getTimesheetlist().get(timeSheetView.getSelectionModel().getSelectedIndex()).getWork_stage()
                             .equals("Итого") /*& !timeSheetList.getTimesheetlist().get(timeSheetView.getSelectionModel().getSelectedIndex()).getWork_stage().equals("")*/) {
-
                         removeSum();
                         editCell(event);
+                        tableUpdate();
                         sumTimeSheet();
+                        String workNum = event.getRowValue().getWork_num();
+                        TimeSheet rowValue = event.getRowValue();
+                        double sum = Double.parseDouble(rowValue.getDay1() != null && !rowValue.getDay1().isEmpty() ? rowValue.getDay1() : "0.0") +
+                                Double.parseDouble(rowValue.getDay2() != null && !rowValue.getDay2().isEmpty() ? rowValue.getDay2() : "0.0") +
+                                Double.parseDouble(rowValue.getDay3() != null && !rowValue.getDay3().isEmpty() ? rowValue.getDay3() : "0.0") +
+                                Double.parseDouble(rowValue.getDay4() != null && !rowValue.getDay4().isEmpty() ? rowValue.getDay4() : "0.0") +
+                                Double.parseDouble(rowValue.getDay5() != null && !rowValue.getDay5().isEmpty() ? rowValue.getDay5() : "0.0") +
+                                Double.parseDouble(rowValue.getDay6() != null && !rowValue.getDay6().isEmpty() ? rowValue.getDay6() : "0.0") +
+                                Double.parseDouble(rowValue.getDay7() != null && !rowValue.getDay7().isEmpty() ? rowValue.getDay7() : "0.0") +
+                                Double.parseDouble(rowValue.getDay8() != null && !rowValue.getDay8().isEmpty() ? rowValue.getDay8() : "0.0") +
+                                Double.parseDouble(rowValue.getDay9() != null && !rowValue.getDay9().isEmpty() ? rowValue.getDay9() : "0.0") +
+                                Double.parseDouble(rowValue.getDay10() != null && !rowValue.getDay10().isEmpty() ? rowValue.getDay10() : "0.0") +
+                                Double.parseDouble(rowValue.getDay11() != null && !rowValue.getDay11().isEmpty() ? rowValue.getDay11() : "0.0") +
+                                Double.parseDouble(rowValue.getDay12() != null && !rowValue.getDay12().isEmpty() ? rowValue.getDay12() : "0.0") +
+                                Double.parseDouble(rowValue.getDay13() != null && !rowValue.getDay13().isEmpty() ? rowValue.getDay13() : "0.0") +
+                                Double.parseDouble(rowValue.getDay14() != null && !rowValue.getDay14().isEmpty() ? rowValue.getDay14() : "0.0") +
+                                Double.parseDouble(rowValue.getDay15() != null && !rowValue.getDay15().isEmpty() ? rowValue.getDay15() : "0.0") +
+                                Double.parseDouble(rowValue.getDay16() != null && !rowValue.getDay16().isEmpty() ? rowValue.getDay16() : "0.0") +
+                                Double.parseDouble(rowValue.getDay17() != null && !rowValue.getDay17().isEmpty() ? rowValue.getDay17() : "0.0") +
+                                Double.parseDouble(rowValue.getDay18() != null && !rowValue.getDay18().isEmpty() ? rowValue.getDay18() : "0.0") +
+                                Double.parseDouble(rowValue.getDay19() != null && !rowValue.getDay19().isEmpty() ? rowValue.getDay19() : "0.0") +
+                                Double.parseDouble(rowValue.getDay20() != null && !rowValue.getDay20().isEmpty() ? rowValue.getDay20() : "0.0") +
+                                Double.parseDouble(rowValue.getDay21() != null && !rowValue.getDay21().isEmpty() ? rowValue.getDay21() : "0.0") +
+                                Double.parseDouble(rowValue.getDay22() != null && !rowValue.getDay22().isEmpty() ? rowValue.getDay22() : "0.0") +
+                                Double.parseDouble(rowValue.getDay23() != null && !rowValue.getDay23().isEmpty() ? rowValue.getDay23() : "0.0") +
+                                Double.parseDouble(rowValue.getDay24() != null && !rowValue.getDay24().isEmpty() ? rowValue.getDay24() : "0.0") +
+                                Double.parseDouble(rowValue.getDay25() != null && !rowValue.getDay25().isEmpty() ? rowValue.getDay25() : "0.0") +
+                                Double.parseDouble(rowValue.getDay26() != null && !rowValue.getDay26().isEmpty() ? rowValue.getDay26() : "0.0") +
+                                Double.parseDouble(rowValue.getDay27() != null && !rowValue.getDay27().isEmpty() ? rowValue.getDay27() : "0.0") +
+                                Double.parseDouble(rowValue.getDay28() != null && !rowValue.getDay28().isEmpty() ? rowValue.getDay28() : "0.0") +
+                                Double.parseDouble(rowValue.getDay29() != null && !rowValue.getDay29().isEmpty() ? rowValue.getDay29() : "0.0") +
+                                Double.parseDouble(rowValue.getDay30() != null && !rowValue.getDay30().isEmpty() ? rowValue.getDay30() : "0.0") +
+                                Double.parseDouble(rowValue.getDay31() != null && !rowValue.getDay31().isEmpty() ? rowValue.getDay31() : "0.0");
+                        for (TimeSheet timeSheet : timeSheetList.getTimesheetlist()) {
+                            if (timeSheet.getWork_num().equals(workNum)) {
+                                timeSheet.setEnd_perc(String.valueOf(sum));
+                            }
+
+                        }
                     }
 
                 }
@@ -1916,7 +1956,6 @@ public class TimeSheetController {
         String replace = event.getNewValue().replace(",", ".");
         String column = "";
         String oldValue = "";
-
         if (event.getTablePosition().getColumn() > 3 & event.getTablePosition().getColumn() < timeSheetView.getColumns().size()) {
             try {
                 if (replace.equals("") || (Double.parseDouble(replace) > 0 && Double.parseDouble(replace) <= 16)) {

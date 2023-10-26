@@ -2070,8 +2070,8 @@ public class MainController {
                     setAlertStage("Действие выполнено", "Удаление пользователя", "Выбраннаый пользователь был удалён из системы.", INFO, null);
                     updateTableView();
                 } catch (SQLException throwables) {
-                    setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
-                            " Объекты : " + throwables.getMessage(), WARN, null);
+                    setAlertStage("Ошибка удаления данных", "Объект содержит связи. Удаление невозможно",
+                            " Связанные объекты : " + throwables.getMessage(), WARN, null);
 
                     throwables.printStackTrace();
                     dBconnection.closeDB();

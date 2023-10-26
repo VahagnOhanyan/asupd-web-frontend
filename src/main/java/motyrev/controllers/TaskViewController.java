@@ -133,7 +133,7 @@ public class TaskViewController {
     private ObservableList<ObservableList<String>> specDataExecutor = FXCollections.observableArrayList();
     private ObservableList<ObservableList<String>> specDataSummary = FXCollections.observableArrayList();
     private ObservableList<ObservableList<String>> specDataSummaryByUser = FXCollections.observableArrayList();
-    private ObservableList<ObservableList> data = FXCollections.observableArrayList();
+    private ObservableList<ObservableList>  data = FXCollections.observableArrayList();
     private ObservableList<ObservableList> dataSum = FXCollections.observableArrayList();
     private ObservableList<ObservableList<ObservableList<String>>> specDataList = FXCollections.observableArrayList();
     ObservableList<TableColumn<ObservableList<String>, ?>> columns;

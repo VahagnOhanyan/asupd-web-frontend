@@ -13,6 +13,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.stage.Modality;
@@ -41,6 +42,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
+import static motyrev.controllers.AlertController.AlertType.WARN;
 
 @RequiredArgsConstructor
 @Component
@@ -94,6 +96,8 @@ public class UserViewController {
     @FXML
     private TitledPane shortViewPane;
 
+    private final DialogController dialogController;
+    private final AlertController alertController;
 
     private String sql = "";
     private String sqlSum = "";
@@ -620,46 +624,64 @@ public class UserViewController {
 
     public void cancelAppointment(ActionEvent actionEvent) {
 
-        ObservableList selectedCells = taskView.getSelectionModel().getSelectedCells();
-        if(selectedCells.size() > 0) {
-            String task_number = data.get(taskView.getSelectionModel().getSelectedIndex()).get(1).toString();
+        setDialogStage("Подтвердите выбор", null, "Вы хотите отменить назначение?", DialogController.DialogType.QUESTION);
 
-            dBconnection.openDB();
-            try {
+
+        if (DialogController.result.equals("confirm")) {
+
+           ObservableList selectedCells = taskView.getSelectionModel().getSelectedCells();
+           if(selectedCells.size() > 0) {
+             String task_number = data.get(taskView.getSelectionModel().getSelectedIndex()).get(1).toString();
+
+             dBconnection.openDB();
+             try {
                 dBconnection.getStmt().executeUpdate("DELETE FROM public.task_executor WHERE " +
                         "task_id = (SELECT task_id FROM public.task WHERE task_number = '" + task_number + "') " +
                         "and  user_id = (SELECT user_id FROM public.user WHERE user_id_number = '" + this.userId_number + "')");
 
                 dBconnection.getC().commit();
-            } catch (SQLException e) {
+             } catch (SQLException e) {
                 e.printStackTrace();
                 dBconnection.closeDB();
                 return;
-            }
+             }
             dBconnection.closeDB();
 
             tasksTableUpdate();
+           }
         }
     }
 
     public void assign(ActionEvent actionEvent) {
+        if (null == taskBox.getSelectionModel().getSelectedItem()) {
+            setAlertStage("Ошибка ввода данных", null,
+                    "Выберите задачу!" , WARN, null);
+        }
+       else {
 
-        if(null!=taskBox.getSelectionModel().getSelectedItem()) {
-            dBconnection.openDB();    //uomBox.getSelectionModel().getSelectedItem()
-            try {
-                dBconnection.getStmt().executeUpdate("INSERT INTO public.task_executor (task_id, user_id) VALUES " +
-                        "(" + taskBox.getSelectionModel().getSelectedItem().getId() + ", "+
-                        " (SELECT user_id FROM public.user WHERE user_id_number = '" + this.userId_number + "') )");
+            setDialogStage("Подтвердите выбор", null, "Вы хотите назначить на задачу?", DialogController.DialogType.QUESTION);
 
-                dBconnection.getC().commit();
-            } catch (SQLException e) {
-                e.printStackTrace();
-                dBconnection.closeDB();
-                return;
+
+            if (DialogController.result.equals("confirm")) {
+
+                if (null != taskBox.getSelectionModel().getSelectedItem()) {
+                    dBconnection.openDB();    //uomBox.getSelectionModel().getSelectedItem()
+                    try {
+                        dBconnection.getStmt().executeUpdate("INSERT INTO public.task_executor (task_id, user_id) VALUES " +
+                                "(" + taskBox.getSelectionModel().getSelectedItem().getId() + ", " +
+                                " (SELECT user_id FROM public.user WHERE user_id_number = '" + this.userId_number + "') )");
+
+                        dBconnection.getC().commit();
+                    } catch (SQLException e) {
+                        e.printStackTrace();
+                        dBconnection.closeDB();
+                        return;
+                    }
+                    dBconnection.closeDB();
+
+                    tasksTableUpdate();
+                }
             }
-            dBconnection.closeDB();
-
-            tasksTableUpdate();
         }
     }
 
@@ -903,6 +925,15 @@ public class UserViewController {
         Node source = (Node) actionEvent.getSource();
         Stage stage = (Stage) source.getScene().getWindow();
         stage.hide();
+    }
+
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
+
+        dialogController.show(title, header, content, dialogType);
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
     }
 
 

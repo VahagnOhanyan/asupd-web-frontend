@@ -11,6 +11,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.stage.Modality;
@@ -163,6 +164,7 @@ public class TimeSheetController {
     private TaskPaneController taskPaneController;
 
     private final DialogController dialogController;
+    private final AlertController alertController;
 
     String[] stages = {"Работы по бэк-офису", "Отпуск", "Больничный", "Обучение", "IDLE", "", "Отпуск без сохранения з/п"};
 
@@ -583,9 +585,7 @@ public class TimeSheetController {
             fillFrom1C("select worked,hospital,vacation,total from onec where num like '" + '%' + user.substring(0, user.indexOf(",")) +
                     "' and monthyear= '" + sdf6.format(date.getTime()) + "'");
         } catch (Exception e) {
-        /*    errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         } finally {
             dBconnection.queryClose();
@@ -1331,9 +1331,7 @@ public class TimeSheetController {
                 // timeSheetList.getTimesheetlist().get(data2.size()-1).setEnd_perc(String.valueOf(total2));
                 fillDiffView();
             } catch (Exception e) {
-              /*  errorAlert.setTitle("Ошибка data");
-                errorAlert.setContentText(e.getMessage());
-                errorAlert.showAndWait();*/
+                setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
                 e.printStackTrace();
             }
         }
@@ -1898,9 +1896,7 @@ public class TimeSheetController {
 
             System.out.println("Метод завершен, база закрыта: " + sdf3.format(new Date()));
         } catch (Exception e) {
-           /* errorAlert.setTitle("Ошибка базы данных");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка базы даннных", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
     }
@@ -2279,9 +2275,7 @@ public class TimeSheetController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-          /*  errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return dataSelect;
@@ -2303,9 +2297,7 @@ public class TimeSheetController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-           /* errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return specData;
@@ -2404,7 +2396,16 @@ public class TimeSheetController {
         }
         dBconnection.closeDB();
     }
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
 
+        dialogController.show(title, header, content, dialogType);
+
+
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
+    }
     public void actionClose(ActionEvent actionEvent) {
         Node source = (Node) actionEvent.getSource();
         Stage stage = (Stage) source.getScene().getWindow();

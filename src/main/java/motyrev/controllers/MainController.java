@@ -900,6 +900,7 @@ public class MainController {
                     node = prevNode;
                     prevNode = "";
                     tableShowContent(node, false);
+                    actionSearch();
                 }
 
                 break;
@@ -934,7 +935,7 @@ public class MainController {
                                     taskUom.ifPresent(taskUomEntity -> taskRepository.updateTaskUomIdByTaskNumber(taskUomEntity, task.get().getTaskNumber()));
                                 }
                                 if (column.getKey().equals("Индивид. план")) {
-                                    taskRepository.updateHasIndPlanByTaskNumber(Boolean.valueOf(column.getValue()), task.get().getTaskNumber());
+                                    taskRepository.updateHasIndPlanByTaskNumber(getBoolean(column.getValue()), task.get().getTaskNumber());
                                   /*  List<TaskExecutorEntity> taskExecutorsEntities = taskExecutorRepository.findByTaskId(task.get());
                                     if (column.getValue().equals("t")) {
                                         for (TaskExecutorEntity taskExecutor :
@@ -963,7 +964,7 @@ public class MainController {
                                     }*/
                                 }
                                 if (column.getKey().equals("Аутсорс")) {
-                                    taskRepository.updateTaskOutByTaskNumber(Boolean.valueOf(column.getValue()), task.get().getTaskNumber());
+                                    taskRepository.updateTaskOutByTaskNumber(getBoolean(column.getValue()), task.get().getTaskNumber());
                                 }
                                 if (column.getKey().equals("Наименование задачи")) {
                                     taskRepository.updateTaskNameByTaskNumber(column.getValue(), task.get().getTaskNumber());
@@ -992,6 +993,7 @@ public class MainController {
                     node = prevNode;
                     prevNode = "";
                     tableShowContent(node, false);
+                    actionSearch();
 
                 }
 
@@ -1057,6 +1059,14 @@ public class MainController {
                 break;
         }
 
+    }
+
+    private boolean getBoolean(String isSelected) {
+        if (isSelected != null && isSelected.equals("t")) {
+            return true;
+        } else {
+            return false;
+        }
     }
 
     public void actionMenuItemPressed(ActionEvent actionEvent) throws SQLException {
@@ -1243,7 +1253,8 @@ public class MainController {
 
     private void clearSelectedItemAndUpdateView() {
         int rowIndex = dataView.getSelectionModel().getSelectedIndex();
-        if (rowIndex > 0) {
+        System.out.println("rowIndex: " + rowIndex);
+        if (rowIndex >= 0) {
             updateTableView();
             dataView.getSelectionModel().clearAndSelect(rowIndex);
         }

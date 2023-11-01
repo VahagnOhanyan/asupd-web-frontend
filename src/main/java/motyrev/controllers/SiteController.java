@@ -8,6 +8,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +33,8 @@ public class SiteController {
     private String exemp;
 
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
-
+    private final DialogController dialogController;
+    private final AlertController alertController;
     private final DBconnection dBconnection;
 
     private Stage stage;
@@ -66,20 +68,22 @@ public class SiteController {
             }
         });
     }
+
     public void show(String title, String exemp) {
         if (title.contains("Добавить")) {
             createData();
-        }else{
+        } else {
             setData(exemp);
         }
         stage.setTitle(title);
         stage.showAndWait();
     }
+
     public void createData() {
         formClear();
     }
 
-    public void setData (String exemp) {
+    public void setData(String exemp) {
         this.exemp = exemp;
 
         data("SELECT site_name, site_code FROM public.site WHERE site_id = '" + exemp + "'");
@@ -97,18 +101,11 @@ public class SiteController {
         dBconnection.openDB();
         try {
             if (addBtn.getText().equals("Добавить")) {
-                    dBconnection.getStmt().executeUpdate("INSERT INTO public.site (site_name, site_code) VALUES ('" + siteName.getText() + "', '" + shortSiteName.getText() + "')");
+                dBconnection.getStmt().executeUpdate("INSERT INTO public.site (site_name, site_code) VALUES ('" + siteName.getText() + "', '" + shortSiteName.getText() + "')");
             } else {
-/*
+                setDialogStage("Подтвердите выбор", null, "Вы действительно хотите изменить наименование площадки? Это приведет к изменениям во всех связанных структурах системы.", DialogController.DialogType.QUESTION);
 
-                confirmAlert.setTitle("Подтвердите выбор");
-                confirmAlert.setHeaderText(null);
-                confirmAlert.setContentText("Вы действительно хотите изменить наименование площадки? Это приведет к изменениям во всех связанных структурах системы.");
-*/
-
-    /*            Optional<ButtonType> result = confirmAlert.showAndWait();
-
-                if (result.get() == ButtonType.OK){
+                if (DialogController.result.equals("confirm")) {
                     dBconnection.getStmt().executeUpdate("UPDATE public.site SET site_name = '" + siteName.getText() + "' " +
                             "WHERE site_id = '" + exemp + "'");
                     dBconnection.getStmt().executeUpdate("UPDATE public.site SET site_code = '" + shortSiteName.getText() + "' " +
@@ -117,16 +114,13 @@ public class SiteController {
                 } else {
                     dBconnection.closeDB();
                     return;
-                }*/
+                }
 
             }
             dBconnection.getC().commit();
         } catch (SQLException e) {
             e.printStackTrace();
-         /*   errorAlert.setTitle("Ошибка");
-            errorAlert.setHeaderText(null);
-            errorAlert.setContentText("При внесении данных о площадке произошла ошибка, данные уже есть в базе");
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка", "", "При внесении данных о площадке произошла ошибка, данные уже есть в базе", AlertController.AlertType.ERROR, null);
             return;
         }
         dBconnection.closeDB();
@@ -140,7 +134,7 @@ public class SiteController {
             dBconnection.query(k);
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
-                for(int i=1 ; i<=dBconnection.getRs().getMetaData().getColumnCount(); i++){
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
                     //Перебор колонок
                     row.add(dBconnection.getRs().getString(i));
                 }
@@ -148,13 +142,22 @@ public class SiteController {
             }
             dBconnection.queryClose();
             dBconnection.closeDB();
-        } catch ( Exception e ) {
-     /*       errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+        } catch (Exception e) {
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return dataSelect;
+    }
+
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
+
+        dialogController.show(title, header, content, dialogType);
+
+
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
     }
 
     private void formClear() {

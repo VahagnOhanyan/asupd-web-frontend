@@ -10,6 +10,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
@@ -37,9 +38,8 @@ public class RequestLinkController {
     String requestNum = null;
     String requestNumber = null;
 
-/*    private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-    private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-    private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
+    private final DialogController dialogController;
+    private final AlertController alertController;
 
     private ObservableList<ObservableList<String>> dataSelectSource = FXCollections.observableArrayList();
     private ObservableList<ObservableList<String>> dataSelectTarget = FXCollections.observableArrayList();
@@ -97,9 +97,7 @@ public class RequestLinkController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-        /*    errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         this.requestNum = requestNum;
@@ -178,9 +176,7 @@ public class RequestLinkController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-         /*   errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         if (type.equals("target")) {
@@ -191,7 +187,16 @@ public class RequestLinkController {
         }
         return null;
     }
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
 
+        dialogController.show(title, header, content, dialogType);
+
+
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
+    }
     public void formClear() {
         dataSelectSource.clear();
         dataSelectTarget.clear();

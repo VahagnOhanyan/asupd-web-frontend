@@ -9,6 +9,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
@@ -60,9 +61,8 @@ public class UserController {
     private String idNumber = null;
     String id = null;
 
-  /*  private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-    private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-    private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
+    private final DialogController dialogController;
+    private final AlertController alertController;
 
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> dataSelect2 = FXCollections.observableArrayList();
@@ -334,9 +334,7 @@ public class UserController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-          /*  errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return dataSelect;
@@ -367,7 +365,16 @@ public class UserController {
         idNumber = null;
 
     }
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
 
+        dialogController.show(title, header, content, dialogType);
+
+
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
+    }
     public void actionClose(ActionEvent actionEvent) {
         Node source = (Node) actionEvent.getSource();
         Stage stage = (Stage) source.getScene().getWindow();

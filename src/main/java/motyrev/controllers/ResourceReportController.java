@@ -99,11 +99,8 @@ public class ResourceReportController {
     DateTimeFormatter sdf = DateTimeFormatter.ofPattern("yyyy");
     DateTimeFormatter sdf2 = DateTimeFormatter.ofPattern("MM");
     DateTimeFormatter sdf3 = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-
-    /*    private final Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-        private final Alert warningAlert = new Alert(Alert.AlertType.WARNING);
-        private final Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-        private final Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
+    private final DialogController dialogController;
+    private final AlertController alertController;
 
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> dataProjects = FXCollections.observableArrayList();
@@ -139,7 +136,6 @@ public class ResourceReportController {
 
     private static final String pattern = "yyyy-MM-dd";
     private String filePath;
-    private final AlertController alertController;
     private int startYear = 2018;
     private int curYear = LocalDate.now().getYear();
     private String previousUserFullName;
@@ -855,6 +851,11 @@ public class ResourceReportController {
                 double count_check = 0;
                 double count_approve = 0;
                 double count_spent = 0;
+                double admValue = 0;
+                double bolnValue = 0;
+                double otpuskValue = 0;
+                double idleValue = 0;
+                double studyValue = 0;
                 double count_outsource = 0;
                 double delta = 0;
                 double count_delta = 0;
@@ -882,15 +883,18 @@ public class ResourceReportController {
                         previousUserId = work.getUser_id();
                         previousUserFullName = work.getUser_fullname();
                     }
+
                     if (!currentUserId.equalsIgnoreCase(previousUserId) && !previousUserId.equals("")) {
-                        userState.fillNonProjectActivitiesForUserReportCollectionDB(currentUserId, generatePeriod());
+                        userState.fillNonProjectActivitiesForUserReportCollectionDB(previousUserId, generatePeriod());
                         for (UserState userState : userState.getUserstatelist()) {
+                            System.out.println("currentUserId: " + currentUserId);
                             Row rowTask = nextSheet.createRow(ui);
                             rowTask.createCell(3).setCellValue(previousUserFullName);
                             rowTask.getCell(3).setCellStyle(cellStyle5);
                             rowTask.createCell(4).setCellValue("Работы по бэк-офису");
                             rowTask.getCell(4).setCellStyle(cellStyle18);
-                            rowTask.createCell(16).setCellValue(Double.parseDouble(userState.getStage_adm()));
+                            admValue= Double.parseDouble(userState.getStage_adm());
+                            rowTask.createCell(16).setCellValue(admValue);
                             rowTask.getCell(16).setCellStyle(cellStyle19);
                             ++ui;
                             rowTask = nextSheet.createRow(ui);
@@ -898,23 +902,28 @@ public class ResourceReportController {
                             rowTask.getCell(3).setCellStyle(cellStyle5);
                             rowTask.createCell(4).setCellValue("Больничный");
                             rowTask.getCell(4).setCellStyle(cellStyle18);
-                            rowTask.createCell(16).setCellValue(Double.parseDouble(userState.getStage_boln()));
+                            bolnValue = Double.parseDouble(userState.getStage_boln());
+                            rowTask.createCell(16).setCellValue(bolnValue);
                             rowTask.getCell(16).setCellStyle(cellStyle19);
                             ++ui;
                             rowTask = nextSheet.createRow(ui);
+                            System.out.println("userState.getStage_study(): " + userState.getStage_study());
                             rowTask.createCell(3).setCellValue(previousUserFullName);
                             rowTask.getCell(3).setCellStyle(cellStyle5);
                             rowTask.createCell(4).setCellValue("Обучение");
                             rowTask.getCell(4).setCellStyle(cellStyle18);
-                            rowTask.createCell(16).setCellValue(Double.parseDouble(userState.getStage_study()));
+                            studyValue = Double.parseDouble(userState.getStage_study());
+                            rowTask.createCell(16).setCellValue(studyValue);
                             rowTask.getCell(16).setCellStyle(cellStyle19);
                             ++ui;
                             rowTask = nextSheet.createRow(ui);
+                            System.out.println("userState.getStage_otpusk(): " + userState.getStage_otpusk());
                             rowTask.createCell(3).setCellValue(previousUserFullName);
                             rowTask.getCell(3).setCellStyle(cellStyle5);
                             rowTask.createCell(4).setCellValue("Отпуск");
                             rowTask.getCell(4).setCellStyle(cellStyle18);
-                            rowTask.createCell(16).setCellValue(Double.parseDouble(userState.getStage_otpusk()));
+                            otpuskValue = Double.parseDouble(userState.getStage_otpusk());
+                            rowTask.createCell(16).setCellValue(otpuskValue);
                             rowTask.getCell(16).setCellStyle(cellStyle19);
                             ++ui;
                             rowTask = nextSheet.createRow(ui);
@@ -922,12 +931,13 @@ public class ResourceReportController {
                             rowTask.getCell(3).setCellStyle(cellStyle5);
                             rowTask.createCell(4).setCellValue("IDLE");
                             rowTask.getCell(4).setCellStyle(cellStyle18);
-                            rowTask.createCell(16).setCellValue(Double.parseDouble(userState.getStage_idle()));
+                            idleValue = Double.parseDouble(userState.getStage_idle());
+                            rowTask.createCell(16).setCellValue(idleValue);
                             rowTask.getCell(16).setCellStyle(cellStyle19);
                         }
                         ++ui;
                         applicable = applicableExists;
-                        addTotal(nextSheet, ui, count_spent, count_recieve, count_execute, count_escort, count_check,
+                        addTotal(nextSheet, ui, admValue, bolnValue, otpuskValue, studyValue, idleValue, count_spent, count_recieve, count_execute, count_escort, count_check,
                                 count_approve, String.valueOf(count_pa_intensity), String.valueOf(count_tz_intensity),
                                 cellStyle, cellStyle2, cellStyle4, cellStyle5, cellStyle13, cellStyle16, applicable);
                         System.out.println("addTotal");
@@ -1151,7 +1161,8 @@ public class ResourceReportController {
                         rowTask.getCell(3).setCellStyle(cellStyle5);
                         rowTask.createCell(4).setCellValue("Работы по бэк-офису");
                         rowTask.getCell(4).setCellStyle(cellStyle18);
-                        rowTask.createCell(16).setCellValue(Double.parseDouble(userState.getStage_adm()));
+                        admValue = Double.parseDouble(userState.getStage_adm());
+                        rowTask.createCell(16).setCellValue(admValue);
                         rowTask.getCell(16).setCellStyle(cellStyle19);
                         ++ui;
                         rowTask = nextSheet.createRow(ui);
@@ -1159,7 +1170,8 @@ public class ResourceReportController {
                         rowTask.getCell(3).setCellStyle(cellStyle5);
                         rowTask.createCell(4).setCellValue("Больничный");
                         rowTask.getCell(4).setCellStyle(cellStyle18);
-                        rowTask.createCell(16).setCellValue(Double.parseDouble(userState.getStage_boln()));
+                        bolnValue = Double.parseDouble(userState.getStage_boln());
+                        rowTask.createCell(16).setCellValue(bolnValue);
                         rowTask.getCell(16).setCellStyle(cellStyle19);
                         ++ui;
                         rowTask = nextSheet.createRow(ui);
@@ -1167,7 +1179,8 @@ public class ResourceReportController {
                         rowTask.getCell(3).setCellStyle(cellStyle5);
                         rowTask.createCell(4).setCellValue("Обучение");
                         rowTask.getCell(4).setCellStyle(cellStyle18);
-                        rowTask.createCell(16).setCellValue(Double.parseDouble(userState.getStage_study()));
+                        studyValue = Double.parseDouble(userState.getStage_study());
+                        rowTask.createCell(16).setCellValue(studyValue);
                         rowTask.getCell(16).setCellStyle(cellStyle19);
                         ++ui;
                         rowTask = nextSheet.createRow(ui);
@@ -1175,7 +1188,8 @@ public class ResourceReportController {
                         rowTask.getCell(3).setCellStyle(cellStyle5);
                         rowTask.createCell(4).setCellValue("Отпуск");
                         rowTask.getCell(4).setCellStyle(cellStyle18);
-                        rowTask.createCell(16).setCellValue(Double.parseDouble(userState.getStage_otpusk()));
+                        otpuskValue = Double.parseDouble(userState.getStage_otpusk());
+                        rowTask.createCell(16).setCellValue(otpuskValue);
                         rowTask.getCell(16).setCellStyle(cellStyle19);
                         ++ui;
                         rowTask = nextSheet.createRow(ui);
@@ -1183,11 +1197,12 @@ public class ResourceReportController {
                         rowTask.getCell(3).setCellStyle(cellStyle5);
                         rowTask.createCell(4).setCellValue("IDLE");
                         rowTask.getCell(4).setCellStyle(cellStyle18);
-                        rowTask.createCell(16).setCellValue(Double.parseDouble(userState.getStage_idle()));
+                        idleValue = Double.parseDouble(userState.getStage_idle());
+                        rowTask.createCell(16).setCellValue(idleValue);
                         rowTask.getCell(16).setCellStyle(cellStyle19);
                     }
                     ++ui;
-                    addTotal(nextSheet, ui, count_spent, count_recieve, count_execute, count_escort, count_check,
+                    addTotal(nextSheet, ui, admValue, bolnValue, otpuskValue, studyValue, idleValue, count_spent, count_recieve, count_execute, count_escort, count_check,
                             count_approve, String.valueOf(count_pa_intensity), String.valueOf(count_tz_intensity), cellStyle, cellStyle2,
                             cellStyle4, cellStyle5, cellStyle13, cellStyle16, applicable);
                 }
@@ -1226,7 +1241,7 @@ public class ResourceReportController {
                         previousTaskName = work.getDesignation();
                     }
                     if (!currentTaskName.equalsIgnoreCase(previousTaskName) && !previousTaskName.equals("")) {
-                        addTotal(nextSheet, ti, count_spent, count_recieve, count_execute, count_escort, count_check,
+                        addTotal(nextSheet, ti, 0.0, 0.0, 0.0, 0.0, 0.0, count_spent, count_recieve, count_execute, count_escort, count_check,
                                 count_approve, String.valueOf(count_pa_intensity), String.valueOf(count_tz_intensity),
                                 cellStyle, cellStyle2, cellStyle4, cellStyle5, cellStyle13, cellStyle16, applicable);
                         sum_intensity = 0;
@@ -1441,7 +1456,7 @@ public class ResourceReportController {
                 }
                 if (worksBook.getWorkslist().size() > 0) {
                     System.out.println("total end");
-                    addTotal(nextSheet, ti, count_spent, count_recieve, count_execute, count_escort, count_check,
+                    addTotal(nextSheet, ti, 0.0, 0.0, 0.0, 0.0, 0.0, count_spent, count_recieve, count_execute, count_escort, count_check,
                             count_approve, String.valueOf(count_pa_intensity), String.valueOf(count_tz_intensity),
                             cellStyle, cellStyle2, cellStyle4, cellStyle5, cellStyle13, cellStyle16, applicable);
                 }
@@ -2523,7 +2538,7 @@ public class ResourceReportController {
 
     }
 
-    private void addTotal(Sheet sheet, int row, double count_spent, double count_recieve,
+    private void addTotal(Sheet sheet, int row, double adm, double boln, double otpusk, double study, double idle, double count_spent, double count_recieve,
                           double count_execute, double count_escort,
                           double count_check, double count_approve, String pa, String tz,
                           HSSFCellStyle cellStyle, HSSFCellStyle cellStyle2, HSSFCellStyle cellStyle4, HSSFCellStyle cellStyle5, HSSFCellStyle
@@ -2554,7 +2569,7 @@ public class ResourceReportController {
         taskRow.getCell(14).setCellStyle(cellStyle4);
         taskRow.createCell(15).setCellValue(Double.parseDouble(tz));
         taskRow.getCell(15).setCellStyle(cellStyle4);
-        taskRow.createCell(16).setCellValue(count_spent);
+        taskRow.createCell(16).setCellValue(count_spent + adm + boln + otpusk + idle + study);
         taskRow.getCell(16).setCellStyle(cellStyle4);
         System.out.println("cell 16");
         if (applicable) {
@@ -2610,9 +2625,7 @@ public class ResourceReportController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-           /* errorAlert.setTitle(DATA_ERROR);
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return dataSelect;
@@ -2634,9 +2647,7 @@ public class ResourceReportController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-   /*         errorAlert.setTitle(DATA_ERROR);
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return dataProjects;
@@ -2658,9 +2669,7 @@ public class ResourceReportController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-         /*   errorAlert.setTitle(DATA_ERROR);
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return dataRequests;
@@ -2682,9 +2691,7 @@ public class ResourceReportController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-           /* errorAlert.setTitle(DATA_ERROR);
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return dataActivity;
@@ -2706,9 +2713,7 @@ public class ResourceReportController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
- /*           errorAlert.setTitle(DATA_ERROR);
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return dataActivityReq;
@@ -2730,9 +2735,7 @@ public class ResourceReportController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-     /*       errorAlert.setTitle(DATA_ERROR);
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return dataApproved;
@@ -2747,7 +2750,16 @@ public class ResourceReportController {
         System.out.println("period: " + period);
         return period;
     }
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
 
+        dialogController.show(title, header, content, dialogType);
+
+
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
+    }
     private void formClear() {
         dataProjects.clear();
         dataSelect.clear();

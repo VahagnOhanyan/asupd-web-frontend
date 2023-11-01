@@ -11,6 +11,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.stage.Modality;
@@ -45,9 +46,8 @@ public class SheetController {
     private String exemp = null;
     private String id = null;
 
-/*    private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-    private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-    private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
+    private final DialogController dialogController;
+    private final AlertController alertController;
 
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> data = FXCollections.observableArrayList();
@@ -225,9 +225,7 @@ public class SheetController {
             worksView.setItems(data);
             worksView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
         } catch (Exception e) {
-          /*  errorAlert.setTitle("Ошибка");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка", "", e.getMessage(), AlertController.AlertType.ERROR, null);
         }
     }
 
@@ -255,9 +253,7 @@ public class SheetController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-           /* errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return dataSelect;
@@ -288,9 +284,7 @@ public class SheetController {
             dBconnection.closeDB();
 
         } catch (Exception e) {
-           /* errorAlert.setTitle("Ошибка");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка", "", e.getMessage(), AlertController.AlertType.ERROR, null);
         }
     }
 
@@ -428,7 +422,16 @@ public class SheetController {
         // worksView.refresh();
         dBconnection.closeDB();
     }
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
 
+        dialogController.show(title, header, content, dialogType);
+
+
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
+    }
     private void formClear() {
         data.clear();
         dataSelect.clear();

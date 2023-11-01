@@ -8,6 +8,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +38,8 @@ public class RequestController {
 
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> data = FXCollections.observableArrayList();
-
+    private final DialogController dialogController;
+    private final AlertController alertController;
     private final DBconnection dBconnection;
     private Stage stage;
     @FXML
@@ -106,7 +108,7 @@ public class RequestController {
     public void show(String title, String exemp) {
         if (title.contains("Добавить")) {
             addData();
-        }else{
+        } else {
             setData(exemp);
         }
         stage.setTitle(title);
@@ -200,9 +202,7 @@ public class RequestController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-         /*   errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return dataSelect;
@@ -224,12 +224,21 @@ public class RequestController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-          /*  errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return data;
+    }
+
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
+
+        dialogController.show(title, header, content, dialogType);
+
+
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
     }
 
     private void formClear() {

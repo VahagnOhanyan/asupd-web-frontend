@@ -11,6 +11,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
@@ -66,10 +67,6 @@ public class EffectivityReportController {
     NumberFormat formatter = new DecimalFormat("#0.00");
 
     String path = System.getProperty("user.home") + File.separator + "Documents" + File.separator;
-/*    private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-    private Alert warningAlert = new Alert(Alert.AlertType.WARNING);
-    private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-    private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
 
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> dataShort = FXCollections.observableArrayList();
@@ -609,7 +606,7 @@ public class EffectivityReportController {
 
             fileOut = new FileOutputStream(path + "Отчет_по_эффективности_сотрудников_за_" + quarterBox.getSelectionModel().getSelectedItem() + "_" + yearBox.getSelectionModel().getSelectedItem() + ".xls");
             wb.write(fileOut);
-            alertController.show(null, null, "Отчёт сохранён в каталоге 'Документы'", AlertController.AlertType.INFO, null);
+            setAlertStage(null, null, "Отчёт сохранён в каталоге 'Документы'", AlertController.AlertType.INFO, null);
             fileOut.close();
             inp.close();
 
@@ -687,22 +684,15 @@ public class EffectivityReportController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-           /* errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return dataSelect;
     }
 
-    /*private String generatePeriod () {
-        if (reportSwitch.isSelected()) {
-            period = "dw.daily_work_date >= '"+ startDate.getValue() +"' AND dw.daily_work_date <= '"+ endDate.getValue() +"'";
-        } else {
-            period = "dw.daily_work_date <= '"+ endDate.getValue()+"'";
-        }
-        return period;
-    }*/
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
+    }
 
     private void formClear() {
         dataShort.clear();

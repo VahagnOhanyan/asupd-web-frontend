@@ -38,9 +38,7 @@ public class ApproveController {
 
     private ObservableList<ObservableList> data = FXCollections.observableArrayList();
 
-  /*      private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-        private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-        private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
+
 
     private final DBconnection dBconnection;
 

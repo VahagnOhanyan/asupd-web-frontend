@@ -73,7 +73,9 @@ public class CheckBoxCell extends TableCell<TableColumnController, String> {
                     rowColumns.entrySet()) {
                 boolean contains = false;
                 if (column.getKey().equals("Индивид. план")) {
-                    contains = getTableRow().getItem().toString().contains("has_ind_plan='" + column.getValue() + "'");
+                    System.out.println("getTableRow().getItem().toString(): " + getTableRow().getItem().toString());
+                    System.out.println("column.getValue(): " + column.getValue());
+                    contains = getTableRow().getItem().toString().contains("has_ind_plan='" + column.getValue() + "'") || (column.getValue().equals("f") && getTableRow().getItem().toString().contains("has_ind_plan='null'"));
                 }
                 if (contains) {
                     System.out.println("remove has_ind_plan");
@@ -81,7 +83,7 @@ public class CheckBoxCell extends TableCell<TableColumnController, String> {
                     continue;
                 }
                 if (column.getKey().equals("Аутсорс")) {
-                    contains = getTableRow().getItem().toString().contains("task_out='" + column.getValue() + "'");
+                    contains = getTableRow().getItem().toString().contains("task_out='" + column.getValue() + "'") || (column.getValue().equals("f") && getTableRow().getItem().toString().contains("task_out='null'"));
                 }
                 if (contains) {
                     System.out.println("remove task_out");

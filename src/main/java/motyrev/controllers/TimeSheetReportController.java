@@ -9,6 +9,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.*;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
@@ -94,6 +95,7 @@ public class TimeSheetReportController {
     SimpleDateFormat sdf3 = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss");
 
     private final AlertController alertController;
+    private final DialogController dialogController;
 
     private final TimeSheetController timeSheetController;
 
@@ -956,7 +958,16 @@ public class TimeSheetReportController {
         }
         return period;
     }
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
 
+        dialogController.show(title, header, content, dialogType);
+
+
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
+    }
     private void formClear() {
         dataProjects.clear();
         dataSelect.clear();

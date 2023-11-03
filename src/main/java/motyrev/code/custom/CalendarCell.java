@@ -1,23 +1,14 @@
 package motyrev.code.custom;
 
-import javafx.event.ActionEvent;
-import javafx.event.Event;
-import javafx.event.EventHandler;
-import javafx.scene.control.*;
-import javafx.scene.control.TableColumn.CellEditEvent;
+import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.TableCell;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
-import javafx.util.StringConverter;
-import motyrev.code.DBconnection;
-import motyrev.controllers.AlertController;
-import motyrev.controllers.CalendarController;
-import motyrev.controllers.DialogController;
 import motyrev.domain.CalendarEntity;
 import motyrev.repo.CalendarRepository;
-import motyrev.repo.YearsRangeRepository;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.Calendar;
 import java.util.GregorianCalendar;

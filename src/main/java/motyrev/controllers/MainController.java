@@ -21,7 +21,13 @@ import motyrev.code.custom.*;
 import motyrev.code.*;
 import motyrev.code.custom.ComboBoxCell;
 import motyrev.code.custom.TreeCell;
-import motyrev.domain.*;
+import motyrev.domain.CalendarEntity;
+import motyrev.domain.UserEntity;
+import motyrev.domain.YearsRangeEntity;
+import motyrev.domain.TaskEntity;
+import motyrev.domain.StatusEntity;
+import motyrev.domain.TaskUomEntity;
+
 import motyrev.repo.*;
 import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
@@ -59,8 +65,8 @@ public class MainController {
     @FXML
     public MenuItem editAccess;
 
-    private final AlertController alertController;
     private final DialogController dialogController;
+    private final AlertController alertController;
     public TreeItem treeItemManagement;
     public TreeItem treeItemTimeSheet;
     public TreeItem treeItemSites;
@@ -222,6 +228,7 @@ public class MainController {
     private final TimeSheetController timeSheetController2;
     private final UserInfoRepository userInfoRepository;
     private final UserRepository userRepository;
+    private final CalendarRepository calendarRepository;
     private int startYear = 2018;
     private int curYear = LocalDate.now().getYear();
     private boolean hasIndPlan = false;
@@ -232,8 +239,7 @@ public class MainController {
     private boolean isReturn = false;
     private final TaskPlanRepository taskPlanRepository;
     private final TaskExecutorRepository taskExecutorRepository;
-    private final CalendarRepository calendarRepository;
-
+    
     @FXML
     private void initialize() {
 
@@ -243,7 +249,7 @@ public class MainController {
         stage.setMinWidth(800);
         stage.setScene(new Scene(mainVBox));
         stage.initModality(Modality.WINDOW_MODAL);
-        FxmlViewAccessController.resolveAccess(mainVBox, true);
+        FxmlViewAccessController.resolveAccess(mainVBox, null, true);
         monthBox.getItems().addAll(months);
         List<YearsRangeEntity> yearsRange = yearsRangeRepository.findAll();
         curYear = Integer.parseInt(yearsRange.get(0).getYear());
@@ -298,7 +304,7 @@ public class MainController {
             tableShowContent("Табель", true);
         });
 
-
+      
         treeView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             fldSearch.clear();
 
@@ -750,7 +756,8 @@ public class MainController {
                     if (nodeName.equals("Заявки") ||
                             nodeName.equals("Табель") ||
                             nodeName.equals("Мои задачи") ||
-                            nodeName.equals("В работе")) {
+                            nodeName.equals("В работе") ||
+                            nodeName.equals("Сотрудники") ) {
                         int accessType = authorities.get(key);
                         if (accessType == 4) {
                             viewButton.setDisable(true);
@@ -1049,12 +1056,20 @@ public class MainController {
                     setTimeSheetStage();
                 } else if (prevNode.equals("Мои задачи") || prevNode.equals("В работе")) {
                     setTaskViewStage();
+                }else if (prevNode.equals("Сотрудники")) {
+                    setUserViewStage();
                 }
                 break;
             case "deleteButton":
                 if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
                         prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
-                    deleteItem(workNumber);
+                    deleteItem(workNumber,"task");
+                } else if(prevNode.equals("Мои проекты")) {
+                    deleteItem(exemp,"project");
+                } else if(prevNode.equals("Заявки")) {
+                    deleteItem(exemp,"request");
+                } else if(prevNode.equals("Сотрудники")) {
+                    deleteItem(exemp,"user");
                 }
                 break;
         }
@@ -1251,6 +1266,10 @@ public class MainController {
         fxWeaver.loadController(TaskViewController.class).show("Перспектива 'Задача'", workNumber);
     }
 
+    private void setUserViewStage() {
+        fxWeaver.loadController(UserViewController.class).show("Перспектива 'Сотрудник'", exemp);
+    }
+
     private void clearSelectedItemAndUpdateView() {
         int rowIndex = dataView.getSelectionModel().getSelectedIndex();
         System.out.println("rowIndex: " + rowIndex);
@@ -1325,7 +1344,6 @@ public class MainController {
                     }
 
                 }
-                // Проверка выделенного узла
                 switch (nodeName) {
                     case "Менеджмент":
                         sql = "";
@@ -2194,21 +2212,95 @@ public class MainController {
         actionFilter();
     }
 
-    public void deleteItem(String itemID) {
-        dBconnection.openDB();
-        try {
-            dBconnection.getStmt().executeUpdate("DELETE FROM public.task WHERE task_number = '" + itemID + "'");
-            dBconnection.getC().commit();
-            setAlertStage("Действие выполнено", "Удаление задачи", "Выбранная задача была удалена из системы.", INFO, null);
-            updateTableView();
-        } catch (SQLException throwables) {
-            setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
-                    "Возможно на задачу назначены исполнители или списаны часы.", WARN, null);
+    public void deleteItem(String itemID, String elementType) {
+        setDialogStage("Подтвердите выбор", null, "Вы хотите выполнить удаление?", DialogController.DialogType.QUESTION);
+
+
+        if (DialogController.result.equals("confirm")) {
+
+            if (elementType.equals("task")) {
+                dBconnection.openDB();
+                try {
+                    dBconnection.getStmt().executeUpdate("DELETE FROM public.task WHERE task_number = '" + itemID + "'");
+                    dBconnection.getC().commit();
+                    setAlertStage("Действие выполнено", "Удаление задачи", "Выбранная задача была удалена из системы.", INFO, null);
+                    updateTableView();
+                } catch (SQLException throwables) {
+                    setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
+                            "Возможно на задачу назначены исполнители или списаны часы.", WARN, null);
+
+                    dBconnection.closeDB();
+                    return;
+                }
+            }
+            if (elementType.equals("project")) {
+                if (data("SELECT t.*  FROM public.task t where t.project_id = " + itemID).size() > 0)
+                    setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
+                            "В системе присутствуют задачи, связанные с данным проектом.", WARN, null);
+                else {
+                    dBconnection.openDB();
+                    try {
+                        dBconnection.getStmt().executeUpdate("DELETE FROM public.contract_project WHERE project_id = " + itemID);
+                        dBconnection.getStmt().executeUpdate("DELETE FROM public.project_manager WHERE project_id = " + itemID);
+                        dBconnection.getStmt().executeUpdate("DELETE FROM public.project WHERE project_id = " + itemID);
+                        dBconnection.getC().commit();
+                        setAlertStage("Действие выполнено", "Удаление проекта", "Выбранный проект был удалён из системы.", INFO, null);
+                        updateTableView();
+                    } catch (SQLException throwables) {
+                        setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
+                                "В системе присутствуют задачи, связанные с данным проектом.", WARN, null);
+
+                        throwables.printStackTrace();
+                        dBconnection.closeDB();
+                        return;
+                    }
+                }
+            }
+            if (elementType.equals("request")) {
+                if (data("SELECT t.*  FROM public.task t where t.request_id = " + itemID).size() > 0)
+                    setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
+                            "В системе присутствуют задачи, связанные с данной заявкой.", WARN, null);
+                else {
+                    dBconnection.openDB();
+                    try {
+                        dBconnection.getStmt().executeUpdate("DELETE FROM public.request WHERE request_id = " + itemID);
+                        dBconnection.getC().commit();
+                        setAlertStage("Действие выполнено", "Удаление заявки", "Выбранная заявка была удалена из системы.", INFO, null);
+                        updateTableView();
+                    } catch (SQLException throwables) {
+                        setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
+                                "В системе присутствуют задачи, связанные с данной заявкой.", WARN, null);
+
+                        throwables.printStackTrace();
+                        dBconnection.closeDB();
+                        return;
+                    }
+                }
+            }
+            if (elementType.equals("user")) {
+                //if( data("SELECT t.*  FROM public.task t where t.request_id = "+itemID).size() > 0 )
+                //    setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
+                //            "В системе присутствуют задачи, связанные с данной заявкой.", WARN, null);
+                //else {
+                dBconnection.openDB();
+                try {
+                    dBconnection.getStmt().executeUpdate("DELETE FROM public.user WHERE user_id_number = '" + itemID + "'");
+                    dBconnection.getC().commit();
+                    setAlertStage("Действие выполнено", "Удаление пользователя", "Выбраннаый пользователь был удалён из системы.", INFO, null);
+                    updateTableView();
+                } catch (SQLException throwables) {
+                    setAlertStage("Ошибка удаления данных", "Объект содержит связи. Удаление невозможно",
+                            " Связанные объекты : " + throwables.getMessage(), WARN, null);
+
+                    throwables.printStackTrace();
+                    dBconnection.closeDB();
+                    return;
+                }
+                //}
+            }
 
             dBconnection.closeDB();
-            return;
         }
-        dBconnection.closeDB();
     }
 
     private ObservableList data(String k) {

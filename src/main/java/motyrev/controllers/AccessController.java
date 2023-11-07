@@ -568,7 +568,8 @@ public class AccessController {
         public AccessControls(List<PrivilegeEntity> pList, ModuleEntity module) {
             privilegeList = pList;
             //  allPrivilegesEntity.add(privilegeList);
-            Map<String, Integer> pNameAndTypeOriginal = privilegeList.stream().collect(Collectors.toMap(PrivilegeEntity::getPrivilegeName, v -> v.getAccessTypeId().getAccessTypeId()));
+            Map<String, Integer> pNameAndTypeOriginal =
+                    privilegeList.stream().collect(Collectors.toMap(PrivilegeEntity::getPrivilegeName, v -> v.getAccessTypeId().getAccessTypeId()));
             pNameAndType = privilegeList.stream().collect(Collectors.toMap(PrivilegeEntity::getPrivilegeName, v -> v.getAccessTypeId().getAccessTypeId()));
             allOriginalPrivileges.add(pNameAndTypeOriginal);
             allPrivileges.add(pNameAndType);

@@ -1948,6 +1948,7 @@ public class MainController {
         } catch (Exception e) {
             e.printStackTrace();
         }
+        dBconnection.closeDB();
     }
 
     private int calculateTableRowHash(TableColumnController row) {
@@ -2246,6 +2247,7 @@ public class MainController {
                         dBconnection.getC().commit();
                         setAlertStage("Действие выполнено", "Удаление проекта", "Выбранный проект был удалён из системы.", INFO, null);
                         updateTableView();
+                        dBconnection.closeDB();
                     } catch (SQLException throwables) {
                         setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
                                 "В системе присутствуют задачи, связанные с данным проектом.", WARN, null);
@@ -2267,6 +2269,7 @@ public class MainController {
                         dBconnection.getC().commit();
                         setAlertStage("Действие выполнено", "Удаление заявки", "Выбранная заявка была удалена из системы.", INFO, null);
                         updateTableView();
+                        dBconnection.closeDB();
                     } catch (SQLException throwables) {
                         setAlertStage("Ошибка удаления данных", "В системе присутствуют связанные данные.",
                                 "В системе присутствуют задачи, связанные с данной заявкой.", WARN, null);
@@ -2288,6 +2291,7 @@ public class MainController {
                     dBconnection.getC().commit();
                     setAlertStage("Действие выполнено", "Удаление пользователя", "Выбраннаый пользователь был удалён из системы.", INFO, null);
                     updateTableView();
+                    dBconnection.closeDB();
                 } catch (SQLException throwables) {
                     setAlertStage("Ошибка удаления данных", "Объект содержит связи. Удаление невозможно",
                             " Связанные объекты : " + throwables.getMessage(), WARN, null);
@@ -2316,13 +2320,13 @@ public class MainController {
                 }
                 dataSelect.add(row);
             }
-            dBconnection.queryClose();
-            dBconnection.closeDB();
+            dBconnection.queryClose();            
         } catch (Exception e) {
             setAlertStage("Ошибка data", null,
                     e.getMessage(), ERROR, null);
             e.printStackTrace();
         }
+        dBconnection.closeDB();
         return dataSelect;
     }
 
@@ -2338,13 +2342,13 @@ public class MainController {
                 }
                 list.add(row);
             }
-            dBconnection.queryClose();
-            dBconnection.closeDB();
+            dBconnection.queryClose();            
         } catch (Exception e) {
             setAlertStage("Ошибка data", null,
                     e.getMessage(), ERROR, null);
             e.printStackTrace();
         }
+        dBconnection.closeDB();
         return list;
     }
 

@@ -27,7 +27,7 @@ import java.util.HashSet;
 public class FxmlViewAccessController {
 
     public static void resolveAccess(Node node, HashSet checked, boolean hasAccess) {
-        System.out.println("resolveAccess");
+        //System.out.println("resolveAccess");
         if(null==checked) {
             checked = new HashSet<Node>();
             checked.add(node);
@@ -101,9 +101,9 @@ public class FxmlViewAccessController {
         }
 
         if (node instanceof Button) {
-            System.out.println("Button");
+            //System.out.println("Button");
             if (node.getId() != null) {
-                System.out.println("node.getId(): " + node.getId());
+                //System.out.println("node.getId(): " + node.getId());
                 for (String key : ContextController.authorities.keySet()) {
                     System.out.println(key);
                     if (key.contains(node.getId())) {

@@ -1112,6 +1112,7 @@ public class TimeSheetController {
 
     public void addTimeSheet() {
         removeSum();
+        addBtn.setDisable(true);
 
         TimeSheet timeSheet = new TimeSheet();
 

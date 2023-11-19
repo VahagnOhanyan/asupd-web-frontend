@@ -869,7 +869,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     stage_check, stage_approve, status_id, outsource, project));
         }
 
-
+        dBconnection.closeDB();
     }
 
     private String getCellStringValue(HSSFCell cell) {

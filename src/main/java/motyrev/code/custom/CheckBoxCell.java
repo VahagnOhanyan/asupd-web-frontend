@@ -41,12 +41,10 @@ public class CheckBoxCell extends TableCell<TableColumnController, String> {
         setText(item);
         if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
                 prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
-           /* if (tableCol.getText().equals("Статус") || tableCol.getText().equals("Индивид. план")
-                    || tableCol.getText().equals("Аутсорс") || tableCol.getText().equals("Ед. изм. задачи")) {
-                setPrefWidth(120);
-            } else {
+            if (tableCol.getText().equals("Индивид. план")
+                    || tableCol.getText().equals("Аутсорс")) {
                 setStyle("-fx-alignment: CENTER;");
-            }*/
+            }
         }
 
     }
@@ -136,7 +134,7 @@ public class CheckBoxCell extends TableCell<TableColumnController, String> {
     }
 
     private boolean getBoolean(String isSelected) {
-        if (isSelected !=null && isSelected.equals("t")) {
+        if (isSelected != null && isSelected.equals("t")) {
             return true;
         } else {
             return false;

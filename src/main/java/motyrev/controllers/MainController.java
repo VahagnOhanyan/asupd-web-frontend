@@ -767,6 +767,8 @@ public class MainController {
                     }
                 } else if (key.startsWith("edit" + getTranslatedValue(nodeName))) {
                     int accessType = authorities.get(key);
+
+
                     if (accessType == 4) {
                         editButton.setDisable(true);
                     } else if (accessType == 1) {
@@ -908,6 +910,7 @@ public class MainController {
                     prevNode = "";
                     tableShowContent(node, false);
                     actionSearch();
+                    actionFilter();
                 }
 
                 break;
@@ -1001,6 +1004,8 @@ public class MainController {
                     prevNode = "";
                     tableShowContent(node, false);
                     actionSearch();
+                    actionFilter();
+
 
                 }
 
@@ -1840,9 +1845,11 @@ public class MainController {
                     tableColumns[i - 1].setCellFactory(c -> new CheckBoxCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode));
                 } else if (tableColType.equals("TextField")) {
                     tableColumns[i - 1].setCellFactory(c -> new TextFieldCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode));
-
                 } else {
                     tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
+                }
+                if(prevNode.equalsIgnoreCase("Мои Задачи")){
+                    //  tableColumns[i - 1].prefWidthProperty().bind(dataView.widthProperty().divide(63));
                 }
                 if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
                     if (i > 3) {

@@ -48,14 +48,10 @@ public class TreeCell<S> extends TableCell<S, String> {
                 }
 
             }
-        } else {
-            if (tableCol.getText().equals("ФИО") || tableCol.getText().equals("Номер контракта") || tableCol.getText().equals("Проект") ||
-                    tableCol.getText().equals("Название контракта")
-                    || tableCol.getText().equals("Полное наименование") || tableCol.getText().equals("Номер заявки") ||
-                    tableCol.getText().equals("Описание заявки")) {
-
-            } else {
-                setStyle("-fx-alignment: CENTER;");
+            System.out.println("TreeCell: " + tableCol.getText());
+            if (tableCol.getText().contains("ID")) {
+                System.out.println("right");
+                setStyle("-fx-alignment: CENTER-RIGHT;");
             }
         }
     }

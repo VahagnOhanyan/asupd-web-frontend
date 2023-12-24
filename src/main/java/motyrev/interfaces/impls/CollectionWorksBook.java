@@ -274,7 +274,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
         dBconnection.openDB();
      dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
                     "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, " +
-                    "p.project_name FROM public.task t " +
+                    "p.project_name, ct.contract_number FROM public.task t " +
                     "join public.stage s on s.task_id = t.task_id left " +
                     "join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
                     "join public.project p on p.project_id = t.project_id " +
@@ -291,7 +291,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     "OR u.user_fullname = '" + MainController.who + "') " +
                     "AND " + period + " " +
                     "GROUP BY u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
-                    "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 ORDER BY u.user_fullname");
+                    "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name, ct.contract_number HAVING count(t.task_id)>=1 ORDER BY u.user_fullname");
 
         int number = 0;
         while (dBconnection.getRs().next()) {
@@ -324,6 +324,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             status_id = dBconnection.getRs().getString(11);
             outsource = dBconnection.getRs().getString(12);
             project = dBconnection.getRs().getString(13);
+            contract = dBconnection.getRs().getString(14);
 
             dBconnection.serviceQuery("SELECT sum(daily_intensity) FROM public.daily_work dw " +
                     "join public.user u on u.user_id = dw.user_id " +
@@ -433,7 +434,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
         dBconnection.openDB();
            dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
                     "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, " +
-                    "p.project_name FROM public.task t " +
+                    "p.project_name, ct.contract_number FROM public.task t " +
                     "join public.stage s on s.task_id = t.task_id left " +
                     "join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
                     "join public.project p on p.project_id = t.project_id " +
@@ -450,7 +451,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     "OR u.user_fullname = '" + MainController.who + "') " +
                     "AND " + period + " " +
                     "GROUP BY u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
-                    "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 ORDER BY t.task_number");
+                    "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name, ct.contract_number HAVING count(t.task_id)>=1 ORDER BY t.task_number");
         int number = 0;
         while (dBconnection.getRs().next()) {
             number++;
@@ -483,6 +484,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             status_id = dBconnection.getRs().getString(11);
             outsource = dBconnection.getRs().getString(12);
             project = dBconnection.getRs().getString(13);
+            contract = dBconnection.getRs().getString(14);
 
             dBconnection.serviceQuery("SELECT sum(daily_intensity) FROM public.daily_work dw " +
                     "join public.user u on u.user_id = dw.user_id " +

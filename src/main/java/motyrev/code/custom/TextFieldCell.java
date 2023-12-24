@@ -1,6 +1,7 @@
 package motyrev.code.custom;
 
 import javafx.collections.FXCollections;
+import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import motyrev.controllers.TableColumnController;
 import motyrev.domain.StatusEntity;
@@ -45,7 +46,7 @@ public class TextFieldCell extends TableCell<TableColumnController, String> {
             if (tableCol.getText().equals("Статус")) {
                 setPrefWidth(120);
             } else {
-                setStyle("-fx-alignment: CENTER;");
+                setStyle("-fx-alignment: LEFT;");
             }
         }
 
@@ -152,6 +153,7 @@ public class TextFieldCell extends TableCell<TableColumnController, String> {
         }
 
         setGraphic(textField);
+        textField.setAlignment(Pos.CENTER_LEFT);
         if (tableCol.getText().equals("Тр-ть план. внешн.") || tableCol.getText().equals("Тр-ть план. внутр.") ||
                 tableCol.getText().equals("Ед. факт") || tableCol.getText().equals("Ед. план")) {
 

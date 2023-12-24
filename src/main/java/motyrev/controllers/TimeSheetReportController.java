@@ -604,6 +604,7 @@ public class TimeSheetReportController {
 
             k++;
         }
+        dBconnection.closeDB();
 
         Row row;
         row = sheet.createRow(1);

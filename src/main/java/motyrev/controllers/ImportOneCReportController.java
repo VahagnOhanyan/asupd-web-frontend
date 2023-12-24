@@ -90,6 +90,7 @@ public class ImportOneCReportController {
         } catch (SQLException e) {
             e.printStackTrace();
         }
+        dBconnection.closeDB();
     }
 
     public void show(String title) {
@@ -128,6 +129,8 @@ public class ImportOneCReportController {
         } catch (SQLException e) {
             e.printStackTrace();
         }
+        dBconnection.closeDB();
+
         upload1C.setDisable(csvFile == null);
     }
 

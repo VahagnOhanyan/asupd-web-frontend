@@ -185,13 +185,13 @@ public class AccessToolController {
                 data.add(row);
             }
             dBconnection.queryClose();
-            dBconnection.closeDB();
             //Добавление данных в TableView
             rightsView.setItems(data);
             /*rightsView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);*/
         } catch (Exception e) {
             e.printStackTrace();
         }
+        dBconnection.closeDB();
     }
 
     private void generateColName(String bdColName) {

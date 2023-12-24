@@ -143,8 +143,7 @@ public class ApproveController {
                 }
                 data.add(row);
             }
-            dBconnection.queryClose();
-            dBconnection.closeDB();
+            dBconnection.queryClose();            
             //Добавление данных в TableView
 
             approveView.setItems(data);
@@ -153,6 +152,7 @@ public class ApproveController {
         } catch (Exception e) {
             e.printStackTrace();
         }
+        dBconnection.closeDB();
     }
 
     private void generateColName(String bdColName) {

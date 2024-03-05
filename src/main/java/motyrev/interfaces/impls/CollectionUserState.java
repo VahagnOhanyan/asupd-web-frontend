@@ -63,6 +63,8 @@ public class CollectionUserState implements UserStateInterface, Serializable {
         while (dBconnection.getServiceRs().next()) {
             stage_otpusk = dBconnection.getServiceRs().getString(1);
         }
+        System.out.println("user_id: " + user_id);
+        System.out.println("stage_otpusk: " + stage_otpusk);
         dBconnection.serviceQueryClose();
 
         dBconnection.serviceQuery("SELECT sum(daily_intensity) FROM public.daily_work dw " +

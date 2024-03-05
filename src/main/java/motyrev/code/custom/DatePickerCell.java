@@ -45,8 +45,8 @@ public class DatePickerCell extends TableCell<TableColumnController, String> {
                 prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
             if (tableCol.getText().equals("Дата получения")) {
                 setPrefWidth(120);
-            } else {
-                setStyle("-fx-alignment: CENTER;");
+                System.out.println("CENTER-RIGHT");
+                setStyle("-fx-alignment: CENTER-RIGHT;");
             }
         }
 

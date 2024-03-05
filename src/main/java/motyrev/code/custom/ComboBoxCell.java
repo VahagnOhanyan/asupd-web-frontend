@@ -70,6 +70,7 @@ public class ComboBoxCell extends TableCell<TableColumnController, String> {
         if (tableCol.getText().equals("Ед. изм. задачи")) {
             comboBox.setItems(FXCollections.observableArrayList(taskUomRepository.findAll().stream().map(TaskUomEntity::getTaskUomName).collect(Collectors.toList())));
         }
+        comboBox.getItems().add(null);
         comboBox.setOnAction(event -> {
             Map<String, String> rowColumns;
             if (!changesMap.containsKey(index)) {
@@ -127,6 +128,7 @@ public class ComboBoxCell extends TableCell<TableColumnController, String> {
             }
 
         });
+        System.out.println("exit");
         if (comboBox.getValue() == null) {
             comboBox.setValue(getText());
         }

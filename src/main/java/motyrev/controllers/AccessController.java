@@ -65,16 +65,16 @@ public class AccessController {
 
     private ObservableList<String> availableRoles = null;
     private Map<String, Integer> pNameAndType = null;
-    @FXML
-    public TitledPane refLabel;
-    @FXML
-    public TitledPane managementLabel;
-    @FXML
-    public TitledPane taskLabel;
-    @FXML
-    private TitledPane timeSheetLabel;
-    @FXML
-    public TitledPane reportLabel;
+   // @FXML
+   // public TitledPane refLabel;
+   // @FXML
+   // public TitledPane managementLabel;
+   // @FXML
+   // public TitledPane taskLabel;
+    //@FXML
+    //private TitledPane timeSheetLabel;
+    //@FXML
+    //public TitledPane reportLabel;
     @FXML
     AnchorPane accessControlPane;
     @FXML
@@ -167,11 +167,11 @@ public class AccessController {
         tasksAccessView.setVisible(true);
         timeSheetAccessView.setVisible(true);
         referencesAccessView.setVisible(true);
-        refLabel.setVisible(true);
-        managementLabel.setVisible(true);
-        taskLabel.setVisible(true);
-        timeSheetLabel.setVisible(true);
-        reportLabel.setVisible(true);
+       // refLabel.setVisible(true);
+       // managementLabel.setVisible(true);
+      //  taskLabel.setVisible(true);
+       // timeSheetLabel.setVisible(true);
+       // reportLabel.setVisible(true);
         apply.setVisible(true);
 
         if (newValue != null && !newValue.equals("Выберите роль")) {
@@ -211,11 +211,11 @@ public class AccessController {
             tasksAccessView.setVisible(false);
             timeSheetAccessView.setVisible(false);
             referencesAccessView.setVisible(false);
-            refLabel.setVisible(false);
-            managementLabel.setVisible(false);
-            taskLabel.setVisible(false);
-            timeSheetLabel.setVisible(false);
-            reportLabel.setVisible(false);
+           // refLabel.setVisible(false);
+           // managementLabel.setVisible(false);
+           // taskLabel.setVisible(false);
+           // timeSheetLabel.setVisible(false);
+           // reportLabel.setVisible(false);
             apply.setVisible(false);
         }
     }
@@ -568,7 +568,8 @@ public class AccessController {
         public AccessControls(List<PrivilegeEntity> pList, ModuleEntity module) {
             privilegeList = pList;
             //  allPrivilegesEntity.add(privilegeList);
-            Map<String, Integer> pNameAndTypeOriginal = privilegeList.stream().collect(Collectors.toMap(PrivilegeEntity::getPrivilegeName, v -> v.getAccessTypeId().getAccessTypeId()));
+            Map<String, Integer> pNameAndTypeOriginal =
+                    privilegeList.stream().collect(Collectors.toMap(PrivilegeEntity::getPrivilegeName, v -> v.getAccessTypeId().getAccessTypeId()));
             pNameAndType = privilegeList.stream().collect(Collectors.toMap(PrivilegeEntity::getPrivilegeName, v -> v.getAccessTypeId().getAccessTypeId()));
             allOriginalPrivileges.add(pNameAndTypeOriginal);
             allPrivileges.add(pNameAndType);

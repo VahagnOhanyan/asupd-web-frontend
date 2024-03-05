@@ -90,6 +90,7 @@ public class ImportOneCReportController {
         } else {
             noReportImported.setVisible(false);
         }
+
         monthYearBox.getItems().addAll(onecImportedEntities.stream().map(OnecImportedEntity::getMonthyear).collect(Collectors.toList()));
         monthYearBox.getSelectionModel().selectLast();
         monthYearBox.setDisable(onecImportedEntities.isEmpty());
@@ -97,6 +98,7 @@ public class ImportOneCReportController {
             monthYearBox.setValue("Нет загруженных отчётов");
         }
         rollBack.setDisable(onecImportedEntities.isEmpty());
+
     }
 
     public void show(String title) {
@@ -158,6 +160,8 @@ public class ImportOneCReportController {
             setAlertStage("Файл не валиден", null, "Проверьте корректность значений для поля \"Месяц, год\"", ERROR, null);
 
         }
+
+
     }
 
     public void import1C() {

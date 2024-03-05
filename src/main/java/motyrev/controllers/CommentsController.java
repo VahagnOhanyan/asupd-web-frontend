@@ -11,6 +11,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.stage.Modality;
@@ -41,12 +42,9 @@ public class CommentsController {
 
     private String tableColName;
     private String sql;
-
+    private final AlertController alertController;
     private ObservableList<ObservableList> data = FXCollections.observableArrayList();
 
-  /*      private Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
-        private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-        private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
 
     //  final Clipboard clipboard = Clipboard.getSystemClipboard();
     final ClipboardContent content = new ClipboardContent();
@@ -87,10 +85,7 @@ public class CommentsController {
             content.putString(exemp);
             //  clipboard.setContent(content);
         } else {
-                /*infoAlert.setTitle("Не выбран комментарий");
-                infoAlert.setHeaderText(null);
-                infoAlert.setContentText("Выберите комментарий и повторите попытку");
-                infoAlert.showAndWait();*/
+            setAlertStage("Не выбран комментарий", "", "Выберите комментарий и повторите попытку", AlertController.AlertType.INFO, null);
         }
     }
 
@@ -211,7 +206,9 @@ public class CommentsController {
                 break;
         }
     }
-
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
+    }
     private void formClear() {
         commentsView.getColumns().clear();
         data.clear();

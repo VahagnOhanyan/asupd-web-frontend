@@ -8,6 +8,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.PasswordField;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +42,8 @@ public class PassChangeController {
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
-
+    private final DialogController dialogController;
+    private final AlertController alertController;
     @FXML
     private void initialize() {
         stage = new Stage();
@@ -85,10 +87,7 @@ public class PassChangeController {
                     "join public.user_info ui on ui.user_info_id = u.user_info_id " +
                     "WHERE u.user_fullname = ? AND ui.user_pass = ?");
             if (fldPassOld.getText().equals("") || fldPassNew.getText().equals("") || fldPassCheck.getText().equals("")) {
-                   /* infoAlert.setTitle("Ошибка");
-                    infoAlert.setHeaderText(null);
-                    infoAlert.setContentText("Введите данные для смены пароля");
-                    infoAlert.showAndWait();*/
+                setAlertStage("Ошибка", "", "Введите данные для смены пароля", AlertController.AlertType.INFO, null);
             } else if (fldPassNew.getText().equals(fldPassCheck.getText())) {
                 passCheck.setString(1, MainController.who);
                 passCheck.setString(2, fldPassOld.getText());
@@ -99,16 +98,12 @@ public class PassChangeController {
                             "WHERE user_info_id = '" + rs.getString(2) + "'");
                     c.commit();
                     stmt.close();
-                       /* infoAlert.setTitle("Смена пароля");
-                        infoAlert.setHeaderText(null);
-                        infoAlert.setContentText("Пароль успешно изменен в системе");
-                        infoAlert.showAndWait();*/
+                    setAlertStage("Смена пароля", "", "Пароль успешно изменен в системе", AlertController.AlertType.INFO, null);
+
+
                     actionClose(actionEvent);
                 } else {
-                        /*infoAlert.setTitle("Ошибка");
-                        infoAlert.setHeaderText(null);
-                        infoAlert.setContentText("Введен неверный пароль");
-                        infoAlert.showAndWait();*/
+                    setAlertStage("Ошибка", "", "Введен неверный пароль", AlertController.AlertType.INFO, null);
                     c.close();
                     passCheck.close();
                     return;
@@ -118,23 +113,26 @@ public class PassChangeController {
                 c.close();
 
             } else {
-                    /*infoAlert.setTitle("Ошибка");
-                    infoAlert.setHeaderText(null);
-                    infoAlert.setContentText("Введенные пароли не совпадают");
-                    infoAlert.showAndWait();*/
+                setAlertStage("Ошибка", "", "Введенные пароли не совпадают", AlertController.AlertType.INFO, null);
             }
 
         } catch (Exception e) {
             e.printStackTrace();
-            /*errorAlert.setTitle("Ошибка подключения");
-            errorAlert.setHeaderText(null);
-            errorAlert.setContentText("База данных не доступна, обратитесь к системному администратору.");
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка подключения", "", "База данных не доступна, обратитесь к системному администратору.", AlertController.AlertType.ERROR, null);
         }
 
         formClear();
     }
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
 
+        dialogController.show(title, header, content, dialogType);
+
+
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
+    }
     private void formClear() {
         fldPassNew.clear();
         fldPassOld.clear();

@@ -8,6 +8,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
@@ -33,8 +34,8 @@ public class CustomerController {
 
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
 
-/*    private Alert errorAlert = new Alert(Alert.AlertType.ERROR);
-    private Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);*/
+    private final AlertController alertController;
+    private final DialogController dialogController;
 
     private final DBconnection dBconnection;
 
@@ -104,14 +105,9 @@ public class CustomerController {
                     dBconnection.getStmt().executeUpdate("INSERT INTO public.customer (customer_name, customer_full_name) VALUES ('" + txtCustomerName.getText() + "', '" + txtFullArea.getText() + "')");
                 }
             } else {
+                setDialogStage("Подтвердите выбор", null, "Вы действительно хотите изменить наименование заказчика? Это приведет к изменениям во всех связанных структурах системы.", DialogController.DialogType.QUESTION);
 
-              /*  confirmAlert.setTitle("Подтвердите выбор");
-                confirmAlert.setHeaderText(null);
-                confirmAlert.setContentText("Вы действительно хотите изменить наименование заказчика? Это приведет к изменениям во всех связанных структурах системы.");
-
-                Optional<ButtonType> result = confirmAlert.showAndWait();
-
-                if (result.get() == ButtonType.OK){
+                if (DialogController.result.equals("confirm")) {
                     dBconnection.getStmt().executeUpdate("UPDATE public.customer SET customer_name = '" + txtCustomerName.getText() + "' " +
                             "WHERE customer_id = '" + exemp + "'");
                     dBconnection.getStmt().executeUpdate("UPDATE public.customer SET customer_full_name = '" + txtFullArea.getText() + "' " +
@@ -120,16 +116,13 @@ public class CustomerController {
                 } else {
                     dBconnection.closeDB();
                     return;
-                }*/
+                }
 
             }
             dBconnection.getC().commit();
         } catch (SQLException e) {
             e.printStackTrace();
-           /* errorAlert.setTitle("Ошибка");
-            errorAlert.setHeaderText(null);
-            errorAlert.setContentText("При добавлении нового заказчика произошла ошибка, возможно такой заказчик уже есть в базе");
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка", null, "При добавлении нового заказчика произошла ошибка, возможно такой заказчик уже есть в базе", AlertController.AlertType.ERROR, null);
             return;
         }
         dBconnection.closeDB();
@@ -152,9 +145,7 @@ public class CustomerController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-            /*errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return dataSelect;
@@ -168,6 +159,17 @@ public class CustomerController {
         btnAdd.setText("Добавить");
         exemp = "";
 
+    }
+
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
+
+        dialogController.show(title, header, content, dialogType);
+
+
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
     }
 
     public void actionClose(ActionEvent actionEvent) {

@@ -74,7 +74,7 @@ public class TaskPlanController {
 
     public void addData(String exemp) {
         isRemoved = false;
-        TableColumn<TaskPlanEntity, String> executor = new TableColumn<>("Исполнители");
+        TableColumn<TaskPlanEntity, String> executor = new TableColumn<>("Бывшие исполнители");
         TableColumn<TaskPlanEntity, String> currentExecutor = new TableColumn<>("Текущие исполнители");
         executor.setPrefWidth(250);
         currentExecutor.setPrefWidth(250);

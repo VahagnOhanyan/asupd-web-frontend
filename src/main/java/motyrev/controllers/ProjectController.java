@@ -8,6 +8,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,8 @@ import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
+
+import static motyrev.controllers.AlertController.AlertType.WARN;
 
 @RequiredArgsConstructor
 @Component
@@ -39,6 +42,8 @@ public class ProjectController {
     private ObservableList<ObservableList> data = FXCollections.observableArrayList();
 
     private final DBconnection dBconnection;
+    private final DialogController dialogController;
+    private final AlertController alertController;
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
@@ -88,7 +93,7 @@ public class ProjectController {
     public void show(String title, String exemp) {
         if (title.contains("Добавить")) {
             addData();
-        }else{
+        } else {
             setData(exemp);
         }
         stage.setTitle(title);
@@ -123,40 +128,52 @@ public class ProjectController {
     }
 
     public void saveData(ActionEvent actionEvent) {
-        dBconnection.openDB();
-        if (btnSave.getText().equals("Добавить")) {
-            try {
-                dBconnection.getStmt().executeUpdate("INSERT INTO public.project (project_name, customer_id, status_id) VALUES " +
-                        "('" + txtProject.getText() + "', '" + customerBox.getSelectionModel().getSelectedItem().toString().substring(1, customerBox.getSelectionModel().getSelectedItem().toString().indexOf(",")) + "', " +
-                        "(SELECT status_id FROM public.status s " +
-                        "join public.status_type st on st.status_type_id = s.status_type " +
-                        "WHERE st.status_type_name = 'projects' AND s.status_name = 'new'))");
 
-                if (!contractBox.getSelectionModel().isEmpty()) {
-                    dBconnection.getStmt().executeUpdate("INSERT INTO public.contract_project (contract_id, project_id, status_id, active_from, active_to) VALUES " +
-                            "('" + contractBox.getSelectionModel().getSelectedItem().toString().substring(1, contractBox.getSelectionModel().getSelectedItem().toString().indexOf(",")) + "', " +
-                            "(SELECT max(project_id) FROM public.project), " +
+       // System.out.print("----size:  "+nnn + "--------     ");
+
+        if(dataQuery("select p.project_id from public.project p " +
+                "join public.contract_project cp on p.project_id=cp.project_id " +
+                "where p.customer_id = '" + customerBox.getSelectionModel().getSelectedItem().toString().substring(1, customerBox.getSelectionModel().getSelectedItem().toString().indexOf(",")) + "' " +
+                "and cp.contract_id = '" + contractBox.getSelectionModel().getSelectedItem().toString().substring(1, contractBox.getSelectionModel().getSelectedItem().toString().indexOf(",")) + "' " +
+                "and p.project_name = '" +  txtProject.getText().trim() + "'").size() !=0 ) {
+            setAlertStage("Ошибка ввода данных", null,
+                    "Проект:  '" +  txtProject.getText() + "'  зарегистрирован в Системе!" , WARN, null);
+        } else {
+
+            dBconnection.openDB();
+            if (btnSave.getText().equals("Добавить")) {
+                try {
+                    dBconnection.getStmt().executeUpdate("INSERT INTO public.project (project_name, customer_id, status_id) VALUES " +
+                            "('" + txtProject.getText() + "', '" + customerBox.getSelectionModel().getSelectedItem().toString().substring(1, customerBox.getSelectionModel().getSelectedItem().toString().indexOf(",")) + "', " +
                             "(SELECT status_id FROM public.status s " +
                             "join public.status_type st on st.status_type_id = s.status_type " +
-                            "WHERE st.status_type_name = 'links' AND s.status_name = 'linked'), current_timestamp, '2099-10-11 00:00:00')");
-                } else if (contractBox.getSelectionModel().isEmpty()) {
+                            "WHERE st.status_type_name = 'projects' AND s.status_name = 'new'))");
+
+                    if (!contractBox.getSelectionModel().isEmpty()) {
+                        dBconnection.getStmt().executeUpdate("INSERT INTO public.contract_project (contract_id, project_id, status_id, active_from, active_to) VALUES " +
+                                "('" + contractBox.getSelectionModel().getSelectedItem().toString().substring(1, contractBox.getSelectionModel().getSelectedItem().toString().indexOf(",")) + "', " +
+                                "(SELECT max(project_id) FROM public.project), " +
+                                "(SELECT status_id FROM public.status s " +
+                                "join public.status_type st on st.status_type_id = s.status_type " +
+                                "WHERE st.status_type_name = 'links' AND s.status_name = 'linked'), current_timestamp, '2099-10-11 00:00:00')");
+                    } else if (contractBox.getSelectionModel().isEmpty()) {
                      /*   infoAlert.setTitle("Ошибка");
                         infoAlert.setContentText("Выберите нужный контракт");
                         infoAlert.showAndWait();*/
+                        return;
+                    }
+                    dBconnection.getStmt().executeUpdate("INSERT INTO public.project_manager (project_id, user_id) VALUES " +
+                            "((SELECT max(project_id) FROM public.project), " +
+                            "(SELECT user_id FROM public.user " +
+                            "WHERE user_fullname = '" + MainController.who + "'))");
+
+                    dBconnection.getC().commit();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                    dBconnection.closeDB();
                     return;
                 }
-                dBconnection.getStmt().executeUpdate("INSERT INTO public.project_manager (project_id, user_id) VALUES " +
-                        "((SELECT max(project_id) FROM public.project), " +
-                        "(SELECT user_id FROM public.user " +
-                        "WHERE user_fullname = '" + MainController.who + "'))");
-
-                dBconnection.getC().commit();
-            } catch (SQLException e) {
-                e.printStackTrace();
-                dBconnection.closeDB();
-                return;
-            }
-        } else {
+            } else {
                /* confirmAlert.setTitle("Подтвердите выбор");
                 confirmAlert.setHeaderText(null);
                 confirmAlert.setContentText("Вы действительно хотите изменить параметры проекта? Это приведет к изменениям во всех связанных структурах системы.");
@@ -183,9 +200,35 @@ public class ProjectController {
                         return;
                     }
                 }*/
+            }
+            dBconnection.closeDB();
         }
-        dBconnection.closeDB();
         actionClose(actionEvent);
+    }
+
+    private ObservableList dataQuery(String k) {
+        ObservableList<ObservableList> ret = FXCollections.observableArrayList();
+        try {
+            dBconnection.openDB();
+            ret.clear();
+            dBconnection.query(k);
+            while (dBconnection.getRs().next()) {
+                ObservableList<String> row = FXCollections.observableArrayList();
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
+                    //Перебор колонок
+                    row.add(dBconnection.getRs().getString(i));
+                }
+                ret.add(row);
+            }
+            dBconnection.queryClose();
+            dBconnection.closeDB();
+        } catch (Exception e) {
+          /*  errorAlert.setTitle("Ошибка data");
+            errorAlert.setContentText(e.getMessage());
+            errorAlert.showAndWait();*/
+            e.printStackTrace();
+        }
+        return ret;
     }
 
     private ObservableList data(String k) {
@@ -204,9 +247,7 @@ public class ProjectController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-          /*  errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return dataSelect;
@@ -228,9 +269,7 @@ public class ProjectController {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-           /* errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
         return data;
@@ -254,6 +293,16 @@ public class ProjectController {
         exemp = null;
         btnSave.setText("Добавить");
     }
+
+
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
+        dialogController.show(title, header, content, dialogType);
+    }
+
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
+    }
+
 
     public void actionClose(ActionEvent actionEvent) {
         Node source = (Node) actionEvent.getSource();

@@ -4,35 +4,34 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<AnchorPane fx:id="accessControlPane" prefHeight="440" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.AccessController">
+<AnchorPane fx:id="accessControlPane" prefHeight="740" prefWidth="910" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.AccessController">
     <children>
         <Group>
-            <ComboBox fx:id="roleBox" layoutX="11.0" layoutY="11.0" promptText="Выберите роль" />
-            <Accordion layoutY="45.0" prefHeight="325" prefWidth="900">
-                <panes>
-                    <TitledPane fx:id="refLabel" collapsible="true" expanded="false" prefWidth="900" text="Справочники" textFill="BLACK" visible="true">
-                        <TableView fx:id="referencesAccessView" prefWidth="900" visible="true" />
-                    </TitledPane>
-                    <TitledPane fx:id="managementLabel" collapsible="true" expanded="false" prefWidth="900" text="Менеджмент" textFill="BLACK" visible="true">
-                        <TableView fx:id="managementAccessView" prefWidth="900" visible="true" />
-                    </TitledPane>
-                    <TitledPane fx:id="taskLabel" collapsible="true" expanded="false" prefWidth="900" text="Задачи" textFill="BLACK" visible="true">
-                        <TableView fx:id="tasksAccessView" prefWidth="900" visible="true" />
-                    </TitledPane>
-                    <TitledPane fx:id="timeSheetLabel" collapsible="true" expanded="false" prefWidth="900" text="Табель" textFill="BLACK" visible="true">
-                        <TableView fx:id="timeSheetAccessView" prefWidth="900" visible="true" />
-                    </TitledPane>
-                    <TitledPane fx:id="reportLabel" collapsible="true" expanded="false" prefWidth="900" text="Отчёты" textFill="BLACK" visible="true">
-                        <TableView fx:id="reportsAccessView" prefWidth="900" visible="true" />
+            <ComboBox fx:id="roleBox" layoutX="11.0" layoutY="10.0" promptText="Выберите роль" />
+            
+                 <!--   <Label layoutX="10.0" layoutY="38.0" text="Справочники" AnchorPane.leftAnchor="10.0" />  -->
+                    <TableView fx:id="referencesAccessView" layoutX="3.0" layoutY="45.0" prefHeight="140.0" prefWidth="900" visible="true" />
+             
+                  <!--  <Label layoutX="10.0" layoutY="209.0" text="Менеджмент" AnchorPane.leftAnchor="10.0" />  -->
+                    <TableView fx:id="managementAccessView" layoutX="3.0" layoutY="200.0" prefHeight="140.0" prefWidth="900" visible="true" />
+					
+				  <!--	 <Label layoutX="10.0" layoutY="385.0" text="Задачи" AnchorPane.leftAnchor="10.0" />  -->
+                    <TableView fx:id="tasksAccessView" layoutX="3.0" layoutY="355.0" prefHeight="70.0" prefWidth="900" visible="true" />
+					
+					<!-- <Label layoutX="10.0" layoutY="480.0" text="Табель" AnchorPane.leftAnchor="10.0" />  -->
+                    <TableView fx:id="timeSheetAccessView" layoutX="3.0" layoutY="440.0" prefHeight="70.0" prefWidth="900" visible="true" />
+					
+					<!-- <Label layoutX="10.0" layoutY="580.0" text="Отчёты" AnchorPane.leftAnchor="10.0" />  -->
+                    <TableView fx:id="reportsAccessView" layoutX="3.0" layoutY="525.0" prefHeight="150.0" prefWidth="900" visible="true" />
+                   
 
-                    </TitledPane>
-                </panes>
-            </Accordion>
+                   
+              
         </Group>
-        <Button fx:id="apply" layoutX="755.0" layoutY="397.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Применить" visible="true" />
-        <Button fx:id="close" layoutX="618.0" layoutY="397.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Закрыть" visible="true" />
-        <Button fx:id="cancel" layoutX="481.0" layoutY="397.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Отменить" visible="true" />
-        <Button fx:id="reset" layoutX="14.0" layoutY="397.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Сброс" visible="true" />
+        <Button fx:id="apply" layoutX="755.0" layoutY="697.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Применить" visible="true" />
+        <Button fx:id="close" layoutX="618.0" layoutY="697.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Закрыть" visible="true" />
+        <Button fx:id="cancel" layoutX="481.0" layoutY="697.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Отменить" visible="true" />
+        <Button fx:id="reset" layoutX="14.0" layoutY="697.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Сброс" visible="true" />
 
     </children>
 </AnchorPane>

@@ -396,7 +396,7 @@ public class MainController {
                 projectListContract = projectList.stream().map(v -> v.getProjectId().getProjectName() + "," + v.getContractId().getContractNumber()).collect(Collectors.toList());
 
                 projectFilterBox.getItems().addAll(projectList.stream().map(v -> v.getProjectId().getProjectName()).sorted().collect(Collectors.toList()));
-                techActFilterBox.getItems().addAll(techActRepository.findAll().stream().map(TechActEntity::getTechActName).collect(Collectors.toSet()));
+                techActFilterBox.getItems().addAll(techActRepository.findAll().stream().map(TechActEntity::getTechActNumber).collect(Collectors.toSet()));
 
             } else {
                 sheetTools.setVisible(false);
@@ -2294,7 +2294,7 @@ public class MainController {
                 for (TableColumnController t : backupList) {
                     contains = false;
                     for (ObservableList<String> siteFilter : filterKeys) {
-                        if (siteFilter.contains(t.getTech_act_name())) {
+                        if (siteFilter.contains(t.getTech_act_number())) {
                             contains = true;
                         }
                     }

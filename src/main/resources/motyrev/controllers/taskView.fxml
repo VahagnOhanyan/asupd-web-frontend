@@ -52,6 +52,22 @@
         </Label>
         <TextField fx:id="projectField" editable="false" layoutX="600.0" layoutY="15.0" prefHeight="25.0" prefWidth="210.0" AnchorPane.leftAnchor="600.0"
                    AnchorPane.topAnchor="15.0"/>
+        <Label layoutX="860.0" layoutY="19.0" text="Автор" AnchorPane.leftAnchor="860.0" AnchorPane.topAnchor="19.0">
+            <font>
+                <Font name="System Bold" size="12.0"/>
+            </font>
+        </Label>       
+        <TextField fx:id="userField" editable="false" layoutX="920.0" layoutY="15.0" prefHeight="25.0" prefWidth="280.0" AnchorPane.leftAnchor="920.0"
+                   AnchorPane.topAnchor="15.0"/>  
+
+        <Label layoutX="860.0" layoutY="50.0" text="Дата создания" AnchorPane.leftAnchor="860.0" AnchorPane.topAnchor="50.0">
+            <font>
+                <Font name="System Bold" size="12.0"/>
+            </font>
+        </Label>       
+        <TextField fx:id="createDateField" editable="false" layoutX="1100.0" layoutY="46.0" prefHeight="25.0" prefWidth="100.0" AnchorPane.leftAnchor="1100.0"
+                   AnchorPane.topAnchor="46.0"/>  
+                              
         <Label layoutX="15.0" layoutY="19.0" text="Задача" textFill="#ff4200" AnchorPane.leftAnchor="15.0" AnchorPane.topAnchor="19.0">
             <font>
                 <Font name="System Bold" size="12.0"/>

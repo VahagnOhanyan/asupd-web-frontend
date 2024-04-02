@@ -23,4 +23,5 @@ public class ContextController {
     public static Map<String, Integer> authorities;
     public static String who;
     public static String userIdNumber;
+    public static int who_id;
 }

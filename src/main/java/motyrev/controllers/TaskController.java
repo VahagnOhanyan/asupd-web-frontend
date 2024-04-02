@@ -167,6 +167,7 @@ public class TaskController {
                     if( null!=customerBox.getValue() && contract.get(2).equals(customerBox.getValue().getId()) )
                         values_c.add( new ComboLine(contract.get(0), contract.get(1)));
                 contractBox.setItems(values_c);
+                projectBox.getSelectionModel().select(null);
             }
         };
         customerBox.setOnAction(customerEvent);
@@ -190,6 +191,7 @@ public class TaskController {
                     if( null!=contractBox.getValue() && project.get(2).equals(contractBox.getValue().getValue()) )
                         values_p.add( new ComboLine( project.get(0),project.get(1)+ " / " +project.get(2)+  " / " +project.get(3)));
                 projectBox.setItems(values_p);
+                projectBox.getSelectionModel().select(null);  
             }
         };
         contractBox.setOnAction(contractEvent);
@@ -368,6 +370,7 @@ public class TaskController {
                 ObservableList<String> line = FXCollections.observableArrayList();
                 line.add( project.get(4));
                 line.add( project.get(2));
+                line.add( project.get(5));
                 contracts.add(line);
             }
             Collection contracts_distinct = contracts.stream()
@@ -512,16 +515,18 @@ public class TaskController {
         try {
             if (btnSave.getText().equals("Добавить")) {
                 if (uomBox.getSelectionModel().isEmpty()) {
-                    dBconnection.getStmt().execute("INSERT INTO public.task (task_number, task_name, task_description, status_id, task_income_date, project_id, task_pa_intensity, task_tz_intensity, task_out) VALUES " +
+                    dBconnection.getStmt().execute("INSERT INTO public.task (task_number, task_name, task_description, status_id, task_income_date, project_id, task_pa_intensity, task_tz_intensity, task_out, user_id, create_date) VALUES " +
                             "('" + txtTask.getText().replace("Т", "T") + "', '" + txtAreaName.getText() + "', '" + txtAreaDesc.getText() + "', " +
                             "(SELECT status_id FROM public.status s " +
                             "join public.status_type st on st.status_type_id = s.status_type " +
                             "WHERE s.status_name = 'в работе' AND st.status_type_name = 'tasks'), " +
                             "'" + taskDate.getValue() + "', " +
                             "'" + projectBox.getSelectionModel().getSelectedItem().getId() + "', " +
-                            "'" + txtPA.getText() + "', '" + txtTZ.getText() + "', '" + out + "')");
+                            "'" + txtPA.getText() + "', '" + txtTZ.getText() + "', '" + out + "', " +
+                            "'" + ContextController.who_id + "'," + 
+                            " CURRENT_DATE " +  ")");
                 } else {
-                    dBconnection.getStmt().execute("INSERT INTO public.task (task_number, task_name, task_description, status_id, task_income_date, project_id, task_pa_intensity, task_tz_intensity, task_out, task_uom_id, task_unit_plan, task_unit_fact) VALUES " +
+                    dBconnection.getStmt().execute("INSERT INTO public.task (task_number, task_name, task_description, status_id, task_income_date, project_id, task_pa_intensity, task_tz_intensity, task_out, task_uom_id, task_unit_plan, task_unit_fact, user_id, create_date) VALUES " +
                             "('" + txtTask.getText().replace("Т", "T") + "', '" + txtAreaName.getText() + "', '" + txtAreaDesc.getText() + "', " +
                             "(SELECT status_id FROM public.status s " +
                             "join public.status_type st on st.status_type_id = s.status_type " +
@@ -531,7 +536,9 @@ public class TaskController {
                             "'" + txtPA.getText() + "', '" + txtTZ.getText() + "', '" + out + "', " +
                             "(SELECT task_uom_id FROM public.task_uom WHERE task_uom_name = '" + uomBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "'), " +
                             "'" + txt_uom_plan.getText() + "', " +
-                            "'" + txt_uom_fact.getText() + "')");
+                            "'" + txt_uom_fact.getText() + "', " +
+                            "'" + ContextController.who_id + "'," +
+                            " CURRENT_DATE "  + ")");
                 }
 
                 dBconnection.getC().commit();
@@ -603,6 +610,9 @@ public class TaskController {
                                 task.setTaskTzIntensity(Double.valueOf(txtTZ.getText()));
                                 task.setTaskUnitPlan(Double.valueOf(txt_uom_plan.getText()));
                                 task.setTaskUnitFact(Double.valueOf(txt_uom_fact.getText()));
+                               /// task.setUserId(Integer.valueOf(ContextController.userIdNumber));
+                                task.setUserId(Integer.valueOf(ContextController.who_id));
+                                task.setCreateDate(new Date(System.currentTimeMillis()));
                                 task.setTaskOut(out);
                                 Optional<StatusEntity> status = statusRepository.findByStatusName(statusBox.getValue().toString());
                                 status.ifPresent(task::setStatusId);

@@ -1114,6 +1114,7 @@ public class TimeSheetController {
     public void addTimeSheet() {
         removeSum();
         addBtn.setDisable(true);
+        noteTxt.setDisable(true);
 
         TimeSheet timeSheet = new TimeSheet();
 

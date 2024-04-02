@@ -160,7 +160,7 @@ public class AuthController {
                         initRoles(fldLogin.getText());
                         MainController.role = userInfoEntity.get().getUserRoleId().getUserRoleName();
                         MainController.authorities = ContextController.authorities;
-                        MainController.who = ContextController.who;
+                        MainController.who = ContextController.who; 
                         Main.authStage.close();
                     } else {
                         setAlertStage("Ошибка аутентификации", null, "Проверьте правильность ввода данных для аутентификации", ERROR, null);
@@ -223,11 +223,16 @@ public class AuthController {
 
         UserAuthDetails userAuthDetails = (UserAuthDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         Optional<UserInfoEntity> userInfo = userInfoRepository.findByUserLogin(userAuthDetails.getUsername());
-
+        ////System.out.println("--0---"+userAuthDetails.getUsername()); 
         if (userInfo.isPresent()) {
-            Optional<UserEntity> user = userRepository.findByUserInfoId(userInfo.get());
-            user.ifPresent(userEntity -> ContextController.who = userEntity.getUserFullname());
+            Optional<UserEntity> user = userRepository.findByUserInfoId(userInfo.get());            
+            user.ifPresent(userEntity -> { 
+                ContextController.who = userEntity.getUserFullname();
+                ContextController.who_id = userEntity.getUserId();
+            });
             user.ifPresent(userEntity -> ContextController.userIdNumber = userEntity.getUserIdNumber());
+                     
+         ////   System.out.println("--1---"+ContextController.who_id); 
         }
     }
 

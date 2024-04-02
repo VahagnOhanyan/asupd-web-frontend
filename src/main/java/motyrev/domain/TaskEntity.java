@@ -91,5 +91,11 @@ public class TaskEntity {
     @Basic
     @Column(name = "migrated")
     private Boolean migrated;
+    @Basic
+    @Column(name = "user_id")
+    private Integer userId;
+    @Basic
+    @Column(name = "create_date")
+    private Date createDate;
 
 }

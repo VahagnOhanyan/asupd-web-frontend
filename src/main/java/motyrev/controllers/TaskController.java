@@ -152,21 +152,21 @@ public class TaskController {
         countSpinner.valueProperty().addListener((observable, oldValue, newValue) -> {
             amount = newValue;
         });
-        
+
         EventHandler<ActionEvent> customerEvent = new EventHandler<ActionEvent>() {
-            public void handle(ActionEvent e)
-            {
+            public void handle(ActionEvent e) {
                 ObservableList<ComboLine> values_p = FXCollections.observableArrayList();
-                for(ObservableList<String> project:  projects)
-                    if( null!=customerBox.getValue() && project.get(1).equals(customerBox.getValue().getValue()) )
-                        values_p.add( new ComboLine( project.get(0),project.get(1)+ " / " +project.get(2)+  " / " +project.get(3)));
+                for (ObservableList<String> project : projects)
+                    if (null != customerBox.getValue() && project.get(1).equals(customerBox.getValue().getValue()))
+                        values_p.add(new ComboLine(project.get(0), project.get(1) + " / " + project.get(2) + " / " + project.get(3)));
                 projectBox.setItems(values_p);
 
                 ObservableList<ComboLine> values_c = FXCollections.observableArrayList();
-                for(ObservableList<String> contract:  contracts)
-                    if( null!=customerBox.getValue() && contract.get(2).equals(customerBox.getValue().getId()) )
-                        values_c.add( new ComboLine(contract.get(0), contract.get(1)));
+                for (ObservableList<String> contract : contracts)
+                    if (null != customerBox.getValue() && contract.get(2).equals(customerBox.getValue().getId()))
+                        values_c.add(new ComboLine(contract.get(0), contract.get(1)));
                 contractBox.setItems(values_c);
+                projectBox.getSelectionModel().select(null);
             }
         };
         customerBox.setOnAction(customerEvent);
@@ -175,6 +175,7 @@ public class TaskController {
             public String toString(ComboLine object) {
                 return object.getValue();
             }
+
             @Override
             public ComboLine fromString(String string) {
                 return customerBox.getItems().stream().filter(ap ->
@@ -183,13 +184,13 @@ public class TaskController {
         });
 
         EventHandler<ActionEvent> contractEvent = new EventHandler<ActionEvent>() {
-            public void handle(ActionEvent e)
-            {
+            public void handle(ActionEvent e) {
                 ObservableList<ComboLine> values_p = FXCollections.observableArrayList();
-                for(ObservableList<String> project:  projects)
-                    if( null!=contractBox.getValue() && project.get(2).equals(contractBox.getValue().getValue()) )
-                        values_p.add( new ComboLine( project.get(0),project.get(1)+ " / " +project.get(2)+  " / " +project.get(3)));
+                for (ObservableList<String> project : projects)
+                    if (null != contractBox.getValue() && project.get(2).equals(contractBox.getValue().getValue()))
+                        values_p.add(new ComboLine(project.get(0), project.get(1) + " / " + project.get(2) + " / " + project.get(3)));
                 projectBox.setItems(values_p);
+                projectBox.getSelectionModel().select(null);
             }
         };
         contractBox.setOnAction(contractEvent);
@@ -198,6 +199,7 @@ public class TaskController {
             public String toString(ComboLine object) {
                 return object.getValue();
             }
+
             @Override
             public ComboLine fromString(String string) {
                 return contractBox.getItems().stream().filter(ap ->
@@ -211,6 +213,7 @@ public class TaskController {
             public String toString(ComboLine object) {
                 return object.getValue();
             }
+
             @Override
             public ComboLine fromString(String string) {
                 return projectBox.getItems().stream().filter(ap ->
@@ -352,38 +355,39 @@ public class TaskController {
                     "WHERE u.user_fullname = '" + MainController.who + "' " +
                     "ORDER BY cr.customer_name, c.contract_number, p.project_name"));
 
-            for( ObservableList<String> project:  projects) {
+            for (ObservableList<String> project : projects) {
                 ObservableList<String> line = FXCollections.observableArrayList();
-                line.add( project.get(5));
-                line.add( project.get(1));
+                line.add(project.get(5));
+                line.add(project.get(1));
                 customers.add(line);
             }
             Collection customers_distinct = customers.stream()
-                .filter(distinctByKey( p -> p.get(0)))
-                .collect(Collectors.toList());
+                    .filter(distinctByKey(p -> p.get(0)))
+                    .collect(Collectors.toList());
             customers.clear();
             customers.addAll(customers_distinct);
 
-            for( ObservableList<String> project:  projects) {
+            for (ObservableList<String> project : projects) {
                 ObservableList<String> line = FXCollections.observableArrayList();
-                line.add( project.get(4));
-                line.add( project.get(2));
+                line.add(project.get(4));
+                line.add(project.get(2));
+                line.add(project.get(5));
                 contracts.add(line);
             }
             Collection contracts_distinct = contracts.stream()
-                    .filter(distinctByKey( p -> p.get(0)))
+                    .filter(distinctByKey(p -> p.get(0)))
                     .collect(Collectors.toList());
             contracts.clear();
             contracts.addAll(contracts_distinct);
         }
-        for(ObservableList<String> customer:  customers)
-            customerBox.getItems().add( new ComboLine(customer.get(0), customer.get(1)));
+        for (ObservableList<String> customer : customers)
+            customerBox.getItems().add(new ComboLine(customer.get(0), customer.get(1)));
 
-        for(ObservableList<String> contract:  contracts)
-            contractBox.getItems().add( new ComboLine(contract.get(0), contract.get(1)));
+        for (ObservableList<String> contract : contracts)
+            contractBox.getItems().add(new ComboLine(contract.get(0), contract.get(1)));
 
-        for(ObservableList<String> project:  projects)
-            projectBox.getItems().add( new ComboLine( project.get(0),project.get(1)+ " / " +project.get(2)+  " / " +project.get(3)));
+        for (ObservableList<String> project : projects)
+            projectBox.getItems().add(new ComboLine(project.get(0), project.get(1) + " / " + project.get(2) + " / " + project.get(3)));
 
 
         if (title.contains("Добавить")) {
@@ -396,7 +400,7 @@ public class TaskController {
     }
 
     public void addData() {
-        
+
         uomBox.getItems().addAll(data("SELECT task_uom_name FROM public.task_uom " +
                 "ORDER BY task_uom_id"));
     }
@@ -453,9 +457,9 @@ public class TaskController {
 
         });*/
 
-        for(ObservableList<String> project:  projects)
-        if( project.get(0).equals(data.get(0).get(10)) )
-            projectBox.getSelectionModel().select( new ComboLine( project.get(0),project.get(1)+ " / " +project.get(2)+  " / " +project.get(3)));
+        for (ObservableList<String> project : projects)
+            if (project.get(0).equals(data.get(0).get(10)))
+                projectBox.getSelectionModel().select(new ComboLine(project.get(0), project.get(1) + " / " + project.get(2) + " / " + project.get(3)));
 
         txtTask.setText(data.get(0).get(0).toString());
         txtAreaName.setText(data.get(0).get(1).toString());
@@ -515,15 +519,17 @@ public class TaskController {
                     System.out.println("taskName: " + txtAreaName.getText());
                     String taskName = txtAreaName.getText().replaceAll("'", "''");
                     dBconnection.getStmt().execute("INSERT INTO public.task (task_number, task_name, task_description, status_id, task_income_date, project_id, task_pa_intensity, task_tz_intensity, task_out) VALUES " +
-                            "('" + txtTask.getText().replace("Т", "T") + "', '"  + taskName + "', '" + txtAreaDesc.getText() + "', " +
+                            "('" + txtTask.getText().replace("Т", "T") + "', '" + taskName + "', '" + txtAreaDesc.getText() + "', " +
                             "(SELECT status_id FROM public.status s " +
                             "join public.status_type st on st.status_type_id = s.status_type " +
                             "WHERE s.status_name = 'в работе' AND st.status_type_name = 'tasks'), " +
                             "'" + taskDate.getValue() + "', " +
                             "'" + projectBox.getSelectionModel().getSelectedItem().getId() + "', " +
-                            "'" + txtPA.getText() + "', '" + txtTZ.getText() + "', '" + out + "')");
+                            "'" + txtPA.getText() + "', '" + txtTZ.getText() + "', '" + out + "', " +
+                            "'" + ContextController.who_id + "'," +
+                            " CURRENT_DATE " + ")");
                 } else {
-                    dBconnection.getStmt().execute("INSERT INTO public.task (task_number, task_name, task_description, status_id, task_income_date, project_id, task_pa_intensity, task_tz_intensity, task_out, task_uom_id, task_unit_plan, task_unit_fact) VALUES " +
+                    dBconnection.getStmt().execute("INSERT INTO public.task (task_number, task_name, task_description, status_id, task_income_date, project_id, task_pa_intensity, task_tz_intensity, task_out, task_uom_id, task_unit_plan, task_unit_fact, user_id, create_date) VALUES " +
                             "('" + txtTask.getText().replace("Т", "T") + "', '" + txtAreaName.getText() + "', '" + txtAreaDesc.getText() + "', " +
                             "(SELECT status_id FROM public.status s " +
                             "join public.status_type st on st.status_type_id = s.status_type " +
@@ -533,7 +539,9 @@ public class TaskController {
                             "'" + txtPA.getText() + "', '" + txtTZ.getText() + "', '" + out + "', " +
                             "(SELECT task_uom_id FROM public.task_uom WHERE task_uom_name = '" + uomBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "'), " +
                             "'" + txt_uom_plan.getText() + "', " +
-                            "'" + txt_uom_fact.getText() + "')");
+                            "'" + txt_uom_fact.getText() + "', " +
+                            "'" + ContextController.who_id + "'," +
+                            " CURRENT_DATE " + ")");
                 }
 
                 dBconnection.getC().commit();
@@ -547,7 +555,7 @@ public class TaskController {
 
                     if (!projectBox.getSelectionModel().isEmpty()) {
                         dBconnection.getStmt().executeUpdate("UPDATE public.task SET project_id = '" + projectBox.getSelectionModel().getSelectedItem().getId() + "' " +
-                            "WHERE task_id = '" + exemp + "'");
+                                "WHERE task_id = '" + exemp + "'");
                     }
 
                     dBconnection.getStmt().executeUpdate("UPDATE public.task SET task_number = '" + txtTask.getText() + "' " +
@@ -589,7 +597,7 @@ public class TaskController {
 
                         for (int i = 1; i <= amount; i++) {
                             TaskEntity task = new TaskEntity();
-                            Optional<ProjectEntity> project = projectRepository.findById(Integer.valueOf( projectBox.getSelectionModel().getSelectedItem().getId() ));
+                            Optional<ProjectEntity> project = projectRepository.findById(Integer.valueOf(projectBox.getSelectionModel().getSelectedItem().getId()));
                             if (project.isPresent()) {
                                 task.setProjectId(project.get());
                                 if (uomBox.getSelectionModel().getSelectedItem() != null) {
@@ -605,6 +613,9 @@ public class TaskController {
                                 task.setTaskTzIntensity(Double.valueOf(txtTZ.getText()));
                                 task.setTaskUnitPlan(Double.valueOf(txt_uom_plan.getText()));
                                 task.setTaskUnitFact(Double.valueOf(txt_uom_fact.getText()));
+                                /// task.setUserId(Integer.valueOf(ContextController.userIdNumber));
+                                task.setUserId(Integer.valueOf(ContextController.who_id));
+                                task.setCreateDate(new Date(System.currentTimeMillis()));
                                 task.setTaskOut(out);
                                 Optional<StatusEntity> status = statusRepository.findByStatusName(statusBox.getValue().toString());
                                 status.ifPresent(task::setStatusId);
@@ -688,7 +699,7 @@ public class TaskController {
         return data;
     }
 
-  
+
     private void formClear() {
         data.clear();
         dataSelect.clear();
@@ -723,6 +734,7 @@ public class TaskController {
         out = false;
         taskCurrentDate = null;
     }
+
     private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
 
         dialogController.show(title, header, content, dialogType);
@@ -749,8 +761,13 @@ public class TaskController {
             this.value = value;
         }
 
-        public String getId() { return id; }
-        public String getValue() { return value; }
+        public String getId() {
+            return id;
+        }
+
+        public String getValue() {
+            return value;
+        }
     }
 
     public static <T> Predicate<T> distinctByKey(

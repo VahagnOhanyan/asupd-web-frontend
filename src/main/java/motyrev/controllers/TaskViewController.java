@@ -60,6 +60,10 @@ public class TaskViewController {
     @FXML
     private TextField projectField;
     @FXML
+    private TextField userField;
+    @FXML
+    private TextField createDateField;
+    @FXML
     private TextField statusField;
     @FXML
     private DatePicker requestDate;
@@ -363,13 +367,14 @@ public class TaskViewController {
     public void initTaskView(String task) {
         formClear();
 
-        data("SELECT r.request_number, r.request_description, cr.customer_name, c.contract_number, t.task_number, t.task_income_date, p.project_name, s.status_name FROM public.task t " +
+        data("SELECT r.request_number, r.request_description, cr.customer_name, c.contract_number, t.task_number, t.task_income_date, p.project_name, s.status_name, u.user_fullname, t.create_date FROM public.task t " +
                 "left join public.request r on r.request_id = t.request_id " +
                 "join public.project p on p.project_id = t.project_id " +
                 "join public.contract_project cp on cp.project_id = p.project_id " +
                 "join public.contract c on c.contract_id = cp.contract_id " +
                 "join public.customer cr on cr.customer_id = c.customer_id " +
                 "join public.status s on s.status_id = t.status_id " +
+                "left join public.user u on t.user_id = u.user_id " +
                 "WHERE t.task_number = '" + task + "'");
 
         taskField.setText(dataSelect.get(0).get(4).toString());
@@ -383,6 +388,13 @@ public class TaskViewController {
 
         projectField.setText(dataSelect.get(0).get(6).toString());
         statusField.setText(dataSelect.get(0).get(7).toString());
+
+         if (dataSelect.get(0).get(8) != null) {
+            userField.setText(dataSelect.get(0).get(8).toString());
+        }
+         if (dataSelect.get(0).get(9) != null) {
+            createDateField.setText(dataSelect.get(0).get(9).toString());
+        }
 
         sql =
                 "SELECT row_number() OVER(ORDER BY t.task_number), t.task_number, t.task_name, to_char(t.req_date_start, 'DD.MM.YYYY') req_start, to_char(t.req_date_end, 'DD.MM.YYYY') req_end, " +
@@ -2630,6 +2642,8 @@ public class TaskViewController {
         customerField.clear();
         contractField.clear();
         requestField.clear();
+        userField.clear();
+        createDateField.clear(); 
         requestDate.setValue(null);
 
         taskColWidth = "";

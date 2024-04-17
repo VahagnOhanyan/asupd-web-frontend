@@ -19,11 +19,10 @@ import javafx.stage.Stage;
 import javafx.util.Callback;
 import lombok.RequiredArgsConstructor;
 import motyrev.code.*;
-import motyrev.code.custom.CalendarCell;
-import motyrev.code.custom.CurrentDateCell;
-import motyrev.code.custom.EditCell;
-import motyrev.code.custom.WeekEndCell;
+import motyrev.code.custom.*;
+/*import motyrev.code.custom.table.FixedTableCell;*/
 import motyrev.domain.CalendarEntity;
+import motyrev.domain.UserEntity;
 import motyrev.domain.YearsRangeEntity;
 import motyrev.interfaces.impls.CollectionTimeSheet;
 import motyrev.objects.TimeSheet;
@@ -44,6 +43,7 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY;
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 import static motyrev.controllers.AlertController.AlertType.INFO;
 
@@ -59,6 +59,8 @@ public class TimeSheetController {
     public Group totalBox;
     @FXML
     public TextField totalForMonth;
+    @FXML
+    public ToggleSwitchCustom fixColumns;
     @FXML
     private Button reportTimeSheet;
     @FXML
@@ -111,6 +113,8 @@ public class TimeSheetController {
     private Button btnNotes;
     @FXML
     private TableView timeSheetView;
+    @FXML
+    private TableView fixedTimeSheetView;
     @FXML
     private CheckBox confirmTimeSheetLE;
     @FXML
@@ -194,6 +198,20 @@ public class TimeSheetController {
         FxmlViewAccessController.resolveAccess(anchorPane, null, true);
         noteTxt.setWrapText(true);
         noteTxt2.setWrapText(true);
+
+        fixColumns.setOnMouseClicked(e -> {
+            fixColumns.switchButton();
+            formClear();
+            addData(date);
+            fixedTimeSheetView.setVisible(fixColumns.isSelected());
+            if (fixColumns.isSelected()) {
+                timeSheetView.setLayoutX(366);
+                anchorPane.setLeftAnchor(timeSheetView, 366.0);
+            }else{
+                timeSheetView.setLayoutX(15);
+                anchorPane.setLeftAnchor(timeSheetView, 15.0);
+            }
+        });
 
         taskBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             addBtn.setDisable(true);
@@ -450,6 +468,7 @@ public class TimeSheetController {
         noteTxt.setDisable(true);
         noteTxt.clear();
         timeSheetView.setEditable(false);
+        fixedTimeSheetView.setEditable(false);
     }
 
     public void initTimeSheet(String user, Calendar calendar) {
@@ -521,9 +540,11 @@ public class TimeSheetController {
             forwardBtn.setDisable(false);
             diffBox.setVisible(true);
             AnchorPane.setBottomAnchor(timeSheetView, 119.0);
+            AnchorPane.setBottomAnchor(fixedTimeSheetView, 119.0);
         } else {
             totalBox.setVisible(true);
             AnchorPane.setBottomAnchor(timeSheetView, 56.0);
+            AnchorPane.setBottomAnchor(fixedTimeSheetView, 56.0);
         }
 
         userLbl.setTextFill(Color.BLUE);
@@ -1064,6 +1085,7 @@ public class TimeSheetController {
                 dBconnection.closeDB();
 
                 timeSheetView.setEditable(true);
+                fixedTimeSheetView.setEditable(true);
                 taskBox.getItems().add("[Не проектная]");
                 taskBox.getItems().addAll(data("SELECT task_number FROM public.task t " +
                         "join public.task_executor te on te.task_id = t.task_id " +
@@ -1104,6 +1126,7 @@ public class TimeSheetController {
             noteTxt.setDisable(true);
             addBtn.setDisable(true);
             timeSheetView.setEditable(false);
+            fixedTimeSheetView.setEditable(false);
             noteTxt2.setVisible(false);
             changeBtn.setVisible(false);
         }
@@ -1372,9 +1395,12 @@ public class TimeSheetController {
 
         timeSheetView.getSelectionModel().setCellSelectionEnabled(true);
         timeSheetView.getColumns().clear();
-        timeSheetView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
-
+        timeSheetView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
+        fixedTimeSheetView.getSelectionModel().setCellSelectionEnabled(true);
+        fixedTimeSheetView.getColumns().clear();
+        fixedTimeSheetView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
         TableColumn tableCol1 = new TableColumn("Задача");
+       // tableCol1.setCellFactory(c -> new FixedTableCell());
         if (taskColWidth.equals("")) {
             tableCol1.setPrefWidth(200);
         } else {
@@ -1531,8 +1557,13 @@ public class TimeSheetController {
         tableCol4.widthProperty().addListener((observable, oldValue, newValue) -> {
             procStartColWidth = newValue.toString();
         });
+        if(fixColumns.isSelected()) {
+            fixedTimeSheetView.getColumns().addAll(tableCol1, tableCol2, tableCol3);
+            timeSheetView.getColumns().addAll(tableCol4);
+        }else{
+            timeSheetView.getColumns().addAll(tableCol1, tableCol2, tableCol3, tableCol4);
+        }
 
-        timeSheetView.getColumns().addAll(tableCol1, tableCol2, tableCol3, tableCol4);
         List<CalendarEntity> calendarRs = calendarController.getCalendarData();
         CalendarCell.setCalendarData(calendarRs);
         CalendarCell.year = date.get(Calendar.YEAR);
@@ -1658,6 +1689,7 @@ public class TimeSheetController {
         timeSheetView.getColumns().addAll(tableCol5);
         //Добавление данных в TableView
         timeSheetView.setItems(timeSheetList.getTimesheetlist());
+        fixedTimeSheetView.setItems(timeSheetList.getTimesheetlist());
         //timeSheetView.setSelectionModel(null);
     }
 
@@ -1737,6 +1769,9 @@ public class TimeSheetController {
                 timeSheetView.getItems().clear();
                 timeSheetView.getColumns().clear();
                 timeSheetList.getTimesheetlist().clear();
+
+                fixedTimeSheetView.getItems().clear();
+                fixedTimeSheetView.getColumns().clear();
 
                 fillCrossTab();
 
@@ -2462,6 +2497,7 @@ public class TimeSheetController {
         specData.clear();
         timeSheetList.clear();
         timeSheetView.setEditable(false);
+        fixedTimeSheetView.setEditable(false);
         noteTxt2.setVisible(false);
         changeBtn.setVisible(false);
 

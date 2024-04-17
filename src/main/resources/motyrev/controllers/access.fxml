@@ -23,6 +23,7 @@
 					
 					<!-- <Label layoutX="10.0" layoutY="580.0" text="Отчёты" AnchorPane.leftAnchor="10.0" />  -->
                     <TableView fx:id="reportsAccessView" layoutX="3.0" layoutY="525.0" prefHeight="150.0" prefWidth="900" visible="true" />
+         <Button fx:id="exportButton" layoutX="632.0" layoutY="12.0" mnemonicParsing="false" text="Выгрузить" onAction="#exportAccess"/>
                    
 
                    

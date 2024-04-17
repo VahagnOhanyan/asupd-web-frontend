@@ -50,7 +50,7 @@ public class ComboBoxCell extends TableCell<TableColumnController, String> {
         if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
                 prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
             if (tableCol.getText().equals("Статус") || tableCol.getText().equals("Ед. изм. задачи")) {
-                setPrefWidth(120);
+              //  setPrefWidth(120);
             } else {
                 setStyle("-fx-alignment: CENTER;");
             }

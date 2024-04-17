@@ -604,9 +604,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     "join public.stage s on s.task_id = t.task_id " +
                     "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
                     "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
-                    "join public.proj" +
-                    "" +
-                    "ect p on p.project_id = t.project_id " +
+                    "join public.project p on p.project_id = t.project_id " +
                     "join public.contract_project cp on cp.project_id = p.project_id " +
                     "join public.contract ct on ct.contract_id = cp.contract_id " +
                     "join public.status ss on ss.status_id = t.status_id " +
@@ -637,7 +635,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     "GROUP BY cr.customer_name, r.request_number, ta.tech_act_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name HAVING count(t.task_id)>=1 " +
                     "ORDER BY t.task_number");
         } else {
-            dBconnection.query("SELECT cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name FROM public.task t " +
+            dBconnection.query("SELECT cr.customer_name, r.request_number, ta.tech_act_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name FROM public.task t " +
                     "join public.stage s on s.task_id = t.task_id " +
                     "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
                     "join public.project p on p.project_id = t.project_id " +

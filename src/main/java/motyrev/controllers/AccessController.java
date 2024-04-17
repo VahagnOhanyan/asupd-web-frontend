@@ -19,8 +19,6 @@ import org.springframework.stereotype.Component;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY;
-import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 
 @RequiredArgsConstructor
 @Component
@@ -61,6 +59,8 @@ public class AccessController {
             FXCollections.observableArrayList("Ведущий специалист", "Начальник отдела", "Менеджер проекта", "Super_user", "Нет");
     private final ObservableList<String> availableValuesForRequestConfirm =
             FXCollections.observableArrayList("АУП", "Менеджер проекта", "Super_user", "Нет");
+    @FXML
+    public Button exportButton;
 
 
     private ObservableList<String> availableRoles = null;
@@ -542,6 +542,9 @@ public class AccessController {
             return 1;
         }
         return 4;
+    }
+
+    public void exportAccess(ActionEvent actionEvent) {
     }
 
     public class AccessControls {

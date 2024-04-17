@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.*?>
 
-<AnchorPane fx:id="anchorPane" minHeight="-Infinity" minWidth="-Infinity" prefHeight="824.0" prefWidth="1310.0" xmlns="http://javafx.com/javafx/11.0.2" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.TimeSheetController">
+<?import javafx.scene.Group?>
+<?import motyrev.code.custom.ToggleSwitchCustom?>
+<AnchorPane fx:id="anchorPane" minHeight="-Infinity" minWidth="-Infinity" prefHeight="824.0" prefWidth="1310.0" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.TimeSheetController">
     <children>
         <Label fx:id="userLbl" layoutX="15.0" layoutY="3.0" text="Сотрудник:">
             <font>
@@ -22,7 +23,14 @@
         <ComboBox fx:id="stageBox" disable="true" layoutX="213.0" layoutY="118.0" prefHeight="31.0" prefWidth="188.0" promptText="Выберите этап" AnchorPane.leftAnchor="213.0" AnchorPane.topAnchor="118.0" />
         <TextArea fx:id="noteTxt" disable="true" layoutX="443.0" layoutY="80.0" prefHeight="69.0" prefWidth="336.0" AnchorPane.leftAnchor="443.0" AnchorPane.rightAnchor="531.0" AnchorPane.topAnchor="80.0" />
         <Button fx:id="addBtn" disable="true" layoutX="793.0" layoutY="78.0" mnemonicParsing="false" onAction="#addTimeSheet" prefHeight="31.0" prefWidth="188.0" text="Добавить" AnchorPane.rightAnchor="329.0" AnchorPane.topAnchor="78.0" />
-        <TableView fx:id="timeSheetView" layoutX="15.0" layoutY="186.0" prefHeight="582.0" prefWidth="1281.0"  AnchorPane.leftAnchor="15.0" AnchorPane.rightAnchor="14.0" AnchorPane.topAnchor="186.0" />
+        <Label fx:id="fixColumnsLabel" layoutX="50.0" layoutY="160.0" text="Фиксировать колонки">
+            <font>
+                <Font name="System Bold" size="12.0" />
+            </font>
+        </Label>
+        <ToggleSwitchCustom fx:id="fixColumns" layoutX="15.0" layoutY="155.0" />
+        <TableView fx:id="fixedTimeSheetView" layoutX="15.0" layoutY="186.0" prefHeight="582.0" prefWidth="350.0" visible="false" AnchorPane.leftAnchor="15.0" AnchorPane.rightAnchor="945.0" AnchorPane.topAnchor="186.0" />
+        <TableView fx:id="timeSheetView" layoutX="15.0" layoutY="186.0" prefHeight="582.0" prefWidth="930.0" AnchorPane.leftAnchor="15.0" AnchorPane.rightAnchor="14.0" AnchorPane.topAnchor="186.0" />
         <!--  <TableView fx:id="diffView" layoutX="15.0" layoutY="386.0" prefHeight="250.0" prefWidth="1270.0" AnchorPane.bottomAnchor="60.0" AnchorPane.leftAnchor="15.0" AnchorPane.rightAnchor="15.0" AnchorPane.topAnchor="186.0" />-->
         <Group fx:id="diffBox" visible="false" AnchorPane.bottomAnchor="14.0" AnchorPane.rightAnchor="15.0">
             <Label layoutX="963.0" layoutY="714.0" text="Отраб" AnchorPane.bottomAnchor="92.39999999999998" AnchorPane.rightAnchor="311.0">

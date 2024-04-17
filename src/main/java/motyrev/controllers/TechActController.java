@@ -24,6 +24,7 @@ import org.springframework.stereotype.Component;
 
 import java.sql.Date;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -124,7 +125,7 @@ public class TechActController {
         Optional<TechActEntity> techAct = techActRepository.findById(Integer.parseInt(techActId));
         if (techAct.isPresent()) {
             List<TaskEntity> taskList = taskRepository.findByTechActId(techAct.get());
-            double sum = taskList.stream().map(TaskEntity::getTaskPaIntensity).reduce(0.0, Double::sum);
+            double sum = taskList.stream().map(TaskEntity::getTaskTzIntensity).reduce(0.0, Double::sum);
             intensity.setText(String.valueOf(sum));
             techAct.get().setIntensity(sum);
         }
@@ -144,7 +145,7 @@ public class TechActController {
     }
 
     public void addData() {
-        contractBox.getItems().addAll(contractRepository.findAll().stream().map(v -> v.getContractId() + ", " + v.getContractNumber()).collect(Collectors.toList()));
+        contractBox.getItems().addAll(contractRepository.findAll().stream().map(v -> v.getContractId() + ", " + v.getContractNumber()).sorted(Comparator.comparing(e -> e.substring(e.indexOf(",")))).collect(Collectors.toList()));
 
     }
 

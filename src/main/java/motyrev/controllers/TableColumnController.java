@@ -87,6 +87,8 @@ public class TableColumnController {
     private String НО;
     private String В;
     private String Итого;
+    private String end_date;
+    private String start_date;
 
     public TableColumnController(String bdColName, String value) {
         tableColValue = value;
@@ -163,6 +165,14 @@ public class TableColumnController {
             case "intensity":
                 tableColName = "Трудоёмкость, ч*ч";
                 intensity = tableColValue;
+                break;
+            case "start_date":
+                tableColName = "Дата начала";
+                start_date = tableColValue;
+                break;
+            case "end_date":
+                tableColName = "Дата завершения";
+                end_date = tableColValue;
                 break;
             case "inherited":
                 tableColName = "Унаследовано";
@@ -856,6 +866,14 @@ public class TableColumnController {
         return approved;
     }
 
+    public String getEnd_date() {
+        return end_date;
+    }
+
+    public String getStart_date() {
+        return start_date;
+    }
+
     public String getIntensity() {
         return intensity;
     }
@@ -900,6 +918,8 @@ public class TableColumnController {
                 ", period_end='" + period_end + '\'' +
                 ", approved='" + approved + '\'' +
                 ", intensity='" + intensity + '\'' +
+                ", start_date='" + start_date + '\'' +
+                ", end_date='" + end_date + '\'' +
                 ", inherited='" + inherited + '\'' +
                 ", customer_name='" + customer_name + '\'' +
                 ", contract_number='" + contract_number + '\'' +

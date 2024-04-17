@@ -512,8 +512,10 @@ public class TaskController {
         try {
             if (btnSave.getText().equals("Добавить")) {
                 if (uomBox.getSelectionModel().isEmpty()) {
+                    System.out.println("taskName: " + txtAreaName.getText());
+                    String taskName = txtAreaName.getText().replaceAll("'", "''");
                     dBconnection.getStmt().execute("INSERT INTO public.task (task_number, task_name, task_description, status_id, task_income_date, project_id, task_pa_intensity, task_tz_intensity, task_out) VALUES " +
-                            "('" + txtTask.getText().replace("Т", "T") + "', '" + txtAreaName.getText() + "', '" + txtAreaDesc.getText() + "', " +
+                            "('" + txtTask.getText().replace("Т", "T") + "', '"  + taskName + "', '" + txtAreaDesc.getText() + "', " +
                             "(SELECT status_id FROM public.status s " +
                             "join public.status_type st on st.status_type_id = s.status_type " +
                             "WHERE s.status_name = 'в работе' AND st.status_type_name = 'tasks'), " +

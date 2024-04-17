@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<AnchorPane fx:id="fixedTable" minHeight="-Infinity" minWidth="-Infinity" prefHeight="500.0" prefWidth="1310.0" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.FixedTableController">
+    <children>
+        <TableView fx:id="fixedTableView" editable="true" layoutX="11.0" layoutY="43.0" prefHeight="417.0" prefWidth="387.0" AnchorPane.bottomAnchor="40.0" AnchorPane.leftAnchor="11.0" AnchorPane.rightAnchor="912.0" AnchorPane.topAnchor="43.0" />
+        <TableView fx:id="tableView" editable="true" layoutX="399.0" layoutY="43.0" prefHeight="417.0" prefWidth="906.0" AnchorPane.bottomAnchor="40.0" AnchorPane.leftAnchor="399.0" AnchorPane.rightAnchor="5.0" AnchorPane.topAnchor="43.0" />
+    </children>
+</AnchorPane>

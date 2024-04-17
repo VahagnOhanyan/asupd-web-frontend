@@ -301,7 +301,7 @@ public class RequestViewController {
                 "ELSE t.task_tz_intensity-sum(dw.daily_intensity)-t.task_pa_intensity " +
                 "END) delta FROM public.task t " +
                 "join public.status s on s.status_id = t.status_id " +
-                "join public.stage st on st.task_id = t.task_id " +
+                "left join public.stage st on st.task_id = t.task_id " +
                 "left join public.stage_daily sd on sd.stage_id = st.stage_id " +
                 "left join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
                 "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +

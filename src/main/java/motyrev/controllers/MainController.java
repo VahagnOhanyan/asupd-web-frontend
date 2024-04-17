@@ -49,6 +49,7 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY;
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 import static motyrev.controllers.AlertController.AlertType.*;
 import static motyrev.controllers.FxmlViewAccessController.getTranslatedValue;
@@ -58,15 +59,23 @@ import static motyrev.controllers.FxmlViewAccessController.getTranslatedValue;
 @FxmlView("main.fxml")
 public class MainController {
 
-
     @Value("${version}")
     String version;
+
+    @FXML
+    public ToggleSwitchCustom detailsSwitch;
+    @FXML
+    public Label detailsSwitchLabel;
+    @FXML
+    public Button backButton;
     @FXML
     public ToolBar toolbar;
     @FXML
     public TreeItem rootItem;
     @FXML
     public MenuItem editCalendar;
+    @FXML
+    public MenuItem fixedTable;
     @FXML
     public MenuItem editAccess;
 
@@ -97,7 +106,10 @@ public class MainController {
     public Button btnChangesApply;
     @FXML
     public Button btnChangesCancel;
-
+    private final StageRepository stageRepository;
+    private final DailyWorkRepository dailyWorkRepository;
+    private final StageDailyRepository stageDailyRepository;
+    private final TaskRepository taskRepository;
     private List<String> columnList = new ArrayList<>();
     @FXML
     public VBox mainVBox;
@@ -168,8 +180,8 @@ public class MainController {
     private ToolBar sheetTools;
     @FXML
     private ToolBar emplTools;
-    /* @FXML
-     private ComboBox taskStatusBox;*/
+    @FXML
+    private ComboBox taskStatusBox;
     @FXML
     private CheckComboBox siteFilterBox;
     @FXML
@@ -250,7 +262,6 @@ public class MainController {
     private boolean hasIndPlan = false;
     private String tableColType = "";
     private boolean hasChange = false;
-    private final TaskRepository taskRepository;
     private boolean stay = false;
     private boolean isReturn = false;
     private final TaskPlanRepository taskPlanRepository;
@@ -271,6 +282,7 @@ public class MainController {
     private List<String> techActListContract;
     private List<String> techActListProject;
     private final CurrentApproveRepository currentApproveRepository;
+    ArrayList<TreeItem> history = new ArrayList<>();
 
     @FXML
     private void initialize() {
@@ -349,8 +361,19 @@ public class MainController {
                 actionFilter();
             }
         });
+        detailsSwitch.setSelected(false);
+        detailsSwitch.setOnMouseClicked(e -> {
+            detailsSwitch.switchButton();
+            actionFilter();
 
+        });
         treeView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+            System.out.println("history: " + history);
+            System.out.println("newValue: " + newValue);
+            if (history.isEmpty() || !newValue.getValue().equals(history.get(history.size() - 1).getValue())) {
+                history.add(newValue);
+            }
+            backButton.setDisable(history.size() < 2);
             fldSearch.clear();
             assignedToCurrentUser.setVisible(false);
             assignedToCurrentUserLabel.setVisible(false);
@@ -372,6 +395,7 @@ public class MainController {
                 contractFilterBox.getCheckModel().clearChecks();
                 projectFilterBox.getCheckModel().clearChecks();
                 techActFilterBox.getCheckModel().clearChecks();
+                taskStatusBox.getItems().clear();
                 customerFilterBox.getItems().clear();
                 contractFilterBox.getItems().clear();
                 projectFilterBox.getItems().clear();
@@ -380,7 +404,9 @@ public class MainController {
                 contracts.clear();
                 projects.clear();
                 techActs.clear();
-
+                taskStatusBox.getItems().addAll(data("SELECT status_name FROM public.status s " +
+                        "join public.status_type st on st.status_type_id = s.status_type " +
+                        "WHERE st.status_type_name = 'tasks'"));
                 List<String> customerList = customerRepository.findAll().stream()
                         .map(CustomerEntity::getCustomerName).sorted().collect(Collectors.toList());
                 customerFilterBox.getItems().addAll(customerList);
@@ -669,6 +695,9 @@ public class MainController {
             image = this.getClass().getResource("/images/user.png").openStream();
             Image rootImage = new Image(image);
             image.close();
+            image = this.getClass().getResource("/images/back.png").openStream();
+            Image backImage = new Image(image);
+            image.close();
             rootItem.setGraphic(new ImageView(rootImage));
             treeItemManagement.graphicProperty().setValue(new ImageView(projectImage));
             treeItemTimeSheet.graphicProperty().setValue(new ImageView(clockImage));
@@ -688,6 +717,7 @@ public class MainController {
             treeItemMyTasks.graphicProperty().setValue(new ImageView(inworkImage));
             mBtnCreate.graphicProperty().setValue(new ImageView(createImage));
 
+
             assignButton.graphicProperty().setValue(new ImageView(linksImage));
             mBtnReports.graphicProperty().setValue(new ImageView(reportImage));
             viewButton.graphicProperty().setValue(new ImageView(viewImage));
@@ -697,6 +727,8 @@ public class MainController {
             editButton.graphicProperty().setValue(new ImageView(editImage));
             cloneButton.setTooltip(new Tooltip("Клонировать"));
             cloneButton.graphicProperty().setValue(new ImageView(duplicateImage));
+            backButton.setTooltip(new Tooltip("Назад"));
+            backButton.graphicProperty().setValue(new ImageView(backImage));
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -704,16 +736,15 @@ public class MainController {
 
     }
 
-
     private void defineToolBarVisibility(boolean isVisible) {
         yearBox.setVisible(isVisible);
         monthBox.setVisible(isVisible);
         backBtn.setVisible(isVisible);
         forwardBtn.setVisible(isVisible);
-        siteFilterBox.setVisible(!isVisible);
+       /* siteFilterBox.setVisible(!isVisible);
         siteFilterLabel.setVisible(!isVisible);
         roleFilterBox.setVisible(!isVisible);
-        roleFilterLabel.setVisible(!isVisible);
+        roleFilterLabel.setVisible(!isVisible);*/
     }
 
     private void fillTableColumnList(int columnSize) throws SQLException {
@@ -725,10 +756,14 @@ public class MainController {
             String userIdNumber = "";
             double sum = 0.0;
             TableColumnController c = null;
-
             for (int i = 1; i <= columnSize; i++) {
                 String value = dBconnection.getRs().getString(i);
                 String column = dBconnection.getRs().getMetaData().getColumnName(i);
+                if (column.equals("end_date")) {
+                    if (!detailsSwitch.isSelected()) {
+                        continue;
+                    }
+                }
                 if (count == 0) {
                     columnList.add(column);
                 }
@@ -740,14 +775,14 @@ public class MainController {
                     c.setTableColValue(column, value);
                 }
                 if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
-                    if (i > 7) {
+                    if (i > 9) {
                         if (value != null && !value.isEmpty()) {
                             sum += Double.parseDouble(value);
                         }
-                        if (date.getActualMaximum(Calendar.DAY_OF_MONTH) >= (i - 7)) {
-                            date.set(Calendar.DAY_OF_MONTH, i - 7);
+                        if (date.getActualMaximum(Calendar.DAY_OF_MONTH) >= (i - 9)) {
+                            date.set(Calendar.DAY_OF_MONTH, i - 9);
                             if (date.before(current)) {
-                                if (!holidays.contains(i - 7) && date.get(Calendar.DAY_OF_WEEK) != Calendar.SATURDAY &&
+                                if (!holidays.contains(i - 9) && date.get(Calendar.DAY_OF_WEEK) != Calendar.SATURDAY &&
                                         date.get(Calendar.DAY_OF_WEEK) != Calendar.SUNDAY) {
                                     passedWorkDays++;
                                     if (value != null && !value.isEmpty()) {
@@ -797,7 +832,7 @@ public class MainController {
             List<String> tempColumnListEnd = new ArrayList<>();
             int i = 1;
             for (String s : columnList) {
-                if (i > 3 && i < 8) {
+                if (i > 5 && i < 10) {
                     tempColumnListEnd.add(s);
                 } else {
                     tempColumnList.add(s);
@@ -927,6 +962,11 @@ public class MainController {
         }
         Button clickedButton = (Button) source;
         switch (clickedButton.getId()) {
+            case "backButton":
+                history.remove(history.size() - 1);
+                treeView.getSelectionModel().select(history.get(history.size() - 1));
+                backButton.setDisable(history.size() < 2);
+                break;
             case "btnPlan":
                 setTaskPlanStage("План по задаче");
                 break;
@@ -1148,6 +1188,39 @@ public class MainController {
                     deleteItem(exemp, "user");
                 }
                 break;
+            case "btnStatusChange":
+                if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user") ||
+                        role.equalsIgnoreCase("Менеджер проекта") || role.equalsIgnoreCase("Начальник отдела")) {
+                    if (!dataView.getSelectionModel().isEmpty() & !taskStatusBox.getSelectionModel().isEmpty()) {
+                        dBconnection.openDB();
+                        dBconnection.getStmt().executeUpdate("UPDATE public.task SET status_id = " +
+                                "(SELECT s.status_id FROM public.status s " +
+                                "join public.status_type st on st.status_type_id = s.status_type " +
+                                "WHERE st.status_type_name = 'tasks' AND s.status_name = '" +
+                                taskStatusBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "') " +
+                                "WHERE task_number = '" + workNumber + "'");
+                        dBconnection.getC().commit();
+                        dBconnection.closeDB();
+                    } else if (taskStatusBox.getSelectionModel().isEmpty() & !dataView.getSelectionModel().isEmpty()) {
+                        setAlertStage("Ошибка выбора", null,
+                                "Выберите статус", INFO, null);
+
+                    } else if (dataView.getSelectionModel().isEmpty() & !taskStatusBox.getSelectionModel().isEmpty()) {
+                        setAlertStage("Ошибка выбора", null,
+                                "Выберите задачу", INFO, null);
+                    } else {
+                        setAlertStage("Ошибка выбора", null,
+                                "Не выбраны данные для изменения статуса", INFO, null);
+                    }
+                    node = prevNode;
+                    prevNode = "";
+                    tableShowContent(node, false);
+                } else {
+                    setAlertStage("Ошибка доступа", null,
+                            "Недостаточно прав для выполнения действия", INFO, null);
+
+                }
+                break;
         }
 
     }
@@ -1170,6 +1243,9 @@ public class MainController {
         MenuItem clickedMenuItem = (MenuItem) source;
 
         switch (clickedMenuItem.getId()) {
+            case "fixedTable":
+                setFixedTableStage();
+                break;
             case "editCalendar":
                 setCalendarStage();
                 break;
@@ -1267,6 +1343,10 @@ public class MainController {
         fxWeaver.loadController(CalendarController.class).show();
         date.set(Calendar.YEAR, Integer.parseInt(yearsRangeRepository.findAll().get(0).getYear()));
         current.set(Calendar.YEAR, Integer.parseInt(yearsRangeRepository.findAll().get(0).getYear()));
+    }
+
+    private void setFixedTableStage() {
+        fxWeaver.loadController(FixedTableController.class).show();
     }
 
     private void setAccessStage() {
@@ -1462,26 +1542,46 @@ public class MainController {
                     case "Мои задачи":
                         if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user")) {
                             sql =
-                                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan " +
+                                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, " +
+                                            "r.request_number, ta.tech_act_number, t.task_number, t.task_name, " +
+                                            "t.task_income_date, sum(dw.daily_intensity) as intensity, min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, " +
+                                            "t.task_tz_intensity, " +
+                                            "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, " +
+                                            "s.status_name, t.has_ind_plan " +
                                             "FROM public.task t " +
                                             "join public.project p on p.project_id = t.project_id " +
                                             "left join public.request r on r.request_id = t.request_id " +
                                             "join public.customer cr on cr.customer_id = p.customer_id " +
                                             "join public.contract_project cp on cp.project_id = p.project_id " +
                                             "join public.contract c on c.contract_id = cp.contract_id " +
+                                            "join public.stage st on st.task_id  = t.task_id " +
+                                            "join public.stage_daily sd on sd.stage_id = st.stage_id " +
+                                            "join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
                                             "join public.status s on s.status_id = t.status_id " +
                                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
                                             "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
+                                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, " +
+                                            "r.request_number, ta.tech_act_number, t.task_number, t.task_name, " +
+                                            "t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, " +
+                                            "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, " +
+                                            "s.status_name, t.has_ind_plan " +
                                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
                         } else if (role.equalsIgnoreCase("Менеджер проекта")) {
                             sql =
-                                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
+                                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
+                                            "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, " +
+                                            "sum(dw.daily_intensity) as intensity, min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, t.task_tz_intensity, " +
+                                            "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, " +
+                                            "s.status_name, t.has_ind_plan FROM public.task t " +
                                             "join public.project p on p.project_id = t.project_id " +
                                             "left join public.request r on r.request_id = t.request_id " +
                                             "join public.customer cr on cr.customer_id = p.customer_id " +
                                             "join public.contract_project cp on cp.project_id = p.project_id " +
                                             "join public.contract c on c.contract_id = cp.contract_id " +
                                             "join public.status s on s.status_id = t.status_id " +
+                                            "join public.stage st on st.task_id  = t.task_id " +
+                                            "join public.stage_daily sd on sd.stage_id = st.stage_id " +
+                                            "join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
                                             "left join public.project_manager pm on pm.project_id = p.project_id " +
                                             "left join public.user u on u.user_id = pm.user_id " +
                                             "left join public.task_executor te on te.task_id = t.task_id " +
@@ -1497,7 +1597,7 @@ public class MainController {
                         } else {
                             sql =
                                     "SELECT t.task_id, cr.customer_name, ta.tech_act_number, t.task_number, t.task_name, " +
-                                            "t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, " +
+                                            "sum(dw.daily_intensity) as intensity, min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, " +
                                             "s.status_name, t.has_ind_plan FROM public.task t " +
                                             "join public.project p on p.project_id = t.project_id " +
                                             "left join public.request r on r.request_id = t.request_id " +
@@ -1505,11 +1605,17 @@ public class MainController {
                                             "join public.contract_project cp on cp.project_id = p.project_id " +
                                             "join public.contract c on c.contract_id = cp.contract_id " +
                                             "join public.status s on s.status_id = t.status_id " +
+                                            "join public.stage st on st.task_id  = t.task_id " +
+                                            "join public.stage_daily sd on sd.stage_id = st.stage_id " +
+                                            "join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
                                             "join public.task_executor te on te.task_id = t.task_id " +
                                             "join public.user u on u.user_id = te.user_id " +
                                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
                                             "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
                                             "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
+                                            "GROUP BY t.task_id, cr.customer_name, ta.tech_act_number, t.task_number, t.task_name, " +
+                                            "t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, " +
+                                            "s.status_name, t.has_ind_plan " +
                                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
                         }
                         break;
@@ -1648,7 +1754,7 @@ public class MainController {
                                 "FROM public.tech_act ta\n" +
                                 "left join public.request r on ta.parent_request_id = r.request_id\n" +
                                 "left join public.task t on t.request_id = r.request_id\n" +
-                                "left join public.status s on s.status_id = t.status_id\n" +
+                                "left join public.status s on s.status_id = ta.status_id\n" +
                                 "left join public.contract ct on ct.contract_id = ta.parent_contract_id\n" +
                                 "left join public.customer cr on cr.customer_id = ct.customer_id\n" +
                                 "GROUP BY ta.tech_act_id, cr.customer_name, ct.contract_number, r.request_number , ta.tech_act_number, ta.tech_act_description, ta.period_start,\n" +
@@ -1724,17 +1830,20 @@ public class MainController {
                                         "ORDER BY user_fullname";
                             } else {
                                 sql = "SELECT * FROM crosstab(" +
-                                        "'SELECT u.user_id_number, u.user_fullname, ''percentage'', ''Итого'', ''В'',''НО'',''МП'',dw.day_num, sum(dw.daily_intensity) " +
+                                        "'SELECT u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name, ''percentage'', ''Итого'', ''В'',''НО'',''МП'',dw.day_num, sum(dw.daily_intensity) " +
                                         "FROM " +
                                         "public.user u " +
+                                        "join public.user_info ui on ui.user_info_id = u.user_info_id " +
+                                        "join public.user_role ur on ur.user_role_id = ui.user_role_id " +
+                                        "left join public.site s on s.site_id = u.site_id " +
                                         "left join (select * from public.daily_work " +
                                         "where to_char(daily_work_date,''yyyy-MM'') = ''" + sdf2.format(date.getTime()) + "'') " +
                                         "as dw on u.user_id = dw.user_id " +
                                         "where u.user_id_number  != ''1'' " +
-                                        "GROUP BY u.user_id_number, u.user_fullname, dw.daily_work_date, dw.day_num " +
+                                        "GROUP BY u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name, dw.daily_work_date, dw.day_num " +
                                         "ORDER BY u.user_fullname, dw.daily_work_date', " +
                                         "'SELECT d from generate_series(1,31) d') " +
-                                        "AS (user_id_number text, user_fullname text, percentage text,  Итого text, В text, НО text, МП text," +
+                                        "AS (user_id_number text, user_fullname text, site_name text, user_role_name text, percentage text,  Итого text, В text, НО text, МП text," +
                                         "day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric, " +
                                         "day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric, " +
                                         "day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric, " +
@@ -1860,27 +1969,44 @@ public class MainController {
     private void worksGen(String status) {
         if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user")) {
             sql =
-                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
+                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
+                            "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, " +
+                            "sum(dw.daily_intensity) as intensity, min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, " +
+                            "t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, " +
+                            "s.status_name, t.has_ind_plan FROM public.task t " +
                             "join public.project p on p.project_id = t.project_id " +
                             "left join public.request r on r.request_id = t.request_id " +
                             "join public.customer cr on cr.customer_id = p.customer_id " +
                             "join public.contract_project cp on cp.project_id = p.project_id " +
                             "join public.contract c on c.contract_id = cp.contract_id " +
                             "join public.status s on s.status_id = t.status_id " +
+                            "join public.stage stg on stg.task_id  = t.task_id " +
+                            "join public.stage_daily sd on sd.stage_id = stg.stage_id " +
+                            "join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
                             "join public.status_type st on st.status_type_id = s.status_type " +
                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
                             "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
                             "WHERE s.status_name = '" + status + "' " +
+                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
+                            "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, " +
+                            "t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, " +
+                            "s.status_name, t.has_ind_plan " +
                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
         } else if (role.equalsIgnoreCase("Менеджер проекта")) {
             sql =
-                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
+                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
+                            "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, " +
+                            "sum(dw.daily_intensity) as intensity, min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
+                            "t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
                             "join public.project p on p.project_id = t.project_id " +
                             "left join public.request r on r.request_id = t.request_id " +
                             "join public.customer cr on cr.customer_id = p.customer_id " +
                             "join public.contract_project cp on cp.project_id = p.project_id " +
                             "join public.contract c on c.contract_id = cp.contract_id " +
                             "join public.status s on s.status_id = t.status_id " +
+                            "join public.stage st on st.task_id  = t.task_id " +
+                            "join public.stage_daily sd on sd.stage_id = st.stage_id " +
+                            "join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
                             "left join public.project_manager pm on pm.project_id = p.project_id " +
                             "left join public.user u on u.user_id = pm.user_id " +
                             "left join public.task_executor te on te.task_id = t.task_id " +
@@ -1895,7 +2021,9 @@ public class MainController {
                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
         } else {
             sql =
-                    "SELECT t.task_id, cr.customer_name, ta.tech_act_number, t.task_number, t.task_name, t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, s.status_name, t.has_ind_plan FROM public.task t " +
+                    "SELECT t.task_id, cr.customer_name, ta.tech_act_number, t.task_number, t.task_name, " +
+                            "sum(dw.daily_intensity) as intensity, min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, " +
+                            "s.status_name, t.has_ind_plan FROM public.task t " +
                             "join public.project p on p.project_id = t.project_id " +
                             "left join public.request r on r.request_id = t.request_id " +
                             "join public.customer cr on cr.customer_id = p.customer_id " +
@@ -1903,6 +2031,9 @@ public class MainController {
                             "join public.contract c on c.contract_id = cp.contract_id " +
                             "join public.status s on s.status_id = t.status_id " +
                             "join public.status_type st on st.status_type_id = s.status_type " +
+                            "join public.stage stg on stg.task_id  = t.task_id " +
+                            "join public.stage_daily sd on sd.stage_id = stg.stage_id " +
+                            "join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
                             "join public.task_executor te on te.task_id = t.task_id " +
                             "join public.user u on u.user_id = te.user_id " +
                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
@@ -1916,7 +2047,7 @@ public class MainController {
         dataView.setEditable(true);
         dataView.getSelectionModel().clearSelection();
         dataView.getColumns().clear();
-        dataView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
+        dataView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
         data.clear();
         dBconnection.openDB();
         dBconnection.query(sql);
@@ -1930,6 +2061,7 @@ public class MainController {
             if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
                 columnSize = date.getActualMaximum(Calendar.DAY_OF_MONTH) + 7;
             }
+
             TableColumn<TableColumnController, String>[] tableColumns = new TableColumn[columnSize];
             fillTableColumnList(columnSize);
             if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
@@ -1956,13 +2088,16 @@ public class MainController {
                 } else {
                     tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
                 }
-                if (prevNode.equalsIgnoreCase("Мои Задачи")) {
-                    //  tableColumns[i - 1].prefWidthProperty().bind(dataView.widthProperty().divide(63));
-                }
+
                 if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
+                    if (tableColName.equals("Площадка") || tableColName.equals("Роль")) {
+                        tableColumns[i - 1].setVisible(false);
+                    }
+                    if(i == 1){
+                        tableColumns[i - 1].setPrefWidth(10);
+                    }
                     if (i > 3 && i < columnSize - 3) {
-                        tableColumns[i - 1].prefWidthProperty().bind(dataView.widthProperty().divide(63));
-                        timeSheetController2.date = date;
+                         timeSheetController2.date = date;
                         int d = i - 3;
 
                         if (timeSheetController2.checkDateForCurrent(d)) {

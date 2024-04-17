@@ -26,6 +26,7 @@ import motyrev.code.DBconnection;
 import motyrev.code.custom.DateEditingCell;
 import motyrev.domain.YearsRangeEntity;
 import motyrev.repo.YearsRangeRepository;
+import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
@@ -48,7 +49,7 @@ import static motyrev.controllers.AlertController.AlertType.WARN;
 @Component
 @FxmlView("userView.fxml")
 public class UserViewController {
-
+    private final FxWeaver fxWeaver;
     @FXML
     private TextField txtTabel;
     @FXML
@@ -170,8 +171,16 @@ public class UserViewController {
         dataSelect.clear();
         year = LocalDate.now().withYear(curYear).getYear();
         month = months[LocalDate.now().withYear(curYear).getMonth().ordinal()];
-
-
+       /* shortViewPane.setOnMouseClicked(event -> {
+            Object src = event.getSource();
+            if (src instanceof TableView){
+                if (event.getClickCount() == 2) {
+                    String task = specData.get(((TableView) src).getSelectionModel().getSelectedIndex()).get(0);
+                    setTaskViewStage(task);
+                }
+            }
+        });
+*/
         EventHandler<ActionEvent> customerEvent = new EventHandler<ActionEvent>() {
             public void handle(ActionEvent e)
             {
@@ -260,7 +269,9 @@ public class UserViewController {
         });
 
     }
-
+    private void setTaskViewStage(String task) {
+        fxWeaver.loadController(TaskViewController.class).show("Перспектива 'Задача'", task);
+    }
     public void show(String title, String userId_number) {
 
         initTaskView(userId_number);
@@ -619,9 +630,17 @@ public class UserViewController {
         //taskView.getItems().clear();
         //Добавление данных в TableView
         taskView.setItems(data);
-
+        taskView.setOnMouseClicked(event -> {
+            Object src = event.getSource();
+            if (src instanceof TableView) {
+                if (event.getClickCount() == 2) {
+                    String workNumber = (String) data.get(((TableView) src).getSelectionModel().getSelectedIndex()).get(1);
+                    System.out.println("workNumber: " + workNumber);
+                    setTaskViewStage(workNumber);
+                }
+            }
+        });
     }
-
     public void cancelAppointment(ActionEvent actionEvent) {
 
         setDialogStage("Подтвердите выбор", null, "Вы хотите отменить назначение?", DialogController.DialogType.QUESTION);

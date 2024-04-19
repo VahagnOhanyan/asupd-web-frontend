@@ -9,7 +9,6 @@ spring:
     #for local
     url: jdbc:postgresql://localhost:5432/united
     password: root
-
     username: postgres
     driver-class-name: org.postgresql.Driver
   #jpa:
@@ -21,6 +20,7 @@ spring:
         #format_sql: true
   flyway:
     baseline-on-migrate: true
+    #out-of-order: true
 #org:
   #hibernate:
     #stat: DEBUG
@@ -30,3 +30,4 @@ spring:
     #type:
       #descriptor:
         #sql: TRACE
+

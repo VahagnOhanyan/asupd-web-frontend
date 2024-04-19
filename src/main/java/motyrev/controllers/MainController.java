@@ -1244,7 +1244,7 @@ public class MainController {
 
         switch (clickedMenuItem.getId()) {
             case "fixedTable":
-                setFixedTableStage();
+                //setFixedTableStage();
                 break;
             case "editCalendar":
                 setCalendarStage();
@@ -1345,9 +1345,9 @@ public class MainController {
         current.set(Calendar.YEAR, Integer.parseInt(yearsRangeRepository.findAll().get(0).getYear()));
     }
 
-    private void setFixedTableStage() {
+   /* private void setFixedTableStage() {
         fxWeaver.loadController(FixedTableController.class).show();
-    }
+    }*/
 
     private void setAccessStage() {
         fxWeaver.loadController(AccessController.class).show("");

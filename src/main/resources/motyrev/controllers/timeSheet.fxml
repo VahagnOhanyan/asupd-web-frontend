@@ -4,8 +4,8 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.*?>
+<?import motyrev.code.custom.*?>
 
-<?import motyrev.code.custom.ToggleSwitchCustom?>
 <AnchorPane fx:id="anchorPane" minHeight="-Infinity" minWidth="-Infinity" prefHeight="824.0" prefWidth="1310.0" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.TimeSheetController">
     <children>
         <Label fx:id="userLbl" layoutX="15.0" layoutY="3.0" text="Сотрудник:">
@@ -82,6 +82,8 @@
         <TextArea fx:id="noteTxt2" layoutX="421.0" layoutY="80.0" prefHeight="69.0" prefWidth="358.0" visible="false" AnchorPane.leftAnchor="443.0" AnchorPane.rightAnchor="531.0" AnchorPane.topAnchor="80.0" />
         <Button fx:id="changeBtn" layoutX="793.0" layoutY="78.0" mnemonicParsing="false" onAction="#updateNote" prefHeight="31.0" prefWidth="188.0" text="Изменить" visible="false" AnchorPane.rightAnchor="329.0" AnchorPane.topAnchor="78.0" />
         <Button fx:id="reportTimeSheet" disable="true" layoutX="15.0" layoutY="679.0" mnemonicParsing="false" onAction="#openExportToExcelWindow" prefHeight="31.0" prefWidth="198.0" text="Экспорт в Excel" AnchorPane.bottomAnchor="14.0" AnchorPane.leftAnchor="15.0" />
+        <Button fx:id="commentsDownloadBtn" layoutX="225.0" layoutY="779.0" mnemonicParsing="false" onAction="#openExportCommentsToExcelWindow" prefHeight="31.0" prefWidth="198.0" text="Выгрузка комментариев" AnchorPane.bottomAnchor="14.0" AnchorPane.leftAnchor="225.0" />
+
         <Label layoutX="559.0" layoutY="30.0" text="Показать табель за:" AnchorPane.rightAnchor="643.0" AnchorPane.topAnchor="30.0" />
         <Button fx:id="btnShow" disable="true" layoutX="874.0" layoutY="23.0" mnemonicParsing="false" onAction="#changeDate" prefHeight="31.0" prefWidth="107.0" text="Показать" AnchorPane.rightAnchor="329.0" AnchorPane.topAnchor="23.0" />
         <CheckBox fx:id="confirmTimeSheetPM" disable="true" layoutX="1019.0" layoutY="68.0" mnemonicParsing="false" prefHeight="21.0" prefWidth="261.0" text="Согласовано: Менеджер проекта" AnchorPane.rightAnchor="30.0" AnchorPane.topAnchor="68.0">
@@ -105,12 +107,12 @@
         <Label fx:id="managerLbl" layoutX="1271.0" layoutY="85.0" text="нет" AnchorPane.rightAnchor="20.0" AnchorPane.topAnchor="85.0" />
         <Label fx:id="depHeadLbl" layoutX="1271.0" layoutY="118.0" text="нет" AnchorPane.rightAnchor="20.0" AnchorPane.topAnchor="118.0" />
         <Label fx:id="leadLbl" layoutX="1271.0" layoutY="155.0" text="нет" AnchorPane.rightAnchor="20.0" AnchorPane.topAnchor="155.0" />
-        <Button fx:id="btnSaveSize" layoutX="223.0" layoutY="679.0" mnemonicParsing="false" onAction="#savePerspective" prefHeight="31.0" prefWidth="198.0" text="Сохранить перспективу" AnchorPane.bottomAnchor="14.0" AnchorPane.leftAnchor="223.0" />
+        <Button fx:id="btnSaveSize" layoutX="436.0" layoutY="779.0" mnemonicParsing="false" onAction="#savePerspective" prefHeight="31.0" prefWidth="198.0" text="Сохранить перспективу" AnchorPane.bottomAnchor="14.0" AnchorPane.leftAnchor="436.0" />
         <ComboBox fx:id="monthBox" disable="true" layoutX="678.0" layoutY="23.0" prefHeight="31.0" prefWidth="108.0" promptText="Месяц" AnchorPane.rightAnchor="524.0" AnchorPane.topAnchor="23.0" />
         <ComboBox fx:id="yearBox" disable="true" layoutX="786.0" layoutY="23.0" prefHeight="31.0" prefWidth="76.0" promptText="Год" AnchorPane.rightAnchor="448.0" AnchorPane.topAnchor="23.0" />
         <Button fx:id="backBtn" disable="true" layoutX="15.0" layoutY="78.0" mnemonicParsing="false" onAction="#actionChangeDate" prefHeight="31.0" prefWidth="89.0" text="&lt; назад" AnchorPane.leftAnchor="15.0" AnchorPane.topAnchor="78.0" />
         <Button fx:id="forwardBtn" disable="true" layoutX="113.0" layoutY="78.0" mnemonicParsing="false" onAction="#actionChangeDate" prefHeight="31.0" prefWidth="89.0" text="вперед &gt;" AnchorPane.leftAnchor="113.0" AnchorPane.topAnchor="78.0" />
         <Button fx:id="btnTask" disable="true" layoutX="409.0" layoutY="78.0" mnemonicParsing="false" onAction="#showTaskPane" prefHeight="31.0" prefWidth="27.0" text="+" AnchorPane.leftAnchor="409.0" AnchorPane.topAnchor="78.0" />
-      <ScrollBar fx:id="scrollBar" visible="false" layoutX="7.0" layoutY="186.0" orientation="VERTICAL" prefHeight="500.0" prefWidth="14.0" />
+      <ScrollBar fx:id="scrollBar" layoutX="7.0" layoutY="186.0" orientation="VERTICAL" prefHeight="500.0" prefWidth="14.0" visible="false" />
     </children>
 </AnchorPane>

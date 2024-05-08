@@ -471,6 +471,14 @@ public class TimeSheetController implements Controller {
         fxWeaver.loadController(TimeSheetReportController.class).show(history, backCount, user, date);
     }
 
+    public void openExportCommentsToExcelWindow(ActionEvent actionEvent) {
+        setExportCommentsToExcelStage();
+    }
+
+    private void setExportCommentsToExcelStage() {
+        fxWeaver.loadController(ExportCommentsToExcelController.class).show(history, backCount, user, date, timeSheetList.getTimesheetlist());
+    }
+
     public void showComments() {
         fxWeaver.loadController(CommentsController.class).show(history, backCount, "Мои комментарии", workNum, workStage, user);
     }
@@ -2581,4 +2589,6 @@ public class TimeSheetController implements Controller {
             count = 0;
         }
     }
+
+
 }

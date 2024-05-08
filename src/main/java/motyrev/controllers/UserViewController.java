@@ -48,7 +48,7 @@ import static motyrev.controllers.AlertController.AlertType.WARN;
 @RequiredArgsConstructor
 @Component
 @FxmlView("userView.fxml")
-public class UserViewController {
+public class UserViewController implements Controller {
     private final FxWeaver fxWeaver;
     @FXML
     private TextField txtTabel;
@@ -114,7 +114,7 @@ public class UserViewController {
     int year;
     String month;
     private final DBconnection dBconnection;
-
+    ArrayList<Object> history;
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> data = FXCollections.observableArrayList();
     private ObservableList<ObservableList> bossesdata = FXCollections.observableArrayList();
@@ -135,6 +135,7 @@ public class UserViewController {
     private int curYear = 0;
     private int startYear = 2018;
     private boolean actTask;
+    private int backCount;
 
     @FXML
     private void initialize() {
@@ -149,12 +150,12 @@ public class UserViewController {
         actulTask.setToggleGroup(toggleGroup);
         snytTask.setToggleGroup(toggleGroup);
         actulTask.setSelected(true);
-      //  actTask = true;
+        //  actTask = true;
 
         actulTask.selectedProperty().addListener(observable -> {
             if (actulTask.isSelected()) {
                 actTask = true;
-              //  mode = "showByUsers";
+                //  mode = "showByUsers";
                 tasksTableUpdate();
             }
         });
@@ -182,18 +183,17 @@ public class UserViewController {
         });
 */
         EventHandler<ActionEvent> customerEvent = new EventHandler<ActionEvent>() {
-            public void handle(ActionEvent e)
-            {
+            public void handle(ActionEvent e) {
                 ObservableList<UserViewController.ComboLine> values_p = FXCollections.observableArrayList();
-                for(ObservableList<String> project:  projects)
-                    if( project.get(1).equals(customerBox.getValue().getValue()) )
-                        values_p.add( new UserViewController.ComboLine( project.get(0),project.get(1)));
+                for (ObservableList<String> project : projects)
+                    if (project.get(1).equals(customerBox.getValue().getValue()))
+                        values_p.add(new UserViewController.ComboLine(project.get(0), project.get(1)));
                 projectBox.setItems(values_p);
 
                 ObservableList<UserViewController.ComboLine> values_c = FXCollections.observableArrayList();
-                for(ObservableList<String> contract:  contracts)
-                    if( contract.get(2).equals(customerBox.getValue().getId()) )
-                        values_c.add( new UserViewController.ComboLine(contract.get(0), contract.get(1)));
+                for (ObservableList<String> contract : contracts)
+                    if (contract.get(2).equals(customerBox.getValue().getId()))
+                        values_c.add(new UserViewController.ComboLine(contract.get(0), contract.get(1)));
                 contractBox.setItems(values_c);
             }
         };
@@ -203,6 +203,7 @@ public class UserViewController {
             public String toString(UserViewController.ComboLine object) {
                 return object.getValue();
             }
+
             @Override
             public UserViewController.ComboLine fromString(String string) {
                 return customerBox.getItems().stream().filter(ap ->
@@ -211,12 +212,11 @@ public class UserViewController {
         });
 
         EventHandler<ActionEvent> contractEvent = new EventHandler<ActionEvent>() {
-            public void handle(ActionEvent e)
-            {
+            public void handle(ActionEvent e) {
                 ObservableList<UserViewController.ComboLine> values_p = FXCollections.observableArrayList();
-                for(ObservableList<String> project:  projects)
-                    if( project.get(2).equals(contractBox.getValue().getValue()) )
-                        values_p.add( new UserViewController.ComboLine( project.get(0),project.get(1)));
+                for (ObservableList<String> project : projects)
+                    if (project.get(2).equals(contractBox.getValue().getValue()))
+                        values_p.add(new UserViewController.ComboLine(project.get(0), project.get(1)));
                 projectBox.setItems(values_p);
             }
         };
@@ -226,6 +226,7 @@ public class UserViewController {
             public String toString(UserViewController.ComboLine object) {
                 return object.getValue();
             }
+
             @Override
             public UserViewController.ComboLine fromString(String string) {
                 return contractBox.getItems().stream().filter(ap ->
@@ -234,12 +235,11 @@ public class UserViewController {
         });
 
         EventHandler<ActionEvent> projectEvent = new EventHandler<ActionEvent>() {
-            public void handle(ActionEvent e)
-            {
+            public void handle(ActionEvent e) {
                 ObservableList<UserViewController.ComboLine> values_t = FXCollections.observableArrayList();
-                for(ObservableList<String> task:  tasks)
-                    if( task.get(2).equals(projectBox.getValue().getId()) )
-                        values_t.add( new UserViewController.ComboLine( task.get(0),task.get(1)));
+                for (ObservableList<String> task : tasks)
+                    if (task.get(2).equals(projectBox.getValue().getId()))
+                        values_t.add(new UserViewController.ComboLine(task.get(0), task.get(1)));
                 taskBox.setItems(values_t);
             }
         };
@@ -249,6 +249,7 @@ public class UserViewController {
             public String toString(UserViewController.ComboLine object) {
                 return object.getValue();
             }
+
             @Override
             public UserViewController.ComboLine fromString(String string) {
                 return projectBox.getItems().stream().filter(ap ->
@@ -261,6 +262,7 @@ public class UserViewController {
             public String toString(UserViewController.ComboLine object) {
                 return object.getValue();
             }
+
             @Override
             public UserViewController.ComboLine fromString(String string) {
                 return taskBox.getItems().stream().filter(ap ->
@@ -269,13 +271,29 @@ public class UserViewController {
         });
 
     }
-    private void setTaskViewStage(String task) {
-        fxWeaver.loadController(TaskViewController.class).show("Перспектива 'Задача'", task);
-    }
-    public void show(String title, String userId_number) {
 
+    private void setTaskViewStage(String task) {
+        fxWeaver.loadController(TaskViewController.class).show(history, backCount, "Перспектива 'Задача'", task);
+    }
+
+    public void show(ArrayList<Object> history, int backCount, String title, String userId_number) {
+        this.backCount = backCount;
         initTaskView(userId_number);
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+
+
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 
@@ -331,16 +349,15 @@ public class UserViewController {
         //System.out.print(dataSelect.get(0).get(0).toString());
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-        if( dataSelect.size() > 0 && null!=dataSelect.get(0).get(1) ) {
+        if (dataSelect.size() > 0 && null != dataSelect.get(0).get(1)) {
             LocalDate localDate = LocalDate.parse((String) dataSelect.get(0).get(1), formatter);
             userStartDate.setValue(localDate);
         }
 
-        if( dataSelect.size() > 0 && null!=dataSelect.get(0).get(0) ) {
+        if (dataSelect.size() > 0 && null != dataSelect.get(0).get(0)) {
             LocalDate localDate = LocalDate.parse((String) dataSelect.get(0).get(0), formatter);
             userEndDate.setValue(localDate);
         }
-
 
 
         customers.clear();
@@ -356,18 +373,17 @@ public class UserViewController {
         tasks.addAll(data("SELECT t.task_id, t.task_number, t.project_id FROM public.task t order by t.task_number"));
 
 
-        for(ObservableList<String> customer:  customers)
-            customerBox.getItems().add( new ComboLine(customer.get(0), customer.get(1)));
+        for (ObservableList<String> customer : customers)
+            customerBox.getItems().add(new ComboLine(customer.get(0), customer.get(1)));
 
-        for(ObservableList<String> contract:  contracts)
-            contractBox.getItems().add( new ComboLine(contract.get(0), contract.get(1)));
+        for (ObservableList<String> contract : contracts)
+            contractBox.getItems().add(new ComboLine(contract.get(0), contract.get(1)));
 
-        for(ObservableList<String> project:  projects)
-            projectBox.getItems().add( new ComboLine( project.get(0),project.get(1)));
+        for (ObservableList<String> project : projects)
+            projectBox.getItems().add(new ComboLine(project.get(0), project.get(1)));
 
-        for(ObservableList<String> task:  tasks)
-            taskBox.getItems().add( new ComboLine( task.get(0),task.get(1)));
-
+        for (ObservableList<String> task : tasks)
+            taskBox.getItems().add(new ComboLine(task.get(0), task.get(1)));
 
 
         tasksTableUpdate();
@@ -411,7 +427,7 @@ public class UserViewController {
 
         data.clear();
         sql = "";
-        if (actTask ) {
+        if (actTask) {
 
             sql = "SELECT row_number() OVER(ORDER BY t.task_number), t.task_number, p.project_name, " +
                     "to_char(min(dw_user.daily_work_date), 'DD.MM.YYYY') min_start, to_char(max(dw_user.daily_work_date), 'DD.MM.YYYY') max_start, " +
@@ -435,10 +451,10 @@ public class UserViewController {
 
         }
 
-        if (!actTask ) {
+        if (!actTask) {
 
 
-                    sql = "SELECT row_number() OVER(ORDER BY t.task_number), t.task_number, p.project_name, " +
+            sql = "SELECT row_number() OVER(ORDER BY t.task_number), t.task_number, p.project_name, " +
                     "to_char(min(dw_user.daily_work_date), 'DD.MM.YYYY') min_start, to_char(max(dw_user.daily_work_date), 'DD.MM.YYYY') max_start, " +
                     "s.status_name, " +
                     "sum(dw_user.daily_intensity) sum_user, " +
@@ -459,7 +475,7 @@ public class UserViewController {
                     "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
                     "join public.user u on dw.user_id = u.user_id " +
                     "join public.daily_work dw_user on (dw_user.daily_work_id = sd.daily_work_id and dw_user.user_id = u.user_id) " +
-                    "WHERE u.user_id_number = '" + this.userId_number + "'"  +  " and  ( (select count(*) from public.task_executor te where te.user_id = u.user_id and te.task_id = t.task_id ) =0 ) " +
+                    "WHERE u.user_id_number = '" + this.userId_number + "'" + " and  ( (select count(*) from public.task_executor te where te.user_id = u.user_id and te.task_id = t.task_id ) =0 ) " +
                     "GROUP BY t.task_id, t.task_number, p.project_name, s.status_name, t.task_unit_plan, t.task_unit_fact, t.task_pa_intensity, t.task_tz_intensity, t.req_date_start, t.req_date_end, t.task_out " +
                     "ORDER BY t.task_number";
 
@@ -603,7 +619,7 @@ public class UserViewController {
                         }
                     });
                 } else     */
-                    tableColumn.setStyle("-fx-alignment: CENTER;");
+                tableColumn.setStyle("-fx-alignment: CENTER;");
 
 
                 tableColumn.setOnEditCommit(((EventHandler<TableColumn.CellEditEvent<ObservableList, String>>) event -> {
@@ -641,6 +657,7 @@ public class UserViewController {
             }
         });
     }
+
     public void cancelAppointment(ActionEvent actionEvent) {
 
         setDialogStage("Подтвердите выбор", null, "Вы хотите отменить назначение?", DialogController.DialogType.QUESTION);
@@ -648,35 +665,34 @@ public class UserViewController {
 
         if (DialogController.result.equals("confirm")) {
 
-           ObservableList selectedCells = taskView.getSelectionModel().getSelectedCells();
-           if(selectedCells.size() > 0) {
-             String task_number = data.get(taskView.getSelectionModel().getSelectedIndex()).get(1).toString();
+            ObservableList selectedCells = taskView.getSelectionModel().getSelectedCells();
+            if (selectedCells.size() > 0) {
+                String task_number = data.get(taskView.getSelectionModel().getSelectedIndex()).get(1).toString();
 
-             dBconnection.openDB();
-             try {
-                dBconnection.getStmt().executeUpdate("DELETE FROM public.task_executor WHERE " +
-                        "task_id = (SELECT task_id FROM public.task WHERE task_number = '" + task_number + "') " +
-                        "and  user_id = (SELECT user_id FROM public.user WHERE user_id_number = '" + this.userId_number + "')");
+                dBconnection.openDB();
+                try {
+                    dBconnection.getStmt().executeUpdate("DELETE FROM public.task_executor WHERE " +
+                            "task_id = (SELECT task_id FROM public.task WHERE task_number = '" + task_number + "') " +
+                            "and  user_id = (SELECT user_id FROM public.user WHERE user_id_number = '" + this.userId_number + "')");
 
-                dBconnection.getC().commit();
-             } catch (SQLException e) {
-                e.printStackTrace();
+                    dBconnection.getC().commit();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                    dBconnection.closeDB();
+                    return;
+                }
                 dBconnection.closeDB();
-                return;
-             }
-            dBconnection.closeDB();
 
-            tasksTableUpdate();
-           }
+                tasksTableUpdate();
+            }
         }
     }
 
     public void assign(ActionEvent actionEvent) {
         if (null == taskBox.getSelectionModel().getSelectedItem()) {
             setAlertStage("Ошибка ввода данных", null,
-                    "Выберите задачу!" , WARN, null);
-        }
-       else {
+                    "Выберите задачу!", WARN, null);
+        } else {
 
             setDialogStage("Подтвердите выбор", null, "Вы хотите назначить на задачу?", DialogController.DialogType.QUESTION);
 
@@ -965,7 +981,12 @@ public class UserViewController {
             this.value = value;
         }
 
-        public String getId() { return id; }
-        public String getValue() { return value; }
+        public String getId() {
+            return id;
+        }
+
+        public String getValue() {
+            return value;
+        }
     }
 }

@@ -20,13 +20,15 @@ import motyrev.code.DBconnection;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+
 import static javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY;
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 
 @RequiredArgsConstructor
 @Component
 @FxmlView("approveHistory.fxml")
-public class ApproveController {
+public class ApproveController implements Controller {
 
     @FXML
     private Label tabLbl;
@@ -37,7 +39,6 @@ public class ApproveController {
     private String sql;
 
     private ObservableList<ObservableList> data = FXCollections.observableArrayList();
-
 
 
     private final DBconnection dBconnection;
@@ -57,9 +58,21 @@ public class ApproveController {
 
     }
 
-    public void show(String title, String user, String format, String s) {
+    public void show(ArrayList<Object> history, int backCount, String title, String user, String format, String s) {
         addData(user, format, s);
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 
@@ -143,7 +156,7 @@ public class ApproveController {
                 }
                 data.add(row);
             }
-            dBconnection.queryClose();            
+            dBconnection.queryClose();
             //Добавление данных в TableView
 
             approveView.setItems(data);

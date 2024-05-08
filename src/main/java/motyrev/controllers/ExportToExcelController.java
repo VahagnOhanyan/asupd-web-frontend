@@ -18,10 +18,9 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.*;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ProgressBar;
 import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -53,7 +52,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 @Component
 @FxmlView("exportToExcel.fxml")
-public class ExportToExcelController {
+public class ExportToExcelController implements Controller {
     @FXML
     public ComboBox<String> monthYear;
     @FXML
@@ -91,10 +90,22 @@ public class ExportToExcelController {
         stage.initModality(Modality.WINDOW_MODAL);
     }
 
-    public void show(String title) {
+    public void show(ArrayList<Object> history, int backCount, String title) {
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
         addData();
         stage.setTitle(title);
         stage.show();
+    }
+
+    @Override
+    public void showThis() {
+        stage.showAndWait();
     }
 
     public void exportToExcel() {

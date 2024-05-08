@@ -28,10 +28,10 @@ public class FxmlViewAccessController {
 
     public static void resolveAccess(Node node, HashSet checked, boolean hasAccess) {
         //System.out.println("resolveAccess");
-        if(null==checked) {
+        if (null == checked) {
             checked = new HashSet<Node>();
             checked.add(node);
-        } else if( checked.contains(node) )
+        } else if (checked.contains(node))
             return;
 
 

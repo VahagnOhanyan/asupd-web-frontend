@@ -9,6 +9,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TreeItem;
 import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -22,6 +23,7 @@ import net.rgielen.fxweaver.core.FxmlView;
 import org.controlsfx.control.ListSelectionView;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -29,7 +31,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Component
 @FxmlView("techActLink.fxml")
-public class TechActLinkController {
+public class TechActLinkController implements Controller {
 
     @FXML
     private Button btnSave;
@@ -88,9 +90,23 @@ public class TechActLinkController {
         return filteredList;
     }
 
-    public void show(String title, String techActNumber, String techActId) {
+    public void show(ArrayList<Object> history, int backCount, String title, String techActNumber, String techActId) {
         addData(techActNumber, techActId);
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+
+
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 

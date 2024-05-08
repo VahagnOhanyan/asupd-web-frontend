@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<AnchorPane fx:id="anchorPane" prefHeight="535.0" prefWidth="500.0" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.ExportRightsToExcelController">
+    <children>
+         <fx:define>
+          <ToggleGroup fx:id="toggleGroup" />
+      </fx:define>
+        <RadioButton fx:id="byRoles" layoutX="135.0" layoutY="20.0" mnemonicParsing="false" prefHeight="17.0" prefWidth="115.0" text="По ролям" toggleGroup="$toggleGroup"/>
+        <RadioButton fx:id="byUser" layoutX="289.0" layoutY="20.0" mnemonicParsing="false" prefHeight="17.0" prefWidth="190.0" text="По сотрудникам" toggleGroup="$toggleGroup"/>
+
+        <TableView fx:id="tableView" layoutX="20.0" layoutY="57.0" prefHeight="412.0" prefWidth="460.0" />
+        <Button layoutX="19.0" layoutY="488.0" mnemonicParsing="false" onAction="#exportRightsToExcel" prefHeight="27.0" prefWidth="87.0" text="Выгрузить" />
+
+
+    </children>
+</AnchorPane>

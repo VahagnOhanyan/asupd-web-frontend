@@ -9,6 +9,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TreeItem;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
@@ -37,7 +38,7 @@ import java.util.stream.Collectors;
 @Component
 @FxmlView("taskExecutor.fxml")
 
-public class ExecutorController {
+public class ExecutorController implements Controller {
 
     @FXML
     private Button btnSave;
@@ -142,10 +143,24 @@ public class ExecutorController {
         return filteredList;
     }
 
-    public void show(String title, ArrayList<String> workNumberArray) {
+    public void show(ArrayList<Object> history, int backCount, String title, ArrayList<String> workNumberArray) {
         formClear();
         addData(workNumberArray);
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+
+
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 

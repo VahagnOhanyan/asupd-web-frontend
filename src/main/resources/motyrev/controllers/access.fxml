@@ -8,26 +8,24 @@
     <children>
         <Group>
             <ComboBox fx:id="roleBox" layoutX="11.0" layoutY="10.0" promptText="Выберите роль" />
-            
-                 <!--   <Label layoutX="10.0" layoutY="38.0" text="Справочники" AnchorPane.leftAnchor="10.0" />  -->
-                    <TableView fx:id="referencesAccessView" layoutX="3.0" layoutY="45.0" prefHeight="140.0" prefWidth="900" visible="true" />
-             
-                  <!--  <Label layoutX="10.0" layoutY="209.0" text="Менеджмент" AnchorPane.leftAnchor="10.0" />  -->
-                    <TableView fx:id="managementAccessView" layoutX="3.0" layoutY="200.0" prefHeight="140.0" prefWidth="900" visible="true" />
-					
-				  <!--	 <Label layoutX="10.0" layoutY="385.0" text="Задачи" AnchorPane.leftAnchor="10.0" />  -->
-                    <TableView fx:id="tasksAccessView" layoutX="3.0" layoutY="355.0" prefHeight="70.0" prefWidth="900" visible="true" />
-					
-					<!-- <Label layoutX="10.0" layoutY="480.0" text="Табель" AnchorPane.leftAnchor="10.0" />  -->
-                    <TableView fx:id="timeSheetAccessView" layoutX="3.0" layoutY="440.0" prefHeight="70.0" prefWidth="900" visible="true" />
-					
-					<!-- <Label layoutX="10.0" layoutY="580.0" text="Отчёты" AnchorPane.leftAnchor="10.0" />  -->
-                    <TableView fx:id="reportsAccessView" layoutX="3.0" layoutY="525.0" prefHeight="150.0" prefWidth="900" visible="true" />
-         <Button fx:id="exportButton" layoutX="632.0" layoutY="12.0" mnemonicParsing="false" text="Выгрузить" onAction="#exportAccess"/>
-                   
 
-                   
-              
+            <!--   <Label layoutX="10.0" layoutY="38.0" text="Справочники" AnchorPane.leftAnchor="10.0" />  -->
+            <TableView fx:id="referencesAccessView" layoutX="3.0" layoutY="45.0" prefHeight="140.0" prefWidth="900" visible="true" />
+
+            <!--  <Label layoutX="10.0" layoutY="209.0" text="Менеджмент" AnchorPane.leftAnchor="10.0" />  -->
+            <TableView fx:id="managementAccessView" layoutX="3.0" layoutY="200.0" prefHeight="140.0" prefWidth="900" visible="true" />
+
+            <!--	 <Label layoutX="10.0" layoutY="385.0" text="Задачи" AnchorPane.leftAnchor="10.0" />  -->
+            <TableView fx:id="tasksAccessView" layoutX="3.0" layoutY="355.0" prefHeight="70.0" prefWidth="900" visible="true" />
+
+            <!-- <Label layoutX="10.0" layoutY="480.0" text="Табель" AnchorPane.leftAnchor="10.0" />  -->
+            <TableView fx:id="timeSheetAccessView" layoutX="3.0" layoutY="440.0" prefHeight="70.0" prefWidth="900" visible="true" />
+
+            <!-- <Label layoutX="10.0" layoutY="580.0" text="Отчёты" AnchorPane.leftAnchor="10.0" />  -->
+            <TableView fx:id="reportsAccessView" layoutX="3.0" layoutY="525.0" prefHeight="150.0" prefWidth="900" visible="true" />
+            <Button fx:id="exportButton" layoutX="178.0" layoutY="10.0" mnemonicParsing="false" onAction="#openExportRightsToExcel" prefHeight="18.0" prefWidth="131.0" text="Выгрузить" />
+
+
         </Group>
         <Button fx:id="apply" layoutX="755.0" layoutY="697.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Применить" visible="true" />
         <Button fx:id="close" layoutX="618.0" layoutY="697.0" mnemonicParsing="false" onAction="#actionButtonPressed" prefHeight="31.0" prefWidth="131.0" text="Закрыть" visible="true" />

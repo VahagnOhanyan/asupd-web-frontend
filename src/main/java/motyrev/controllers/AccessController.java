@@ -6,6 +6,8 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
@@ -13,17 +15,26 @@ import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import motyrev.domain.*;
 import motyrev.repo.*;
+import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
+import org.apache.poi.ss.usermodel.*;
 import org.springframework.stereotype.Component;
 
+import java.awt.*;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.List;
 import java.util.stream.Collectors;
 
 
 @RequiredArgsConstructor
 @Component
 @FxmlView("access.fxml")
-public class AccessController {
+public class AccessController implements Controller {
     private final PrivilegeRepository privilegeRepository;
     private final ModuleRepository moduleRepository;
     private final UserInfoRepository userInfoRepository;
@@ -62,15 +73,16 @@ public class AccessController {
     @FXML
     public Button exportButton;
 
-
+    InputStream inp = null;
+    Workbook wb = null;
     private ObservableList<String> availableRoles = null;
     private Map<String, Integer> pNameAndType = null;
-   // @FXML
-   // public TitledPane refLabel;
-   // @FXML
-   // public TitledPane managementLabel;
-   // @FXML
-   // public TitledPane taskLabel;
+    // @FXML
+    // public TitledPane refLabel;
+    // @FXML
+    // public TitledPane managementLabel;
+    // @FXML
+    // public TitledPane taskLabel;
     //@FXML
     //private TitledPane timeSheetLabel;
     //@FXML
@@ -105,6 +117,7 @@ public class AccessController {
     private List<PrivilegeEntity> rPrivilegeList;
     private final DialogController dialogController;
     private final UserController userController;
+    private final FxWeaver fxWeaver;
 
     @FXML
     private void initialize() {
@@ -135,9 +148,15 @@ public class AccessController {
         roleBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> fillAccessControls(newValue));
     }
 
-    public void show(String idNumber) {
+    public void show(ArrayList<Object> history, int backCount, String idNumber) {
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
         this.idNumber = idNumber;
-
         if (idNumber.equals("")) {
             roleBox.getItems().addAll(availableRoles);
             stage.setTitle("Настройка доступа");
@@ -161,17 +180,22 @@ public class AccessController {
         stage.show();
     }
 
+    @Override
+    public void showThis() {
+        stage.showAndWait();
+    }
+
     private void fillAccessControls(String newValue) {
         referencesAccessView.setVisible(true);
         managementAccessView.setVisible(true);
         tasksAccessView.setVisible(true);
         timeSheetAccessView.setVisible(true);
         referencesAccessView.setVisible(true);
-       // refLabel.setVisible(true);
-       // managementLabel.setVisible(true);
-      //  taskLabel.setVisible(true);
-       // timeSheetLabel.setVisible(true);
-       // reportLabel.setVisible(true);
+        // refLabel.setVisible(true);
+        // managementLabel.setVisible(true);
+        //  taskLabel.setVisible(true);
+        // timeSheetLabel.setVisible(true);
+        // reportLabel.setVisible(true);
         apply.setVisible(true);
 
         if (newValue != null && !newValue.equals("Выберите роль")) {
@@ -211,11 +235,11 @@ public class AccessController {
             tasksAccessView.setVisible(false);
             timeSheetAccessView.setVisible(false);
             referencesAccessView.setVisible(false);
-           // refLabel.setVisible(false);
-           // managementLabel.setVisible(false);
-           // taskLabel.setVisible(false);
-           // timeSheetLabel.setVisible(false);
-           // reportLabel.setVisible(false);
+            // refLabel.setVisible(false);
+            // managementLabel.setVisible(false);
+            // taskLabel.setVisible(false);
+            // timeSheetLabel.setVisible(false);
+            // reportLabel.setVisible(false);
             apply.setVisible(false);
         }
     }
@@ -544,8 +568,13 @@ public class AccessController {
         return 4;
     }
 
-    public void exportAccess(ActionEvent actionEvent) {
+    public void openExportRightsToExcel(ActionEvent actionEvent) {
+
+        fxWeaver.loadController(ExportRightsToExcelController.class).show(null, 0, "", idNumber);
+
+
     }
+
 
     public class AccessControls {
 

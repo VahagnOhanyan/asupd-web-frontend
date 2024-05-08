@@ -18,12 +18,13 @@ import org.springframework.stereotype.Component;
 
 import java.io.*;
 import java.sql.*;
+import java.util.ArrayList;
 import java.util.Properties;
 
 @RequiredArgsConstructor
 @Component
 @FxmlView("passChange.fxml")
-public class PassChangeController {
+public class PassChangeController implements Controller {
 
     @FXML
     private PasswordField fldPassOld;
@@ -44,6 +45,7 @@ public class PassChangeController {
     public AnchorPane anchorPane;
     private final DialogController dialogController;
     private final AlertController alertController;
+
     @FXML
     private void initialize() {
         stage = new Stage();
@@ -54,9 +56,23 @@ public class PassChangeController {
         stage.initModality(Modality.WINDOW_MODAL);
     }
 
-    public void show(String title) {
+    public void show(ArrayList<Object> history, int backCount, String title) {
         // addData();
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+
+
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 
@@ -123,6 +139,7 @@ public class PassChangeController {
 
         formClear();
     }
+
     private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
 
         dialogController.show(title, header, content, dialogType);
@@ -133,6 +150,7 @@ public class PassChangeController {
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }
+
     private void formClear() {
         fldPassNew.clear();
         fldPassOld.clear();

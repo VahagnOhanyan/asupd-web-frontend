@@ -17,11 +17,12 @@ import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 
 @RequiredArgsConstructor
 @Component
 @FxmlView("request.fxml")
-public class RequestController {
+public class RequestController implements Controller {
 
     @FXML
     private Button btnSave;
@@ -105,13 +106,27 @@ public class RequestController {
         txtRequestDesc.setWrapText(true);
     }
 
-    public void show(String title, String exemp) {
+    public void show(ArrayList<Object> history, int backCount, String title, String exemp) {
         if (title.contains("Добавить")) {
             addData();
         } else {
             setData(exemp);
         }
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+
+
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 

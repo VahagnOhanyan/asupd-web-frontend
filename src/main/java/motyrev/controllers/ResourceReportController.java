@@ -48,7 +48,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Component
 @FxmlView("resourceReport.fxml")
-public class ResourceReportController {
+public class ResourceReportController implements Controller {
 
     @FXML
     private ComboBox<String> yearBox;
@@ -355,9 +355,23 @@ public class ResourceReportController {
         endDate.setConverter(converter);
     }
 
-    public void show(String title) {
+    public void show(ArrayList<Object> history, int backCount, String title) {
         addData();
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+
+
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 
@@ -1233,10 +1247,10 @@ public class ResourceReportController {
                 String uom = "";
                 String uomFact = "";
                 String uomPlan = "";
-                String customerValue= "";
-                String contractValue= "";
-                String requestValue= "";
-                String projectValue= "";
+                String customerValue = "";
+                String contractValue = "";
+                String requestValue = "";
+                String projectValue = "";
                 String previousTaskName = "";
                 String currentTaskName = "";
                 applicable = false;

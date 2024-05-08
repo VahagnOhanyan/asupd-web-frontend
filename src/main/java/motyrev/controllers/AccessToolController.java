@@ -24,8 +24,10 @@ import org.springframework.stereotype.Component;
 
 import java.io.InputStream;
 import java.sql.SQLException;
+import java.util.ArrayList;
 
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
+
 @RequiredArgsConstructor
 @Component
 @FxmlView("accessTool.fxml")
@@ -69,11 +71,22 @@ public class AccessToolController {
         initListeners();
         fillTreeView();
     }
-    public void show(String title) {
+
+    public void show(ArrayList<Object> history, int backCount, String title) {
         //addData();
-       // stage.setTitle(title);
+        // stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
         stage.showAndWait();
+
+
     }
+
     private void initListeners() {
 
         roleView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
@@ -252,6 +265,7 @@ public class AccessToolController {
         }
         return accessData;
     }
+
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }

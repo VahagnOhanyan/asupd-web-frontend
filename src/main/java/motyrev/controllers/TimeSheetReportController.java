@@ -44,7 +44,7 @@ import java.util.*;
 @RequiredArgsConstructor
 @Component
 @FxmlView("timeSheetExportToExcel.fxml")
-public class TimeSheetReportController {
+public class TimeSheetReportController implements Controller {
 
     @FXML
     private ComboBox<String> yearBox;
@@ -405,8 +405,15 @@ public class TimeSheetReportController {
         endDate.setValue(LocalDate.now().withYear(curYear));
     }
 
-    public void show(String user, GregorianCalendar date) {
+    public void show(ArrayList<Object> history, int backCount, String user, GregorianCalendar date) {
         formClear();
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
         addData();
         // stage.setTitle(title);
         this.startDateCalendar = date;
@@ -417,6 +424,11 @@ public class TimeSheetReportController {
         stage.show();
         // addData(date);
 
+    }
+
+    @Override
+    public void showThis() {
+        stage.showAndWait();
     }
 
     public void exportToExcel() {
@@ -578,19 +590,19 @@ public class TimeSheetReportController {
         int k = 0;
         for (String t : tasks) {
             dBconnection.query("SELECT round(t.task_tz_intensity/(" +
-                            "CASE " +
-                            "WHEN t.task_out = false " +
-                            "THEN sum(dw.daily_intensity) " +
-                            "ELSE t.task_pa_intensity+sum(dw.daily_intensity) " +
-                            "END " +
-                            "), 1) as intense, t.task_tz_intensity, sum(dw.daily_intensity), t.task_out, t.task_pa_intensity FROM" +
-                            " public.stage s" +
-                            " join public.task t on t.task_id = s.task_id" +
-                            " join public.stage_type st on st.stage_type_id = s.stage_type_id" +
-                            " join public.stage_daily sd on sd.stage_id = s.stage_id " +
-                            " join public.daily_work dw on dw.daily_work_id = sd.daily_work_id" +
-                            " AND t.task_number='" + t + "'" +
-                            " group by t.task_number, t.task_tz_intensity, t.task_out, t.task_pa_intensity");
+                    "CASE " +
+                    "WHEN t.task_out = false " +
+                    "THEN sum(dw.daily_intensity) " +
+                    "ELSE t.task_pa_intensity+sum(dw.daily_intensity) " +
+                    "END " +
+                    "), 1) as intense, t.task_tz_intensity, sum(dw.daily_intensity), t.task_out, t.task_pa_intensity FROM" +
+                    " public.stage s" +
+                    " join public.task t on t.task_id = s.task_id" +
+                    " join public.stage_type st on st.stage_type_id = s.stage_type_id" +
+                    " join public.stage_daily sd on sd.stage_id = s.stage_id " +
+                    " join public.daily_work dw on dw.daily_work_id = sd.daily_work_id" +
+                    " AND t.task_number='" + t + "'" +
+                    " group by t.task_number, t.task_tz_intensity, t.task_out, t.task_pa_intensity");
             try {
                 while (dBconnection.getRs().next()) {
                     effectivity = dBconnection.getRs().getString(1);
@@ -959,6 +971,7 @@ public class TimeSheetReportController {
         }
         return period;
     }
+
     private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
 
         dialogController.show(title, header, content, dialogType);
@@ -969,6 +982,7 @@ public class TimeSheetReportController {
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }
+
     private void formClear() {
         dataProjects.clear();
         dataSelect.clear();

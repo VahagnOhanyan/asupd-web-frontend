@@ -9,6 +9,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TreeItem;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
@@ -30,6 +31,7 @@ import org.controlsfx.control.ListSelectionView;
 import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -37,7 +39,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Component
 @FxmlView("requestLink.fxml")
-public class RequestLinkController {
+public class RequestLinkController implements Controller {
 
 
     @FXML
@@ -108,9 +110,23 @@ public class RequestLinkController {
         return filteredList;
     }
 
-    public void show(String title, String exemp) {
+    public void show(ArrayList<Object> history, int backCount, String title, String exemp) {
         addData(exemp);
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+
+
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 
@@ -173,7 +189,7 @@ public class RequestLinkController {
 
             }
         }
-     //   techActView.setCellFactory(param -> new ListButtonCell(fxWeaver));
+        //   techActView.setCellFactory(param -> new ListButtonCell(fxWeaver));
 
         techActView.getTargetItems().setAll(dataTarget("SELECT ta.tech_act_number, ta.tech_act_name FROM public.tech_act ta " +
                 "WHERE ta.parent_request_id = '" + requestNum + "' " + "ORDER BY ta.tech_act_number ASC"));

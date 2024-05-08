@@ -19,13 +19,15 @@ import motyrev.code.DBconnection;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+
 import static javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY;
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 
 @RequiredArgsConstructor
 @Component
 @FxmlView("taskPane.fxml")
-public class TaskPaneController {
+public class TaskPaneController implements Controller {
 
     @FXML
     private TableView taskView;
@@ -69,10 +71,22 @@ public class TaskPaneController {
 
     }
 
-    public void show(String title, String user, TimeSheetController timeSheetController) {
+    public void show(ArrayList<Object> history, int backCount, String title, String user, TimeSheetController timeSheetController) {
         addData(user);
         stage.setOnHiding(arg0 -> timeSheetController.chooseTask());
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 

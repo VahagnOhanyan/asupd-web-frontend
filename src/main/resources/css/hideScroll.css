@@ -1,0 +1,72 @@
+
+.without-vertical-scroll .scroll-bar:vertical .track {
+    -fx-padding: 0px;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 0em;
+    -fx-border-radius: 2em;
+
+}
+
+
+.without-vertical-scroll .scroll-bar:vertical .increment-button,
+.without-vertical-scroll .scroll-bar:vertical .decrement-button {
+
+    -fx-background-color: transparent;
+    -fx-background-radius: 0em;
+    -fx-padding: 0 0 0 0;
+}
+
+.without-vertical-scroll .scroll-bar:vertical .increment-arrow,
+.without-vertical-scroll .scroll-bar:vertical .decrement-arrow {
+    -fx-shape: " ";
+    -fx-padding: 0;
+}
+
+
+.without-vertical-scroll .scroll-bar:vertical .thumb {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0, 0, 0;
+    -fx-background-radius: 2em;
+    -fx-padding: 0px;
+
+}
+
+
+
+
+
+.without-vertical-scroll .scroll-bar:vertical .track {
+    -fx-padding: 0px;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 0em;
+    -fx-border-radius: 2em;
+
+}
+
+
+/*
+.without-horizontal-scroll .scroll-bar:horizontal .increment-button,
+.without-horizontal-scroll .scroll-bar:horizontal .decrement-button {
+
+    -fx-background-color: transparent;
+    -fx-background-radius: 0em;
+    -fx-padding: 0 0 0 0;
+}
+
+.without-horizontal-scroll .scroll-bar:horizontal .increment-arrow,
+.without-horizontal-scroll .scroll-bar:horizontal .decrement-arrow {
+    -fx-shape: " ";
+    -fx-padding: 0;
+}
+
+
+.without-horizontal-scroll .scroll-bar:horizontal .thumb {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0, 0, 0;
+    -fx-background-radius: 2em;
+    -fx-padding: 0px;
+
+}
+*/

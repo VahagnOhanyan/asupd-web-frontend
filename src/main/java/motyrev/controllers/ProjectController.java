@@ -17,13 +17,14 @@ import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 
 import static motyrev.controllers.AlertController.AlertType.WARN;
 
 @RequiredArgsConstructor
 @Component
 @FxmlView("project.fxml")
-public class ProjectController {
+public class ProjectController implements Controller {
 
     @FXML
     private Button btnSave;
@@ -90,13 +91,27 @@ public class ProjectController {
         });
     }
 
-    public void show(String title, String exemp) {
+    public void show(ArrayList<Object> history, int backCount, String title, String exemp) {
         if (title.contains("Добавить")) {
             addData();
         } else {
             setData(exemp);
         }
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+
+
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 
@@ -129,15 +144,15 @@ public class ProjectController {
 
     public void saveData(ActionEvent actionEvent) {
 
-       // System.out.print("----size:  "+nnn + "--------     ");
+        // System.out.print("----size:  "+nnn + "--------     ");
 
-        if(dataQuery("select p.project_id from public.project p " +
+        if (dataQuery("select p.project_id from public.project p " +
                 "join public.contract_project cp on p.project_id=cp.project_id " +
                 "where p.customer_id = '" + customerBox.getSelectionModel().getSelectedItem().toString().substring(1, customerBox.getSelectionModel().getSelectedItem().toString().indexOf(",")) + "' " +
                 "and cp.contract_id = '" + contractBox.getSelectionModel().getSelectedItem().toString().substring(1, contractBox.getSelectionModel().getSelectedItem().toString().indexOf(",")) + "' " +
-                "and p.project_name = '" +  txtProject.getText().trim() + "'").size() !=0 ) {
+                "and p.project_name = '" + txtProject.getText().trim() + "'").size() != 0) {
             setAlertStage("Ошибка ввода данных", null,
-                    "Проект:  '" +  txtProject.getText() + "'  зарегистрирован в Системе!" , WARN, null);
+                    "Проект:  '" + txtProject.getText() + "'  зарегистрирован в Системе!", WARN, null);
         } else {
 
             dBconnection.openDB();

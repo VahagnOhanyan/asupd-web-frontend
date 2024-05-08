@@ -59,6 +59,7 @@ import static motyrev.controllers.FxmlViewAccessController.getTranslatedValue;
 @FxmlView("main.fxml")
 public class MainController {
 
+
     @Value("${version}")
     String version;
 
@@ -68,6 +69,8 @@ public class MainController {
     public Label detailsSwitchLabel;
     @FXML
     public Button backButton;
+    @FXML
+    public Button forwardButton;
     @FXML
     public ToolBar toolbar;
     @FXML
@@ -282,7 +285,10 @@ public class MainController {
     private List<String> techActListContract;
     private List<String> techActListProject;
     private final CurrentApproveRepository currentApproveRepository;
-    ArrayList<TreeItem> history = new ArrayList<>();
+    ArrayList<Object> history = new ArrayList<>();
+    private int backCount = 1;
+    private boolean isBack = false;
+    private boolean isForward = false;
 
     @FXML
     private void initialize() {
@@ -368,12 +374,18 @@ public class MainController {
 
         });
         treeView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
-            System.out.println("history: " + history);
+            System.out.println("------------");
             System.out.println("newValue: " + newValue);
-            if (history.isEmpty() || !newValue.getValue().equals(history.get(history.size() - 1).getValue())) {
+            System.out.println("history: " + history);
+            System.out.println("backCount: " + backCount);
+            System.out.println("------------");
+
+            if (!isBack && !isForward) {
                 history.add(newValue);
             }
-            backButton.setDisable(history.size() < 2);
+            isBack = false;
+            isForward = false;
+            backButton.setDisable(backCount == history.size());
             fldSearch.clear();
             assignedToCurrentUser.setVisible(false);
             assignedToCurrentUserLabel.setVisible(false);
@@ -698,6 +710,9 @@ public class MainController {
             image = this.getClass().getResource("/images/back.png").openStream();
             Image backImage = new Image(image);
             image.close();
+            image = this.getClass().getResource("/images/forward.png").openStream();
+            Image forwardImage = new Image(image);
+            image.close();
             rootItem.setGraphic(new ImageView(rootImage));
             treeItemManagement.graphicProperty().setValue(new ImageView(projectImage));
             treeItemTimeSheet.graphicProperty().setValue(new ImageView(clockImage));
@@ -729,6 +744,8 @@ public class MainController {
             cloneButton.graphicProperty().setValue(new ImageView(duplicateImage));
             backButton.setTooltip(new Tooltip("Назад"));
             backButton.graphicProperty().setValue(new ImageView(backImage));
+            forwardButton.setTooltip(new Tooltip("Вперёд"));
+            forwardButton.graphicProperty().setValue(new ImageView(forwardImage));
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -954,18 +971,58 @@ public class MainController {
     }
 
     public void actionButtonPressed(ActionEvent actionEvent) throws SQLException {
-        String node = "";
-
         Object source = actionEvent.getSource();
         if (!(source instanceof Button)) {
             return;
         }
         Button clickedButton = (Button) source;
+
+        if (!clickedButton.getId().equals("backButton") &&
+                !clickedButton.getId().equals("forwardButton") && backCount > 1) {
+            backCount++;
+        }
+        String node = "";
+
+
         switch (clickedButton.getId()) {
             case "backButton":
-                history.remove(history.size() - 1);
-                treeView.getSelectionModel().select(history.get(history.size() - 1));
-                backButton.setDisable(history.size() < 2);
+                backCount++;
+                System.out.println("-------------");
+                System.out.println("history: " + history);
+                System.out.println("backCount: " + backCount);
+                System.out.println("-------------");
+                if (history.get(history.size() - backCount) instanceof Controller) {
+                    Controller c = (Controller) history.get(history.size() - backCount);
+                    c.showThis();
+                }
+
+                isBack = true;
+                if (history.get(history.size() - backCount) instanceof TreeItem) {
+                    if(((String)((TreeItem)history.get(history.size() - backCount)).getValue()).equalsIgnoreCase(treeView.getSelectionModel().getSelectedItem().getValue())){
+                        backCount++;
+                    }
+                    treeView.getSelectionModel().select((TreeItem) history.get(history.size() - backCount));
+                }
+
+                backButton.setDisable(backCount == history.size());
+                forwardButton.setDisable(backCount == 1);
+                break;
+            case "forwardButton":
+                backCount--;
+                System.out.println("-------------");
+                System.out.println("history: " + history);
+                System.out.println("backCount: " + backCount);
+                System.out.println("-------------");
+
+                isForward = true;
+                if (history.get(history.size() - backCount) instanceof Controller) {
+                    Controller c = (Controller) history.get(history.size() - backCount);
+                    c.showThis();
+                }
+                if (history.get(history.size() - backCount) instanceof TreeItem) {
+                    treeView.getSelectionModel().select((TreeItem) history.get(history.size() - backCount));
+                }
+                forwardButton.setDisable(backCount == 1);
                 break;
             case "btnPlan":
                 setTaskPlanStage("План по задаче");
@@ -1244,7 +1301,8 @@ public class MainController {
 
         switch (clickedMenuItem.getId()) {
             case "fixedTable":
-                //setFixedTableStage();
+               //
+                // setFixedTableStage();
                 break;
             case "editCalendar":
                 setCalendarStage();
@@ -1314,33 +1372,33 @@ public class MainController {
     }
 
     private void setPeriodReportStage(String title) {
-        fxWeaver.loadController(PeriodReportController.class).show(title);
+        fxWeaver.loadController(PeriodReportController.class).show(history, backCount, title);
     }
 
     private void setResourceReportStage(String title) {
-        fxWeaver.loadController(ResourceReportController.class).show(title);
+        fxWeaver.loadController(ResourceReportController.class).show(history, backCount, title);
     }
 
     private void setSheetStage() {
-        fxWeaver.loadController(SheetController.class).show("", prevNode, workId);
+        fxWeaver.loadController(SheetController.class).show(history, backCount, "", prevNode, workId);
         updateTableView();
     }
 
     private void setTimeSheetStage() {
-        fxWeaver.loadController(TimeSheetController.class).show("Табель учета рабочего времени", dataView.getSelectionModel().getSelectedItem().getUser_id_number() + ", " + dataView.getSelectionModel().getSelectedItem().getUser_fullname() + ", " +
+        fxWeaver.loadController(TimeSheetController.class).show(history, backCount, "Табель учета рабочего времени", dataView.getSelectionModel().getSelectedItem().getUser_id_number() + ", " + dataView.getSelectionModel().getSelectedItem().getUser_fullname() + ", " +
                 dataView.getSelectionModel().getSelectedItem().getUser_role_name(), date);
     }
 
     private void setExecutorStage() {
-        fxWeaver.loadController(ExecutorController.class).show("Исполнители", workNumberArray);
+        fxWeaver.loadController(ExecutorController.class).show(history, backCount, "Исполнители", workNumberArray);
     }
 
     private void setCustomerStage(String title) {
-        fxWeaver.loadController(CustomerController.class).show(title, exemp);
+        fxWeaver.loadController(CustomerController.class).show(history, backCount, title, exemp);
     }
 
     private void setCalendarStage() {
-        fxWeaver.loadController(CalendarController.class).show();
+        fxWeaver.loadController(CalendarController.class).show(history, backCount);
         date.set(Calendar.YEAR, Integer.parseInt(yearsRangeRepository.findAll().get(0).getYear()));
         current.set(Calendar.YEAR, Integer.parseInt(yearsRangeRepository.findAll().get(0).getYear()));
     }
@@ -1350,91 +1408,91 @@ public class MainController {
     }*/
 
     private void setAccessStage() {
-        fxWeaver.loadController(AccessController.class).show("");
+        fxWeaver.loadController(AccessController.class).show(history, backCount, "");
     }
 
     private void effectivityReportDetail() {
-        fxWeaver.loadController(EffectivityReportController.class).show("Отчет по эффективности");
+        fxWeaver.loadController(EffectivityReportController.class).show(history, backCount, "Отчет по эффективности");
     }
 
     private void importOneCReportDetail() {
-        fxWeaver.loadController(OneCReportController.class).show("Отчёт табелей АСУ ПД vs 1С");
+        fxWeaver.loadController(OneCReportController.class).show(history, backCount, "Отчёт табелей АСУ ПД vs 1С");
     }
 
     private void setSiteStage(String title) {
-        fxWeaver.loadController(SiteController.class).show(title, exemp);
+        fxWeaver.loadController(SiteController.class).show(history, backCount, title, exemp);
         // updateTableView();
     }
 
     private void setUserStage(String title) {
-        fxWeaver.loadController(UserController.class).show(title, exemp);
+        fxWeaver.loadController(UserController.class).show(history, backCount, title, exemp);
         //updateTableView();
     }
 
     private void setTaskStage(String title) {
-        fxWeaver.loadController(TaskController.class).show(title, exemp);
+        fxWeaver.loadController(TaskController.class).show(history, backCount, title, exemp);
 
     }
 
     private void setTaskPlanStage(String title) {
-        fxWeaver.loadController(TaskPlanController.class).show(title, workNumber);
+        fxWeaver.loadController(TaskPlanController.class).show(history, backCount, title, workNumber);
 
     }
 
     private void setProjectStage(String title) {
-        fxWeaver.loadController(ProjectController.class).show(title, exemp);
+        fxWeaver.loadController(ProjectController.class).show(history, backCount, title, exemp);
     }
 
     private void setContractStage(String title) {
-        fxWeaver.loadController(ContractController.class).show(title, exemp);
+        fxWeaver.loadController(ContractController.class).show(history, backCount, title, exemp);
     }
 
     private void setRequestStage(String title) {
-        fxWeaver.loadController(RequestController.class).show(title, exemp);
+        fxWeaver.loadController(RequestController.class).show(history, backCount, title, exemp);
     }
 
     private void setTechActStage(String title) {
-        fxWeaver.loadController(TechActController.class).show(title, exemp);
+        fxWeaver.loadController(TechActController.class).show(history, backCount, title, exemp);
         clearSelectedItemAndUpdateView();
     }
 
     private void setProjectAccessStage() {
-        fxWeaver.loadController(ProjectAccessController.class).show("Доступ к проекту", exemp);
+        fxWeaver.loadController(ProjectAccessController.class).show(history, backCount, "Доступ к проекту", exemp);
 
     }
 
     private void setUserAccessStage() {
-        fxWeaver.loadController(UserAccessController.class).show("Подчиненность сотрудников", exemp);
+        fxWeaver.loadController(UserAccessController.class).show(history, backCount, "Подчиненность сотрудников", exemp);
 
     }
 
     private void setAccessToolStage() {
-        fxWeaver.loadController(AccessToolController.class).show("Изменить права доступа");
+        fxWeaver.loadController(AccessToolController.class).show(history, backCount, "Изменить права доступа");
     }
 
     private void setRequestLinkStage() {
-        fxWeaver.loadController(RequestLinkController.class).show("Привязка задач", exemp);
+        fxWeaver.loadController(RequestLinkController.class).show(history, backCount, "Привязка задач", exemp);
     }
 
     private void setTechActLinkStage() {
-        fxWeaver.loadController(TechActLinkController.class).show("Привязка задач", "", exemp);
+        fxWeaver.loadController(TechActLinkController.class).show(history, backCount, "Привязка задач", "", exemp);
     }
 
     private void setPassChangeStage(String title) {
-        fxWeaver.loadController(PassChangeController.class).show(title);
+        fxWeaver.loadController(PassChangeController.class).show(history, backCount, title);
     }
 
     private void setRequestViewStage() {
-        fxWeaver.loadController(RequestViewController.class).show("Перспектива 'Заявка'", exemp);
+        fxWeaver.loadController(RequestViewController.class).show(history, backCount, "Перспектива 'Заявка'", exemp);
 
     }
 
     private void setTaskViewStage() {
-        fxWeaver.loadController(TaskViewController.class).show("Перспектива 'Задача'", workNumber);
+        fxWeaver.loadController(TaskViewController.class).show(history, backCount, "Перспектива 'Задача'", workNumber);
     }
 
     private void setUserViewStage() {
-        fxWeaver.loadController(UserViewController.class).show("Перспектива 'Сотрудник'", exemp);
+        fxWeaver.loadController(UserViewController.class).show(history, backCount, "Перспектива 'Сотрудник'", exemp);
     }
 
     private void clearSelectedItemAndUpdateView() {
@@ -1597,7 +1655,9 @@ public class MainController {
                         } else {
                             sql =
                                     "SELECT t.task_id, cr.customer_name, ta.tech_act_number, t.task_number, t.task_name, " +
-                                            "sum(dw.daily_intensity) as intensity, min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, " +
+                                            "sum(dw.daily_intensity) as intensity, min(dw.daily_work_date) as start_date, " +
+                                            "max(dw.daily_work_date) as end_date, t.task_pa_intensity, tu.task_uom_name, " +
+                                            "t.task_unit_plan, t.task_income_date, " +
                                             "s.status_name, t.has_ind_plan FROM public.task t " +
                                             "join public.project p on p.project_id = t.project_id " +
                                             "left join public.request r on r.request_id = t.request_id " +
@@ -2093,11 +2153,11 @@ public class MainController {
                     if (tableColName.equals("Площадка") || tableColName.equals("Роль")) {
                         tableColumns[i - 1].setVisible(false);
                     }
-                    if(i == 1){
+                    if (i == 1) {
                         tableColumns[i - 1].setPrefWidth(10);
                     }
                     if (i > 3 && i < columnSize - 3) {
-                         timeSheetController2.date = date;
+                        timeSheetController2.date = date;
                         int d = i - 3;
 
                         if (timeSheetController2.checkDateForCurrent(d)) {
@@ -2176,13 +2236,13 @@ public class MainController {
                                 }
                             }
                         } catch (NullPointerException nle) {
-
+                            System.out.println("ssssssssssssssssssssssssssssssssss");
                         }
                     }
                 });
 
             }
-            if (columnList.size() > 0) {
+            if (!columnList.isEmpty()) {
                 Collections.addAll(columns, tableColumns);
             }
             //наполнение observableList данными из базы

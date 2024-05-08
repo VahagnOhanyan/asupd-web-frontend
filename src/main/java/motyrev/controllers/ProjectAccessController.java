@@ -22,6 +22,7 @@ import motyrev.code.DBconnection;
 import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Optional;
 
 import static org.apache.commons.io.filefilter.FileFilterUtils.filterList;
@@ -29,7 +30,7 @@ import static org.apache.commons.io.filefilter.FileFilterUtils.filterList;
 @RequiredArgsConstructor
 @Component
 @FxmlView("projectAccess.fxml")
-public class ProjectAccessController {
+public class ProjectAccessController implements Controller {
     @FXML
     public TextField fldSearch;
     @FXML
@@ -82,10 +83,22 @@ public class ProjectAccessController {
         return filteredList;
     }
 
-    public void show(String title, String projectNum) {
+    public void show(ArrayList<Object> history, int backCount, String title, String projectNum) {
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
         addData(projectNum);
         stage.setTitle(title);
         stage.show();
+    }
+
+    @Override
+    public void showThis() {
+        stage.showAndWait();
     }
 
     public void addData(String projectNum) {

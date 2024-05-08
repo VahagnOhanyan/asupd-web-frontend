@@ -2,6 +2,7 @@ package motyrev.controllers;
 
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -9,11 +10,13 @@ import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.fxml.FXML;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.stage.Modality;
@@ -27,6 +30,7 @@ import motyrev.domain.YearsRangeEntity;
 import motyrev.repo.YearsRangeRepository;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
+import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
@@ -40,15 +44,20 @@ import java.time.Month;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 
-import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
+import static javafx.scene.control.TableView.*;
 
 @RequiredArgsConstructor
 @Component
+@Scope("prototype")
 @FxmlView("taskView.fxml")
-public class TaskViewController {
+public class TaskViewController implements Controller {
     private final FxWeaver fxWeaver;
     @FXML
     public ToggleSwitchCustom fixColumnsSwitch;
+    @FXML
+    public ScrollBar scrollBar;
+    @FXML
+    public ScrollBar hScrollBar;
     @FXML
     private TextField customerField;
     @FXML
@@ -144,6 +153,8 @@ public class TaskViewController {
     private ObservableList<ObservableList<String>> specDataSummary = FXCollections.observableArrayList();
     private ObservableList<ObservableList<String>> fixedSpecDataSummary = FXCollections.observableArrayList();
     private ObservableList<ObservableList<String>> specDataSummaryByUser = FXCollections.observableArrayList();
+    private ObservableList<ObservableList<String>> fixedSpecDataSummaryByUser = FXCollections.observableArrayList();
+
     private ObservableList<ObservableList> data = FXCollections.observableArrayList();
     private ObservableList<ObservableList> dataSum = FXCollections.observableArrayList();
     private ObservableList<ObservableList<ObservableList<String>>> specDataList = FXCollections.observableArrayList();
@@ -161,6 +172,9 @@ public class TaskViewController {
     private int curYear = 0;
     private int startYear = 2018;
     private String workNumber;
+    ArrayList<Object> history;
+    private int backCount;
+    private String css = "";
 
     @FXML
     private void initialize() {
@@ -170,8 +184,12 @@ public class TaskViewController {
         stage.setMinWidth(1300);
         stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
-
         summaryView.getColumns().clear();
+
+        scrollBar.setMin(0);
+        hScrollBar.setMin(0);
+        scrollBar.setOrientation(Orientation.VERTICAL);
+        hScrollBar.setOrientation(Orientation.HORIZONTAL);
         fixedSummaryView.getColumns().clear();
         columns = summaryView.getColumns();
         fixedColumns = fixedSummaryView.getColumns();
@@ -194,6 +212,9 @@ public class TaskViewController {
         for (int i = startYear; i <= curYear; i++) {
             yearBox.getItems().add(i);
         }
+
+        css = this.getClass().getResource("/css/hideScroll.css").toExternalForm();
+        anchorPane.getStylesheets().add(css);
         endDate.setValue(LocalDate.now().withYear(curYear));
         monthBox.getItems().addAll(months);
 
@@ -206,16 +227,17 @@ public class TaskViewController {
         dataSum.clear();
         specDataSummary.clear();
         specDataSummaryByUser.clear();
-        specData.clear();
+        fixedSpecDataSummaryByUser.clear();
+        fixedSummaryView.getColumns().clear();
         specDataExecutor.clear();
         year = LocalDate.now().withYear(curYear).getYear();
         month = months[LocalDate.now().withYear(curYear).getMonth().ordinal()];
         fixColumnsSwitch.setSelected(false);
         fixColumnsSwitch.setOnMouseClicked(e -> {
             fixColumnsSwitch.switchButton();
-            fixedSummaryView.setVisible(fixColumnsSwitch.isSelected());
             btnShow.setDisable(false);
         });
+
         hideEmpty.pressedProperty().addListener(observable -> {
             btnShow.setDisable(false);
             summaryView.setEditable(false);
@@ -225,7 +247,8 @@ public class TaskViewController {
             summaryView.getColumns().clear();
             fixedSummaryView.getColumns().clear();
             summaryView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
-            fixedSummaryView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
+            fixedSummaryView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
+
         });
         monthBox.valueProperty().addListener((observable, oldValue, newValue) -> {
             month = (String) newValue;
@@ -239,7 +262,7 @@ public class TaskViewController {
             summaryView.getColumns().clear();
             fixedSummaryView.getColumns().clear();
             summaryView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
-            fixedSummaryView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
+            fixedSummaryView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
         });
 
         yearBox.valueProperty().addListener((observable, oldValue, newValue) -> {
@@ -254,7 +277,7 @@ public class TaskViewController {
             summaryView.getColumns().clear();
             fixedSummaryView.getColumns().clear();
             summaryView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
-            fixedSummaryView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
+            fixedSummaryView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
         });
 
         showByStages.selectedProperty().addListener(observable -> {
@@ -266,7 +289,7 @@ public class TaskViewController {
                 summaryView.getColumns().clear();
                 fixedSummaryView.getColumns().clear();
                 summaryView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
-                fixedSummaryView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
+                fixedSummaryView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
                 btnShow.setDisable(false);
                 // summaryViewTablesLoad(taskNumber);
                 mode = "showByStages";
@@ -283,7 +306,7 @@ public class TaskViewController {
                 summaryView.getColumns().clear();
                 fixedSummaryView.getColumns().clear();
                 summaryView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
-                fixedSummaryView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
+                fixedSummaryView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
                 btnShow.setDisable(false);
                 // summaryViewTablesLoadByUsers(taskNumber);
                 mode = "showByUsers";
@@ -299,7 +322,7 @@ public class TaskViewController {
                 summaryView.getColumns().clear();
                 fixedSummaryView.getColumns().clear();
                 summaryView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
-                fixedSummaryView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
+                fixedSummaryView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
                 btnShow.setDisable(false);
                 monthBox.setDisable(false);
                 yearBox.setDisable(false);
@@ -319,7 +342,7 @@ public class TaskViewController {
                 summaryView.getColumns().clear();
                 fixedSummaryView.getColumns().clear();
                 summaryView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
-                fixedSummaryView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
+                fixedSummaryView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
                 btnShow.setDisable(false);
                 monthBox.setDisable(true);
                 yearBox.setDisable(true);
@@ -340,8 +363,21 @@ public class TaskViewController {
                 }
             }
         });
-
-
+       /* ScrollBar verticalScrollbar = (ScrollBar) summaryView.lookup(".scroll-bar:horizontal");
+        verticalScrollbar.valueProperty().addListener((observable, oldValue, newValue) -> {
+            fixedSummaryView.scrollTo(newValue.intValue());
+        });
+        ScrollBar fixedVerticalScrollbar = (ScrollBar) fixedSummaryView.lookup(".scroll-bar:vertical");
+        fixedVerticalScrollbar.valueProperty().addListener((observable, oldValue, newValue) -> {
+            summaryView.scrollTo(newValue.intValue());
+        });*/
+        scrollBar.valueProperty().addListener((observable, oldValue, newValue) -> {
+            fixedSummaryView.scrollTo(newValue.intValue());
+            summaryView.scrollTo(newValue.intValue());
+        });
+        hScrollBar.valueProperty().addListener((observable, oldValue, newValue) -> {
+            summaryView.scrollToColumnIndex(newValue.intValue());
+        });
         shortStageView.setOnMouseClicked(event -> {
             Object src = event.getSource();
             if (src instanceof TableView) {
@@ -351,16 +387,39 @@ public class TaskViewController {
                 }
             }
         });
+
+        //     fixedSummaryView.sc
     }
 
     private void setUserViewStage(String user) {
-        fxWeaver.loadController(UserViewController.class).show("Перспектива 'Сотрудник'", user);
+        fxWeaver.loadController(UserViewController.class).show(history, backCount, "Перспектива 'Сотрудник'", user);
     }
 
-    public void show(String title, String workNumber) {
+    public void show(ArrayList<Object> history, int backCount, String title, String workNumber) {
+        // Scene scene = new Scene(anchorPane);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
         this.workNumber = workNumber;
         initTaskView(workNumber);
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+
+
+    }
+
+    public void showThis() {
         stage.showAndWait();
     }
 
@@ -389,10 +448,10 @@ public class TaskViewController {
         projectField.setText(dataSelect.get(0).get(6).toString());
         statusField.setText(dataSelect.get(0).get(7).toString());
 
-         if (dataSelect.get(0).get(8) != null) {
+        if (dataSelect.get(0).get(8) != null) {
             userField.setText(dataSelect.get(0).get(8).toString());
         }
-         if (dataSelect.get(0).get(9) != null) {
+        if (dataSelect.get(0).get(9) != null) {
             createDateField.setText(dataSelect.get(0).get(9).toString());
         }
 
@@ -1082,7 +1141,9 @@ public class TaskViewController {
                     summaryView.getColumns().clear();
                     fixedSummaryView.getColumns().clear();
                     specDataSummary.clear();
+                    fixedSpecDataSummary.clear();
                     specDataSummaryByUser.clear();
+                    fixedSpecDataSummaryByUser.clear();
                     ObservableList<String> row = FXCollections.observableArrayList();
                     ObservableList<String> fixedRow = FXCollections.observableArrayList();
                     TableColumn<ObservableList<String>, String>[] tableColumnDays = new TableColumn[0];
@@ -1266,6 +1327,7 @@ public class TaskViewController {
                         String stage_name = "";
                         double mainTotal = 0.0;
                         ObservableList<String> mainsumr = FXCollections.observableArrayList(row);
+                        ObservableList<String> fixedMainsumr = FXCollections.observableArrayList(row);
                         for (int i = 0; i < mainsumr.size(); i++) {
                             if (!fixColumnsSwitch.isSelected()) {
                                 if (i == 0) {
@@ -1283,11 +1345,18 @@ public class TaskViewController {
                                 }
                                 mainsumr.set(i, "0.0");
                             } else {
+                                if (i == 1) {
+                                    fixedMainsumr.set(i, "Итого");
+                                }
                                 mainsumr.set(i, "0.0");
                             }
                         }
+                        if (fixColumnsSwitch.isSelected()) {
+                            fixedSpecDataSummary.add(0, fixedMainsumr);
+                        }
                         for (int s = 0; s < stages.size(); s++) {
                             ObservableList<String> sumr = FXCollections.observableArrayList(row);
+                            ObservableList<String> fixedSumr = FXCollections.observableArrayList(row);
                             for (int i = 0; i < sumr.size(); i++) {
                                 if (!fixColumnsSwitch.isSelected()) {
                                     if (i == 0) {
@@ -1305,8 +1374,14 @@ public class TaskViewController {
                                     }
                                     sumr.set(i, "0.0");
                                 } else {
+                                    if (i == 1) {
+                                        fixedSumr.set(i, "Сумма");
+                                    }
                                     sumr.set(i, "0.0");
                                 }
+                            }
+                            if (fixColumnsSwitch.isSelected()) {
+                                fixedSpecDataSummary.add(0, fixedSumr);
                             }
                             specDataSummary.add(0, sumr);
                             stage_name = stages.get(s);
@@ -1351,7 +1426,11 @@ public class TaskViewController {
                                         }
                                         size += 1;
                                         String workDate = dBconnection.getRs().getString(3);
-                                        for (int i = 3; i < dates.size(); i++) {
+                                        int j = 0;
+                                        if (!fixColumnsSwitch.isSelected()) {
+                                            j = 3;
+                                        }
+                                        for (int i = j; i < dates.size(); i++) {
                                             if (dates.get(i).equals(workDate)) {
                                                 specDataSummary.get(number - 1).set(i, dBconnection.getRs().getString(4));
                                                 double sumValueDbl = Double.parseDouble(specDataSummary.get(number).get(i));
@@ -1394,7 +1473,11 @@ public class TaskViewController {
                                         }
                                         size += 1;
                                         String workDate = dBconnection.getRs().getString(3);
-                                        for (int i = 3; i < dates.size(); i++) {
+                                        int j = 0;
+                                        if (!fixColumnsSwitch.isSelected()) {
+                                            j = 3;
+                                        }
+                                        for (int i = j; i < dates.size(); i++) {
                                             if (dates.get(i).equals(workDate)) {
                                                 specDataSummary.get(number - 1).set(i, dBconnection.getRs().getString(4));
                                                 double sumValueDbl = Double.parseDouble(specDataSummary.get(number).get(i));
@@ -1434,7 +1517,15 @@ public class TaskViewController {
                     dBconnection.closeDB();
                     summaryView.setItems(specDataSummary);
                     if (fixColumnsSwitch.isSelected()) {
+                        summaryView.setSortPolicy(null);
+                        fixedSummaryView.setSortPolicy(null);
                         fixedSummaryView.setItems(fixedSpecDataSummary);
+                        scrollBar.setVisible(fixedSummaryView.getItems().size() > 7);
+                        if (scrollBar.isVisible()) {
+                            summaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
+                            fixedSummaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
+                            scrollBar.setMax(fixedSummaryView.getItems().size() - 6);
+                        }
                     }
                 });
                 return 0;
@@ -1475,6 +1566,7 @@ public class TaskViewController {
                     summaryView.getColumns().clear();
                     fixedSummaryView.getColumns().clear();
                     specDataSummaryByUser.clear();
+                    fixedSpecDataSummaryByUser.clear();
                     specDataSummary.clear();
                     dataSum.clear();
                     ObservableList<String> row = FXCollections.observableArrayList();
@@ -1614,36 +1706,58 @@ public class TaskViewController {
                         String stage_name = "";
                         double mainTotal = 0.0;
                         ObservableList<String> mainsumr = FXCollections.observableArrayList(row);
+                        ObservableList<String> fixedMainsumr = FXCollections.observableArrayList(row);
                         for (int i = 0; i < mainsumr.size(); i++) {
-                            if (i == 0) {
-                                continue;
-                            }
-                            if (i == 1) {
-                                mainsumr.set(i, "Итого");
-                                continue;
-                            }
-                            if (i == 2) {
-                                mainsumr.set(i, "");
-                                continue;
-                            }
-                            mainsumr.set(i, "0.0");
-                        }
-                        for (int s = 0; s < stages.size(); s++) {
-                            double total = 0;
-                            ObservableList<String> sumr = FXCollections.observableArrayList(row);
-                            for (int i = 0; i < sumr.size(); i++) {
+                            if (!fixColumnsSwitch.isSelected()) {
                                 if (i == 0) {
                                     continue;
                                 }
                                 if (i == 1) {
-                                    sumr.set(i, "Сумма");
+                                    mainsumr.set(i, "Итого");
                                     continue;
                                 }
                                 if (i == 2) {
-                                    sumr.set(i, "");
+                                    mainsumr.set(i, "");
                                     continue;
                                 }
-                                sumr.set(i, "0.0");
+                                mainsumr.set(i, "0.0");
+                            } else {
+                                if (i == 1) {
+                                    fixedMainsumr.set(i, "Итого");
+                                }
+                                mainsumr.set(i, "0.0");
+                            }
+                        }
+                        if (fixColumnsSwitch.isSelected()) {
+                            fixedSpecDataSummary.add(0, mainsumr);
+                        }
+                        for (int s = 0; s < stages.size(); s++) {
+                            double total = 0;
+                            ObservableList<String> sumr = FXCollections.observableArrayList(row);
+                            ObservableList<String> fixedSumr = FXCollections.observableArrayList(row);
+                            for (int i = 0; i < sumr.size(); i++) {
+                                if (!fixColumnsSwitch.isSelected()) {
+                                    if (i == 0) {
+                                        continue;
+                                    }
+                                    if (i == 1) {
+                                        sumr.set(i, "Сумма");
+                                        continue;
+                                    }
+                                    if (i == 2) {
+                                        sumr.set(i, "");
+                                        continue;
+                                    }
+                                    sumr.set(i, "0.0");
+                                } else {
+                                    if (i == 1) {
+                                        fixedSumr.set(i, "Сумма");
+                                    }
+                                    sumr.set(i, "0.0");
+                                }
+                            }
+                            if (fixColumnsSwitch.isSelected()) {
+                                fixedSpecDataSummary.add(0, fixedSumr);
                             }
                             specDataSummary.add(0, sumr);
                             stage_name = stages.get(s);
@@ -1779,7 +1893,17 @@ public class TaskViewController {
                     dBconnection.closeDB();
                     summaryView.setItems(specDataSummary);
                     if (fixColumnsSwitch.isSelected()) {
+                        summaryView.setSortPolicy(null);
+                        fixedSummaryView.setSortPolicy(null);
                         fixedSummaryView.setItems(fixedSpecDataSummary);
+                        scrollBar.setVisible(fixedSummaryView.getItems().size() > 7);
+                        if (scrollBar.isVisible()) {
+                            summaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
+                            fixedSummaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
+                            scrollBar.setMax(fixedSummaryView.getItems().size() - 6);
+                          //  hScrollBar.setMax(fixedSummaryView.getItems().size() - 6);
+
+                        }
                     }
                 });
                 return 0;
@@ -1795,200 +1919,201 @@ public class TaskViewController {
             @Override
             protected Integer call() throws Exception {
 
-                Platform.runLater(new Runnable() {
+                Platform.runLater(() -> {
+                    // summaryViewPane.setExpanded(true);
+                    shortViewPane.setExpanded(false);
+                    progressIndicator.progressProperty().addListener((ov, oldValue, newValue) -> {
+                        Text text = (Text) progressIndicator.lookup(".percentage");
+                        if (text != null && text.getText().equals("Done")) {
+                            text.setText("Загружено");
+                            progressIndicator.setPrefWidth(text.getLayoutBounds().getWidth());
+                        }
+                    });
 
-                    @Override
-                    public void run() {
-                        // summaryViewPane.setExpanded(true);
-                        shortViewPane.setExpanded(false);
-                        progressIndicator.progressProperty().addListener((ov, oldValue, newValue) -> {
-                            Text text = (Text) progressIndicator.lookup(".percentage");
-                            if (text != null && text.getText().equals("Done")) {
-                                text.setText("Загружено");
-                                progressIndicator.setPrefWidth(text.getLayoutBounds().getWidth());
+                    double size = 0;
+                    double counter = 0;
+
+                    dBconnection.openDB();
+                    summaryView.getColumns().clear();
+                    fixedSummaryView.getColumns().clear();
+                    fixedSpecDataSummary.clear();
+                    specDataSummaryByUser.clear();
+                    fixedSpecDataSummaryByUser.clear();
+                    specDataSummary.clear();
+                    ObservableList<String> row = FXCollections.observableArrayList();
+                    ObservableList<String> fixedRow = FXCollections.observableArrayList();
+                    TableColumn<ObservableList<String>, String>[] tableColumnDays = new TableColumn[0];
+                    TableColumn<ObservableList<String>, String>[] fixedTableColumns = new TableColumn[0];
+                    LocalDate startDt = LocalDate.now().withYear(curYear);
+                    LocalDate prevDt = LocalDate.now().withYear(curYear);
+                    int nextdayOfMonth = 0;
+                    Integer daycount = 0;
+                    //   if (allTime.isSelected()) {
+                    dBconnection.query(
+                            "SELECT count(distinct dw.daily_work_date) FROM\n" +
+                                    " public.stage s\n" +
+                                    " join public.task t on t.task_id = s.task_id\n" +
+                                    " join public.stage_type st on st.stage_type_id = s.stage_type_id\n" +
+                                    " join public.stage_daily sd on sd.stage_id = s.stage_id\n" +
+                                    " join public.daily_work dw on dw.daily_work_id = sd.daily_work_id\n" +
+                                    " WHERE t.task_number = '" + task + "'" + " AND dw.daily_work_date >= '" + startDate.getValue() +
+                                    "' AND dw.daily_work_date <= '" + endDate.getValue() + "' ");
+                    int maxcount = 0;
+                    try {
+
+                        while (dBconnection.getRs().next()) {
+                            maxcount = Integer.parseInt(dBconnection.getRs().getString(1));
+                            if (fixColumnsSwitch.isSelected()) {
+                                tableColumnDays = new TableColumn[maxcount + 1];
+                                fixedTableColumns = new TableColumn[2];
+                            } else {
+                                tableColumnDays = new TableColumn[maxcount + 3];
                             }
-                        });
+                        }
+                    } catch (SQLException e) {
 
-                        double size = 0;
-                        double counter = 0;
-
-                        dBconnection.openDB();
-                        summaryView.getColumns().clear();
-                        fixedSummaryView.getColumns().clear();
-                        specDataSummaryByUser.clear();
-                        specDataSummary.clear();
-                        ObservableList<String> row = FXCollections.observableArrayList();
-                        ObservableList<String> fixedRow = FXCollections.observableArrayList();
-                        TableColumn<ObservableList<String>, String>[] tableColumnDays = new TableColumn[0];
-                        TableColumn<ObservableList<String>, String>[] fixedTableColumns = new TableColumn[0];
-                        LocalDate startDt = LocalDate.now().withYear(curYear);
-                        LocalDate prevDt = LocalDate.now().withYear(curYear);
-                        int nextdayOfMonth = 0;
-                        Integer daycount = 0;
-                        //   if (allTime.isSelected()) {
+                    }
+                    if (maxcount != 0) {
                         dBconnection.query(
-                                "SELECT count(distinct dw.daily_work_date) FROM\n" +
+                                "SELECT dw.daily_work_date FROM\n" +
                                         " public.stage s\n" +
                                         " join public.task t on t.task_id = s.task_id\n" +
                                         " join public.stage_type st on st.stage_type_id = s.stage_type_id\n" +
                                         " join public.stage_daily sd on sd.stage_id = s.stage_id\n" +
                                         " join public.daily_work dw on dw.daily_work_id = sd.daily_work_id\n" +
                                         " WHERE t.task_number = '" + task + "'" + " AND dw.daily_work_date >= '" + startDate.getValue() +
-                                        "' AND dw.daily_work_date <= '" + endDate.getValue() + "' ");
-                        int maxcount = 0;
+                                        "' AND dw.daily_work_date <= '" + endDate.getValue() + "' " +
+                                        " GROUP BY dw.daily_work_date");
+
+                        ArrayList<String> datesByUsers = new ArrayList<>();
+                        if (!fixColumnsSwitch.isSelected()) {
+                            datesByUsers.add("");
+                            datesByUsers.add("");
+                        }
+                        try {
+                            while (dBconnection.getRs().next()) {
+                                datesByUsers.add(dBconnection.getRs().getString(1));
+                            }
+                        } catch (SQLException throwables) {
+                            throwables.printStackTrace();
+                        }
+                        datesByUsers.add("");
+                        if (!fixColumnsSwitch.isSelected()) {
+                            for (int i = 1; i <= tableColumnDays.length; i++) {
+                                final int m = i;
+                                if (i == 1) {
+                                    tableColumnDays[i - 1] = new TableColumn<>("№ п/п");
+                                    tableColumnDays[i - 1].setSortable(true);
+                                }
+                                if (i == 2) {
+                                    tableColumnDays[i - 1] = new TableColumn<>("ФИО");
+                                    tableColumnDays[i - 1].setSortable(true);
+                                } else if (i != 1 && i != tableColumnDays.length) {
+                                    String start_date = datesByUsers.get(i - 1);
+                                    String year = start_date.substring(0, 4);
+                                    String month = start_date.substring(5, 7);
+                                    String day = start_date.substring(8);
+                                    startDt = LocalDate.of(Integer.parseInt(year), Integer.parseInt(month), Integer.parseInt(day));
+                                    // startDate.setValue(startDt);
+                                    // endDate.setValue(LocalDate.now().withYear(curYear));
+                                    nextdayOfMonth = startDt.getDayOfMonth();
+                                    if (prevDt == null || prevDt.getMonth().getValue() != startDt.getMonth().getValue() ||
+                                            prevDt.getYear() != startDt.getYear()) {
+                                        tableColumnDays[i - 1] = new TableColumn<>(
+                                                "" + nextdayOfMonth + " " + months[startDt.getMonth().getValue() - 1] + " " + startDt.getYear());
+                                    } else {
+                                        tableColumnDays[i - 1] = new TableColumn<>("" + nextdayOfMonth);
+                                    }
+                                    tableColumnDays[i - 1].setSortable(false);
+                                    prevDt = startDt;
+                                } else if (i == tableColumnDays.length) {
+                                    tableColumnDays[i - 1] = new TableColumn<>("общ");
+                                    tableColumnDays[i - 1].setSortable(false);
+                                }
+
+                                row.add("");
+                                tableColumnDays[i - 1].setCellValueFactory(param -> new SimpleStringProperty(
+                                        param.getValue().get(m - 1)));
+                            }
+                        } else {
+                            for (int i = 1; i <= fixedTableColumns.length; i++) {
+                                final int m = i;
+                                if (i == 1) {
+                                    fixedTableColumns[i - 1] = new TableColumn<>("№ п/п");
+                                    fixedTableColumns[i - 1].setSortable(true);
+                                }
+                                if (i == 2) {
+                                    fixedTableColumns[i - 1] = new TableColumn<>("ФИО");
+                                    fixedTableColumns[i - 1].setSortable(true);
+
+                                }
+                                fixedRow.add("");
+                                fixedTableColumns[i - 1].setCellValueFactory(param -> new SimpleStringProperty(
+                                        param.getValue().get(m - 1)));
+                            }
+                            for (int i = 1; i <= tableColumnDays.length; i++) {
+                                final int m = i;
+                                if (i != tableColumnDays.length) {
+                                    String start_date = datesByUsers.get(i - 1);
+                                    String year = start_date.substring(0, 4);
+                                    String month = start_date.substring(5, 7);
+                                    String day = start_date.substring(8);
+                                    startDt = LocalDate.of(Integer.parseInt(year), Integer.parseInt(month), Integer.parseInt(day));
+                                    // startDate.setValue(startDt);
+                                    // endDate.setValue(LocalDate.now().withYear(curYear));
+                                    nextdayOfMonth = startDt.getDayOfMonth();
+                                    if (prevDt == null || prevDt.getMonth().getValue() != startDt.getMonth().getValue() ||
+                                            prevDt.getYear() != startDt.getYear()) {
+                                        tableColumnDays[i - 1] = new TableColumn<>(
+                                                "" + nextdayOfMonth + " " + months[startDt.getMonth().getValue() - 1] + " " + startDt.getYear());
+                                    } else {
+                                        tableColumnDays[i - 1] = new TableColumn<>("" + nextdayOfMonth);
+                                    }
+                                    tableColumnDays[i - 1].setSortable(false);
+                                    prevDt = startDt;
+                                } else if (i == tableColumnDays.length) {
+                                    tableColumnDays[i - 1] = new TableColumn<>("общ");
+                                    tableColumnDays[i - 1].setSortable(false);
+                                }
+
+                                row.add("");
+                                tableColumnDays[i - 1].setCellValueFactory(param -> new SimpleStringProperty(
+                                        param.getValue().get(m - 1)));
+                            }
+                        }
+                        row.add("");
+                        if (fixColumnsSwitch.isSelected()) {
+                            Collections.addAll(fixedColumns, fixedTableColumns);
+                        }
+                        Collections.addAll(columns, tableColumnDays);
+
+                        dBconnection.query(
+                                "SELECT u.user_fullname FROM public.task t " +
+                                        "join public.stage s on s.task_id = t.task_id " +
+                                        "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
+                                        "join public.stage_daily sd on sd.stage_id = s.stage_id " +
+                                        "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
+                                        "join public.user u on u.user_id = dw.user_id " +
+                                        "WHERE t.task_number = '" + task + "' AND dw.daily_work_date >= '" + startDate.getValue() +
+                                        "' AND dw.daily_work_date <= '" + endDate.getValue() + "' " +
+                                        " AND (st.stage_type_name = 'Подготовка' OR st.stage_type_name = 'ПА' OR st.stage_type_name = 'КЭМ' " +
+                                        "OR st.stage_type_name = 'Расчет' OR st.stage_type_name = 'Оформление' OR st.stage_type_name = 'Сопровождение' OR st.stage_type_name = 'Проверка' " +
+                                        "OR st.stage_type_name = 'Утверждение') " +
+                                        "GROUP BY u.user_fullname, t.task_name");
+
+                        ObservableList<String> users = FXCollections.observableArrayList();
                         try {
 
                             while (dBconnection.getRs().next()) {
-                                maxcount = Integer.parseInt(dBconnection.getRs().getString(1));
-                                if (fixColumnsSwitch.isSelected()) {
-                                    tableColumnDays = new TableColumn[maxcount + 1];
-                                    fixedTableColumns = new TableColumn[2];
-                                } else {
-                                    tableColumnDays = new TableColumn[maxcount + 3];
-                                }
+                                users.add(dBconnection.getRs().getString(1));
                             }
-                        } catch (SQLException e) {
-
+                        } catch (SQLException throwables) {
+                            throwables.printStackTrace();
                         }
-                        if (maxcount != 0) {
-                            dBconnection.query(
-                                    "SELECT dw.daily_work_date FROM\n" +
-                                            " public.stage s\n" +
-                                            " join public.task t on t.task_id = s.task_id\n" +
-                                            " join public.stage_type st on st.stage_type_id = s.stage_type_id\n" +
-                                            " join public.stage_daily sd on sd.stage_id = s.stage_id\n" +
-                                            " join public.daily_work dw on dw.daily_work_id = sd.daily_work_id\n" +
-                                            " WHERE t.task_number = '" + task + "'" + " AND dw.daily_work_date >= '" + startDate.getValue() +
-                                            "' AND dw.daily_work_date <= '" + endDate.getValue() + "' " +
-                                            " GROUP BY dw.daily_work_date");
-
-                            ArrayList<String> datesByUsers = new ArrayList<>();
+                        ObservableList<String> sumr = FXCollections.observableArrayList(row);
+                        ObservableList<String> fixedSumr = FXCollections.observableArrayList(row);
+                        for (int i = 0; i < sumr.size(); i++) {
                             if (!fixColumnsSwitch.isSelected()) {
-                                datesByUsers.add("");
-                                datesByUsers.add("");
-                            }
-                            try {
-                                while (dBconnection.getRs().next()) {
-                                    datesByUsers.add(dBconnection.getRs().getString(1));
-                                }
-                            } catch (SQLException throwables) {
-                                throwables.printStackTrace();
-                            }
-                            datesByUsers.add("");
-                            if (!fixColumnsSwitch.isSelected()) {
-                                for (int i = 1; i <= tableColumnDays.length; i++) {
-                                    final int m = i;
-                                    if (i == 1) {
-                                        tableColumnDays[i - 1] = new TableColumn<>("№ п/п");
-                                        tableColumnDays[i - 1].setSortable(true);
-                                    }
-                                    if (i == 2) {
-                                        tableColumnDays[i - 1] = new TableColumn<>("ФИО");
-                                        tableColumnDays[i - 1].setSortable(true);
-                                    } else if (i != 1 && i != tableColumnDays.length) {
-                                        String start_date = datesByUsers.get(i - 1);
-                                        String year = start_date.substring(0, 4);
-                                        String month = start_date.substring(5, 7);
-                                        String day = start_date.substring(8);
-                                        startDt = LocalDate.of(Integer.parseInt(year), Integer.parseInt(month), Integer.parseInt(day));
-                                        // startDate.setValue(startDt);
-                                        // endDate.setValue(LocalDate.now().withYear(curYear));
-                                        nextdayOfMonth = startDt.getDayOfMonth();
-                                        if (prevDt == null || prevDt.getMonth().getValue() != startDt.getMonth().getValue() ||
-                                                prevDt.getYear() != startDt.getYear()) {
-                                            tableColumnDays[i - 1] = new TableColumn<>(
-                                                    "" + nextdayOfMonth + " " + months[startDt.getMonth().getValue() - 1] + " " + startDt.getYear());
-                                        } else {
-                                            tableColumnDays[i - 1] = new TableColumn<>("" + nextdayOfMonth);
-                                        }
-                                        tableColumnDays[i - 1].setSortable(false);
-                                        prevDt = startDt;
-                                    } else if (i == tableColumnDays.length) {
-                                        tableColumnDays[i - 1] = new TableColumn<>("общ");
-                                        tableColumnDays[i - 1].setSortable(false);
-                                    }
-
-                                    row.add("");
-                                    tableColumnDays[i - 1].setCellValueFactory(param -> new SimpleStringProperty(
-                                            param.getValue().get(m - 1)));
-                                }
-                            } else {
-                                for (int i = 1; i <= fixedTableColumns.length; i++) {
-                                    final int m = i;
-                                    if (i == 1) {
-                                        fixedTableColumns[i - 1] = new TableColumn<>("№ п/п");
-                                        fixedTableColumns[i - 1].setSortable(true);
-                                    }
-                                    if (i == 2) {
-                                        fixedTableColumns[i - 1] = new TableColumn<>("ФИО");
-                                        fixedTableColumns[i - 1].setSortable(true);
-
-                                    }
-                                    fixedRow.add("");
-                                    fixedTableColumns[i - 1].setCellValueFactory(param -> new SimpleStringProperty(
-                                            param.getValue().get(m - 1)));
-                                }
-                                for (int i = 1; i <= tableColumnDays.length; i++) {
-                                    final int m = i;
-                                    if (i != tableColumnDays.length) {
-                                        String start_date = datesByUsers.get(i - 1);
-                                        String year = start_date.substring(0, 4);
-                                        String month = start_date.substring(5, 7);
-                                        String day = start_date.substring(8);
-                                        startDt = LocalDate.of(Integer.parseInt(year), Integer.parseInt(month), Integer.parseInt(day));
-                                        // startDate.setValue(startDt);
-                                        // endDate.setValue(LocalDate.now().withYear(curYear));
-                                        nextdayOfMonth = startDt.getDayOfMonth();
-                                        if (prevDt == null || prevDt.getMonth().getValue() != startDt.getMonth().getValue() ||
-                                                prevDt.getYear() != startDt.getYear()) {
-                                            tableColumnDays[i - 1] = new TableColumn<>(
-                                                    "" + nextdayOfMonth + " " + months[startDt.getMonth().getValue() - 1] + " " + startDt.getYear());
-                                        } else {
-                                            tableColumnDays[i - 1] = new TableColumn<>("" + nextdayOfMonth);
-                                        }
-                                        tableColumnDays[i - 1].setSortable(false);
-                                        prevDt = startDt;
-                                    } else if (i == tableColumnDays.length) {
-                                        tableColumnDays[i - 1] = new TableColumn<>("общ");
-                                        tableColumnDays[i - 1].setSortable(false);
-                                    }
-
-                                    row.add("");
-                                    tableColumnDays[i - 1].setCellValueFactory(param -> new SimpleStringProperty(
-                                            param.getValue().get(m - 1)));
-                                }
-                            }
-                            row.add("");
-                            if (fixColumnsSwitch.isSelected()) {
-                                Collections.addAll(fixedColumns, fixedTableColumns);
-                            }
-                            Collections.addAll(columns, tableColumnDays);
-
-                            dBconnection.query(
-                                    "SELECT u.user_fullname FROM public.task t " +
-                                            "join public.stage s on s.task_id = t.task_id " +
-                                            "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                                            "join public.stage_daily sd on sd.stage_id = s.stage_id " +
-                                            "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
-                                            "join public.user u on u.user_id = dw.user_id " +
-                                            "WHERE t.task_number = '" + task + "' AND dw.daily_work_date >= '" + startDate.getValue() +
-                                            "' AND dw.daily_work_date <= '" + endDate.getValue() + "' " +
-                                            " AND (st.stage_type_name = 'Подготовка' OR st.stage_type_name = 'ПА' OR st.stage_type_name = 'КЭМ' " +
-                                            "OR st.stage_type_name = 'Расчет' OR st.stage_type_name = 'Оформление' OR st.stage_type_name = 'Сопровождение' OR st.stage_type_name = 'Проверка' " +
-                                            "OR st.stage_type_name = 'Утверждение') " +
-                                            "GROUP BY u.user_fullname, t.task_name");
-
-                            ObservableList<String> users = FXCollections.observableArrayList();
-                            try {
-
-                                while (dBconnection.getRs().next()) {
-                                    users.add(dBconnection.getRs().getString(1));
-                                }
-                            } catch (SQLException throwables) {
-                                throwables.printStackTrace();
-                            }
-                            ObservableList<String> sumr = FXCollections.observableArrayList(row);
-                            for (int i = 0; i < sumr.size(); i++) {
                                 if (i == 0) {
                                     continue;
                                 }
@@ -1997,79 +2122,102 @@ public class TaskViewController {
                                     continue;
                                 }
                                 sumr.set(i, "0.0");
-                            }
-                            specDataSummaryByUser.add(sumr);
-                            double total = 0;
-                            for (int u = 0; u < users.size(); u++) {
-                                user_fullname = users.get(u);
-
-                                ObservableList<String> r = FXCollections.observableArrayList(row);
-
-                                specDataSummaryByUser.add(u, r);
-                                if (fixColumnsSwitch.isSelected()) {
-                                    ObservableList<String> fr = FXCollections.observableArrayList(fixedRow);
-                                    fixedSpecDataSummary.add(u, fr);
-                                    fixedSpecDataSummary.get(u).set(0, String.valueOf(u + 1));
-                                    fixedSpecDataSummary.get(u).set(1, user_fullname);
-                                } else {
-                                    specDataSummaryByUser.get(u).set(0, String.valueOf(u + 1));
-                                    specDataSummaryByUser.get(u).set(1, user_fullname);
+                            } else {
+                                if (i == 1) {
+                                    fixedSumr.set(i, "Итого");
                                 }
-                                dBconnection.query(
-                                        "SELECT u.user_fullname,  dw.daily_work_date, dw.daily_intensity, sum(sum(dw.daily_intensity)) OVER (PARTITION BY u.user_fullname) FROM\n" +
-                                                "                                                    public.stage s\n" +
-                                                "                                                    join public.task t on t.task_id = s.task_id\n" +
-                                                "                                                    join public.stage_type st on st.stage_type_id = s.stage_type_id\n" +
-                                                "                                                    join public.stage_daily sd on sd.stage_id = s.stage_id\n" +
-                                                "                                                    join public.daily_work dw on dw.daily_work_id = sd.daily_work_id\n" +
-                                                "                                                    join public.user u on u.user_id = dw.user_id\n" +
-                                                "                                                    WHERE u.user_fullname = '" + user_fullname +
-                                                "' AND t.task_number = '" + task + "'" + " AND dw.daily_work_date >= '" + startDate.getValue() +
-                                                "' AND dw.daily_work_date <= '" + endDate.getValue() + "' " +
-                                                "                                                    GROUP BY u.user_fullname, dw.daily_work_date, dw.daily_intensity");
-
-                                try {
-                                    String sum = "";
-                                    while (dBconnection.getRs().next()) {
-                                        size += 1;
-                                        if (sum.equals("")) {
-                                            sum = dBconnection.getRs().getString(4);
-                                            total = Double.parseDouble(sum) + total;
-                                        }
-                                        String workDate = dBconnection.getRs().getString(2);
-                                        for (int i = 2; i < datesByUsers.size(); i++) {
-                                            if (datesByUsers.get(i).equals(workDate)) {
-                                                specDataSummaryByUser.get(u).set(i, dBconnection.getRs().getString(3));
-                                                double sumValueDbl = Double.parseDouble(specDataSummaryByUser.get(u + 1).get(i));
-                                                String sumValue = specDataSummaryByUser.get(u).get(i);
-                                                if (sumValue.equals("")) {
-                                                    sumValueDbl = 0;
-                                                } else {
-                                                    sumValueDbl = Double.parseDouble(sumValue) + sumValueDbl;
-                                                }
-                                                specDataSummaryByUser.get(u + 1).set(i, String.valueOf(sumValueDbl));
-                                            }
-                                        }
-                                        counter += 1;
-                                        updateProgress(counter, size);
-                                    }
-                                    specDataSummaryByUser.get(u).set(row.size() - 2, sum);
-                                } catch (SQLException throwables) {
-                                    throwables.printStackTrace();
-                                }
+                                sumr.set(i, "0.0");
                             }
-
-                            specDataSummaryByUser.get(users.size()).set(row.size() - 2, String.valueOf(total));
-                        } else {
-                            size = 100;
-                            counter = 100;
-                            updateProgress(counter, size);
                         }
-                        dBconnection.queryClose();
-                        dBconnection.closeDB();
-                        summaryView.setItems(specDataSummaryByUser);
+                        specDataSummaryByUser.add(sumr);
                         if (fixColumnsSwitch.isSelected()) {
-                            fixedSummaryView.setItems(fixedSpecDataSummary);
+                            fixedSpecDataSummaryByUser.add(fixedSumr);
+                        }
+                        double total = 0;
+                        for (int u = 0; u < users.size(); u++) {
+                            user_fullname = users.get(u);
+
+                            ObservableList<String> r = FXCollections.observableArrayList(row);
+                            specDataSummaryByUser.add(u, r);
+
+                            if (fixColumnsSwitch.isSelected()) {
+                                ObservableList<String> fr = FXCollections.observableArrayList(fixedRow);
+                                fixedSpecDataSummaryByUser.add(u, fr);
+                                fixedSpecDataSummaryByUser.get(u).set(0, String.valueOf(u + 1));
+                                fixedSpecDataSummaryByUser.get(u).set(1, user_fullname);
+                            } else {
+                                specDataSummaryByUser.get(u).set(0, String.valueOf(u + 1));
+                                specDataSummaryByUser.get(u).set(1, user_fullname);
+                            }
+                            dBconnection.query(
+                                    "SELECT u.user_fullname,  dw.daily_work_date, dw.daily_intensity, sum(sum(dw.daily_intensity)) OVER (PARTITION BY u.user_fullname) FROM\n" +
+                                            "                                                    public.stage s\n" +
+                                            "                                                    join public.task t on t.task_id = s.task_id\n" +
+                                            "                                                    join public.stage_type st on st.stage_type_id = s.stage_type_id\n" +
+                                            "                                                    join public.stage_daily sd on sd.stage_id = s.stage_id\n" +
+                                            "                                                    join public.daily_work dw on dw.daily_work_id = sd.daily_work_id\n" +
+                                            "                                                    join public.user u on u.user_id = dw.user_id\n" +
+                                            "                                                    WHERE u.user_fullname = '" + user_fullname +
+                                            "' AND t.task_number = '" + task + "'" + " AND dw.daily_work_date >= '" + startDate.getValue() +
+                                            "' AND dw.daily_work_date <= '" + endDate.getValue() + "' " +
+                                            "                                                    GROUP BY u.user_fullname, dw.daily_work_date, dw.daily_intensity");
+
+                            try {
+                                String sum = "";
+
+                                while (dBconnection.getRs().next()) {
+                                    size += 1;
+                                    if (sum.equals("")) {
+                                        sum = dBconnection.getRs().getString(4);
+                                        total = Double.parseDouble(sum) + total;
+                                    }
+                                    String workDate = dBconnection.getRs().getString(2);
+                                    int j = 0;
+                                    if (!fixColumnsSwitch.isSelected()) {
+                                        j = 2;
+                                    }
+
+                                    for (int i = j; i < datesByUsers.size(); i++) {
+                                        if (datesByUsers.get(i).equals(workDate)) {
+                                            specDataSummaryByUser.get(u).set(i, dBconnection.getRs().getString(3));
+                                            double sumValueDbl = Double.parseDouble(specDataSummaryByUser.get(u + 1).get(i));
+                                            String sumValue = specDataSummaryByUser.get(u).get(i);
+                                            if (sumValue.equals("")) {
+                                                sumValueDbl = 0;
+                                            } else {
+                                                sumValueDbl = Double.parseDouble(sumValue) + sumValueDbl;
+                                            }
+                                            specDataSummaryByUser.get(u + 1).set(i, String.valueOf(sumValueDbl));
+                                        }
+                                    }
+                                    counter += 1;
+                                    updateProgress(counter, size);
+                                }
+                                specDataSummaryByUser.get(u).set(row.size() - 2, sum);
+
+                            } catch (SQLException throwables) {
+                                throwables.printStackTrace();
+                            }
+                        }
+                        specDataSummaryByUser.get(users.size()).set(row.size() - 2, String.valueOf(total));
+
+                    } else {
+                        size = 100;
+                        counter = 100;
+                        updateProgress(counter, size);
+                    }
+                    dBconnection.queryClose();
+                    dBconnection.closeDB();
+                    summaryView.setItems(specDataSummaryByUser);
+                    if (fixColumnsSwitch.isSelected()) {
+                        summaryView.setSortPolicy(null);
+                        fixedSummaryView.setSortPolicy(null);
+                        fixedSummaryView.setItems(fixedSpecDataSummaryByUser);
+                        scrollBar.setVisible(fixedSummaryView.getItems().size() > 7);
+                        if (scrollBar.isVisible()) {
+                            summaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
+                            fixedSummaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
+                            scrollBar.setMax(fixedSummaryView.getItems().size() - 6);
                         }
                     }
                 });
@@ -2084,6 +2232,7 @@ public class TaskViewController {
                 Thread(summaryTableCalculate).
 
                 start();
+
     }
 
     private void summaryViewTablesLoadByUsers(String task) {
@@ -2114,6 +2263,7 @@ public class TaskViewController {
                         summaryView.getColumns().clear();
                         fixedSummaryView.getColumns().clear();
                         specDataSummaryByUser.clear();
+                        fixedSpecDataSummaryByUser.clear();
                         specDataSummary.clear();
                         ObservableList<String> row = FXCollections.observableArrayList();
                         ObservableList<String> fixedRow = FXCollections.observableArrayList();
@@ -2247,27 +2397,41 @@ public class TaskViewController {
                                 throwables.printStackTrace();
                             }
                             ObservableList<String> sumr = FXCollections.observableArrayList(row);
+                            ObservableList<String> fixedSumr = FXCollections.observableArrayList(row);
+
                             for (int i = 0; i < sumr.size(); i++) {
-                                if (i == 0) {
-                                    continue;
+                                if (!fixColumnsSwitch.isSelected()) {
+                                    if (i == 0) {
+                                        continue;
+                                    }
+                                    if (i == 1) {
+                                        sumr.set(i, "Итого");
+                                        continue;
+                                    }
+                                    sumr.set(i, "0.0");
+                                } else {
+                                    if (i == 1) {
+                                        fixedSumr.set(i, "Итого");
+                                    }
+                                    sumr.set(i, "0.0");
                                 }
-                                if (i == 1) {
-                                    sumr.set(i, "Итого");
-                                    continue;
-                                }
-                                sumr.set(i, "0.0");
+                            }
+                            if (fixColumnsSwitch.isSelected()) {
+                                fixedSpecDataSummaryByUser.add(fixedSumr);
                             }
                             specDataSummaryByUser.add(sumr);
+
                             double total = 0;
                             for (int u = 0; u < users.size(); u++) {
                                 user_fullname = users.get(u);
                                 ObservableList<String> r = FXCollections.observableArrayList(row);
                                 specDataSummaryByUser.add(u, r);
+
                                 if (fixColumnsSwitch.isSelected()) {
                                     ObservableList<String> fr = FXCollections.observableArrayList(fixedRow);
-                                    fixedSpecDataSummary.add(u, fr);
-                                    fixedSpecDataSummary.get(u).set(0, String.valueOf(u + 1));
-                                    fixedSpecDataSummary.get(u).set(1, user_fullname);
+                                    fixedSpecDataSummaryByUser.add(u, fr);
+                                    fixedSpecDataSummaryByUser.get(u).set(0, String.valueOf(u + 1));
+                                    fixedSpecDataSummaryByUser.get(u).set(1, user_fullname);
                                 } else {
                                     specDataSummaryByUser.get(u).set(0, String.valueOf(u + 1));
                                     specDataSummaryByUser.get(u).set(1, user_fullname);
@@ -2327,7 +2491,16 @@ public class TaskViewController {
                         dBconnection.closeDB();
                         summaryView.setItems(specDataSummaryByUser);
                         if (fixColumnsSwitch.isSelected()) {
-                            fixedSummaryView.setItems(fixedSpecDataSummary);
+                            summaryView.setSortPolicy(null);
+                            fixedSummaryView.setSortPolicy(null);
+                            fixedSummaryView.setItems(fixedSpecDataSummaryByUser);
+                            scrollBar.setVisible(fixedSummaryView.getItems().size() > 7);
+                            if (scrollBar.isVisible()) {
+                                summaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
+                                fixedSummaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
+                                scrollBar.setMax(fixedSummaryView.getItems().size() - 6);
+
+                            }
                         }
                     }
                 });
@@ -2355,12 +2528,21 @@ public class TaskViewController {
                 summaryView.getColumns().clear();
                 fixedSummaryView.getColumns().clear();
                 if (fixColumnsSwitch.isSelected()) {
+                    summaryView.setMouseTransparent(true);
+                    fixedSummaryView.setMouseTransparent(true);
+                    summaryView.setSortPolicy(null);
+                    fixedSummaryView.setSortPolicy(null);
                     summaryView.setLayoutX(320.6);
                     anchorPane.setLeftAnchor(summaryView, 320.6);
                 } else {
+                    summaryView.setMouseTransparent(false);
+                    fixedSummaryView.setMouseTransparent(false);
+                    summaryView.setFocusTraversable(true);
+                    summaryView.setSortPolicy(DEFAULT_SORT_POLICY);
                     summaryView.setLayoutX(19.6);
                     anchorPane.setLeftAnchor(summaryView, 19.6);
                 }
+                fixedSummaryView.setVisible(fixColumnsSwitch.isSelected());
                 if (mode.equals("showByStages")) {
                     if (hideEmpty.isSelected()) {
                         summaryViewTablesLoadHideEmpty(taskNumber);
@@ -2592,6 +2774,19 @@ public class TaskViewController {
         return dataSelect;
     }
 
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        TaskViewController that = (TaskViewController) o;
+        return Objects.equals(workNumber, that.workNumber);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(workNumber);
+    }
+
     private ObservableList specData(String k) {
         try {
             dBconnection.openDB();
@@ -2635,6 +2830,7 @@ public class TaskViewController {
         specData.clear();
         specDataSummary.clear();
         specDataSummaryByUser.clear();
+        fixedSpecDataSummaryByUser.clear();
         specDataExecutor.clear();
         taskField.clear();
         projectField.clear();
@@ -2643,7 +2839,7 @@ public class TaskViewController {
         contractField.clear();
         requestField.clear();
         userField.clear();
-        createDateField.clear(); 
+        createDateField.clear();
         requestDate.setValue(null);
 
         taskColWidth = "";

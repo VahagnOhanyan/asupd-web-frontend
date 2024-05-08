@@ -34,6 +34,7 @@ import org.springframework.stereotype.Component;
 import java.io.*;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.GregorianCalendar;
 import java.util.Properties;
 
@@ -42,7 +43,7 @@ import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 @RequiredArgsConstructor
 @Component
 @FxmlView("requestView.fxml")
-public class RequestViewController {
+public class RequestViewController implements Controller {
 
     @FXML
     private TextField customerField;
@@ -260,10 +261,22 @@ public class RequestViewController {
         });
     }
 
-    public void show(String title, String exemp) {
+    public void show(ArrayList<Object> history, int backCount, String title, String exemp) {
         initRequestView(exemp);
         setScrollBarBinding();
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 
@@ -1493,6 +1506,7 @@ public class RequestViewController {
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }
+
     public void actionClose(ActionEvent actionEvent) {
         Node source = (Node) actionEvent.getSource();
         Stage stage = (Stage) source.getScene().getWindow();

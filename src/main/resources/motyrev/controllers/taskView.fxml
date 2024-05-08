@@ -3,8 +3,8 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.*?>
+<?import motyrev.code.custom.*?>
 
-<?import motyrev.code.custom.ToggleSwitchCustom?>
 <AnchorPane fx:id="anchorPane" minHeight="-Infinity" minWidth="-Infinity" prefHeight="724.0" prefWidth="1310.0" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.TaskViewController">
     <children>
         <TextArea fx:id="noteTxt2" layoutX="421.0" layoutY="80.0" prefHeight="69.0" prefWidth="358.0" visible="false" AnchorPane.leftAnchor="421.0" AnchorPane.rightAnchor="531.0" AnchorPane.topAnchor="80.0" />
@@ -41,23 +41,20 @@
                 <Font name="System Bold" size="12.0" />
             </font>
         </Label>
-        <TextField fx:id="projectField" editable="false" layoutX="600.0" layoutY="15.0" prefHeight="25.0" prefWidth="210.0" AnchorPane.leftAnchor="600.0"
-                   AnchorPane.topAnchor="15.0"/>
+        <TextField fx:id="projectField" editable="false" layoutX="600.0" layoutY="15.0" prefHeight="25.0" prefWidth="210.0" AnchorPane.leftAnchor="600.0" AnchorPane.topAnchor="15.0" />
         <Label layoutX="860.0" layoutY="19.0" text="Автор" AnchorPane.leftAnchor="860.0" AnchorPane.topAnchor="19.0">
             <font>
-                <Font name="System Bold" size="12.0"/>
+                <Font name="System Bold" size="12.0" />
             </font>
-        </Label>       
-        <TextField fx:id="userField" editable="false" layoutX="920.0" layoutY="15.0" prefHeight="25.0" prefWidth="280.0" AnchorPane.leftAnchor="920.0"
-                   AnchorPane.topAnchor="15.0"/>  
+        </Label>
+        <TextField fx:id="userField" editable="false" layoutX="920.0" layoutY="15.0" prefHeight="25.0" prefWidth="280.0" AnchorPane.leftAnchor="920.0" AnchorPane.topAnchor="15.0" />
 
         <Label layoutX="860.0" layoutY="50.0" text="Дата создания" AnchorPane.leftAnchor="860.0" AnchorPane.topAnchor="50.0">
             <font>
-                <Font name="System Bold" size="12.0"/>
+                <Font name="System Bold" size="12.0" />
             </font>
-        </Label>       
-        <TextField fx:id="createDateField" editable="false" layoutX="1100.0" layoutY="46.0" prefHeight="25.0" prefWidth="100.0" AnchorPane.leftAnchor="1100.0"
-                   AnchorPane.topAnchor="46.0"/>  
+        </Label>
+        <TextField fx:id="createDateField" editable="false" layoutX="1100.0" layoutY="46.0" prefHeight="25.0" prefWidth="100.0" AnchorPane.leftAnchor="1100.0" AnchorPane.topAnchor="46.0" />
 
         <Label layoutX="15.0" layoutY="19.0" text="Задача" textFill="#ff4200" AnchorPane.leftAnchor="15.0" AnchorPane.topAnchor="19.0">
             <font>
@@ -108,7 +105,7 @@
                         </GridPane>
                     </content>
                 </TitledPane>
-                <TitledPane fx:id="summaryViewPane" prefHeight="403.0" prefWidth="3280.0" text="Подробно">
+                <TitledPane fx:id="summaryViewPane" prefWidth="3280.0" text="Подробно">
                     <content>
                         <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="397.0" prefWidth="3278.0">
                             <children>
@@ -119,8 +116,8 @@
                                 </Label>
                                 <ToggleSwitchCustom fx:id="fixColumnsSwitch" layoutX="631.0" layoutY="20.0" />
 
-                                <TableView fx:id="fixedSummaryView" visible="false" layoutX="19.6" layoutY="83.6" prefHeight="187.0" prefWidth="200.0" AnchorPane.bottomAnchor="45.0" AnchorPane.leftAnchor="19.6" AnchorPane.rightAnchor="950.0" AnchorPane.topAnchor="65.0" />
-                                <TableView fx:id="summaryView" layoutX="19.6" layoutY="83.6" prefHeight="187.0" prefWidth="960.0" AnchorPane.bottomAnchor="45.0" AnchorPane.leftAnchor="19.6" AnchorPane.rightAnchor="25.0" AnchorPane.topAnchor="65.0" />
+                                <TableView fx:id="fixedSummaryView" layoutX="19.6" layoutY="83.6" prefHeight="335.0" prefWidth="280.0" visible="false" AnchorPane.bottomAnchor="5.0" AnchorPane.leftAnchor="19.6" AnchorPane.topAnchor="55.0" GridPane.hgrow="ALWAYS" GridPane.vgrow="ALWAYS" />
+                                <TableView fx:id="summaryView" layoutX="19.6" layoutY="83.6" prefHeight="335.0" prefWidth="960.0" AnchorPane.bottomAnchor="5.0" AnchorPane.leftAnchor="19.6" AnchorPane.rightAnchor="25.0" AnchorPane.topAnchor="55.0" GridPane.hgrow="ALWAYS" GridPane.vgrow="ALWAYS" />
                                 <ComboBox fx:id="monthBox" disable="false" layoutX="876.0" layoutY="-2.0" prefHeight="31.0" prefWidth="108.0" promptText="Месяц" AnchorPane.rightAnchor="294.0" AnchorPane.topAnchor="-2.0" />
                                 <ComboBox fx:id="yearBox" disable="false" layoutX="990.0" layoutY="-2.0" prefHeight="31.0" prefWidth="76.0" promptText="Год" AnchorPane.rightAnchor="212.0" AnchorPane.topAnchor="-2.0" />
                                 <Button fx:id="btnShow" disable="true" layoutX="1085.0" layoutY="-2.0" mnemonicParsing="false" onAction="#show" prefHeight="31.0" prefWidth="107.0" text="Показать" AnchorPane.rightAnchor="86.0" AnchorPane.topAnchor="-2.0" />
@@ -131,8 +128,11 @@
                                 <RadioButton fx:id="allTime" disable="false" layoutX="206.0" layoutY="23.0" mnemonicParsing="false" prefHeight="31.0" prefWidth="137.0" text="Период задачи" AnchorPane.rightAnchor="934.8" AnchorPane.topAnchor="23.0" />
                                 <DatePicker fx:id="startDate" layoutX="30.0" layoutY="136.0" prefHeight="31.0" prefWidth="132.0" promptText="с" visible="false" />
                                 <DatePicker fx:id="endDate" layoutX="182.0" layoutY="136.0" prefHeight="31.0" prefWidth="132.0" visible="false" />
+                                <ScrollBar fx:id="scrollBar" layoutX="7.0" layoutY="89.0" orientation="VERTICAL" prefHeight="200.0" prefWidth="14.0" visible="false" />
+                                <ScrollBar fx:id="hScrollBar" layoutX="335.0" layoutY="282.0" prefHeight="14.0" prefWidth="910.0" visible="false" />
                             </children>
                         </AnchorPane>
+
                     </content>
                 </TitledPane>
                 <TitledPane fx:id="compareViewPane" prefHeight="403.0" prefWidth="3280.0" text="Сравнение">

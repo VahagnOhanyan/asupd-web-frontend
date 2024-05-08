@@ -24,6 +24,7 @@ import org.springframework.stereotype.Component;
 
 import java.sql.Date;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -32,7 +33,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Component
 @FxmlView("techAct.fxml")
-public class TechActController {
+public class TechActController implements Controller {
     @FXML
     public DatePicker periodStart;
     @FXML
@@ -131,7 +132,7 @@ public class TechActController {
         }
     }
 
-    public void show(String title, String exemp) {
+    public void show(ArrayList<Object> history, int backCount, String title, String exemp) {
         formClear();
         statusBox.getItems().addAll(statusRepository.findAll().stream().filter(e -> e.getStatusHierarchy() != null).map(StatusEntity::getStatusName).collect(Collectors.toList()));
         if (title.contains("Добавить")) {
@@ -141,6 +142,20 @@ public class TechActController {
         }
         btnSave.setText(title);
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+
+
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 

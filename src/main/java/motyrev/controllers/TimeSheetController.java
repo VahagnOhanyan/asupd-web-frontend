@@ -5,6 +5,7 @@ import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.fxml.FXML;
+import javafx.geometry.Orientation;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -13,6 +14,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
 import javafx.scene.text.Text;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -51,7 +53,7 @@ import static motyrev.controllers.AlertController.AlertType.INFO;
 @Component
 @Scope("prototype")
 @FxmlView("timeSheet.fxml")
-public class TimeSheetController {
+public class TimeSheetController implements Controller {
     @FXML
     public Group diffBox;
 
@@ -61,6 +63,8 @@ public class TimeSheetController {
     public TextField totalForMonth;
     @FXML
     public ToggleSwitchCustom fixColumns;
+    @FXML
+    public ScrollBar scrollBar;
     @FXML
     private Button reportTimeSheet;
     @FXML
@@ -173,7 +177,7 @@ public class TimeSheetController {
     private final DialogController dialogController;
 
     String[] stages = {"Работы по бэк-офису", "Отпуск", "Больничный", "Обучение", "IDLE", "", "Отпуск без сохранения з/п"};
-
+    ArrayList<Object> history;
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
@@ -185,6 +189,9 @@ public class TimeSheetController {
     private final YearsRangeRepository yearsRangeRepository;
     private int startYear = 2018;
     private int curYear = LocalDate.now().getYear();
+    private int backCount;
+    private String css = "";
+    private TimeSheetController previousCell;
 
     @FXML
     private void initialize() {
@@ -207,7 +214,7 @@ public class TimeSheetController {
             if (fixColumns.isSelected()) {
                 timeSheetView.setLayoutX(366);
                 anchorPane.setLeftAnchor(timeSheetView, 366.0);
-            }else{
+            } else {
                 timeSheetView.setLayoutX(15);
                 anchorPane.setLeftAnchor(timeSheetView, 15.0);
             }
@@ -421,17 +428,39 @@ public class TimeSheetController {
         startYear = Integer.parseInt(yearsRange.get(0).getStartYear());
         for (int i = startYear; i <= curYear; i++) {
             yearBox.getItems().add(String.valueOf(i));
-        }
 
+        }
+        css = this.getClass().getResource("/css/hideScroll.css").toExternalForm();
+        anchorPane.getStylesheets().add(css);
+        scrollBar.setMin(0);
+        scrollBar.setOrientation(Orientation.VERTICAL);
+        scrollBar.valueProperty().addListener((observable, oldValue, newValue) -> {
+            fixedTimeSheetView.scrollTo(newValue.intValue());
+            timeSheetView.scrollTo(newValue.intValue());
+        });
     }
 
-    public void show(String title, String s, GregorianCalendar date) {
+    public void show(ArrayList<Object> history, int backCount, String title, String s, GregorianCalendar date) {
         System.out.println("user: " + s);
         stage.setTitle(title);
         initTimeSheet(s, date);
         stage.setOnCloseRequest(arg0 -> formClear());
+        this.backCount = backCount;
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
         stage.showAndWait();
 
+
+    }
+
+    @Override
+    public void showThis() {
+        stage.showAndWait();
     }
 
     public void openExportToExcelWindow() {
@@ -439,20 +468,20 @@ public class TimeSheetController {
     }
 
     private void setExportToExcelStage() {
-        fxWeaver.loadController(TimeSheetReportController.class).show(user, date);
+        fxWeaver.loadController(TimeSheetReportController.class).show(history, backCount, user, date);
     }
 
     public void showComments() {
-        fxWeaver.loadController(CommentsController.class).show("Мои комментарии", workNum, workStage, user);
+        fxWeaver.loadController(CommentsController.class).show(history, backCount, "Мои комментарии", workNum, workStage, user);
     }
 
     public void showApproveHistory() {
-        fxWeaver.loadController(ApproveController.class).show("История согласования", user, sdf5.format(date.getTime()), sdf4.format(date.getTime()));
+        fxWeaver.loadController(ApproveController.class).show(history, backCount, "История согласования", user, sdf5.format(date.getTime()), sdf4.format(date.getTime()));
 
     }
 
     public void showTaskPane() {
-        fxWeaver.loadController(TaskPaneController.class).show("Выбор задачи", user, this);
+        fxWeaver.loadController(TaskPaneController.class).show(history, backCount, "Выбор задачи", user, this);
     }
 
     private void editState() {
@@ -1396,12 +1425,12 @@ public class TimeSheetController {
 
         timeSheetView.getSelectionModel().setCellSelectionEnabled(true);
         timeSheetView.getColumns().clear();
-        timeSheetView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
+        timeSheetView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
         fixedTimeSheetView.getSelectionModel().setCellSelectionEnabled(true);
         fixedTimeSheetView.getColumns().clear();
         fixedTimeSheetView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
         TableColumn tableCol1 = new TableColumn("Задача");
-       // tableCol1.setCellFactory(c -> new FixedTableCell());
+        // tableCol1.setCellFactory(c -> new FixedTableCell());
         if (taskColWidth.equals("")) {
             tableCol1.setPrefWidth(200);
         } else {
@@ -1558,10 +1587,10 @@ public class TimeSheetController {
         tableCol4.widthProperty().addListener((observable, oldValue, newValue) -> {
             procStartColWidth = newValue.toString();
         });
-        if(fixColumns.isSelected()) {
+        if (fixColumns.isSelected()) {
             fixedTimeSheetView.getColumns().addAll(tableCol1, tableCol2, tableCol3);
             timeSheetView.getColumns().addAll(tableCol4);
-        }else{
+        } else {
             timeSheetView.getColumns().addAll(tableCol1, tableCol2, tableCol3, tableCol4);
         }
 
@@ -1591,8 +1620,7 @@ public class TimeSheetController {
 
                         WeekEndCell w = WeekEndCell.createStringEditCell();
                         w.setStyle("-fx-alignment: CENTER;  -fx-background-color:#fce4d6;");
-                        w.setOnMouseClicked(null);
-
+                        w.setTextFill(Color.RED);
                         return w;
                     });
                 } else {
@@ -1602,7 +1630,8 @@ public class TimeSheetController {
                 tableColumn.setCellFactory(column ->
                 {
                     WeekEndCell w = WeekEndCell.createStringEditCell();
-                    w.setOnMouseClicked(null);
+                    w.setTextFill(Color.RED);
+
                     return w;
                 });
             } else if (CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), i) &&
@@ -1690,7 +1719,16 @@ public class TimeSheetController {
         timeSheetView.getColumns().addAll(tableCol5);
         //Добавление данных в TableView
         timeSheetView.setItems(timeSheetList.getTimesheetlist());
-        fixedTimeSheetView.setItems(timeSheetList.getTimesheetlist());
+
+        if (fixColumns.isSelected()) {
+            fixedTimeSheetView.setItems(timeSheetList.getTimesheetlist());
+            scrollBar.setVisible(fixedTimeSheetView.getItems().size() > 15);
+            if (scrollBar.isVisible()) {
+                timeSheetView.getStyleClass().add("without-vertical-scroll");
+                fixedTimeSheetView.getStyleClass().add("without-vertical-scroll");
+                scrollBar.setMax(fixedTimeSheetView.getItems().size() - 14);
+            }
+        }
         //timeSheetView.setSelectionModel(null);
     }
 
@@ -1994,10 +2032,10 @@ public class TimeSheetController {
             try {
                 if (replace.equals("") || (Double.parseDouble(replace) > 0 && Double.parseDouble(replace) <= 16)) {
 
-                    if(!checkIntensity(column, oldValue, replace, event.getRowValue()))
+                    if (!checkIntensity(column, oldValue, replace, event.getRowValue()))
                         setAlertStage("Списание часов закрыто", null,
                                 "Статус задачи 'Утверждена'", INFO, null);
-                    else{
+                    else {
                         switch (event.getTablePosition().getColumn()) {
                             case 4:
                                 oldValue = event.getRowValue().getDay1();
@@ -2518,6 +2556,7 @@ public class TimeSheetController {
         }
         dBconnection.closeDB();
     }
+
     private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
 
         dialogController.show(title, header, content, dialogType);
@@ -2528,11 +2567,12 @@ public class TimeSheetController {
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }
+
     public void actionClose(ActionEvent actionEvent) {
         Node source = (Node) actionEvent.getSource();
         Stage stage = (Stage) source.getScene().getWindow();
         stage.hide();
-    }   
+    }
 
     private void setDialogStage(String title, String header, String content) {
         System.out.println(++count);

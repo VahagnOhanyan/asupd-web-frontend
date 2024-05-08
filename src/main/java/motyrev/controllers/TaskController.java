@@ -39,7 +39,7 @@ import static java.time.LocalDate.parse;
 @RequiredArgsConstructor
 @Component
 @FxmlView("task.fxml")
-public class TaskController {
+public class TaskController implements Controller {
     @FXML
     public ComboBox statusBox;
     @FXML
@@ -331,7 +331,7 @@ public class TaskController {
 
     }
 
-    public void show(String title, String exemp) {
+    public void show(ArrayList<Object> history, int backCount, String title, String exemp) {
         formClear();
 
         customers.clear();
@@ -396,6 +396,20 @@ public class TaskController {
             setData(exemp, title);
         }
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+
+
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 

@@ -6,9 +6,8 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
+import javafx.scene.control.*;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.GridPane;
@@ -29,11 +28,12 @@ import java.awt.*;
 import java.io.*;
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.util.ArrayList;
 
 @RequiredArgsConstructor
 @Component
 @FxmlView("periodReport.fxml")
-public class PeriodReportController {
+public class PeriodReportController implements Controller {
 
     @FXML
     private Button btnGenerate;
@@ -151,9 +151,23 @@ public class PeriodReportController {
         });
     }
 
-    public void show(String title) {
+    public void show(ArrayList<Object> history, int backCount, String title) {
         addData();
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+
+
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 
@@ -445,7 +459,7 @@ public class PeriodReportController {
                 fileOut = new FileOutputStream(contractNumber + "_отчет_на_конец_" + periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "_" + year + ".xls");
             }
             wb.write(fileOut);
-            alertController.show(null, null,"Отчёт сохранён в каталоге 'Документы'", null, null);
+            alertController.show(null, null, "Отчёт сохранён в каталоге 'Документы'", null, null);
             fileOut.close();
             inp.close();
 
@@ -754,7 +768,7 @@ public class PeriodReportController {
                 fileOut = new FileOutputStream(contractNumber + "_отчет_на_конец_" + periodBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "_" + year + ".xls");
             }
             wb.write(fileOut);
-            alertController.show(null, null,"Отчёт сохранён в каталоге 'Документы'", AlertController.AlertType.INFO, null);
+            alertController.show(null, null, "Отчёт сохранён в каталоге 'Документы'", AlertController.AlertType.INFO, null);
             fileOut.close();
             inp.close();
 
@@ -905,6 +919,7 @@ public class PeriodReportController {
             }
         }
     }
+
     private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
 
         dialogController.show(title, header, content, dialogType);
@@ -915,6 +930,7 @@ public class PeriodReportController {
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }
+
     private void formClear() {
         data.clear();
         dataSelect.clear();

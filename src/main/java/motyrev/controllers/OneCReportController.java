@@ -9,6 +9,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.TreeItem;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
@@ -31,6 +32,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -41,7 +43,7 @@ import static motyrev.controllers.AlertController.AlertType.INFO;
 @RequiredArgsConstructor
 @Component
 @FxmlView("oneCReport.fxml")
-public class OneCReportController {
+public class OneCReportController implements Controller {
     @FXML
     public BorderPane anchorPane;
     @FXML
@@ -52,6 +54,8 @@ public class OneCReportController {
     private final FxWeaver fxWeaver;
     private final OnecImportedRepository onecImportedRepository;
     private final AlertController alertController;
+    ArrayList<Object> history;
+    private int backCount;
 
     @FXML
     private void initialize() {
@@ -77,11 +81,25 @@ public class OneCReportController {
         }
     }
 
-    public void show(String title) {
+    public void show(ArrayList<Object> history, int backCount, String title) {
         stage.setTitle(title);
+        this.backCount = backCount;
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
         stage.showAndWait();
+
+
     }
 
+    @Override
+    public void showThis() {
+        stage.showAndWait();
+    }
 
     public void openExportToExcelWindow() {
         setExportToExcelStage();
@@ -89,7 +107,7 @@ public class OneCReportController {
 
     private void setExportToExcelStage() {
 
-        fxWeaver.loadController(ExportToExcelController.class).show("Выгрузить в Excel");
+        fxWeaver.loadController(ExportToExcelController.class).show(history, backCount, "Выгрузить в Excel");
 
     }
 
@@ -99,7 +117,7 @@ public class OneCReportController {
 
     private void setImportOneCReportStage() {
 
-        fxWeaver.loadController(ImportOneCReportController.class).show("Загрузить 1С файл");
+        fxWeaver.loadController(ImportOneCReportController.class).show(history, backCount, "Загрузить 1С файл");
 
     }
 

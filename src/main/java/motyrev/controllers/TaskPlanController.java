@@ -9,6 +9,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TreeItem;
 import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.GridPane;
@@ -29,7 +30,7 @@ import static java.util.stream.Collectors.*;
 @RequiredArgsConstructor
 @Component
 @FxmlView("taskPlan.fxml")
-public class TaskPlanController {
+public class TaskPlanController implements Controller {
     @FXML
     public TableView<TaskPlanEntity> executorView;
     @FXML
@@ -65,10 +66,24 @@ public class TaskPlanController {
         stage.initModality(Modality.WINDOW_MODAL);
     }
 
-    public void show(String title, String exemp) {
+    public void show(ArrayList<Object> history, int backCount, String title, String exemp) {
         stage.setResizable(true);
         addData(exemp);
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+
+
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 
@@ -179,46 +194,46 @@ public class TaskPlanController {
                 }
             }
 
-         //   if (task.get().getMigrated() == null || !task.get().getMigrated() || isRemoved) {
-                List<StageEntity> stageEntityList = stageRepository.findByTaskId(task.get());
-                for (StageEntity se :
-                        stageEntityList) {
-                    List<StageDailyEntity> stageDailyEntityList = stageDailyRepository.findByStageId(se);
-                    for (StageDailyEntity sde :
-                            stageDailyEntityList) {
-                        Optional<DailyWorkEntity> dailyWorkEntity = dailyWorkRepository.findByDailyWorkId(sde.getDailyWorkId().getDailyWorkId());
-                        dailyWorkEntity.ifPresent(dailyWorkEntityList::add);
+            //   if (task.get().getMigrated() == null || !task.get().getMigrated() || isRemoved) {
+            List<StageEntity> stageEntityList = stageRepository.findByTaskId(task.get());
+            for (StageEntity se :
+                    stageEntityList) {
+                List<StageDailyEntity> stageDailyEntityList = stageDailyRepository.findByStageId(se);
+                for (StageDailyEntity sde :
+                        stageDailyEntityList) {
+                    Optional<DailyWorkEntity> dailyWorkEntity = dailyWorkRepository.findByDailyWorkId(sde.getDailyWorkId().getDailyWorkId());
+                    dailyWorkEntity.ifPresent(dailyWorkEntityList::add);
+                }
+            }
+            Map<String, Double> sumIntensityByUser = dailyWorkEntityList.stream().collect(groupingBy(k -> k.getUserId().getUserIdNumber(), summingDouble(DailyWorkEntity::getDailyIntensity)));
+            for (Map.Entry<String, Double> i :
+                    sumIntensityByUser.entrySet()) {
+                if (i.getValue() > 0.0) {
+                    Optional<UserEntity> user = userRepository.findByUserIdNumber(i.getKey());
+                    if (user.isPresent()) {
+                        Optional<TaskPlanEntity> taskPlan = taskPlanRepository.findByTaskIdAndUserId(task.get(), user.get());
+                        if (!taskPlan.isPresent()) {
+                            TaskPlanEntity taskPlanEntity = new TaskPlanEntity();
+                            taskPlanEntity.setUserId(user.get());
+                            taskPlanEntity.setTaskId(task.get());
+                            taskPlanEntity.setPlanIntensity(0.0);
+                            taskPlanEntity.setPlanIntensityOut(0.0);
+                            taskPlanEntity.setFactIntensity(i.getValue());
+                            taskPlanEntity.setDateStart(Date.valueOf(LocalDate.now()));
+                            taskPlanEntity.setIsCurrentExecutor(false);
+                            taskPlanRepository.save(taskPlanEntity);
+                        } else {
+                            taskPlanRepository.updateFactIntensityByTaskPlanId(i.getValue(), taskPlan.get().getTaskPlanId());
+                        }
+
                     }
                 }
-                Map<String, Double> sumIntensityByUser = dailyWorkEntityList.stream().collect(groupingBy(k -> k.getUserId().getUserIdNumber(), summingDouble(DailyWorkEntity::getDailyIntensity)));
-                for (Map.Entry<String, Double> i :
-                        sumIntensityByUser.entrySet()) {
-                    if (i.getValue() > 0.0) {
-                        Optional<UserEntity> user = userRepository.findByUserIdNumber(i.getKey());
-                        if (user.isPresent()) {
-                            Optional<TaskPlanEntity> taskPlan = taskPlanRepository.findByTaskIdAndUserId(task.get(), user.get());
-                            if (!taskPlan.isPresent()) {
-                                TaskPlanEntity taskPlanEntity = new TaskPlanEntity();
-                                taskPlanEntity.setUserId(user.get());
-                                taskPlanEntity.setTaskId(task.get());
-                                taskPlanEntity.setPlanIntensity(0.0);
-                                taskPlanEntity.setPlanIntensityOut(0.0);
-                                taskPlanEntity.setFactIntensity(i.getValue());
-                                taskPlanEntity.setDateStart(Date.valueOf(LocalDate.now()));
-                                taskPlanEntity.setIsCurrentExecutor(false);
-                                taskPlanRepository.save(taskPlanEntity);
-                            } else {
-                                taskPlanRepository.updateFactIntensityByTaskPlanId(i.getValue(), taskPlan.get().getTaskPlanId());
-                            }
+            }
+            dailyWorkEntityList.clear();
+            sumIntensityByUser.clear();
+            taskRepository.updateMigratedByTaskId(true, task.get().getTaskId());
 
-                        }
-                    }
-               }
-                dailyWorkEntityList.clear();
-                sumIntensityByUser.clear();
-                taskRepository.updateMigratedByTaskId(true, task.get().getTaskId());
-
-       //     }
+            //     }
             List<TaskPlanEntity> taskPlanList = taskPlanRepository.findByTaskId(task.get());
             double sumPlan = taskPlanList.stream().map(TaskPlanEntity::getFactIntensity).reduce(0.0, Double::sum);
             fact_intensity_total.setText(String.valueOf(sumPlan));

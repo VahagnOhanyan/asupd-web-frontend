@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.*?>
 
-<?import javafx.scene.Group?>
 <?import motyrev.code.custom.ToggleSwitchCustom?>
 <AnchorPane fx:id="anchorPane" minHeight="-Infinity" minWidth="-Infinity" prefHeight="824.0" prefWidth="1310.0" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.TimeSheetController">
     <children>
@@ -28,10 +28,9 @@
                 <Font name="System Bold" size="12.0" />
             </font>
         </Label>
-        <ToggleSwitchCustom fx:id="fixColumns" layoutX="15.0" layoutY="155.0" />
+       <ToggleSwitchCustom fx:id="fixColumns" layoutX="15.0" layoutY="155.0" />
         <TableView fx:id="fixedTimeSheetView" layoutX="15.0" layoutY="186.0" prefHeight="582.0" prefWidth="350.0" visible="false" AnchorPane.leftAnchor="15.0" AnchorPane.rightAnchor="945.0" AnchorPane.topAnchor="186.0" />
         <TableView fx:id="timeSheetView" layoutX="15.0" layoutY="186.0" prefHeight="582.0" prefWidth="930.0" AnchorPane.leftAnchor="15.0" AnchorPane.rightAnchor="14.0" AnchorPane.topAnchor="186.0" />
-        <!--  <TableView fx:id="diffView" layoutX="15.0" layoutY="386.0" prefHeight="250.0" prefWidth="1270.0" AnchorPane.bottomAnchor="60.0" AnchorPane.leftAnchor="15.0" AnchorPane.rightAnchor="15.0" AnchorPane.topAnchor="186.0" />-->
         <Group fx:id="diffBox" visible="false" AnchorPane.bottomAnchor="14.0" AnchorPane.rightAnchor="15.0">
             <Label layoutX="963.0" layoutY="714.0" text="Отраб" AnchorPane.bottomAnchor="92.39999999999998" AnchorPane.rightAnchor="311.0">
                 <font>
@@ -112,5 +111,6 @@
         <Button fx:id="backBtn" disable="true" layoutX="15.0" layoutY="78.0" mnemonicParsing="false" onAction="#actionChangeDate" prefHeight="31.0" prefWidth="89.0" text="&lt; назад" AnchorPane.leftAnchor="15.0" AnchorPane.topAnchor="78.0" />
         <Button fx:id="forwardBtn" disable="true" layoutX="113.0" layoutY="78.0" mnemonicParsing="false" onAction="#actionChangeDate" prefHeight="31.0" prefWidth="89.0" text="вперед &gt;" AnchorPane.leftAnchor="113.0" AnchorPane.topAnchor="78.0" />
         <Button fx:id="btnTask" disable="true" layoutX="409.0" layoutY="78.0" mnemonicParsing="false" onAction="#showTaskPane" prefHeight="31.0" prefWidth="27.0" text="+" AnchorPane.leftAnchor="409.0" AnchorPane.topAnchor="78.0" />
+      <ScrollBar fx:id="scrollBar" visible="false" layoutX="7.0" layoutY="186.0" orientation="VERTICAL" prefHeight="500.0" prefWidth="14.0" />
     </children>
 </AnchorPane>

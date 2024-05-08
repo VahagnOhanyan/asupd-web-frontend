@@ -5,8 +5,12 @@ import javafx.scene.control.ListCell;
 import motyrev.controllers.TechActLinkController;
 import net.rgielen.fxweaver.core.FxWeaver;
 
+import java.util.ArrayList;
+
 public class ListButtonCell extends ListCell<String> {
     private final FxWeaver fxWeaver;
+    ArrayList<Object> history;
+    private int backCount;
 
     public ListButtonCell(FxWeaver fxWeaver) {
         this.fxWeaver = fxWeaver;
@@ -33,7 +37,7 @@ public class ListButtonCell extends ListCell<String> {
     }
 
     private void setTechActLinkStage(String techActNumber) {
-        fxWeaver.loadController(TechActLinkController.class).show("Привязка задач", techActNumber, "");
+        fxWeaver.loadController(TechActLinkController.class).show(null, 0, "Привязка задач", techActNumber, "");
     }
 
 

@@ -23,6 +23,7 @@ import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
 import java.sql.*;
+import java.util.ArrayList;
 
 import static javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY;
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
@@ -30,7 +31,7 @@ import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 @RequiredArgsConstructor
 @Component
 @FxmlView("sheetConfig.fxml")
-public class SheetController {
+public class SheetController implements Controller {
     @FXML
     private Label lblSn;
     @FXML
@@ -78,13 +79,25 @@ public class SheetController {
         });
     }
 
-    public void show(String title, String prevNode, String workId) {
+    public void show(ArrayList<Object> history, int backCount, String title, String prevNode, String workId) {
         stage.setTitle(title);
         if (prevNode.equals("Обменные файлы")) {
             addData(workId);
         } else {
             setData(workId);
         }
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 
@@ -422,6 +435,7 @@ public class SheetController {
         // worksView.refresh();
         dBconnection.closeDB();
     }
+
     private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
 
         dialogController.show(title, header, content, dialogType);
@@ -432,6 +446,7 @@ public class SheetController {
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }
+
     private void formClear() {
         data.clear();
         dataSelect.clear();

@@ -19,11 +19,12 @@ import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 
 @RequiredArgsConstructor
 @Component
 @FxmlView("user.fxml")
-public class UserController {
+public class UserController implements Controller {
 
     @FXML
     private Button btnSave;
@@ -71,6 +72,8 @@ public class UserController {
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
+    ArrayList<Object> history;
+    private int backCount;
 
     @FXML
     private void initialize() {
@@ -86,13 +89,26 @@ public class UserController {
 
     }
 
-    public void show(String title, String exemp) {
+    public void show(ArrayList<Object> history, int backCount, String title, String exemp) {
         if (title.contains("Добавить")) {
             addData();
         } else {
             setData(exemp);
         }
         stage.setTitle(title);
+        this.backCount = backCount;
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 
@@ -365,6 +381,7 @@ public class UserController {
         idNumber = null;
 
     }
+
     private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
 
         dialogController.show(title, header, content, dialogType);
@@ -375,6 +392,7 @@ public class UserController {
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }
+
     public void actionClose(ActionEvent actionEvent) {
         Node source = (Node) actionEvent.getSource();
         Stage stage = (Stage) source.getScene().getWindow();
@@ -387,7 +405,7 @@ public class UserController {
     }
 
     private void setAccessStage() {
-        fxWeaver.loadController(AccessController.class).show(idNumber);
+        fxWeaver.loadController(AccessController.class).show(history, backCount, idNumber);
 
     }
 }

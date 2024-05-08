@@ -23,13 +23,15 @@ import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
 
+import java.util.ArrayList;
+
 import static javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY;
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 
 @Component
 @RequiredArgsConstructor
 @FxmlView("comments.fxml")
-public class CommentsController {
+public class CommentsController implements Controller {
 
     @FXML
     private Label lblTask;
@@ -68,11 +70,33 @@ public class CommentsController {
         stage.initModality(Modality.WINDOW_MODAL);
     }
 
-    public void show(String title, String workNum, String workStage, String user) {
+    public void show(ArrayList<Object> history, int backCount, String title, String workNum, String workStage, String user) {
         addData(workNum, workStage, user);
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+
+
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
+
     public void copyToClip() {
 
         if (!commentsView.getSelectionModel().isEmpty()) {
@@ -206,9 +230,11 @@ public class CommentsController {
                 break;
         }
     }
+
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }
+
     private void formClear() {
         commentsView.getColumns().clear();
         data.clear();

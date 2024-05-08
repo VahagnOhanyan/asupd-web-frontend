@@ -20,11 +20,12 @@ import motyrev.code.DBconnection;
 import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 
 @RequiredArgsConstructor
 @Component
 @FxmlView("userAccess.fxml")
-public class UserAccessController {
+public class UserAccessController implements Controller {
 
     @FXML
     private Button btnSave;
@@ -64,9 +65,23 @@ public class UserAccessController {
         );
     }
 
-    public void show(String title, String exemp) {
+    public void show(ArrayList<Object> history, int backCount, String title, String exemp) {
         addData(exemp);
         stage.setTitle(title);
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        System.out.println("-------------");
+        System.out.println("history: " + history);
+        System.out.println("backCount: " + backCount);
+        System.out.println("-------------");
+        stage.showAndWait();
+
+
+    }
+
+    @Override
+    public void showThis() {
         stage.showAndWait();
     }
 
@@ -178,6 +193,7 @@ public class UserAccessController {
         }
         return null;
     }
+
     private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
 
         dialogController.show(title, header, content, dialogType);
@@ -188,6 +204,7 @@ public class UserAccessController {
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }
+
     public void formClear() {
         data.clear();
         dataSelectSource.clear();

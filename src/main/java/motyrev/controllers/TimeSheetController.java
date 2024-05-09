@@ -1628,7 +1628,14 @@ public class TimeSheetController implements Controller {
 
                         WeekEndCell w = WeekEndCell.createStringEditCell();
                         w.setStyle("-fx-alignment: CENTER;  -fx-background-color:#fce4d6;");
-                        w.setTextFill(Color.RED);
+                        w.setOnMouseClicked(e -> {
+                            w.setStyle("-fx-alignment: CENTER;  -fx-background-color:#f60d13;");
+                        });
+                        w.focusedProperty().addListener((obs, wasFocused, isNowFocused) -> {
+                            if (!isNowFocused) {
+                                w.setStyle("-fx-alignment: CENTER;  -fx-background-color:#fce4d6;");
+                            }
+                        });
                         return w;
                     });
                 } else {
@@ -1638,8 +1645,6 @@ public class TimeSheetController implements Controller {
                 tableColumn.setCellFactory(column ->
                 {
                     WeekEndCell w = WeekEndCell.createStringEditCell();
-                    w.setTextFill(Color.RED);
-
                     return w;
                 });
             } else if (CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), i) &&

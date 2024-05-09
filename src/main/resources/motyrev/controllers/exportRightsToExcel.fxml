@@ -12,7 +12,7 @@
         <RadioButton fx:id="byUser" layoutX="289.0" layoutY="20.0" mnemonicParsing="false" prefHeight="17.0" prefWidth="190.0" text="По сотрудникам" toggleGroup="$toggleGroup"/>
 
         <TableView fx:id="tableView" layoutX="20.0" layoutY="57.0" prefHeight="412.0" prefWidth="460.0" />
-        <Button layoutX="19.0" layoutY="488.0" mnemonicParsing="false" onAction="#exportRightsToExcel" prefHeight="27.0" prefWidth="87.0" text="Выгрузить" />
+        <Button fx:id="exportRights" layoutX="19.0" layoutY="488.0" mnemonicParsing="false" onAction="#exportRightsToExcel" prefHeight="27.0" prefWidth="87.0" text="Выгрузить" />
 
 
     </children>

@@ -89,6 +89,8 @@ public class ExportRightsToExcelController implements Controller {
     public RadioButton byUser;
     @FXML
     public TableView<Item> tableView;
+    @FXML
+    public Button exportRights;
     FileOutputStream fileOut = null;
     private String filePath;
     String path = System.getProperty("user.home") + File.separator + "Documents" + File.separator;
@@ -135,6 +137,7 @@ public class ExportRightsToExcelController implements Controller {
         for (Item item : source) {
             item.selectedProperty().addListener((ObservableValue<? extends Boolean> observable, Boolean oldValue, Boolean newValue) -> {
                 System.out.println(item.getName() + " selected: " + newValue);
+                exportRights.setDisable(!item.isSelected());
             });
         }
         TableColumn<Item, String> col = new TableColumn<>("");
@@ -147,7 +150,7 @@ public class ExportRightsToExcelController implements Controller {
                 item.selected.set(checkBox.isSelected());
             }
         });
-
+        exportRights.setDisable(!checkBox.isSelected());
         col2.setGraphic(checkBox);
         tableView.getColumns().addAll(col, col2);
         col.setCellValueFactory(v -> new SimpleStringProperty(v.getValue().getName()));

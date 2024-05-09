@@ -5,7 +5,7 @@
 
 <AnchorPane fx:id="anchorPane" prefHeight="535.0" prefWidth="500.0" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.ExportCommentsToExcelController">
     <children>
-        <TableView fx:id="tableView" layoutX="20.0" layoutY="57.0" prefHeight="412.0" prefWidth="460.0" />
+        <TableView fx:id="tableView" layoutX="20.0" layoutY="57.0" prefHeight="412.0" prefWidth="460.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0"  AnchorPane.topAnchor="20.0" AnchorPane.bottomAnchor="65.0"/>
         <Button fx:id="exportComments" layoutX="19.0" layoutY="488.0" mnemonicParsing="false" onAction="#exportCommentsToExcel" disable="true" prefHeight="27.0" prefWidth="87.0" text="Выгрузить" />
     </children>
 </AnchorPane>

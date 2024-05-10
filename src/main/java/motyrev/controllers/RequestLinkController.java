@@ -45,7 +45,7 @@ public class RequestLinkController implements Controller {
     @FXML
     private Button btnSave;
     @FXML
-    private ListSelectionView taskView;
+    private ListSelectionView<String> taskView;
     @FXML
     public ListSelectionView<String> techActView;
     @FXML
@@ -62,8 +62,10 @@ public class RequestLinkController implements Controller {
     private final DialogController dialogController;
     private final AlertController alertController;
 
-    private ObservableList<ObservableList<String>> dataSelectSource = FXCollections.observableArrayList();
-    private ObservableList<ObservableList<String>> dataSelectTarget = FXCollections.observableArrayList();
+    private ObservableList<String> dataSelectSource = FXCollections.observableArrayList();
+    private ObservableList<String> dataSelectSourceTA = FXCollections.observableArrayList();
+    private ObservableList<String> dataSelectTarget = FXCollections.observableArrayList();
+    private ObservableList<String> dataSelectTargetTA = FXCollections.observableArrayList();
 
     private final DBconnection dBconnection;
 
@@ -88,23 +90,27 @@ public class RequestLinkController implements Controller {
 
         taskView.setSourceHeader(new Label("Свободные задачи"));
         taskView.setTargetHeader(new Label("Задачи в заявке"));
-        techActView.setSourceHeader(new Label("Свободные ТехАкты"));
-        techActView.setTargetHeader(new Label("ТехАкты в заявке"));
 
         fldSearch.textProperty().addListener((observable, oldValue, newValue) ->
                 taskView.getSourceItems().setAll(filterList(dataSelectSource, newValue)));
+        techActView.setSourceHeader(new Label("Свободные ТехАкты"));
+        techActView.setTargetHeader(new Label("ТехАкты в заявке"));
+
     }
 
-    private ObservableList<ObservableList<String>> filterList(ObservableList<ObservableList<String>> list, String searchText) {
-        ObservableList<ObservableList<String>> filteredList = FXCollections.observableArrayList();
-        if (searchText.trim().equals("")) {
-            return dataSelectSource;
+    private ObservableList<String> filterList(ObservableList<String> list, String searchText) {
+        System.out.println("list :" + list);
+        System.out.println("searchText :" + searchText);
+        ObservableList<String> filteredList = FXCollections.observableArrayList();
+        if (searchText.trim().isEmpty()) {
+            return list;
         }
-        for (ObservableList<String> l : list) {
-            for (String txt : l) {
-                if (txt.toLowerCase().contains(searchText.toLowerCase())) {
-                    filteredList.add(l);
-                }
+        for (String l : list) {
+
+            if (l.toLowerCase().contains(searchText.toLowerCase())) {
+                System.out.println("1111111111111111111111111111111");
+                filteredList.add(l);
+
             }
         }
         return filteredList;
@@ -116,10 +122,6 @@ public class RequestLinkController implements Controller {
         if (history != null) {
             history.add(history.size() - backCount + 1, this);
         }
-        System.out.println("-------------");
-        System.out.println("history: " + history);
-        System.out.println("backCount: " + backCount);
-        System.out.println("-------------");
         stage.showAndWait();
 
 
@@ -150,14 +152,14 @@ public class RequestLinkController implements Controller {
         request.ifPresent(requestEntity -> requestNumber = requestEntity.getRequestNumber());
         request.ifPresent(requestEntity -> contractId = String.valueOf(requestEntity.getContractId().getContractId()));
         lblRequest.setText("Номер заявки: " + requestNumber);
-        taskView.getSourceItems().setAll(dataSource("SELECT t.task_number, t.task_name FROM public.task t " +
+        taskView.getSourceItems().setAll(dataSource("task", "SELECT t.task_number, t.task_name FROM public.task t " +
                 "join public.project p on p.project_id = t.project_id " +
                 "join public.contract_project cp on cp.project_id = p.project_id " +
                 "join public.contract c on c.contract_id = cp.contract_id " +
                 "join public.request r on r.contract_id = c.contract_id " +
                 "WHERE r.request_id = '" + requestNum + "' AND t.request_id IS NULL AND t.tech_act_id IS NULL " + "ORDER BY t.task_number ASC"));
 
-        taskView.getTargetItems().setAll(dataTarget("SELECT task_number, task_name FROM public.task " +
+        taskView.getTargetItems().setAll(dataTarget("task", "SELECT task_number, task_name FROM public.task " +
                 "WHERE request_id = '" + requestNum + "' " + "ORDER BY task_number ASC"));
 
         // techActView.setOnMouseClicked(event -> setTechActLinkStage(requestNum));
@@ -172,7 +174,7 @@ public class RequestLinkController implements Controller {
 
         }
 
-        techActView.getSourceItems().setAll(dataSource(
+        techActView.getSourceItems().setAll(dataSource("techAct",
                 "SELECT ta.tech_act_number, ta.tech_act_name FROM public.tech_act ta " +
                         "left join public.task t on t.tech_act_id = ta.tech_act_id " +
                         "left join public.project p on p.project_id = t.project_id " +
@@ -191,7 +193,7 @@ public class RequestLinkController implements Controller {
         }
         //   techActView.setCellFactory(param -> new ListButtonCell(fxWeaver));
 
-        techActView.getTargetItems().setAll(dataTarget("SELECT ta.tech_act_number, ta.tech_act_name FROM public.tech_act ta " +
+        techActView.getTargetItems().setAll(dataTarget("techAct", "SELECT ta.tech_act_number, ta.tech_act_name FROM public.tech_act ta " +
                 "WHERE ta.parent_request_id = '" + requestNum + "' " + "ORDER BY ta.tech_act_number ASC"));
         //   techActView.setOnMouseClicked(event -> setTechActLinkStage(requestNum));
 
@@ -270,35 +272,43 @@ public class RequestLinkController implements Controller {
         actionClose(actionEvent);
     }
 
-    private ObservableList dataSource(String k) {
-        return data("source", k);
+    private ObservableList dataSource(String table, String k) {
+        return data(table, "source", k);
     }
 
-    private ObservableList dataTarget(String k) {
-        return data("target", k);
+    private ObservableList dataTarget(String table, String k) {
+        return data(table, "target", k);
     }
 
-    private ObservableList data(String type, String k) {
-        if (type.equals("target")) {
-            dataSelectTarget.clear();
-        }
-        if (type.equals("source")) {
-            dataSelectSource.clear();
+    private ObservableList data(String table, String type, String k) {
+        if (table.equals("techAct")) {
+            if (type.equals("target")) {
+                dataSelectTargetTA.clear();
+            }
+            if (type.equals("source")) {
+                dataSelectSourceTA.clear();
+            }
+        } else if (table.equals("task")) {
+            if (type.equals("target")) {
+                dataSelectTarget.clear();
+            }
+            if (type.equals("source")) {
+                dataSelectSource.clear();
+            }
         }
         try {
             dBconnection.openDB();
             dBconnection.query(k);
             while (dBconnection.getRs().next()) {
-                ObservableList<String> row = FXCollections.observableArrayList();
                 for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
-                    //Перебор колонок
-                    row.add(dBconnection.getRs().getString(i));
-                }
-                if (type.equals("target")) {
-                    dataSelectTarget.add(row);
-                }
-                if (type.equals("source")) {
-                    dataSelectSource.add(row);
+
+
+                    if (type.equals("target")) {
+                        dataSelectTarget.add(dBconnection.getRs().getString(i));
+                    }
+                    if (type.equals("source")) {
+                        dataSelectSource.add(dBconnection.getRs().getString(i));
+                    }
                 }
             }
             dBconnection.queryClose();

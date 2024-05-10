@@ -121,9 +121,8 @@ public class ExecutorController implements Controller {
 
             }
         });*/
-        fldSearch.textProperty().addListener((observable, oldValue, newValue) -> {
-                    executorView.getSourceItems().setAll(filterList(executorList, newValue));
-                }
+        fldSearch.textProperty().addListener((observable, oldValue, newValue) ->
+                executorView.getSourceItems().setAll(filterList(executorList, newValue))
 
         );
 
@@ -131,7 +130,7 @@ public class ExecutorController implements Controller {
 
     private ObservableList<String> filterList(ObservableList<String> list, String searchText) {
         ObservableList<String> filteredList = FXCollections.observableArrayList();
-        if (searchText.trim().equals("")) {
+        if (searchText.trim().isEmpty()) {
             return list;
         }
         for (String l : list) {

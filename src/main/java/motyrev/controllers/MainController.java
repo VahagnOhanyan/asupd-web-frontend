@@ -425,7 +425,7 @@ public class MainController {
 
                 contractList = contractRepository.findAll();
                 contractListCustomer = contractList.stream().collect(Collectors.toMap(ContractEntity::getContractNumber, v -> v.getCustomerId().getCustomerName()));
-                contractFilterBox.getItems().addAll(contractList.stream().map(ContractEntity::getContractName).sorted().collect(Collectors.toList()));
+                contractFilterBox.getItems().addAll(contractList.stream().map(ContractEntity::getContractNumber).sorted().collect(Collectors.toList()));
 
 
                 projectList = contractProjectRepository.findAll();

@@ -139,6 +139,7 @@ public class ResourceReportController implements Controller {
     private int startYear = 2018;
     private int curYear = LocalDate.now().getYear();
     private String previousUserFullName;
+    private String previousUserId;
     ArrayList<Date> dailyWork = new ArrayList<>();
 
     @FXML
@@ -876,7 +877,7 @@ public class ResourceReportController implements Controller {
                 boolean applicable = false;
                 boolean hasIndPlan = false;
                 String currentUserId = "";
-                String previousUserId = "";
+                previousUserId = "";
                 Optional<TaskEntity> task = Optional.empty();
                 try {
                     worksBook.fillTaskActivityByUsersReportCollectionDB(generatePeriod());
@@ -893,7 +894,7 @@ public class ResourceReportController implements Controller {
                     applicable = false;
                     hasIndPlan = false;
                     currentUserId = work.getUser_id();
-                    if (previousUserId.equals("")) {
+                    if (previousUserId.isEmpty()) {
                         previousUserId = work.getUser_id();
                         previousUserFullName = work.getUser_fullname();
                     }
@@ -902,7 +903,10 @@ public class ResourceReportController implements Controller {
                         userState.fillNonProjectActivitiesForUserReportCollectionDB(previousUserId, generatePeriod());
                         for (UserState userState : userState.getUserstatelist()) {
                             System.out.println("currentUserId: " + currentUserId);
+                            System.out.println("previousUserId: " + previousUserId);
                             Row rowTask = nextSheet.createRow(ui);
+                            rowTask.createCell(2).setCellValue(Integer.parseInt(previousUserId));
+                            rowTask.getCell(2).setCellStyle(cellStyle);
                             rowTask.createCell(3).setCellValue(previousUserFullName);
                             rowTask.getCell(3).setCellStyle(cellStyle5);
                             rowTask.createCell(4).setCellValue("Работы по бэк-офису");
@@ -912,6 +916,8 @@ public class ResourceReportController implements Controller {
                             rowTask.getCell(16).setCellStyle(cellStyle19);
                             ++ui;
                             rowTask = nextSheet.createRow(ui);
+                            rowTask.createCell(2).setCellValue(Integer.parseInt(previousUserId));
+                            rowTask.getCell(2).setCellStyle(cellStyle);
                             rowTask.createCell(3).setCellValue(previousUserFullName);
                             rowTask.getCell(3).setCellStyle(cellStyle5);
                             rowTask.createCell(4).setCellValue("Больничный");
@@ -921,6 +927,8 @@ public class ResourceReportController implements Controller {
                             rowTask.getCell(16).setCellStyle(cellStyle19);
                             ++ui;
                             rowTask = nextSheet.createRow(ui);
+                            rowTask.createCell(2).setCellValue(Integer.parseInt(previousUserId));
+                            rowTask.getCell(2).setCellStyle(cellStyle);
                             System.out.println("userState.getStage_study(): " + userState.getStage_study());
                             rowTask.createCell(3).setCellValue(previousUserFullName);
                             rowTask.getCell(3).setCellStyle(cellStyle5);
@@ -931,6 +939,8 @@ public class ResourceReportController implements Controller {
                             rowTask.getCell(16).setCellStyle(cellStyle19);
                             ++ui;
                             rowTask = nextSheet.createRow(ui);
+                            rowTask.createCell(2).setCellValue(Integer.parseInt(previousUserId));
+                            rowTask.getCell(2).setCellStyle(cellStyle);
                             System.out.println("userState.getStage_otpusk(): " + userState.getStage_otpusk());
                             rowTask.createCell(3).setCellValue(previousUserFullName);
                             rowTask.getCell(3).setCellStyle(cellStyle5);
@@ -941,6 +951,8 @@ public class ResourceReportController implements Controller {
                             rowTask.getCell(16).setCellStyle(cellStyle19);
                             ++ui;
                             rowTask = nextSheet.createRow(ui);
+                            rowTask.createCell(2).setCellValue(Integer.parseInt(previousUserId));
+                            rowTask.getCell(2).setCellStyle(cellStyle);
                             rowTask.createCell(3).setCellValue(previousUserFullName);
                             rowTask.getCell(3).setCellStyle(cellStyle5);
                             rowTask.createCell(4).setCellValue("IDLE");
@@ -1171,6 +1183,8 @@ public class ResourceReportController implements Controller {
                     System.out.println("fillNonProjectActivitiesForUserReportCollectionDB");
                     for (UserState userState : userState.getUserstatelist()) {
                         Row rowTask = nextSheet.createRow(ui);
+                        rowTask.createCell(2).setCellValue(Integer.parseInt(previousUserId));
+                        rowTask.getCell(2).setCellStyle(cellStyle);
                         rowTask.createCell(3).setCellValue(previousUserFullName);
                         rowTask.getCell(3).setCellStyle(cellStyle5);
                         rowTask.createCell(4).setCellValue("Работы по бэк-офису");
@@ -1180,6 +1194,8 @@ public class ResourceReportController implements Controller {
                         rowTask.getCell(16).setCellStyle(cellStyle19);
                         ++ui;
                         rowTask = nextSheet.createRow(ui);
+                        rowTask.createCell(2).setCellValue(Integer.parseInt(previousUserId));
+                        rowTask.getCell(2).setCellStyle(cellStyle);
                         rowTask.createCell(3).setCellValue(previousUserFullName);
                         rowTask.getCell(3).setCellStyle(cellStyle5);
                         rowTask.createCell(4).setCellValue("Больничный");
@@ -1189,6 +1205,8 @@ public class ResourceReportController implements Controller {
                         rowTask.getCell(16).setCellStyle(cellStyle19);
                         ++ui;
                         rowTask = nextSheet.createRow(ui);
+                        rowTask.createCell(2).setCellValue(Integer.parseInt(previousUserId));
+                        rowTask.getCell(2).setCellStyle(cellStyle);
                         rowTask.createCell(3).setCellValue(previousUserFullName);
                         rowTask.getCell(3).setCellStyle(cellStyle5);
                         rowTask.createCell(4).setCellValue("Обучение");
@@ -1198,6 +1216,8 @@ public class ResourceReportController implements Controller {
                         rowTask.getCell(16).setCellStyle(cellStyle19);
                         ++ui;
                         rowTask = nextSheet.createRow(ui);
+                        rowTask.createCell(2).setCellValue(Integer.parseInt(previousUserId));
+                        rowTask.getCell(2).setCellStyle(cellStyle);
                         rowTask.createCell(3).setCellValue(previousUserFullName);
                         rowTask.getCell(3).setCellStyle(cellStyle5);
                         rowTask.createCell(4).setCellValue("Отпуск");
@@ -1207,6 +1227,8 @@ public class ResourceReportController implements Controller {
                         rowTask.getCell(16).setCellStyle(cellStyle19);
                         ++ui;
                         rowTask = nextSheet.createRow(ui);
+                        rowTask.createCell(2).setCellValue(Integer.parseInt(previousUserId));
+                        rowTask.getCell(2).setCellStyle(cellStyle);
                         rowTask.createCell(3).setCellValue(previousUserFullName);
                         rowTask.getCell(3).setCellStyle(cellStyle5);
                         rowTask.createCell(4).setCellValue("IDLE");
@@ -2576,6 +2598,10 @@ public class ResourceReportController implements Controller {
                                   cellStyle13, HSSFCellStyle cellStyle16, boolean applicable) {
         System.out.println("TOTAL: " + TOTAL);
         Row taskRow = sheet.createRow(row);
+        taskRow.createCell(2).setCellValue(Integer.parseInt(previousUserId));
+        taskRow.getCell(2).setCellStyle(cellStyle);
+        taskRow.createCell(3).setCellValue(previousUserFullName);
+        taskRow.getCell(3).setCellStyle(cellStyle5);
         taskRow.createCell(4).setCellValue(TOTAL);
         taskRow.getCell(4).setCellStyle(cellStyle);
         taskRow.createCell(5).setCellValue(count_recieve);

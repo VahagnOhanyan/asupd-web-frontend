@@ -208,9 +208,9 @@ public class RequestLinkController implements Controller {
         try {
             if (taskView.getTargetItems().size() != 0) {
                 for (Object taskTarget : taskView.getTargetItems()) {
-
+                    System.out.println("taskTarget: " + taskTarget);
                     dBconnection.getStmt().executeUpdate("UPDATE public.task SET request_id = '" + requestNum + "' " +
-                            "WHERE task_number = '" + taskTarget.toString().substring(1, taskTarget.toString().indexOf(",")) + "'");
+                            "WHERE task_number = '" + taskTarget + "'");
                 }
             }
 
@@ -218,9 +218,9 @@ public class RequestLinkController implements Controller {
 
             if (taskView.getSourceItems().size() != 0) {
                 for (Object taskSource : taskView.getSourceItems()) {
-
+                    System.out.println(taskSource);
                     dBconnection.getStmt().executeUpdate("UPDATE public.task SET request_id = default " +
-                            "WHERE task_number = '" + taskSource.toString().substring(1, taskSource.toString().indexOf(",")) + "'");
+                            "WHERE task_number = '" + taskSource + "'");
                 }
             }
 
@@ -233,7 +233,7 @@ public class RequestLinkController implements Controller {
                 for (Object techActTarget : techActView.getTargetItems()) {
                     Optional<RequestEntity> request = requestRepository.findById(Integer.valueOf(requestNum));
                     if (request.isPresent()) {
-                        Optional<TechActEntity> techAct = techActRepository.findByTechActNumber(techActTarget.toString().substring(1, techActTarget.toString().indexOf(",")));
+                        Optional<TechActEntity> techAct = techActRepository.findByTechActNumber((String) techActTarget);
                         if (techAct.isPresent()) {
                             techActRepository.updateParentRequestIdByTechActNumber(request.get(), techAct.get().getTechActNumber());
                             List<TaskEntity> tasksList = taskRepository.findByTechActId(techAct.get());
@@ -251,7 +251,7 @@ public class RequestLinkController implements Controller {
 
             if (techActView.getSourceItems().size() != 0) {
                 for (Object techActSource : techActView.getSourceItems()) {
-                    Optional<TechActEntity> techAct = techActRepository.findByTechActNumber(techActSource.toString().substring(0, techActSource.toString().indexOf(",")));
+                    Optional<TechActEntity> techAct = techActRepository.findByTechActNumber((String) techActSource);
                     if (techAct.isPresent()) {
                         techActRepository.updateParentRequestIdByTechActNumber(null, techAct.get().getTechActNumber());
                         List<TaskEntity> tasksList = taskRepository.findByTechActId(techAct.get());

@@ -21,7 +21,7 @@ public class DialogController {
         QUESTION, WARNING
     }
 
-    public static String result;
+    public static String result = null;
 
     public void show(String title, String header, String content, DialogType type) {
         Dialog<ButtonType> dialog = new Dialog<>();

@@ -20,7 +20,6 @@
                         <Menu mnemonicParsing="false" text="Сервис">
                             <items>
                                 <MenuItem fx:id="editCalendar" mnemonicParsing="false" onAction="#actionMenuItemPressed" text="Календарь" visible="false" />
-                                <MenuItem fx:id="fixedTable" mnemonicParsing="false" onAction="#actionMenuItemPressed" text="fixedTable" visible="true" />
                                 <MenuItem fx:id="editAccess" mnemonicParsing="false" onAction="#actionMenuItemPressed" text="Права доступа" visible="false" />
                                 <MenuItem disable="true" mnemonicParsing="false" text="Импорт обменного файла (.xls)" />
                                 <MenuItem disable="true" mnemonicParsing="false" text="Импорт листов ежемесячной отчетности (.xls)" />

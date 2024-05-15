@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 
@@ -16,6 +17,7 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
     @Modifying
     @Query("update TaskEntity t set t.requestId = ?1 where t.taskNumber = ?2")
     int updateRequestIdByTaskNumber(RequestEntity requestId, String taskNumber);
+
     @Transactional
     @Modifying
     @Query("update TaskEntity t set t.techActId = ?1 where t.taskNumber = ?2")

@@ -249,6 +249,7 @@ public class MainController {
     private final YearsRangeRepository yearsRangeRepository;
     private final StatusRepository statusRepository;
     private final TaskUomRepository taskUomRepository;
+    private final TaskRepositoryCustom taskRepositoryCustom;
     String[] months = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
     List<CalendarEntity> resultSet;
     ArrayList<Integer> holidays = new ArrayList();
@@ -374,12 +375,6 @@ public class MainController {
 
         });
         treeView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
-            System.out.println("------------");
-            System.out.println("newValue: " + newValue);
-            System.out.println("history: " + history);
-            System.out.println("backCount: " + backCount);
-            System.out.println("------------");
-
             if (!isBack && !isForward) {
                 history.add(newValue);
             }
@@ -766,19 +761,34 @@ public class MainController {
 
     private void fillTableColumnList(int columnSize) throws SQLException {
         int count = 0;
-
+        Map<String, String> sumIntensity = null;
+        if (detailsSwitch.isSelected()) {
+         sumIntensity = taskRepositoryCustom.getSumIntensity();
+        }
         while (dBconnection.getRs().next()) {
             int passedWorkDays = 0;
             int filledWorkDays = 0;
             String userIdNumber = "";
             double sum = 0.0;
             TableColumnController c = null;
+            String taskId = "";
+
             for (int i = 1; i <= columnSize; i++) {
                 String value = dBconnection.getRs().getString(i);
                 String column = dBconnection.getRs().getMetaData().getColumnName(i);
-                if (column.equals("end_date")) {
+                if (column.equals("task_id")) {
+                    taskId = value;
+                    System.out.println("taskId: " + taskId);
+                }
+                if (column.equals("intensity") || column.equals("start_date")) {
                     if (!detailsSwitch.isSelected()) {
                         continue;
+                    } else {
+                        if (column.equals("intensity")) {
+                            System.out.println("sumIntensity: " + sumIntensity);
+                            value = sumIntensity.getOrDefault(taskId, "0.0");
+
+                        }
                     }
                 }
                 if (count == 0) {
@@ -998,7 +1008,7 @@ public class MainController {
 
                 isBack = true;
                 if (history.get(history.size() - backCount) instanceof TreeItem) {
-                    if(((String)((TreeItem)history.get(history.size() - backCount)).getValue()).equalsIgnoreCase(treeView.getSelectionModel().getSelectedItem().getValue())){
+                    if (((String) ((TreeItem) history.get(history.size() - backCount)).getValue()).equalsIgnoreCase(treeView.getSelectionModel().getSelectedItem().getValue())) {
                         backCount++;
                     }
                     treeView.getSelectionModel().select((TreeItem) history.get(history.size() - backCount));
@@ -1047,7 +1057,7 @@ public class MainController {
                     setSiteStage("Изиенить");
                     clearSelectedItemAndUpdateView();
                 } else if (prevNode.equals("Сотрудники")) {
-                    setUserStage("Редактировать сотрудника");
+                    setUserStage("Редактировать сотрудника", exemp, "edit");
                     clearSelectedItemAndUpdateView();
                 } else if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
                         prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
@@ -1290,7 +1300,7 @@ public class MainController {
         }
     }
 
-    public void actionMenuItemPressed(ActionEvent actionEvent) throws SQLException {
+    public void actionMenuItemPressed(ActionEvent actionEvent) {
 
         Object source = actionEvent.getSource();
         if (!(source instanceof MenuItem)) {
@@ -1300,10 +1310,6 @@ public class MainController {
         MenuItem clickedMenuItem = (MenuItem) source;
 
         switch (clickedMenuItem.getId()) {
-            case "fixedTable":
-               //
-                // setFixedTableStage();
-                break;
             case "editCalendar":
                 setCalendarStage();
                 break;
@@ -1338,7 +1344,7 @@ public class MainController {
                 setSiteStage("Добавить площадку");
                 break;
             case "createEmployee":
-                setUserStage("Добавить сотрудника");
+                setUserStage("Добавить сотрудника", "", "create");
                 break;
             case "createContract":
                 setContractStage("Добавить контракт");
@@ -1408,7 +1414,7 @@ public class MainController {
     }*/
 
     private void setAccessStage() {
-        fxWeaver.loadController(AccessController.class).show(history, backCount, "");
+        fxWeaver.loadController(AccessController.class).show(history, backCount, "", "");
     }
 
     private void effectivityReportDetail() {
@@ -1424,8 +1430,8 @@ public class MainController {
         // updateTableView();
     }
 
-    private void setUserStage(String title) {
-        fxWeaver.loadController(UserController.class).show(history, backCount, title, exemp);
+    private void setUserStage(String title, String idNumber, String type) {
+        fxWeaver.loadController(UserController.class).show(history, backCount, title, idNumber, type);
         //updateTableView();
     }
 
@@ -2122,15 +2128,16 @@ public class MainController {
                 columnSize = date.getActualMaximum(Calendar.DAY_OF_MONTH) + 7;
             }
 
-            TableColumn<TableColumnController, String>[] tableColumns = new TableColumn[columnSize];
+
             fillTableColumnList(columnSize);
             if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
                 resultSet = calendarRepository.findAll();
                 CalendarCell.setCalendarData(resultSet);
                 CalendarCell.year = date.get(Calendar.YEAR);
             }
+            TableColumn<TableColumnController, String>[] tableColumns = new TableColumn[columnList.size()];
             for (int i = 1; i <= columnList.size(); i++) {
-
+                System.out.println("columnList.size(): " + columnList.size());
                 tableColName = columnList.get(i - 1);
                 tableColName = tcc.generateColName(tableColName);
                 tableColType = cc.defineColumnType(prevNode, tableColName);
@@ -2154,7 +2161,7 @@ public class MainController {
                         tableColumns[i - 1].setVisible(false);
                     }
                     if (i == 1) {
-                        tableColumns[i - 1].setPrefWidth(10);
+                        // tableColumns[i - 1].setPrefWidth(10);
                     }
                     if (i > 3 && i < columnSize - 3) {
                         timeSheetController2.date = date;

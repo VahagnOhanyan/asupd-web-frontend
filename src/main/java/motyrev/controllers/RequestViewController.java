@@ -35,6 +35,7 @@ import java.io.*;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.GregorianCalendar;
 import java.util.Properties;
 
@@ -44,6 +45,7 @@ import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 @Component
 @FxmlView("requestView.fxml")
 public class RequestViewController implements Controller {
+
 
     @FXML
     private TextField customerField;
@@ -57,8 +59,8 @@ public class RequestViewController implements Controller {
     private DatePicker requestDate;
     @FXML
     private TableView requestView;
-    @FXML
-    private TableView requestViewSum;
+    /*@FXML
+    private TableView requestViewSum;*/
     @FXML
     private Button dateSaveButton;
     @FXML
@@ -73,7 +75,6 @@ public class RequestViewController implements Controller {
     private Label aupLabel;
     @FXML
     private Label approveLabel;
-
     private String sql = "";
     private String sqlSum = "";
     private String tableColName;
@@ -148,7 +149,7 @@ public class RequestViewController implements Controller {
         }
 
 
-        requestViewSum.widthProperty().addListener(new ChangeListener<Number>() {
+     /*   requestViewSum.widthProperty().addListener(new ChangeListener<Number>() {
             @Override
             public void changed(ObservableValue<? extends Number> ov, Number t, Number t1) {
                 // Get the table header
@@ -161,7 +162,7 @@ public class RequestViewController implements Controller {
                     header.setManaged(false);
                 }
             }
-        });
+        });*/
 
         confirmRequestPM.pressedProperty().addListener(observable -> {
             if (confirmRequestPM.isSelected()) {
@@ -257,21 +258,20 @@ public class RequestViewController implements Controller {
                     DialogController.result = null;
                 }
             }
+
             approveState();
         });
+
     }
 
     public void show(ArrayList<Object> history, int backCount, String title, String exemp) {
         initRequestView(exemp);
-        setScrollBarBinding();
+        //setScrollBarBinding();
         stage.setTitle(title);
         if (history != null) {
             history.add(history.size() - backCount + 1, this);
         }
-        System.out.println("-------------");
-        System.out.println("history: " + history);
-        System.out.println("backCount: " + backCount);
-        System.out.println("-------------");
+
         stage.showAndWait();
     }
 
@@ -281,7 +281,7 @@ public class RequestViewController implements Controller {
     }
 
     public void setScrollBarBinding() {
-        bindScrollBars(requestView, requestViewSum, Orientation.HORIZONTAL);
+     //   bindScrollBars(requestView, requestViewSum, Orientation.HORIZONTAL);
     }
 
     public void initRequestView(String request) {
@@ -357,7 +357,7 @@ public class RequestViewController implements Controller {
     private void bindScrollBars(TableView<?> tableView1, TableView<?> tableView2, Orientation orientation) {
 
         // Get the scrollbar of first table
-      /*  VirtualFlow vf = (VirtualFlow) tableView1.getChildrenUnmodifiable().get(1);
+        /*VirtualFlow vf = (VirtualFlow) tableView1.getChildrenUnmodifiable().get(1);
         ScrollBar scrollBar1 = null;
         for (final Node subNode : vf.getChildrenUnmodifiable()) {
             if (subNode instanceof ScrollBar &&
@@ -419,9 +419,9 @@ public class RequestViewController implements Controller {
         requestView.getColumns().clear();
         requestView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
 
-        requestViewSum.getSelectionModel().setCellSelectionEnabled(true);
+       /* requestViewSum.getSelectionModel().setCellSelectionEnabled(true);
         requestViewSum.getColumns().clear();
-        requestViewSum.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
+        requestViewSum.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);*/
 
         try {
             for (int i = 0; i < dBconnection.getRs().getMetaData().getColumnCount(); i++) {
@@ -433,10 +433,10 @@ public class RequestViewController implements Controller {
                 tableColumn.setEditable(false);
                 tableColumn.setCellValueFactory((Callback<TableColumn.CellDataFeatures<ObservableList, String>, ObservableValue<String>>) param -> new SimpleStringProperty((String) param.getValue().get(j)));
 
-                TableColumn tableColumn2 = new TableColumn(dBconnection.getServiceRs().getMetaData().getColumnName(i + 1));
+               /* TableColumn tableColumn2 = new TableColumn(dBconnection.getServiceRs().getMetaData().getColumnName(i + 1));
                 tableColumn2.setEditable(false);
                 tableColumn2.setCellValueFactory((Callback<TableColumn.CellDataFeatures<ObservableList, String>, ObservableValue<String>>) param -> new SimpleStringProperty((String) param.getValue().get(j)));
-
+*/
                 if (dBconnection.getRs().getMetaData().getColumnName(i + 1).equals("task_name")) {
                     tableColumn.setPrefWidth(400);
                     tableColumn.setCellFactory(new Callback<TableColumn, TableCell>() {
@@ -553,7 +553,7 @@ public class RequestViewController implements Controller {
                         }
                     });
 
-                    tableColumn2.setCellFactory(new Callback<TableColumn, TableCell>() {
+                 /*   tableColumn2.setCellFactory(new Callback<TableColumn, TableCell>() {
 
                         public TableCell call(TableColumn param) {
 
@@ -619,7 +619,7 @@ public class RequestViewController implements Controller {
 
                             };
                         }
-                    });
+                    });*/
 
                 } else if (dBconnection.getRs().getMetaData().getColumnName(i + 1).equals("delta")) {
                     tableColumn.setCellFactory(new Callback<TableColumn, TableCell>() {
@@ -674,7 +674,7 @@ public class RequestViewController implements Controller {
                         }
                     });
 
-                    tableColumn2.setCellFactory(new Callback<TableColumn, TableCell>() {
+                  /*  tableColumn2.setCellFactory(new Callback<TableColumn, TableCell>() {
 
                         public TableCell call(TableColumn param) {
 
@@ -724,7 +724,7 @@ public class RequestViewController implements Controller {
 
                             };
                         }
-                    });
+                    });*/
 
                     tableColumn.widthProperty().addListener((observable, oldValue, newValue) -> {
                         if (Double.parseDouble(newValue.toString()) < 100) {
@@ -792,7 +792,7 @@ public class RequestViewController implements Controller {
                         }
                     });
 
-                    tableColumn2.setCellFactory(new Callback<TableColumn, TableCell>() {
+                  /*  tableColumn2.setCellFactory(new Callback<TableColumn, TableCell>() {
 
                         public TableCell call(TableColumn param) {
 
@@ -850,7 +850,7 @@ public class RequestViewController implements Controller {
 
                             };
                         }
-                    });
+                    });*/
                 } else if (dBconnection.getRs().getMetaData().getColumnName(i + 1).equals("delta_start") || dBconnection.getRs().getMetaData().getColumnName(i + 1).equals("delta_end")) {
                     tableColumn.setCellFactory(new Callback<TableColumn, TableCell>() {
 
@@ -904,7 +904,7 @@ public class RequestViewController implements Controller {
                         }
                     });
 
-                    tableColumn2.setCellFactory(new Callback<TableColumn, TableCell>() {
+                  /*  tableColumn2.setCellFactory(new Callback<TableColumn, TableCell>() {
 
                         public TableCell call(TableColumn param) {
 
@@ -954,7 +954,7 @@ public class RequestViewController implements Controller {
 
                             };
                         }
-                    });
+                    });*/
                 } else if (dBconnection.getRs().getMetaData().getColumnName(i + 1).equals("req_start") || dBconnection.getRs().getMetaData().getColumnName(i + 1).equals("req_end")) {
                     tableColumn.setCellFactory(column -> DateEditingCell.createStringEditCell());
                     tableColumn.setEditable(true);
@@ -963,19 +963,19 @@ public class RequestViewController implements Controller {
                     tableColumn.setStyle("-fx-alignment: CENTER;");
                 }
 
-                if (!dBconnection.getRs().getMetaData().getColumnName(i + 1).equals("delta") | !dBconnection.getRs().getMetaData().getColumnName(i + 1).equals("effect") |
+             /*   if (!dBconnection.getRs().getMetaData().getColumnName(i + 1).equals("delta") | !dBconnection.getRs().getMetaData().getColumnName(i + 1).equals("effect") |
                         !dBconnection.getRs().getMetaData().getColumnName(i + 1).equals("status_name")) {
                     tableColumn2.setStyle("-fx-alignment: CENTER;");
-                }
+                }*/
 
-                tableColumn2.prefWidthProperty().bind(tableColumn.widthProperty());
+           //     tableColumn2.prefWidthProperty().bind(tableColumn.widthProperty());
 
                 tableColumn.setOnEditCommit(((EventHandler<TableColumn.CellEditEvent<ObservableList, String>>) event -> {
                     editCell(event);
                 }));
 
                 requestView.getColumns().addAll(tableColumn);
-                requestViewSum.getColumns().addAll(tableColumn2);
+              //  requestViewSum.getColumns().addAll(tableColumn2);
             }
 
             while (dBconnection.getRs().next()) {
@@ -1001,8 +1001,27 @@ public class RequestViewController implements Controller {
         dBconnection.queryClose();
         dBconnection.closeDB();
         //Добавление данных в TableView
+
+
+        Collections.addAll(data, dataSum.get(0));
+        System.out.println("data: " + data);
         requestView.setItems(data);
-        requestViewSum.setItems(dataSum);
+       // requestView.setItems(dataSum);
+       /* requestViewSum.addEventFilter(ScrollToEvent.ANY, event -> {
+            requestViewSum.lookupAll("*").forEach(System.out::println);
+        });
+        requestViewSum.lookupAll("*").forEach(node -> {
+            if (node instanceof ScrollBar && ((ScrollBar) node).getOrientation() == Orientation.HORIZONTAL) {
+                ScrollBar scrollBar = (ScrollBar) node;
+                System.out.println(".scroll-bar");
+                scrollBar.valueProperty().addListener((observable, oldValue, newValue) -> {
+                    requestView.scrollToColumnIndex(newValue.intValue());
+
+                });
+            } else {
+                System.out.println("r node: " + node);
+            }
+        });*/
     }
 
     private void approveStatus() {
@@ -1340,7 +1359,7 @@ public class RequestViewController implements Controller {
         data.clear();
         dataSum.clear();
         requestView.getItems().clear();
-        requestViewSum.getItems().clear();
+      //  requestViewSum.getItems().clear();
         tableUpdate(sql, sqlSum);
     }
 
@@ -1476,7 +1495,7 @@ public class RequestViewController implements Controller {
 
     public void formClear() {
         requestView.getItems().clear();
-        requestViewSum.getItems().clear();
+       // requestViewSum.getItems().clear();
         data.clear();
         dataSum.clear();
         dataSelect.clear();
@@ -1503,7 +1522,8 @@ public class RequestViewController implements Controller {
 
     }
 
-    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType
+            type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }
 

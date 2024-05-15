@@ -34,9 +34,10 @@ public interface UserInfoRepository extends JpaRepository<UserInfoEntity, Intege
     @Modifying
     @Query("update UserInfoEntity u set u.userRoleId = ?1 where u.userLogin = ?2")
     int updateUserRole(UserRoleEntity userRoleId, String userLogin);
+
     Optional<UserInfoEntity> findByUserLoginAndUserPass(String userLogin, String userPass);
+
     Optional<UserInfoEntity> findByUserLogin(String userLogin);
-
-
-
 }
+
+

@@ -7,19 +7,24 @@ import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import motyrev.code.DBconnection;
+import motyrev.domain.*;
+import motyrev.repo.SiteRepository;
+import motyrev.repo.UserInfoRepository;
+import motyrev.repo.UserRepository;
+import motyrev.repo.UserRoleRepository;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Optional;
 
 @RequiredArgsConstructor
 @Component
@@ -59,11 +64,14 @@ public class UserController implements Controller {
 
     private final FxWeaver fxWeaver;
     private String sql = null;
-    private String idNumber = null;
+
+
+    private String idNumber = "";
     String id = null;
 
     private final DialogController dialogController;
     private final AlertController alertController;
+    private final AccessController accessController;
 
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> dataSelect2 = FXCollections.observableArrayList();
@@ -74,6 +82,11 @@ public class UserController implements Controller {
     public AnchorPane anchorPane;
     ArrayList<Object> history;
     private int backCount;
+    private String type = "";
+    private final UserInfoRepository userInfoRepository;
+    private final UserRoleRepository userRoleRepository;
+    private final SiteRepository siteRepository;
+    private final UserRepository userRepository;
 
     @FXML
     private void initialize() {
@@ -89,21 +102,20 @@ public class UserController implements Controller {
 
     }
 
-    public void show(ArrayList<Object> history, int backCount, String title, String exemp) {
-        if (title.contains("Добавить")) {
+    public void show(ArrayList<Object> history, int backCount, String title, String idNumber, String type) {
+        formClear();
+        this.idNumber = idNumber;
+        this.type = type;
+        if (type.equals("create")) {
             addData();
         } else {
-            setData(exemp);
+            setData(idNumber);
         }
         stage.setTitle(title);
         this.backCount = backCount;
         if (history != null) {
             history.add(history.size() - backCount + 1, this);
         }
-        System.out.println("-------------");
-        System.out.println("history: " + history);
-        System.out.println("backCount: " + backCount);
-        System.out.println("-------------");
         stage.showAndWait();
     }
 
@@ -113,7 +125,6 @@ public class UserController implements Controller {
     }
 
     public void addData() {
-        formClear();
         siteBox.getSelectionModel().select(0);
         statusBox.getSelectionModel().select(0);
         roleBox.getSelectionModel().select(4);
@@ -122,10 +133,6 @@ public class UserController implements Controller {
     }
 
     public void setData(String idNumber) {
-
-        formClear();
-        this.idNumber = idNumber;
-
         btnSave.setText("Изменить");
 
         data("SELECT u.user_id_number, u.user_surname, u.user_name, u.user_midname, u.user_tel, u.user_adress, u.user_email, ui.user_login, ui.user_pass, ur.user_role_name, s.site_name, ua.user_activity_name FROM public.user u " +
@@ -199,25 +206,40 @@ public class UserController implements Controller {
         if (txtTel.getText().equals("")) {
             txtTel.setText("нет");
         }
-
-        if (btnSave.getText().equalsIgnoreCase("Добавить")) {
-
-            if (!txtTabel.getText().equals("") & !txtSurname.getText().equals("") & !txtLogin.getText().equals("") & !txtPassword.getText().equals("") & !siteBox.getSelectionModel().isEmpty() & !roleBox.getSelectionModel().isEmpty() & !statusBox.getSelectionModel().isEmpty()) {
+        System.out.println("type1: " + type);
+        if (type.equalsIgnoreCase("create")) {
+            System.out.println("type2: " + type);
+            if (!txtTabel.getText().isEmpty() & !txtSurname.getText().isEmpty() & !txtLogin.getText().isEmpty() & !txtPassword.getText().isEmpty() & !siteBox.getSelectionModel().isEmpty() & !roleBox.getSelectionModel().isEmpty() & !statusBox.getSelectionModel().isEmpty()) {
 
                 dBconnection.openDB();
                 try {
-                    dBconnection.getStmt().executeUpdate("WITH t2 AS (INSERT INTO public.user_info " +
-                            "(user_login, user_pass, user_role_id) " +
-                            "SELECT '" + txtLogin.getText() + "', '" + txtPassword.getText() + "', user_role_id " +
-                            "FROM public.user_role WHERE user_role_name = '" + roleBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "' " +
-                            "RETURNING user_info_id) " +
-                            "INSERT INTO public.user (user_id_number, user_surname, user_name, user_midname, user_fullname, user_tel, user_adress, user_email, user_info_id, site_id, user_activity_id) " +
-                            "SELECT '" + txtTabel.getText() + "', '" + txtSurname.getText() + "', '" + txtName.getText() + "', '" + txtMidname.getText() + "', " +
-                            "'" + txtSurname.getText() + " " + txtName.getText() + " " + txtMidname.getText() + "', '" + txtTel.getText() + "', " +
-                            "'" + txtAdress.getText() + "', '" + txtEmail.getText() + "', t2.user_info_id, " +
-                            "(SELECT site_id FROM public.site WHERE site_name = '" + siteBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "'), " +
-                            "(SELECT user_activity_id FROM public.user_activity WHERE user_activity_name = '" + statusBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "') " +
-                            "FROM t2");
+
+                    Optional<UserRoleEntity> role = userRoleRepository.findByUserRoleNameIgnoreCase(roleBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", ""));
+                    if (role.isPresent()) {
+                        UserInfoEntity userInfoEntity = new UserInfoEntity();
+                        userInfoEntity.setUserLogin(txtLogin.getText());
+                        userInfoEntity.setUserPass(txtPassword.getText());
+                        userInfoEntity.setUserRoleId(role.get());
+                        userInfoEntity.setHasIndPrvlg(true);
+                        userInfoRepository.save(userInfoEntity);
+                        UserEntity userEntity = new UserEntity();
+                        userEntity.setUserIdNumber(txtTabel.getText());
+                        userEntity.setUserFullname(txtName.getText() + " " +
+                                txtMidname.getText() + " " +
+                                txtSurname.getText());
+                        userEntity.setUserName(txtName.getText());
+                        userEntity.setUserMidname(txtMidname.getText());
+                        userEntity.setUserSurname(txtSurname.getText());
+                        userEntity.setUserEmail(txtEmail.getText());
+                        userEntity.setUserAdress(txtAdress.getText());
+                        SiteEntity site = siteRepository.findBySiteName(siteBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", ""));
+                        userEntity.setUserActivityId(1);
+                        userEntity.setUserTel(txtTel.getText());
+                        userEntity.setUserInfoId(userInfoEntity);
+                        userEntity.setSiteId(site);
+                        userRepository.save(userEntity);
+
+                    }
                     dBconnection.getC().commit();
                 } catch (SQLException e) {
                     e.printStackTrace();
@@ -228,6 +250,10 @@ public class UserController implements Controller {
                     return;
                 }
                 dBconnection.closeDB();
+                accessController.setIdNumber(txtTabel.getText());
+                accessController.setUserLogin(txtLogin.getText());
+                accessController.updatePrivileges();
+                accessController.savedInMemory = false;
                 actionClose(actionEvent);
             } else {
          /*       infoAlert.setTitle("Недостаточно данных");
@@ -402,10 +428,24 @@ public class UserController implements Controller {
 
     public void actionEditAccess(ActionEvent actionEvent) {
         setAccessStage();
+
     }
 
     private void setAccessStage() {
-        fxWeaver.loadController(AccessController.class).show(history, backCount, idNumber);
+        System.out.println("idNumber: " + idNumber);
+        if (accessController != null && accessController.savedInMemory) {
+            System.out.println("savedInMemory");
+            fxWeaver.loadController(AccessController.class).showThis();
+        }
+        if (accessController == null || !accessController.savedInMemory) {
+            fxWeaver.loadController(AccessController.class).show(history, backCount, idNumber, type);
+            System.out.println("accessController.roleBox.getValue(): " + accessController.roleBox.getValue());
+            role.setText(accessController.roleBox.getValue());
+            roleBox.setValue("[" + role.getText() + "]");
+        }
+
 
     }
+
+
 }

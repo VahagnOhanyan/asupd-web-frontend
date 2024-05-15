@@ -4,10 +4,10 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
@@ -20,12 +20,7 @@ import net.rgielen.fxweaver.core.FxmlView;
 import org.apache.poi.ss.usermodel.*;
 import org.springframework.stereotype.Component;
 
-import java.awt.*;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
 import java.io.InputStream;
-import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -113,49 +108,50 @@ public class AccessController implements Controller {
 
     private static int counter = 0;
     private String userFullName;
+
     private String userLogin;
     private List<PrivilegeEntity> rPrivilegeList;
     private final DialogController dialogController;
-    private final UserController userController;
+    //private final UserController userController;
     private final FxWeaver fxWeaver;
+    private String type = "";
+    public boolean savedInMemory = false;
 
     @FXML
     private void initialize() {
-
-        accessTypeList = new ArrayList<>(accessTypeRepository.findAll()).stream().collect(Collectors.toMap(AccessTypeEntity::getAccessTypeId, k -> k));
-        roleList = userRoleRepository.findAll().stream().sorted().collect(Collectors.toList());
-        availableRoles = FXCollections.observableArrayList();
-        for (UserRoleEntity r :
-                roleList) {
-            availableRoles.add(r.getUserRoleName());
+        if (!savedInMemory) {
+            accessTypeList = new ArrayList<>(accessTypeRepository.findAll()).stream().collect(Collectors.toMap(AccessTypeEntity::getAccessTypeId, k -> k));
+            roleList = userRoleRepository.findAll().stream().sorted().collect(Collectors.toList());
+            availableRoles = FXCollections.observableArrayList();
+            for (UserRoleEntity r :
+                    roleList) {
+                availableRoles.add(r.getUserRoleName());
+            }
+            if (!role.equals("")) {
+                roleBox.setValue(role);
+            }
+            refAccesslist.clear();
+            managementAccesslist.clear();
+            taskAccesslist.clear();
+            reportAccesslist.clear();
+            allPrivileges.clear();
+            allOriginalPrivileges.clear();
+            stage = new Stage();
+            stage.setScene(new Scene(accessControlPane));
+            stage.setMinHeight(100);
+            stage.setMinWidth(100);
+            stage.setResizable(false);
+            stage.initModality(Modality.WINDOW_MODAL);
+            System.out.println("init");
+            roleBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> fillAccessControls(newValue));
         }
-        if (!role.equals("")) {
-            roleBox.setValue(role);
-        }
-        refAccesslist.clear();
-        managementAccesslist.clear();
-        taskAccesslist.clear();
-        reportAccesslist.clear();
-        allPrivileges.clear();
-        allOriginalPrivileges.clear();
-        stage = new Stage();
-        stage.setScene(new Scene(accessControlPane));
-        stage.setMinHeight(100);
-        stage.setMinWidth(100);
-        stage.setResizable(false);
-        stage.initModality(Modality.WINDOW_MODAL);
-
-        roleBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> fillAccessControls(newValue));
     }
 
-    public void show(ArrayList<Object> history, int backCount, String idNumber) {
+    public void show(ArrayList<Object> history, int backCount, String idNumber, String type) {
+        this.type = type;
         if (history != null) {
             history.add(history.size() - backCount + 1, this);
         }
-        System.out.println("-------------");
-        System.out.println("history: " + history);
-        System.out.println("backCount: " + backCount);
-        System.out.println("-------------");
         this.idNumber = idNumber;
         if (idNumber.equals("")) {
             roleBox.getItems().addAll(availableRoles);
@@ -177,7 +173,7 @@ public class AccessController implements Controller {
         }
 
         reset.setVisible(!idNumber.equals(""));
-        stage.show();
+        stage.showAndWait();
     }
 
     @Override
@@ -407,31 +403,14 @@ public class AccessController implements Controller {
                             "\n" +
                             "Продолжить?", DialogController.DialogType.WARNING);
                 }
-                if (idNumber.equals("") || DialogController.result.equals("confirm")) {
-                    for (AccessControls access :
-                            refAccesslist) {
-                        updatePrivilege(access);
-
-                    }
-                    for (AccessControls access :
-                            managementAccesslist) {
-                        updatePrivilege(access);
-
-                    }
-                    for (AccessControls access :
-                            taskAccesslist) {
-                        updatePrivilege(access);
-
-                    }
-                    for (AccessControls access :
-                            timeSheetAccesslist) {
-                        updatePrivilege(access);
-                    }
-                    for (AccessControls access :
-                            reportAccesslist) {
-                        updatePrivilege(access);
-                    }
+                System.out.println("idNumber:" + idNumber);
+                System.out.println("type: " + type);
+                if ((idNumber.isEmpty() && !type.equals("create")) || (DialogController.result != null && DialogController.result.equals("confirm"))) {
+                    updatePrivileges();
                     fillAccessControls("apply");
+                }
+                if (type.equals("create")) {
+                    savedInMemory = true;
                 }
                 break;
             case "cancel":
@@ -458,9 +437,35 @@ public class AccessController implements Controller {
                 }
                 break;
         }
-        if (!idNumber.equals("") && DialogController.result.equals("confirm")) {
-            userController.role.setText(roleBox.getValue());
-            userController.roleBox.getSelectionModel().select("[" + userController.role.getText() + "]");
+        /*if ((!idNumber.isEmpty() && DialogController.result.equals("confirm")) || type.equals("create")) {
+         *//*userController.role.setText(roleBox.getValue());
+            userController.roleBox.getSelectionModel().select("[" + userController.role.getText() + "]");*//*
+        }*/
+    }
+
+    public void updatePrivileges() {
+        for (AccessControls access :
+                refAccesslist) {
+            updatePrivilege(access);
+
+        }
+        for (AccessControls access :
+                managementAccesslist) {
+            updatePrivilege(access);
+
+        }
+        for (AccessControls access :
+                taskAccesslist) {
+            updatePrivilege(access);
+
+        }
+        for (AccessControls access :
+                timeSheetAccesslist) {
+            updatePrivilege(access);
+        }
+        for (AccessControls access :
+                reportAccesslist) {
+            updatePrivilege(access);
         }
     }
 
@@ -481,9 +486,13 @@ public class AccessController implements Controller {
 
 
     public void updatePrivilege(AccessControls access) {
-        if (!idNumber.equals("")) {
+        System.out.println(access);
+        if (!idNumber.isEmpty()) {
+            System.out.println("idNumber: " + idNumber);
             Optional<UserInfoEntity> user = userInfoRepository.findByUserLogin(userLogin);
+
             if (user.isPresent()) {
+                System.out.println("user.get().getUserLogin():" + user.get().getUserLogin());
                 if (counter == 0) {
                     List<UserPrivilegeEntity> userPrivileges = userPrivilegeRepository.findByUserInfoId(user.get());
                     userPrivilegeRepository.deleteAll(userPrivileges);
@@ -575,6 +584,17 @@ public class AccessController implements Controller {
 
     }
 
+    public String getIdNumber() {
+        return idNumber;
+    }
+
+    public void setIdNumber(String idNumber) {
+        this.idNumber = idNumber;
+    }
+
+    public void setUserLogin(String userLogin) {
+        this.userLogin = userLogin;
+    }
 
     public class AccessControls {
 
@@ -1090,6 +1110,11 @@ public class AccessController implements Controller {
 
     }
 
+    public void actionClose(ActionEvent actionEvent) {
+        Node source = (Node) actionEvent.getSource();
+        Stage stage = (Stage) source.getScene().getWindow();
+        stage.hide();
+    }
 
     public static boolean checkIfUserHasIndividualPrivilege(UserInfoEntity user) {
         return user.getPrivileges().size() > 0;

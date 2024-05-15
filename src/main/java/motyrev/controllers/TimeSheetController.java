@@ -241,8 +241,12 @@ public class TimeSheetController implements Controller {
 
         stageBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             if (!stageBox.getSelectionModel().isEmpty() && !newValue.equals(oldValue)) {
-
-                if (!taskBox.getSelectionModel().getSelectedItem().equals("[Не проектная]")) {
+                String task = taskBox.getSelectionModel().getSelectedItem().toString().replaceFirst("\\[", "");
+                StringBuilder sb = new StringBuilder();
+                String reverse = new StringBuilder().append(task).reverse().toString();
+                task = reverse.replaceFirst("\\]", "");
+                task = new StringBuilder().append(task).reverse().toString();
+                if (!task.equals("[Не проектная]")) {
                     noteTxt.clear();
                     noteTxt.setDisable(false);
                     noteTxt.setText(data("SELECT stn.stage_note_text FROM public.stage_note stn " +
@@ -250,7 +254,7 @@ public class TimeSheetController implements Controller {
                             "join public.user u on u.user_id = stn.user_id " +
                             "join public.task t on t.task_id = s.task_id " +
                             "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                            "WHERE t.task_number = '" + taskBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "' AND " +
+                            "WHERE t.task_number = '" + task + "' AND " +
                             "st.stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "' AND " +
                             "u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "' AND " +
                             "stn.stage_note_date = (SELECT max(stgn.stage_note_date) FROM public.stage_note stgn WHERE stgn.stage_note_date < '" +
@@ -281,7 +285,7 @@ public class TimeSheetController implements Controller {
                     addBtn.setDisable(false);
                 }
 
-                String selected = taskBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "");
+                String selected = task;
 
                 for (TimeSheet timeSheet : timeSheetList.getTimesheetlist()) {
                     if (timeSheet.getWork_num().equalsIgnoreCase(selected)) {
@@ -1177,13 +1181,17 @@ public class TimeSheetController implements Controller {
         noteTxt.setDisable(true);
 
         TimeSheet timeSheet = new TimeSheet();
-
-        timeSheet.setWork_num(taskBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", ""));
+        String task = taskBox.getSelectionModel().getSelectedItem().toString().replaceFirst("\\[", "");
+        StringBuilder sb = new StringBuilder();
+        String reverse = new StringBuilder().append(task).reverse().toString();
+        task = reverse.replaceFirst("\\]", "");
+        task = new StringBuilder().append(task).reverse().toString();
+        timeSheet.setWork_num(task);
         timeSheet.setWork_stage(stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", ""));
         timeSheet.setWork_note(noteTxt.getText());
 
         dBconnection.openDB();
-        if (taskBox.getSelectionModel().getSelectedItem().toString().equals("[Не проектная]")) {
+        if (task.equals("[Не проектная]")) {
             try {
                 dBconnection.query("SELECT user_stage_id from public.user_stage us " +
                         "join public.user u on u.user_id = us.user_id " +
@@ -1235,12 +1243,12 @@ public class TimeSheetController implements Controller {
                 dBconnection.query("SELECT stage_id from public.stage s " +
                         "join public.task t on t.task_id = s.task_id " +
                         "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                        "WHERE t.task_number = '" + taskBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "' " +
+                        "WHERE t.task_number = '" + task + "' " +
                         "AND st.stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "'");
                 if (!dBconnection.getRs().next()) {
                     dBconnection.getStmt().execute("INSERT INTO public.stage (task_id, stage_type_id, stage_note) " +
                             "WITH t1 AS (SELECT task_id from public.task WHERE task_number = '" +
-                            taskBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "'), " +
+                            task + "'), " +
                             "t2 AS (SELECT stage_type_id FROM public.stage_type WHERE stage_type_name = '" +
                             stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "') " +
                             "SELECT t1.task_id, t2.stage_type_id, '" + noteTxt.getText() + "' " +
@@ -1256,14 +1264,14 @@ public class TimeSheetController implements Controller {
                         "WHERE stage_id = (SELECT stage_id FROM public.stage s " +
                         "join public.task t on t.task_id = s.task_id " +
                         "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                        "WHERE t.task_number = '" + taskBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "' AND " +
+                        "WHERE t.task_number = '" + task + "' AND " +
                         "st.stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "')");
 
                 dBconnection.getStmt().execute("INSERT INTO public.stage_note (stage_note_date, stage_note_text, stage_id, user_id) VALUES " +
                         "(current_timestamp, '" + noteTxt.getText() + "', (SELECT stage_id FROM public.stage s " +
                         "join public.task t on t.task_id = s.task_id " +
                         "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                        "WHERE t.task_number = '" + taskBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "' AND " +
+                        "WHERE t.task_number = '" + task + "' AND " +
                         "st.stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "'), " +
                         "(SELECT user_id FROM public.user " +
                         "WHERE user_fullname = '" + MainController.who + "'))");
@@ -2230,7 +2238,7 @@ public class TimeSheetController implements Controller {
 
     private boolean checkIntensity(String column, String oldValue, String value, TimeSheet timeSheet) {
         boolean found_corresp = true;
-
+        System.out.println(timeSheet.getWork_num());
         if (!timeSheet.getWork_num().equals("Не проектная"))      // - checking the task status
             if (select("SELECT task_number FROM public.task t " +
                     "join public.status s on s.status_id = t.status_id " +

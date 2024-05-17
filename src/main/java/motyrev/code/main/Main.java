@@ -40,12 +40,6 @@ public class Main extends Application {
         authStage.setResizable(false);
         authStage.setOnCloseRequest(arg0 -> System.exit(0));
         authStage.showAndWait();
-
-
-
-
-
-
         fxWeaver0.loadController(MainController.class).show();
     }
 

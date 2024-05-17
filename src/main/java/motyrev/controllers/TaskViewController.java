@@ -363,14 +363,6 @@ public class TaskViewController implements Controller {
                 }
             }
         });
-       /* ScrollBar verticalScrollbar = (ScrollBar) summaryView.lookup(".scroll-bar:horizontal");
-        verticalScrollbar.valueProperty().addListener((observable, oldValue, newValue) -> {
-            fixedSummaryView.scrollTo(newValue.intValue());
-        });
-        ScrollBar fixedVerticalScrollbar = (ScrollBar) fixedSummaryView.lookup(".scroll-bar:vertical");
-        fixedVerticalScrollbar.valueProperty().addListener((observable, oldValue, newValue) -> {
-            summaryView.scrollTo(newValue.intValue());
-        });*/
         scrollBar.valueProperty().addListener((observable, oldValue, newValue) -> {
             fixedSummaryView.scrollTo(newValue.intValue());
             summaryView.scrollTo(newValue.intValue());
@@ -1517,13 +1509,9 @@ public class TaskViewController implements Controller {
                     dBconnection.closeDB();
                     summaryView.setItems(specDataSummary);
                     if (fixColumnsSwitch.isSelected()) {
-                        summaryView.setSortPolicy(null);
-                        fixedSummaryView.setSortPolicy(null);
                         fixedSummaryView.setItems(fixedSpecDataSummary);
                         scrollBar.setVisible(fixedSummaryView.getItems().size() > 7);
                         if (scrollBar.isVisible()) {
-                            summaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
-                            fixedSummaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
                             scrollBar.setMax(fixedSummaryView.getItems().size() - 6);
                         }
                     }
@@ -1893,16 +1881,10 @@ public class TaskViewController implements Controller {
                     dBconnection.closeDB();
                     summaryView.setItems(specDataSummary);
                     if (fixColumnsSwitch.isSelected()) {
-                        summaryView.setSortPolicy(null);
-                        fixedSummaryView.setSortPolicy(null);
                         fixedSummaryView.setItems(fixedSpecDataSummary);
                         scrollBar.setVisible(fixedSummaryView.getItems().size() > 7);
                         if (scrollBar.isVisible()) {
-                            summaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
-                            fixedSummaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
                             scrollBar.setMax(fixedSummaryView.getItems().size() - 6);
-                          //  hScrollBar.setMax(fixedSummaryView.getItems().size() - 6);
-
                         }
                     }
                 });
@@ -2210,15 +2192,12 @@ public class TaskViewController implements Controller {
                     dBconnection.closeDB();
                     summaryView.setItems(specDataSummaryByUser);
                     if (fixColumnsSwitch.isSelected()) {
-                        summaryView.setSortPolicy(null);
-                        fixedSummaryView.setSortPolicy(null);
                         fixedSummaryView.setItems(fixedSpecDataSummaryByUser);
                         scrollBar.setVisible(fixedSummaryView.getItems().size() > 7);
                         if (scrollBar.isVisible()) {
-                            summaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
-                            fixedSummaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
                             scrollBar.setMax(fixedSummaryView.getItems().size() - 6);
                         }
+
                     }
                 });
                 return 0;
@@ -2491,15 +2470,10 @@ public class TaskViewController implements Controller {
                         dBconnection.closeDB();
                         summaryView.setItems(specDataSummaryByUser);
                         if (fixColumnsSwitch.isSelected()) {
-                            summaryView.setSortPolicy(null);
-                            fixedSummaryView.setSortPolicy(null);
                             fixedSummaryView.setItems(fixedSpecDataSummaryByUser);
                             scrollBar.setVisible(fixedSummaryView.getItems().size() > 7);
                             if (scrollBar.isVisible()) {
-                                summaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
-                                fixedSummaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
                                 scrollBar.setMax(fixedSummaryView.getItems().size() - 6);
-
                             }
                         }
                     }
@@ -2528,14 +2502,15 @@ public class TaskViewController implements Controller {
                 summaryView.getColumns().clear();
                 fixedSummaryView.getColumns().clear();
                 if (fixColumnsSwitch.isSelected()) {
-                    summaryView.setMouseTransparent(true);
+                    summaryView.getStyleClass().add("without-vertical-scroll");
+                    fixedSummaryView.getStyleClass().addAll("without-vertical-scroll", "without-horizontal-scroll");
                     fixedSummaryView.setMouseTransparent(true);
                     summaryView.setSortPolicy(null);
                     fixedSummaryView.setSortPolicy(null);
                     summaryView.setLayoutX(320.6);
                     anchorPane.setLeftAnchor(summaryView, 320.6);
                 } else {
-                    summaryView.setMouseTransparent(false);
+
                     fixedSummaryView.setMouseTransparent(false);
                     summaryView.setFocusTraversable(true);
                     summaryView.setSortPolicy(DEFAULT_SORT_POLICY);

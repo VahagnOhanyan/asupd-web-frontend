@@ -49,7 +49,6 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY;
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 import static motyrev.controllers.AlertController.AlertType.*;
 import static motyrev.controllers.FxmlViewAccessController.getTranslatedValue;
@@ -2113,7 +2112,7 @@ public class MainController {
         dataView.setEditable(true);
         dataView.getSelectionModel().clearSelection();
         dataView.getColumns().clear();
-        dataView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
+        dataView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
         data.clear();
         dBconnection.openDB();
         dBconnection.query(sql);

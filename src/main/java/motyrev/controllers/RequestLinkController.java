@@ -300,17 +300,24 @@ public class RequestLinkController implements Controller {
             dBconnection.openDB();
             dBconnection.query(k);
             while (dBconnection.getRs().next()) {
-                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
-
+                if (table.equals("task")) {
 
                     if (type.equals("target")) {
-                        dataSelectTarget.add(dBconnection.getRs().getString(i));
+                        dataSelectTarget.add(dBconnection.getRs().getString(1));
                     }
                     if (type.equals("source")) {
-                        dataSelectSource.add(dBconnection.getRs().getString(i));
+                        dataSelectSource.add(dBconnection.getRs().getString(1));
+                    }
+                } else if (table.equals("techAct")) {
+                    if (type.equals("target")) {
+                        dataSelectTargetTA.add(dBconnection.getRs().getString(1));
+                    }
+                    if (type.equals("source")) {
+                        dataSelectSourceTA.add(dBconnection.getRs().getString(1));
                     }
                 }
             }
+
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {

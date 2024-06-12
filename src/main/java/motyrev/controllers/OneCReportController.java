@@ -1,44 +1,24 @@
 package motyrev.controllers;
 
-import au.com.bytecode.opencsv.CSVReader;
-import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ProgressBar;
-import javafx.scene.control.TreeItem;
-import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
-import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
-import lombok.val;
-import motyrev.domain.OnecEntity;
 import motyrev.domain.OnecImportedEntity;
 import motyrev.repo.OnecImportedRepository;
-import motyrev.repo.OnecRepository;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
-
-import static motyrev.controllers.AlertController.AlertType.ERROR;
-import static motyrev.controllers.AlertController.AlertType.INFO;
 
 @RequiredArgsConstructor
 @Component

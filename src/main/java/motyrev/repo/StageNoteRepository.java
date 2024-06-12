@@ -9,4 +9,6 @@ import java.util.List;
 
 public interface StageNoteRepository extends JpaRepository<StageNoteEntity, Integer> {
     List<StageNoteEntity> findByUserId(UserEntity userId);
+
+    List<StageNoteEntity> findByStageId(StageEntity stageId);
 }

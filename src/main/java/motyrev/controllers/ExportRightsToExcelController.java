@@ -30,6 +30,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.cell.CheckBoxTableCell;
 import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
@@ -55,6 +56,8 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static motyrev.controllers.AlertController.AlertType.INFO;
+
 /**
  * todo Document type ExportToExcelController
  */
@@ -71,7 +74,7 @@ public class ExportRightsToExcelController implements Controller {
     private final AccessTypeRepository accessTypeRepository;
     private final AccessSectionRepository accessSectionRepository;
     private final RolePrivilegeRepository rolePrivilegeRepository;
-
+    private final AlertController alertController;
     private final UserPrivilegeRepository userPrivilegeRepository;
 
     @FXML
@@ -180,7 +183,7 @@ public class ExportRightsToExcelController implements Controller {
     }
 
     public void exportRightsToExcel() {
-
+        rowCounter = 0;
         try {
             inp = Objects.requireNonNull(this.getClass().getResource("/templates/employeesRights.xls")).openStream();
             wb = WorkbookFactory.create(inp);
@@ -256,6 +259,8 @@ public class ExportRightsToExcelController implements Controller {
             filePath = path + "Права_доступа_" + sdf2.format(new Date()) + ".xls";
             fileOut = new FileOutputStream(filePath);
             wb.write(fileOut);
+            setAlertStage(null, null, "Файл успешно выгружен", INFO, null);
+
             Desktop desktop = null;
             if (Desktop.isDesktopSupported()) {
                 desktop = Desktop.getDesktop();
@@ -264,12 +269,28 @@ public class ExportRightsToExcelController implements Controller {
             if (desktop != null) {
                 desktop.open(new File(filePath));
             } else {
-                Runtime.getRuntime().exec("cmd /c start " + filePath);
+                String os = System.getProperty("os.name").toLowerCase();
+                if (os.contains("mac")) {
+                    System.setProperty("java.awt.headless", "false");
+                    Runtime.getRuntime().exec("open " + filePath);
+                } else if (os.contains("win")) {
+                    Runtime.getRuntime().exec("cmd /c start " + filePath);
+                } else {
+                    // For Unix or Linux, you can use the 'xdg-open' command
+                    Runtime.getRuntime().exec("xdg-open " + filePath);
+                }
             }
-            wb.close();
-            inp.close();
+
+
         } catch (Exception ex) {
             ex.printStackTrace();
+        } finally {
+            try {
+                wb.close();
+                inp.close();
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
         }
 
 
@@ -369,6 +390,9 @@ public class ExportRightsToExcelController implements Controller {
 
 
         }
+    }
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        alertController.show(title, header, content, type, expContent);
     }
 
     public void actionClose(ActionEvent actionEvent) {

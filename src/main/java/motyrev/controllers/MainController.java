@@ -333,17 +333,16 @@ public class MainController {
                     yearBox.getItems().add(String.valueOf(i));
                 }
                 yearBox.setValue(String.valueOf(curYear));
+                monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
                 System.out.println("yearBox.getValue(): " + yearBox.getValue());
                 yearBox.valueProperty().addListener((observable, oldValue, newValue) -> {
-                    monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
-                    date.set(Integer.parseInt(yearBox.getValue()),
-                            timeSheetController2.returnMonth(monthBox.getValue()),
+                    date.set(Integer.parseInt(newValue),
+                            date.get(Calendar.MONTH),
                             date.getActualMaximum(Calendar.MONTH));
                     tableShowContent("Табель", true);
                 });
                 monthBox.valueProperty().addListener((observable, oldValue, newValue) -> {
-                    // yearBox.setValue(String.valueOf(LocalDate.now().withYear(curYear).getYear()));
-                    date.set(Integer.parseInt(yearBox.getValue()), timeSheetController2.returnMonth(monthBox.getValue()), date.getActualMaximum(Calendar.MONTH));
+                    date.set(date.get(Calendar.YEAR), timeSheetController2.returnMonth(newValue), date.getActualMaximum(Calendar.MONTH));
                     tableShowContent("Табель", true);
                 });
                 monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
@@ -1617,9 +1616,9 @@ public class MainController {
                                             "join public.customer cr on cr.customer_id = p.customer_id " +
                                             "join public.contract_project cp on cp.project_id = p.project_id " +
                                             "join public.contract c on c.contract_id = cp.contract_id " +
-                                            "join public.stage st on st.task_id  = t.task_id " +
-                                            "join public.stage_daily sd on sd.stage_id = st.stage_id " +
-                                            "join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
+                                            "left join public.stage st on st.task_id  = t.task_id " +
+                                            "left join public.stage_daily sd on sd.stage_id = st.stage_id " +
+                                            "left join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
                                             "join public.status s on s.status_id = t.status_id " +
                                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
                                             "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
@@ -2045,9 +2044,9 @@ public class MainController {
                             "join public.contract_project cp on cp.project_id = p.project_id " +
                             "join public.contract c on c.contract_id = cp.contract_id " +
                             "join public.status s on s.status_id = t.status_id " +
-                            "join public.stage stg on stg.task_id  = t.task_id " +
-                            "join public.stage_daily sd on sd.stage_id = stg.stage_id " +
-                            "join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
+                            "left join public.stage stg on stg.task_id  = t.task_id " +
+                            "left join public.stage_daily sd on sd.stage_id = stg.stage_id " +
+                            "left join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
                             "join public.status_type st on st.status_type_id = s.status_type " +
                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
                             "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
@@ -2280,25 +2279,33 @@ public class MainController {
 
         switch (clickedButton.getId()) {
             case "backBtn":
-                if (date.get(GregorianCalendar.MONTH) == 0) {
-                    date.set(date.get(GregorianCalendar.YEAR) - 1, 11, 1);
+                System.out.println("1");
+                if (date.get(GregorianCalendar.MONTH) == Calendar.JANUARY) {
+                    System.out.println("2");
+                    date.set(date.get(GregorianCalendar.YEAR) - 1, Calendar.DECEMBER, 1);
+                    System.out.println(date.get(GregorianCalendar.YEAR));
                 } else {
+                    System.out.println("3");
                     date.set(date.get(GregorianCalendar.YEAR), date.get(GregorianCalendar.MONTH) - 1, 1);
                 }
-                monthBox.setValue(months[date.get(Calendar.MONTH)]);
-                yearBox.setValue(String.valueOf(date.get(Calendar.YEAR)));
-                tableShowContent("Табель", true);
+                System.out.println("date.get(GregorianCalendar.YEAR)");
+                System.out.println(date.get(GregorianCalendar.YEAR));
+                yearBox.setValue(String.valueOf(date.get(GregorianCalendar.YEAR)));
+                monthBox.setValue(months[date.get(GregorianCalendar.MONTH)]);
+
+
+                //tableShowContent("Табель", true);
                 break;
             case "forwardBtn":
-                if (date.get(GregorianCalendar.MONTH) == 11) {
-                    date.set(date.get(GregorianCalendar.YEAR) + 1, 0, 1);
+                if (date.get(GregorianCalendar.MONTH) == Calendar.DECEMBER) {
+                    date.set(date.get(GregorianCalendar.YEAR) + 1, Calendar.JANUARY, 1);
                 } else {
                     date.set(date.get(GregorianCalendar.YEAR), date.get(GregorianCalendar.MONTH) + 1, 1);
                 }
+                yearBox.setValue(String.valueOf(date.get(GregorianCalendar.YEAR)));
+                monthBox.setValue(months[date.get(GregorianCalendar.MONTH)]);
 
-                monthBox.setValue(months[date.get(Calendar.MONTH)]);
-                yearBox.setValue(String.valueOf(date.get(Calendar.YEAR)));
-                tableShowContent("Табель", true);
+                //tableShowContent("Табель", true);
                 break;
         }
     }

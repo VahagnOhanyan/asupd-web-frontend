@@ -15,12 +15,14 @@ import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import motyrev.domain.OnecEntity;
+import motyrev.domain.OnecIdEntity;
 import motyrev.domain.OnecImportedEntity;
 import motyrev.repo.OnecImportedRepository;
 import motyrev.repo.OnecRepository;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
+import java.nio.file.Path;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -158,21 +160,15 @@ public class ImportOneCReportController implements Controller {
         } catch (IOException e) {
             e.printStackTrace();
         }
-        if (!monthYear.equals("")) {
+        if (!monthYear.isEmpty()) {
             Optional<OnecImportedEntity> onecImportedEntity = onecImportedRepository.findByMonthyear(monthYear);
             if (onecImportedEntity.isPresent()) {
                 csvFile = null;
                 alreadyImported.setText("Отчёт за данный период уже загружен");
                 alreadyImported.setVisible(true);
-            } else {
-                setAlertStage("Файл не валиден", null, "Проверьте корректность значений для поля \"Месяц, год\"", ERROR, null);
             }
             import1C.setDisable(csvFile == null);
-        } else {
-            setAlertStage("Файл не валиден", null, "Проверьте корректность значений для поля \"Месяц, год\"", ERROR, null);
-
         }
-
 
     }
 
@@ -190,13 +186,27 @@ public class ImportOneCReportController implements Controller {
 
     }
 
+    private static int countRows(Path csvFile, char separator) throws IOException {
+        int rowCount = 0;
+        try (CSVReader csvReader = new CSVReader(new InputStreamReader(Files.newInputStream(csvFile), StandardCharsets.UTF_8), separator)) {
+            while (csvReader.readNext() != null) {
+                rowCount++;
+            }
+        }
+        return rowCount;
+    }
+
     public void parseAndSaveCSV(File csvFile) throws Exception {
         val taskResourceCalculate = new Task<Integer>() {
             @Override
             protected Integer call() throws Exception {
+                char separator = ';';
+                int count = countRows(csvFile.toPath(), separator);
+                double step = (double) 1 / count;
+                double progress = 0;
                 String[] headerRow;
-                char seprator = ';';
-                try (CSVReader csvReader = new CSVReader(new InputStreamReader(Files.newInputStream(csvFile.toPath()), StandardCharsets.UTF_8), seprator)) {
+
+                try (CSVReader csvReader = new CSVReader(new InputStreamReader(Files.newInputStream(csvFile.toPath()), StandardCharsets.UTF_8), separator)) {
                     headerRow = csvReader.readNext();
 
                     if (null == headerRow) {
@@ -210,71 +220,79 @@ public class ImportOneCReportController implements Controller {
                     }
 
                     String[] nextLine;
-                    double step = (double) 1 / tableHeaderRow.length;
-                    double progress = step + 0.1;
                     pgBar.setVisible(true);
                     pgBarLabel.setVisible(true);
-                    updateProgress(progress, 1);
                     while ((nextLine = csvReader.readNext()) != null) {
 
-                        OnecEntity onecEntity = new OnecEntity();
+                        OnecEntity onec = new OnecEntity();
+                        OnecIdEntity onecId = new OnecIdEntity();
                         if (nextLine[0] == null || nextLine[0].equals("") || nextLine[0].equals("Итого")) {
                             continue;
                         }
+                        System.out.println("label: " + nextLine[0]);
                         label:
                         for (int i = 1; i <= tableHeaderRow.length; i++) {
 
                             switch (tableHeaderRow[i - 1]) {
                                 case "num":
-                                    if (nextLine[i - 1] == null || nextLine[i - 1].equals("")) {
+                                    System.out.println("num: " + nextLine[i - 1]);
+                                    if (nextLine[i - 1] == null || nextLine[i - 1].isEmpty()) {
                                         break label;
                                     }
-                                    onecEntity.setNum(nextLine[i - 1]);
+                                    onecId.setNum(nextLine[i - 1]);
                                     break;
                                 case "fullname":
-                                    if (nextLine[i - 1] == null || nextLine[i - 1].equals("")) {
+                                    System.out.println("fullname: " + nextLine[i - 1]);
+                                    if (nextLine[i - 1] == null || nextLine[i - 1].isEmpty()) {
                                         break label;
                                     }
-                                    onecEntity.setFullname(nextLine[i - 1]);
+                                    onec.setFullname(nextLine[i - 1]);
                                     break;
                                 case "monthYear":
+
+                                    System.out.println("monthYear: " + nextLine[i - 1]);
                                     if (nextLine[i - 1] == null || nextLine[i - 1].equals("")) {
                                         break label;
                                     }
-                                    onecEntity.setMonthyear(nextLine[i - 1]);
                                     monthYear = nextLine[i - 1];
+                                    onecId.setMonthyear(monthYear);
                                     break;
                                 case "worked":
-                                    if (nextLine[i - 1] == null || nextLine[i - 1].equals("")) {
+                                    System.out.println("worked: " + nextLine[i - 1]);
+                                    if (nextLine[i - 1] == null || nextLine[i - 1].isEmpty()) {
                                         nextLine[i - 1] = "0.0";
                                     }
-                                    onecEntity.setWorked(Double.parseDouble(nextLine[i - 1].replace(",", ".")));
+                                    onec.setWorked(Double.parseDouble(nextLine[i - 1].replace(",", ".")));
                                     break;
                                 case "vacation":
-                                    if (nextLine[i - 1] == null || nextLine[i - 1].equals("")) {
+                                    System.out.println("vacation: " + nextLine[i - 1]);
+                                    if (nextLine[i - 1] == null || nextLine[i - 1].isEmpty()) {
                                         nextLine[i - 1] = "0.0";
                                     }
-                                    onecEntity.setVacation(Double.parseDouble(nextLine[i - 1].replace(",", ".")));
+                                    onec.setVacation(Double.parseDouble(nextLine[i - 1].replace(",", ".")));
                                     break;
                                 case "hospital":
-                                    if (nextLine[i - 1] == null || nextLine[i - 1].equals("")) {
+                                    System.out.println("hospital: " + nextLine[i - 1]);
+                                    if (nextLine[i - 1] == null || nextLine[i - 1].isEmpty()) {
                                         nextLine[i - 1] = "0.0";
                                     }
-                                    onecEntity.setHospital(Double.parseDouble(nextLine[i - 1].replace(",", ".")));
+                                    onec.setHospital(Double.parseDouble(nextLine[i - 1].replace(",", ".")));
                                     break;
                                 case "total":
-                                    if (nextLine[i - 1] == null || nextLine[i - 1].equals("")) {
+                                    System.out.println("total: " + nextLine[i - 1]);
+                                    if (nextLine[i - 1] == null || nextLine[i - 1].isEmpty()) {
                                         nextLine[i - 1] = "0.0";
                                     }
-                                    onecEntity.setTotal(Double.parseDouble(nextLine[i - 1].replace(",", ".")));
-                                    break;
+                                    onec.setTotal(Double.parseDouble(nextLine[i - 1].replace(",", ".")));
                             }
+                            System.out.println(i);
+                        }
+                        System.out.println("save 1");
+                        onec.setId(onecId);
+                        System.out.println(onec);
+                        onecRepository.save(onec);
+                        System.out.println("save");
 
-                        }
-                        onecRepository.save(onecEntity);
-                        if (progress >= 1) {
-                            progress = 1;
-                        }
 
                         progress = progress + step;
                         updateProgress(progress, 1);
@@ -297,8 +315,8 @@ public class ImportOneCReportController implements Controller {
         if (DialogController.result.equals("confirm")) {
             List<OnecEntity> monthYearList = onecRepository.findByMonthyear(monthYearBox.getValue());
             Optional<OnecImportedEntity> monthYearImported = onecImportedRepository.findById(monthYearBox.getValue());
-            for (OnecEntity onecEntity : monthYearList) {
-                onecRepository.delete(onecEntity);
+            for (OnecEntity Onec : monthYearList) {
+                onecRepository.delete(Onec);
             }
             monthYearImported.ifPresent(onecImportedRepository::delete);
             monthYearBox.getItems().clear();

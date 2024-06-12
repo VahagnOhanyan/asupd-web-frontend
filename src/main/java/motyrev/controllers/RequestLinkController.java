@@ -108,7 +108,6 @@ public class RequestLinkController implements Controller {
         for (String l : list) {
 
             if (l.toLowerCase().contains(searchText.toLowerCase())) {
-                System.out.println("1111111111111111111111111111111");
                 filteredList.add(l);
 
             }
@@ -152,6 +151,7 @@ public class RequestLinkController implements Controller {
         request.ifPresent(requestEntity -> requestNumber = requestEntity.getRequestNumber());
         request.ifPresent(requestEntity -> contractId = String.valueOf(requestEntity.getContractId().getContractId()));
         lblRequest.setText("Номер заявки: " + requestNumber);
+
         taskView.getSourceItems().setAll(dataSource("task", "SELECT t.task_number, t.task_name FROM public.task t " +
                 "join public.project p on p.project_id = t.project_id " +
                 "join public.contract_project cp on cp.project_id = p.project_id " +
@@ -163,7 +163,7 @@ public class RequestLinkController implements Controller {
                 "WHERE request_id = '" + requestNum + "' " + "ORDER BY task_number ASC"));
 
         // techActView.setOnMouseClicked(event -> setTechActLinkStage(requestNum));
-        Optional<ContractEntity> contract = contractRepository.findById(Integer.valueOf(contractId));
+       /* Optional<ContractEntity> contract = contractRepository.findById(Integer.valueOf(contractId));
         if (contract.isPresent()) {
             List<String> techActs = techActRepository.findByParentContractIdAndParentRequestIdOrderByTechActNumberAsc(contract.get(), null).stream().map(v -> v.getTechActNumber() + ", " + v.getTechActName()).collect(Collectors.toList());
             for (String ta :
@@ -172,7 +172,9 @@ public class RequestLinkController implements Controller {
 
             }
 
-        }
+        }*/
+        dBconnection.queryClose();
+        dBconnection.closeDB();
 
         techActView.getSourceItems().setAll(dataSource("techAct",
                 "SELECT ta.tech_act_number, ta.tech_act_name FROM public.tech_act ta " +
@@ -303,17 +305,17 @@ public class RequestLinkController implements Controller {
                 if (table.equals("task")) {
 
                     if (type.equals("target")) {
-                        dataSelectTarget.add(dBconnection.getRs().getString(1));
+                        dataSelectTarget.add(dBconnection.getRs().getString(1) + ", " + dBconnection.getRs().getString(2));
                     }
                     if (type.equals("source")) {
-                        dataSelectSource.add(dBconnection.getRs().getString(1));
+                        dataSelectSource.add(dBconnection.getRs().getString(1) + ", " + dBconnection.getRs().getString(2));
                     }
                 } else if (table.equals("techAct")) {
                     if (type.equals("target")) {
-                        dataSelectTargetTA.add(dBconnection.getRs().getString(1));
+                        dataSelectTargetTA.add(dBconnection.getRs().getString(1) + ", " + dBconnection.getRs().getString(2));
                     }
                     if (type.equals("source")) {
-                        dataSelectSourceTA.add(dBconnection.getRs().getString(1));
+                        dataSelectSourceTA.add(dBconnection.getRs().getString(1) + ", " + dBconnection.getRs().getString(2));
                     }
                 }
             }
@@ -324,12 +326,22 @@ public class RequestLinkController implements Controller {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
         }
-        if (type.equals("target")) {
-            return dataSelectTarget;
+        if (table.equals("techAct")) {
+            if (type.equals("target")) {
+                return dataSelectTargetTA;
+            }
+            if (type.equals("source")) {
+                return dataSelectSourceTA;
+            }
+        } else if (table.equals("task")) {
+            if (type.equals("target")) {
+                return dataSelectTarget;
+            }
+            if (type.equals("source")) {
+                return dataSelectSource;
+            }
         }
-        if (type.equals("source")) {
-            return dataSelectSource;
-        }
+
         return null;
     }
 

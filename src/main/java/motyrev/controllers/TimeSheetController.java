@@ -1666,12 +1666,12 @@ public class TimeSheetController implements Controller {
             }
 
             tableColumn.setOnEditCommit(((EventHandler<TableColumn.CellEditEvent<TimeSheet, String>>) event -> {
-                if (timeSheetList.getTimesheetlist().size() != 0) {
+                if (!timeSheetList.getTimesheetlist().isEmpty()) {
                     if (!timeSheetList.getTimesheetlist().get(timeSheetView.getSelectionModel().getSelectedIndex()).getWork_stage()
                             .equals("Итого") /*& !timeSheetList.getTimesheetlist().get(timeSheetView.getSelectionModel().getSelectedIndex()).getWork_stage().equals("")*/) {
                         removeSum();
                         editCell(event);
-                        tableUpdate();
+                       // tableUpdate();
                         sumTimeSheet();
                         String workNum = event.getRowValue().getWork_num();
                         TimeSheet rowValue = event.getRowValue();
@@ -1721,7 +1721,6 @@ public class TimeSheetController implements Controller {
 
             timeSheetView.getColumns().addAll(tableColumn);
         }
-        // calendarController.closeResources();
         TableColumn tableCol5 = new TableColumn("Итого");
         if (procEndColWidth.equals("")) {
             tableCol5.setPrefWidth(70);

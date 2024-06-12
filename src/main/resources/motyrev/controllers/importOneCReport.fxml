@@ -5,13 +5,13 @@
 
 <AnchorPane fx:id="anchorPane" prefHeight="214.0" prefWidth="296.0" xmlns="http://javafx.com/javafx/11.0.14-internal" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.ImportOneCReportController">
     <Label fx:id="noReportImported" layoutX="85.0" layoutY="31.0" text="Нет загруженных отчётов"
-           visible="true"/>
+    />
     <ComboBox fx:id="monthYearBox" layoutX="85.0" layoutY="31.0" prefHeight="26.0" prefWidth="127.0" />
     <Button fx:id="rollBack" disable="true" layoutX="85.0" layoutY="68.0" mnemonicParsing="false" onAction="#rollBack" prefHeight="26.0" prefWidth="127.0" text="Удалить" />
     <Button fx:id="browse" layoutX="85.0" layoutY="107.0" mnemonicParsing="false" onAction="#browse" prefHeight="26.0" prefWidth="127.0" text="Открыть 1C файл" />
     <Button fx:id="import1C" disable="true" layoutX="85.0" layoutY="144.0" mnemonicParsing="false" onAction="#import1C" prefHeight="26.0" prefWidth="127.0" text="Загрузить 1С файл" />
     <Label fx:id="alreadyImported" layoutX="41.0" layoutY="184.0" text="Отчёт за данный период уже загружен" visible="false" />
-    <Label fx:id="fileOpened" layoutX="41.0" layoutY="184.0" text="aa" visible="true" />
+    <Label fx:id="fileOpened" layoutX="41.0" layoutY="184.0"/>
     <Label fx:id="pgBarLabel" layoutX="14.0" layoutY="170.0" text="производится загрузка, пожалуйста подождите..." visible="false" />
     <ProgressBar fx:id="pgBar" layoutX="19.0" layoutY="192.0" prefHeight="17.0" prefWidth="258.0" progress="0.0" visible="false" />
 </AnchorPane>

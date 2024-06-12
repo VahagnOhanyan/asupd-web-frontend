@@ -144,20 +144,20 @@ public class ExportToExcelController implements Controller {
                     System.out.println("monthyearList.size(): " + monthyearList.size());
                     double progress = step + 0.1;
                     updateProgress(progress, 1);
-                    for (OnecEntity onecEntity : monthyearList) {
+                    for (OnecEntity Onec : monthyearList) {
 
                         boolean deltaExists = false;
                         Row row = sheet.createRow(i);
-                        row.createCell(1).setCellValue(onecEntity.getNum());
-                        row.createCell(2).setCellValue(onecEntity.getFullname());
-                        row.createCell(3).setCellValue(onecEntity.getMonthyear());
-                        row.createCell(4).setCellValue(onecEntity.getWorked());
-                        worked1C = onecEntity.getWorked();
-                        row.createCell(5).setCellValue(onecEntity.getVacation());
-                        vacation1C = onecEntity.getVacation();
-                        row.createCell(6).setCellValue(onecEntity.getHospital());
-                        hospital1C = onecEntity.getHospital();
-                        row.createCell(7).setCellValue(onecEntity.getTotal());
+                        row.createCell(1).setCellValue(Onec.getId().getNum());
+                        row.createCell(2).setCellValue(Onec.getFullname());
+                        row.createCell(3).setCellValue(Onec.getId().getMonthyear());
+                        row.createCell(4).setCellValue(Onec.getWorked());
+                        worked1C = Onec.getWorked();
+                        row.createCell(5).setCellValue(Onec.getVacation());
+                        vacation1C = Onec.getVacation();
+                        row.createCell(6).setCellValue(Onec.getHospital());
+                        hospital1C = Onec.getHospital();
+                        row.createCell(7).setCellValue(Onec.getTotal());
                         String user = row.getCell(1).getStringCellValue();
                         double worked = 0.0;
                         int workedCellIndex = 0;

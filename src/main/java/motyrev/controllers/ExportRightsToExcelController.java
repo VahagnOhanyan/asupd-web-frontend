@@ -256,7 +256,11 @@ public class ExportRightsToExcelController implements Controller {
             rowCounter++;
         }
         try {
-            filePath = path + "Права_доступа_" + sdf2.format(new Date()) + ".xls";
+            if (byUser.isSelected()) {
+                filePath = path + "Права_доступа_по_сотрудникам_" + sdf2.format(new Date()) + ".xls";
+            } else if (byRoles.isSelected()) {
+                filePath = path + "Права_доступа_по_ролям_" + sdf2.format(new Date()) + ".xls";
+            }
             fileOut = new FileOutputStream(filePath);
             wb.write(fileOut);
             setAlertStage(null, null, "Файл успешно выгружен", INFO, null);
@@ -391,6 +395,7 @@ public class ExportRightsToExcelController implements Controller {
 
         }
     }
+
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }

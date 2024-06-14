@@ -261,10 +261,8 @@ public class ExportCommentsToExcelController implements Controller {
                     System.out.println("selected item: " + item.name);
                     if (item.getName().equals("Не проектная")) {
                             UserStageTypeEntity stageType = userStageTypeRepository.findByUserStageTypeName(item.getDetails());
-                            System.out.println("111");
                             Optional<UserStageEntity> stageOpt = userStageRepository.findByUserIdAndUserStageTypeId(userEntity, stageType);
                             if (stageOpt.isPresent()) {
-                                System.out.println("222");
                                 UserStageEntity stage = stageOpt.get();
                                 List<UserStageNoteEntity> stageNoteList = userStageNoteRepository.findByUserStageId(stage);
                                 Map<String, Double> stageDateMap0 = userStageDailyRepository.findByUserStageId(stage).stream().filter(v -> sdf1.format(v.getDailyWorkId().getDailyWorkDate()).equals(sdf1.format(date.getTime()))).collect(groupingBy(v -> sdf4.format(v.getDailyWorkId().getDailyWorkDate()), summingDouble(v -> v.getDailyWorkId().getDailyIntensity())));
@@ -432,7 +430,7 @@ public class ExportCommentsToExcelController implements Controller {
         fillTotal();
 
         try {
-            filePath = path + "Комментарии_" + userEntity.getUserFullname() + "_" + sdf1.format(date.getTime()) + "_" + sdf2.format(new Date()) + ".xls";
+            filePath = path + "Комментарии_" + userEntity.getUserSurname() + "_" + userEntity.getUserName()+ "_" + userEntity.getUserMidname() + "_" + sdf1.format(date.getTime()) + "_" + sdf2.format(new Date()) + ".xls";
             fileOut = new FileOutputStream(filePath);
             wb.write(fileOut);
             setAlertStage(null, null, "Файл успешно выгружен", INFO, null);

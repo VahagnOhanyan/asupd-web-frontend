@@ -495,6 +495,7 @@ public class TimeSheetReportController implements Controller {
 
             wb.write(fileOut);
             alertController.show(null, null, "Отчёт сохранён в каталоге 'Документы'", AlertController.AlertType.INFO, null);
+            fileOut.close();
             wb.close();
             inp.close();
 

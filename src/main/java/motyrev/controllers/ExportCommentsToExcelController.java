@@ -460,6 +460,7 @@ public class ExportCommentsToExcelController implements Controller {
             } catch (IOException e) {
                 e.printStackTrace();
             } finally {
+                fileOut.close();
                 wb.close();
                 inp.close();
             }

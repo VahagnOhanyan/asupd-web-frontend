@@ -290,6 +290,7 @@ public class ExportRightsToExcelController implements Controller {
             ex.printStackTrace();
         } finally {
             try {
+                fileOut.close();
                 wb.close();
                 inp.close();
             } catch (IOException e) {

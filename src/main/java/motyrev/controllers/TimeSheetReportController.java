@@ -497,7 +497,7 @@ public class TimeSheetReportController implements Controller {
             alertController.show(null, null, "Отчёт сохранён в каталоге 'Документы'", AlertController.AlertType.INFO, null);
             wb.close();
             inp.close();
-
+            fileOut.close();
             Desktop desktop = null;
             if (Desktop.isDesktopSupported()) {
                 desktop = Desktop.getDesktop();

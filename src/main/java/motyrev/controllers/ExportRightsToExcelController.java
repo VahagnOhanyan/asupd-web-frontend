@@ -292,6 +292,7 @@ public class ExportRightsToExcelController implements Controller {
             try {
                 wb.close();
                 inp.close();
+                fileOut.close();
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }

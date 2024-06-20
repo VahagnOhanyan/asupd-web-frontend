@@ -163,7 +163,7 @@ public class TableColumnController {
                 approved = tableColValue;
                 break;
             case "intensity":
-                tableColName = "Трудоёмкость, ч*ч";
+                tableColName = "Фактические затраты";
                 intensity = tableColValue;
                 break;
             case "start_date":

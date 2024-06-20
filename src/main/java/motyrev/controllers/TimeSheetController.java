@@ -1398,6 +1398,7 @@ public class TimeSheetController implements Controller {
                     total += checkDoubleVal((String) data2.get(0).get(31));
                     System.out.println("total: " + total);
                     total2 += total;
+                    timeSheet.setEnd_perc(String.valueOf(total2));
                     timeSheetList.add(timeSheet);
                 }
                 // timeSheetList.getTimesheetlist().get(data2.size()-1).setEnd_perc(String.valueOf(total2));
@@ -1671,7 +1672,7 @@ public class TimeSheetController implements Controller {
                             .equals("Итого") /*& !timeSheetList.getTimesheetlist().get(timeSheetView.getSelectionModel().getSelectedIndex()).getWork_stage().equals("")*/) {
                         removeSum();
                         editCell(event);
-                       // tableUpdate();
+                        // tableUpdate();
                         sumTimeSheet();
                         String workNum = event.getRowValue().getWork_num();
                         TimeSheet rowValue = event.getRowValue();
@@ -1706,12 +1707,7 @@ public class TimeSheetController implements Controller {
                                 Double.parseDouble(rowValue.getDay29() != null && !rowValue.getDay29().isEmpty() ? rowValue.getDay29() : "0.0") +
                                 Double.parseDouble(rowValue.getDay30() != null && !rowValue.getDay30().isEmpty() ? rowValue.getDay30() : "0.0") +
                                 Double.parseDouble(rowValue.getDay31() != null && !rowValue.getDay31().isEmpty() ? rowValue.getDay31() : "0.0");
-                        for (TimeSheet timeSheet : timeSheetList.getTimesheetlist()) {
-                            if (timeSheet.getWork_num().equals(workNum)) {
-                                timeSheet.setEnd_perc(String.valueOf(sum));
-                            }
-
-                        }
+                        rowValue.setEnd_perc(String.valueOf(sum));
                     }
 
                 }

@@ -64,11 +64,12 @@ public class TechActController implements Controller {
     private final StatusRepository statusRepository;
     private final TaskRepository taskRepository;
     private final AlertController alertController;
-
+    TechActEntity techAct;
 
     @FXML
     private void initialize() {
         stage = new Stage();
+
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(100);
         stage.setMinWidth(200);
@@ -80,8 +81,8 @@ public class TechActController implements Controller {
             inheritedSwitch.switchButton();
             intensity.setDisable(inheritedSwitch.isSelected());
             if (inheritedSwitch.isSelected()) {
-                if (!id.equals("")) {
-                    calculateIntensityFromTasks(id);
+                if (!id.isEmpty()) {
+                    calculateIntensityFromTasks();
                 }
             }
         });
@@ -104,7 +105,7 @@ public class TechActController implements Controller {
         });
 
         txtTechAct.textProperty().addListener((observable, oldValue, newValue) -> {
-            if (newValue.equals("")) {
+            if (newValue.isEmpty()) {
                 txtTechActDesc.setDisable(true);
                 btnSave.setDisable(true);
             } else {
@@ -122,14 +123,14 @@ public class TechActController implements Controller {
         txtTechActDesc.setWrapText(true);
     }
 
-    private void calculateIntensityFromTasks(String techActId) {
-        Optional<TechActEntity> techAct = techActRepository.findById(Integer.parseInt(techActId));
-        if (techAct.isPresent()) {
-            List<TaskEntity> taskList = taskRepository.findByTechActId(techAct.get());
-            double sum = taskList.stream().map(TaskEntity::getTaskTzIntensity).reduce(0.0, Double::sum);
-            intensity.setText(String.valueOf(sum));
-            techAct.get().setIntensity(sum);
-        }
+    private void calculateIntensityFromTasks() {
+        //  Optional<TechActEntity> techAct = techActRepository.findById(Integer.parseInt(techActId));
+        //  if (techAct.isPresent()) {
+        List<TaskEntity> taskList = taskRepository.findByTechActId(techAct);
+        double sum = taskList.stream().map(TaskEntity::getTaskTzIntensity).reduce(0.0, Double::sum);
+        intensity.setText(String.valueOf(sum));
+        techAct.setIntensity(sum);
+        //   }
     }
 
     public void show(ArrayList<Object> history, int backCount, String title, String exemp) {
@@ -145,10 +146,7 @@ public class TechActController implements Controller {
         if (history != null) {
             history.add(history.size() - backCount + 1, this);
         }
-        System.out.println("-------------");
-        System.out.println("history: " + history);
-        System.out.println("backCount: " + backCount);
-        System.out.println("-------------");
+
         stage.showAndWait();
 
 
@@ -160,27 +158,21 @@ public class TechActController implements Controller {
     }
 
     public void addData() {
+        techAct = new TechActEntity();
         contractBox.getItems().addAll(contractRepository.findAll().stream().map(v -> v.getContractId() + ", " + v.getContractNumber()).sorted(Comparator.comparing(e -> e.substring(e.indexOf(",")))).collect(Collectors.toList()));
 
     }
 
     public void saveData(ActionEvent actionEvent) {
-        TechActEntity techAct = null;
+        // TechActEntity techAct = null;
         if (btnSave.getText().contains("Добавить")) {
             techAct = new TechActEntity();
-            techAct.setTechActNumber(txtTechAct.getText());
             techAct.setParentContractId(contractEntity);
             techAct.setTechActName(contractEntity.getContractNumber());
-        } else {
-            Optional<TechActEntity> techActOpt = techActRepository.findById(Integer.parseInt(id));
-            if (techActOpt.isPresent()) {
-                techAct = techActOpt.get();
-            }
         }
+        techAct.setTechActNumber(txtTechAct.getText());
         Optional<StatusEntity> status = statusRepository.findByStatusName(statusBox.getValue());
-        if (status.isPresent()) {
-            techAct.setStatusId(status.get());
-        }
+        status.ifPresent(statusEntity -> techAct.setStatusId(statusEntity));
         techAct.setTechActDescription(txtTechActDesc.getText());
         LocalDate start = periodStart.getValue();
         if (start != null) {
@@ -222,31 +214,33 @@ public class TechActController implements Controller {
         intensity.setDisable(false);
         inheritedSwitch.setDisable(false);
 
-        Optional<TechActEntity> techAct = techActRepository.findById(Integer.parseInt(id));
-        if (techAct.isPresent()) {
-            txtTechAct.setText(techAct.get().getTechActNumber());
-            txtTechActDesc.setText(techAct.get().getTechActDescription());
-            if (techAct.get().getStart() != null) {
-                periodStart.setValue(techAct.get().getStart().toLocalDate());
+        Optional<TechActEntity> techActOpt = techActRepository.findById(Integer.parseInt(id));
+
+        if (techActOpt.isPresent()) {
+            techAct = techActOpt.get();
+            txtTechAct.setText(techAct.getTechActNumber());
+            txtTechActDesc.setText(techAct.getTechActDescription());
+            if (techAct.getStart() != null) {
+                periodStart.setValue(techAct.getStart().toLocalDate());
             }
-            if (techAct.get().getEnd() != null) {
-                periodEnd.setValue(techAct.get().getEnd().toLocalDate());
+            if (techAct.getEnd() != null) {
+                periodEnd.setValue(techAct.getEnd().toLocalDate());
             }
-            if (techAct.get().getApproved() != null) {
-                approvedDate.setValue(techAct.get().getApproved().toLocalDate());
+            if (techAct.getApproved() != null) {
+                approvedDate.setValue(techAct.getApproved().toLocalDate());
             }
-            if (techAct.get().getParentContractId() != null) {
-                contractBox.setValue(techAct.get().getParentContractId().getContractNumber());
+            if (techAct.getParentContractId() != null) {
+                contractBox.setValue(techAct.getParentContractId().getContractNumber());
             }
-            if (techAct.get().getStatusId() != null) {
-                statusBox.setValue(techAct.get().getStatusId().getStatusName());
+            if (techAct.getStatusId() != null) {
+                statusBox.setValue(techAct.getStatusId().getStatusName());
             }
-            if (techAct.get().getInherited() != null) {
-                inheritedSwitch.setSelected(techAct.get().getInherited());
+            if (techAct.getInherited() != null) {
+                inheritedSwitch.setSelected(techAct.getInherited());
                 intensity.setDisable(inheritedSwitch.isSelected());
             }
-            if (techAct.get().getIntensity() != null) {
-                intensity.setText(String.valueOf(techAct.get().getIntensity()));
+            if (techAct.getIntensity() != null) {
+                intensity.setText(String.valueOf(techAct.getIntensity()));
             }
         }
     }

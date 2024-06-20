@@ -195,15 +195,15 @@ public class UserController implements Controller {
 
     public void saveData(ActionEvent actionEvent) {
 
-        if (txtAdress.getText().equals("")) {
+        if (txtAdress.getText().isEmpty()) {
             txtAdress.setText("нет");
         }
 
-        if (txtEmail.getText().equals("")) {
+        if (txtEmail.getText().isEmpty()) {
             txtEmail.setText("нет");
         }
 
-        if (txtTel.getText().equals("")) {
+        if (txtTel.getText().isEmpty()) {
             txtTel.setText("нет");
         }
         System.out.println("type1: " + type);
@@ -252,6 +252,7 @@ public class UserController implements Controller {
                 dBconnection.closeDB();
                 accessController.setIdNumber(txtTabel.getText());
                 accessController.setUserLogin(txtLogin.getText());
+                accessController.clearAccessLists();
                 accessController.updatePrivileges();
                 accessController.savedInMemory = false;
                 actionClose(actionEvent);
@@ -269,7 +270,7 @@ public class UserController implements Controller {
 
             dBconnection.openDB();
 
-            if ((dataSelect.size()) > 0 & (dataSelect.get(0).get(0) != null)) {
+            if (!dataSelect.isEmpty() & (dataSelect.get(0).get(0) != null)) {
 
                 if (!txtTabel.getText().equals("") & !txtSurname.getText().equals("") & !txtLogin.getText().equals("") & !txtPassword.getText().equals("")) {
 
@@ -317,7 +318,7 @@ public class UserController implements Controller {
                 }
             } else {
                 try {
-                    if (!txtTabel.getText().equals("") & !txtSurname.getText().equals("") & !txtLogin.getText().equals("") & !txtPassword.getText().equals("")) {
+                    if (!txtTabel.getText().isEmpty() & !txtSurname.getText().isEmpty() & !txtLogin.getText().isEmpty() & !txtPassword.getText().isEmpty()) {
                         dBconnection.getStmt().executeUpdate("WITH t2 AS (INSERT INTO public.user_info " +
                                 "(user_login, user_pass, user_role_id) " +
                                 "SELECT '" + txtLogin.getText() + "', '" + txtPassword.getText() + "', user_role_id " +
@@ -330,7 +331,7 @@ public class UserController implements Controller {
                                 "FROM t2) WHERE user_id_number = '" + idNumber + "'");
                         dBconnection.getC().commit();
 
-                    } else if (!txtTabel.getText().equals("") & !txtSurname.getText().equals("") & (txtLogin.getText().equals("") | txtPassword.getText().equals(""))) {
+                    } else if (!txtTabel.getText().isEmpty() & !txtSurname.getText().isEmpty() & (txtLogin.getText().isEmpty() | txtPassword.getText().isEmpty())) {
                         dBconnection.getStmt().executeUpdate("UPDATE public.user SET (user_id_number, user_surname, user_name, user_midname, user_fullname, user_tel, user_adress, user_email) = " +
                                 "('" + txtTabel.getText() + "', '" + txtSurname.getText() + "', '" + txtName.getText() + "', '" + txtMidname.getText() + "', " +
                                 "'" + txtSurname.getText() + " " + txtName.getText() + " " + txtMidname.getText() + "', '" + txtTel.getText() + "', " +

@@ -1598,6 +1598,9 @@ public class MainController {
                                     "join public.contract_project cp on cp.project_id = p.project_id " +
                                     "join public.contract c on c.contract_id = cp.contract_id " +
                                     "join public.customer cr on cr.customer_id = p.customer_id " +
+                                    "join public.project_manager pm on pm.project_id = p.project_id " +
+                                    "join public.user u on u.user_id = pm.user_id " +
+                                    "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
                                     "ORDER BY cr.customer_name, c.contract_number, p.project_name";
                         }
                         break;
@@ -1641,9 +1644,9 @@ public class MainController {
                                             "join public.contract_project cp on cp.project_id = p.project_id " +
                                             "join public.contract c on c.contract_id = cp.contract_id " +
                                             "join public.status s on s.status_id = t.status_id " +
-                                            "join public.stage st on st.task_id  = t.task_id " +
-                                            "join public.stage_daily sd on sd.stage_id = st.stage_id " +
-                                            "join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
+                                            "left join public.stage st on st.task_id  = t.task_id " +
+                                            "left join public.stage_daily sd on sd.stage_id = st.stage_id " +
+                                            "left join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
                                             "left join public.project_manager pm on pm.project_id = p.project_id " +
                                             "left join public.user u on u.user_id = pm.user_id " +
                                             "left join public.task_executor te on te.task_id = t.task_id " +
@@ -1669,9 +1672,9 @@ public class MainController {
                                             "join public.contract_project cp on cp.project_id = p.project_id " +
                                             "join public.contract c on c.contract_id = cp.contract_id " +
                                             "join public.status s on s.status_id = t.status_id " +
-                                            "join public.stage st on st.task_id  = t.task_id " +
-                                            "join public.stage_daily sd on sd.stage_id = st.stage_id " +
-                                            "join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
+                                            "left join public.stage st on st.task_id  = t.task_id " +
+                                            "left join public.stage_daily sd on sd.stage_id = st.stage_id " +
+                                            "left join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
                                             "join public.task_executor te on te.task_id = t.task_id " +
                                             "join public.user u on u.user_id = te.user_id " +
                                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
@@ -1680,7 +1683,7 @@ public class MainController {
                                             "GROUP BY t.task_id, cr.customer_name, ta.tech_act_number, t.task_number, t.task_name, " +
                                             "t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, " +
                                             "s.status_name, t.has_ind_plan " +
-                                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
+                                            "ORDER BY cr.customer_name, t.task_number";
                         }
                         break;
                     case "В работе":
@@ -1926,18 +1929,21 @@ public class MainController {
                                         "ORDER BY user_fullname";
                             } else {
                                 sql = "SELECT * FROM crosstab(" +
-                                        "'SELECT u.user_id_number, u.user_fullname, ''percentage'', ''Итого'', ''В'',''НО'',''МП'',dw.day_num, sum(dw.daily_intensity) FROM " +
+                                        "'SELECT u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name, ''percentage'', ''Итого'', ''В'',''НО'',''МП'',dw.day_num, sum(dw.daily_intensity) FROM " +
                                         "public.user u " +
+                                        "join public.user_info ui on ui.user_info_id = u.user_info_id " +
+                                        "join public.user_role ur on ur.user_role_id = ui.user_role_id " +
+                                        "left join public.site s on s.site_id = u.site_id " +
                                         "left join public.user_activity ua on ua.user_activity_id = u.user_activity_id " +
                                         "left join (select * from public.daily_work " +
                                         "where to_char(daily_work_date,''yyyy-MM'') = ''" + sdf2.format(date.getTime()) + "'') " +
                                         "as dw on u.user_id = dw.user_id " +
                                         "where ua.user_activity_id != 2 " +
                                         "and u.user_id_number != ''1'' " +
-                                        "GROUP BY u.user_id_number, u.user_fullname, dw.daily_work_date, dw.day_num " +
+                                        "GROUP BY u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name, dw.daily_work_date, dw.day_num " +
                                         "ORDER BY u.user_fullname, dw.daily_work_date', " +
                                         "'SELECT d from generate_series(1,31) d') " +
-                                        "AS (user_id_number text, user_fullname text, percentage text,  Итого text, В text, НО text, МП text," +
+                                        "AS (user_id_number text, user_fullname text, site_name text, user_role_name text, percentage text,  Итого text, В text, НО text, МП text," +
                                         "day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric, " +
                                         "day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric, " +
                                         "day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric, " +
@@ -1956,19 +1962,21 @@ public class MainController {
                                         "ORDER BY u.user_fullname";
                             } else {
                                 sql =
-                                        "SELECT * FROM crosstab('select u.user_id_number, u.user_fullname, ''percentage'', ''Итого'', ''В'',''НО'',''МП'',dw.day_num, sum(dw.daily_intensity) FROM public.user u" +
+                                        "SELECT * FROM crosstab('select u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name, ''percentage'', " +
+                                                "''Итого'', ''В'',''НО'',''МП'',dw.day_num, sum(dw.daily_intensity) FROM public.user u" +
                                                 " left join public.user_activity ua on ua.user_activity_id = u.user_activity_id" +
                                                 " join public.user_info ui on ui.user_info_id = u.user_info_id" +
                                                 " join public.user_role ur on ur.user_role_id = ui.user_role_id" +
+                                                " left join public.site s on s.site_id = u.site_id" +
                                                 " left join (select * from public.daily_work" +
                                                 " where to_char(daily_work_date,''yyyy-MM'') = ''" + sdf2.format(date.getTime()) + "'')" +
                                                 " as dw on u.user_id = dw.user_id" +
                                                 " WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = ''" + who + "'')" +
                                                 " AND (ua.user_activity_name != ''Уволен'' OR ua.user_activity_name IS NULL)" +
-                                                " GROUP BY u.user_id_number, u.user_fullname, dw.day_num, ur.user_role_name" +
+                                                " GROUP BY u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name, dw.day_num, ur.user_role_name" +
                                                 " ORDER BY u.user_fullname'," +
                                                 "'SELECT d from generate_series(1,31) d')" +
-                                                " AS (user_id_number text, user_fullname text, percentage text,Итого text, В text, НО text, МП text," +
+                                                " AS (user_id_number text, user_fullname text, site_name text, user_role_name text, percentage text,Итого text, В text, НО text, МП text," +
                                                 " day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric," +
                                                 " day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric," +
                                                 " day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric," +
@@ -1991,20 +1999,22 @@ public class MainController {
                                         "ORDER BY u.user_fullname";
                             } else {
                                 sql =
-                                        "SELECT * FROM crosstab('select u.user_id_number, u.user_fullname, ''percentage'', ''Итого'', ''В'',''НО'',''МП'',dw.day_num, sum(dw.daily_intensity) FROM public.user u" +
+                                        "SELECT * FROM crosstab('select u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name, ''percentage'', " +
+                                                "''Итого'', ''В'',''НО'',''МП'',dw.day_num, sum(dw.daily_intensity) FROM public.user u" +
                                                 " left join public.user_subordination us on us.user_sub_id = u.user_id" +
                                                 " left join public.user_activity ua on ua.user_activity_id = u.user_activity_id" +
                                                 " join public.user_info ui on ui.user_info_id = u.user_info_id" +
                                                 " join public.user_role ur on ur.user_role_id = ui.user_role_id" +
+                                                " left join public.site s on s.site_id = u.site_id " +
                                                 " left join (select * from public.daily_work" +
                                                 " where to_char(daily_work_date,''yyyy-MM'') = ''" + sdf2.format(date.getTime()) + "'')" +
                                                 " as dw on u.user_id = dw.user_id" +
                                                 " WHERE us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = ''" + who + "'')" +
                                                 " AND (ua.user_activity_name != ''Уволен'' OR ua.user_activity_name IS NULL)" +
-                                                " GROUP BY u.user_id_number, u.user_fullname, dw.day_num, ur.user_role_name" +
+                                                " GROUP BY u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name, dw.day_num, ur.user_role_name" +
                                                 " ORDER BY u.user_fullname'," +
                                                 "'SELECT d from generate_series(1,31) d')" +
-                                                " AS (user_id_number text, user_fullname text, percentage text,Итого text, В text, НО text, МП text," +
+                                                " AS (user_id_number text, user_fullname text, site_name text, user_role_name text, percentage text,Итого text, В text, НО text, МП text," +
                                                 " day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric," +
                                                 " day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric," +
                                                 " day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric," +
@@ -2068,9 +2078,9 @@ public class MainController {
                             "join public.contract_project cp on cp.project_id = p.project_id " +
                             "join public.contract c on c.contract_id = cp.contract_id " +
                             "join public.status s on s.status_id = t.status_id " +
-                            "join public.stage st on st.task_id  = t.task_id " +
-                            "join public.stage_daily sd on sd.stage_id = st.stage_id " +
-                            "join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
+                            "left join public.stage st on st.task_id  = t.task_id " +
+                            "left join public.stage_daily sd on sd.stage_id = st.stage_id " +
+                            "left join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
                             "left join public.project_manager pm on pm.project_id = p.project_id " +
                             "left join public.user u on u.user_id = pm.user_id " +
                             "left join public.task_executor te on te.task_id = t.task_id " +
@@ -2081,7 +2091,9 @@ public class MainController {
                             "') OR ute.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
                             "') OR ute.user_id IN (SELECT us_su.user_sub_id FROM public.user_subordination us_su join public.user usr on usr.user_id = us_su.user_id WHERE usr.user_fullname = '" +
                             who + "')) AND s.status_name = '" + status + "' " +
-                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name " +
+                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
+                            "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, " +
+                            "t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan " +
                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
         } else {
             sql =
@@ -2095,15 +2107,18 @@ public class MainController {
                             "join public.contract c on c.contract_id = cp.contract_id " +
                             "join public.status s on s.status_id = t.status_id " +
                             "join public.status_type st on st.status_type_id = s.status_type " +
-                            "join public.stage stg on stg.task_id  = t.task_id " +
-                            "join public.stage_daily sd on sd.stage_id = stg.stage_id " +
-                            "join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
+                            "left join public.stage stg on stg.task_id  = t.task_id " +
+                            "left join public.stage_daily sd on sd.stage_id = stg.stage_id " +
+                            "left join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
                             "join public.task_executor te on te.task_id = t.task_id " +
                             "join public.user u on u.user_id = te.user_id " +
                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
                             "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
                             "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') AND s.status_name = '" + status + "' " +
-                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
+                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
+                            "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, " +
+                            "t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan " +
+                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
         }
     }
 
@@ -2720,3 +2735,4 @@ public class MainController {
         stage.show();
     }
 }
+

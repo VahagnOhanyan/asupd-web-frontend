@@ -29,10 +29,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static motyrev.controllers.AlertController.AlertType.ERROR;
@@ -81,12 +78,9 @@ public class ImportOneCReportController implements Controller {
         stage.initModality(Modality.WINDOW_MODAL);
 
         List<OnecImportedEntity> onecImportedEntities = onecImportedRepository.findAll();
-
-        boolean imported = onecImportedEntities.size() > 0;
-        if (!imported) {
+        if (onecImportedEntities.isEmpty()) {
             noReportImported.setText("Нет загруженных отчётов");
             noReportImported.setVisible(true);
-
         } else {
             noReportImported.setVisible(false);
         }
@@ -94,9 +88,6 @@ public class ImportOneCReportController implements Controller {
         monthYearBox.getItems().addAll(onecImportedEntities.stream().map(OnecImportedEntity::getMonthyear).collect(Collectors.toList()));
         monthYearBox.getSelectionModel().selectLast();
         monthYearBox.setDisable(onecImportedEntities.isEmpty());
-        if (onecImportedEntities.isEmpty()) {
-            monthYearBox.setValue("Нет загруженных отчётов");
-        }
         rollBack.setDisable(onecImportedEntities.isEmpty());
 
     }
@@ -106,10 +97,6 @@ public class ImportOneCReportController implements Controller {
         if (history != null) {
             history.add(history.size() - backCount + 1, this);
         }
-        System.out.println("-------------");
-        System.out.println("history: " + history);
-        System.out.println("backCount: " + backCount);
-        System.out.println("-------------");
         stage.showAndWait();
 
 
@@ -126,39 +113,56 @@ public class ImportOneCReportController implements Controller {
         csvFile = fileChooser.showOpenDialog(new Stage());
         if (csvFile == null) {
             return;
-        } else {
-            fileOpened.setVisible(true);
-            fileOpened.setText(csvFile.getName());
         }
+        fileOpened.setVisible(true);
+        fileOpened.setText(csvFile.getName().substring(0, csvFile.getName().lastIndexOf('.')));
         String[] headerRow;
         char seprator = ';';
         try (CSVReader csvReader = new CSVReader(new InputStreamReader(Files.newInputStream(csvFile.toPath()), StandardCharsets.UTF_8), seprator)) {
             headerRow = csvReader.readNext();
 
             if (null == headerRow) {
-                throw new FileNotFoundException(
-                        "No columns defined in given CSV file." +
-                                "Please check the CSV file format.");
-            }
-            System.out.println(Arrays.toString(headerRow));
-            String[] tableHeaderRow = new String[7];
-            for (int i = 0; i < tableHeaderRow.length; i++) {
-                tableHeaderRow[i] = returnRowName(headerRow[i]);
-            }
-            String[] nextLine;
-            while ((nextLine = csvReader.readNext()) != null) {
-                for (int i = 1; i <= tableHeaderRow.length; i++) {
-                    if (tableHeaderRow[i - 1].equals("monthYear")) {
-                        if (nextLine[i - 1] == null || nextLine[i - 1].equals("")) {
-                            break;
+                setAlertStage("Ошибка", null, "В файле не определены колонки.Проверьте формат файла", ERROR, null);
+                csvFile = null;
+            } else {
+                String[] tableHeaderRow = new String[7];
+                Set<String> expectedHeaders = new HashSet<>();
+                expectedHeaders.add("Табельный номер");
+                expectedHeaders.add("ФИО");
+                expectedHeaders.add("Месяц, Год");
+                expectedHeaders.add("Отработано");
+                expectedHeaders.add("Больничный");
+                expectedHeaders.add("Отпуск");
+                expectedHeaders.add("Итого");
+                Set<String> fileHeaders = new HashSet<>(Arrays.asList(headerRow));
+                boolean e = expectedHeaders.equals(fileHeaders);
+                if (!e) {
+                    setAlertStage("Ошибка", null, "Некорректный формат файла", ERROR, null);
+                    csvFile = null;
+                } else {
+                    for (int i = 0; i < tableHeaderRow.length; i++) {
+                        String r = returnRowName(headerRow[i]);
+                        tableHeaderRow[i] = r;
+
+                    }
+                    String[] nextLine;
+                    while ((nextLine = csvReader.readNext()) != null) {
+                        for (int i = 1; i <= tableHeaderRow.length; i++) {
+                            if (tableHeaderRow[i - 1].equals("monthYear")) {
+                                if (nextLine[i - 1] == null || nextLine[i - 1].equals("")) {
+                                    break;
+                                }
+                                monthYear = nextLine[i - 1];
+                                break;
+                            }
                         }
-                        monthYear = nextLine[i - 1];
-                        break;
                     }
                 }
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            setAlertStage("Ошибка", null, "Файл не валиден", ERROR, null);
+            csvFile = null;
+
         }
         if (!monthYear.isEmpty()) {
             Optional<OnecImportedEntity> onecImportedEntity = onecImportedRepository.findByMonthyear(monthYear);
@@ -167,7 +171,9 @@ public class ImportOneCReportController implements Controller {
                 alreadyImported.setText("Отчёт за данный период уже загружен");
                 alreadyImported.setVisible(true);
             }
+
             import1C.setDisable(csvFile == null);
+
         }
 
     }
@@ -179,10 +185,16 @@ public class ImportOneCReportController implements Controller {
             setAlertStage(null, null, "Файл успешно загружен", INFO, null);
 
         } catch (Exception e) {
-            setAlertStage("Ошибка: Файл не валиден", null, "Проверьте корректность значений", ERROR, null);
+            setAlertStage("Ошибка", null, "Проверьте корректность значений в файле", ERROR, null);
             e.printStackTrace();
         }
         import1C.setDisable(true);
+        monthYearBox.getItems().addAll(onecImportedRepository.findAll().stream().map(OnecImportedEntity::getMonthyear).collect(Collectors.toList()));
+        monthYearBox.getSelectionModel().selectLast();
+        monthYearBox.setDisable(monthYearBox.getItems().isEmpty());
+        rollBack.setDisable(monthYearBox.getItems().isEmpty());
+        noReportImported.setVisible(monthYearBox.getItems().isEmpty());
+
 
     }
 
@@ -209,14 +221,11 @@ public class ImportOneCReportController implements Controller {
                 try (CSVReader csvReader = new CSVReader(new InputStreamReader(Files.newInputStream(csvFile.toPath()), StandardCharsets.UTF_8), separator)) {
                     headerRow = csvReader.readNext();
 
-                    if (null == headerRow) {
-                        throw new FileNotFoundException(
-                                "No columns defined in given CSV file." +
-                                        "Please check the CSV file format.");
-                    }
                     String[] tableHeaderRow = new String[7];
                     for (int i = 0; i < tableHeaderRow.length; i++) {
-                        tableHeaderRow[i] = returnRowName(headerRow[i]);
+                        String r = returnRowName(headerRow[i]);
+                        tableHeaderRow[i] = r;
+
                     }
 
                     String[] nextLine;
@@ -325,15 +334,18 @@ public class ImportOneCReportController implements Controller {
             monthYearBox.getSelectionModel().selectLast();
             monthYearBox.setDisable(onecImportedEntities.isEmpty());
             if (onecImportedEntities.isEmpty()) {
-                monthYearBox.setValue("Нет загруженных отчётов");
-                monthYearBox.setPrefWidth(180);
+                noReportImported.setText("Нет загруженных отчётов");
+                noReportImported.setVisible(true);
+            } else {
+                noReportImported.setVisible(false);
             }
             rollBack.setDisable(onecImportedEntities.isEmpty());
         }
     }
 
     public String returnRowName(String row) {
-        String r;
+        String r = "";
+
         switch (row.trim()) {
             case "Табельный номер":
                 r = "num";
@@ -356,8 +368,6 @@ public class ImportOneCReportController implements Controller {
             case "Итого":
                 r = "total";
                 break;
-            default:
-                r = "";
         }
         return r;
     }

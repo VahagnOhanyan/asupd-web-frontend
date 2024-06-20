@@ -7,3 +7,5 @@ target/
 src/main/resources/application.yaml
 asupd.iml
 null/ASUPD/config/userLogin.ini
+pom.xml
+null\\ASUPD\\config\\userLogin.ini

@@ -236,7 +236,7 @@ public class ExportCommentsToExcelController implements Controller {
     }
 
     public void exportCommentsToExcel() {
-        rowCounter = 0;
+        rowCounter = 3;
         try {
             inp = Objects.requireNonNull(this.getClass().getResource("/templates/comments.xls")).openStream();
             wb = WorkbookFactory.create(inp);
@@ -460,6 +460,7 @@ public class ExportCommentsToExcelController implements Controller {
             } catch (IOException e) {
                 e.printStackTrace();
             } finally {
+                fileOut.close();
                 wb.close();
                 inp.close();
                 fileOut.close();

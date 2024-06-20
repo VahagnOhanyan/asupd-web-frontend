@@ -284,6 +284,7 @@ public class ExportToExcelController implements Controller {
                         } else {
                             Runtime.getRuntime().exec("cmd /c start " + filePath);
                         }
+                        fileOut.close();
                         wb.close();
                         inp.close();
                         fileOut.close();

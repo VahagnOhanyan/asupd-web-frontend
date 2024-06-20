@@ -130,12 +130,13 @@ public class AccessController implements Controller {
             if (!role.equals("")) {
                 roleBox.setValue(role);
             }
-            refAccesslist.clear();
+            clearAccessLists();
+            /*refAccesslist.clear();
             managementAccesslist.clear();
             taskAccesslist.clear();
             reportAccesslist.clear();
             allPrivileges.clear();
-            allOriginalPrivileges.clear();
+            allOriginalPrivileges.clear();*/
             stage = new Stage();
             stage.setScene(new Scene(accessControlPane));
             stage.setMinHeight(100);
@@ -145,6 +146,15 @@ public class AccessController implements Controller {
             System.out.println("init");
             roleBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> fillAccessControls(newValue));
         }
+    }
+
+    public void clearAccessLists() {
+        refAccesslist.clear();
+        managementAccesslist.clear();
+        taskAccesslist.clear();
+        reportAccesslist.clear();
+        allPrivileges.clear();
+        allOriginalPrivileges.clear();
     }
 
     public void show(ArrayList<Object> history, int backCount, String idNumber, String type) {
@@ -172,7 +182,7 @@ public class AccessController implements Controller {
             fillAccessControls(roleBox.getValue());
         }
 
-        reset.setVisible(!idNumber.equals(""));
+        reset.setVisible(!idNumber.isEmpty());
         stage.showAndWait();
     }
 
@@ -207,7 +217,7 @@ public class AccessController implements Controller {
                 role = roleBox.getValue();
             }*/
 
-            if (idNumber.equals("")) {
+            if (idNumber.isEmpty()) {
                 stage.setTitle("Настройка доступа  >>>  " + roleBox.getValue());
             } else {
                 stage.setTitle("Настройка доступа >>> " + roleBox.getValue() + " >>> " + userFullName);
@@ -220,11 +230,7 @@ public class AccessController implements Controller {
                     .collect(Collectors.toList());
 
 
-            initAccessRights("Справочники", referencesAccessView, refAccessControls, null, refAccesslist);
-            initAccessRights("Менеджмент", managementAccessView, managementAccessControls, null, managementAccesslist);
-            initAccessRights("Задачи", tasksAccessView, taskAccessControls, null, taskAccesslist);
-            initAccessRights("Табель", timeSheetAccessView, timeSheetAccessControls, null, timeSheetAccesslist);
-            initAccessRights("Отчёты", reportsAccessView, null, reportAccessControls, reportAccesslist);
+            initAR();
         } else {
             referencesAccessView.setVisible(false);
             managementAccessView.setVisible(false);
@@ -240,7 +246,13 @@ public class AccessController implements Controller {
         }
     }
 
-
+   private void initAR(){
+       initAccessRights("Справочники", referencesAccessView, refAccessControls, null, refAccesslist);
+       initAccessRights("Менеджмент", managementAccessView, managementAccessControls, null, managementAccesslist);
+       initAccessRights("Задачи", tasksAccessView, taskAccessControls, null, taskAccesslist);
+       initAccessRights("Табель", timeSheetAccessView, timeSheetAccessControls, null, timeSheetAccesslist);
+       initAccessRights("Отчёты", reportsAccessView, null, reportAccessControls, reportAccesslist);
+   }
     private void initAccessRights(String subject, TableView<AccessControls> accessView, TableColumn<AccessControls, ComboBox<String>>[] accessControls, TableColumn<AccessControls, RadioButton>[] accessRadioButtons, ObservableList<AccessControls> accessList) {
         accessView.getColumns().clear();
         accessList.clear();
@@ -320,7 +332,7 @@ public class AccessController implements Controller {
             Optional<UserRoleEntity> userRole = userRoleRepository.findByUserRoleNameIgnoreCase(roleBox.getValue());
             if (userRole.isPresent()) {
                 Set<PrivilegeEntity> rolePrivilegeList = userRole.get().getPrivileges();
-                if (!idNumber.equals("") && role.equals(roleBox.getValue())) {
+                if (!idNumber.isEmpty() && role.equals(roleBox.getValue())) {
                     Optional<UserInfoEntity> userInfoEntity = userInfoRepository.findByUserLogin(userLogin);
                     if (userInfoEntity.isPresent()) {
                         Set<PrivilegeEntity> userPrivilegeList = userInfoEntity.get().getPrivileges();
@@ -396,7 +408,7 @@ public class AccessController implements Controller {
             case "apply":
                 counter = 0;
 
-                if (!idNumber.equals("")) {
+                if (!idNumber.isEmpty()) {
                     setDialogStage(null, null, "Внимание!" +
                             "\n" +
                             "При смене роли сотрудника на другую, настройки доступа будут сброшены до значений по умолчанию.Доступ текущей роли сотрудника был настроен индивидуально." +
@@ -420,14 +432,14 @@ public class AccessController implements Controller {
                 stage.close();
                 break;
             case "reset":
-                if (!idNumber.equals("")) {
+                if (!idNumber.isEmpty()) {
                     setDialogStage(null, null, "Внимание!\n" +
                             "\n" +
                             "Индивидуальные настройки доступа будут сброшены до значений по умолчанию.\n" +
                             "\n" +
                             "Продолжить?", DialogController.DialogType.WARNING);
                 }
-                if (idNumber.equals("") || DialogController.result.equals("confirm")) {
+                if (idNumber.isEmpty() || DialogController.result.equals("confirm")) {
                     Optional<UserInfoEntity> user = userInfoRepository.findByUserLogin(userLogin);
                     if (user.isPresent()) {
                         List<UserPrivilegeEntity> userPrivileges = userPrivilegeRepository.findByUserInfoId(user.get());

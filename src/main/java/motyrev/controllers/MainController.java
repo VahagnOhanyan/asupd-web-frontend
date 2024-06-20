@@ -2256,7 +2256,7 @@ public class MainController {
                                 }
                             }
                         } catch (NullPointerException nle) {
-                            System.out.println("ssssssssssssssssssssssssssssssssss");
+
                         }
                     }
                 });

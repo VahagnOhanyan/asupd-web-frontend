@@ -183,7 +183,9 @@ public class RequestLinkController implements Controller {
                         "left join public.contract_project cp on cp.project_id = p.project_id " +
                         "left join public.contract c on c.contract_id = cp.contract_id " +
                         "left join public.request r on r.contract_id = c.contract_id " +
-                        "WHERE ta.parent_contract_id = '" + contractId + "' AND ta.parent_request_id IS NULL " + "ORDER BY ta.tech_act_number ASC"));
+                        "WHERE ta.parent_contract_id = '" + contractId + "' AND ta.parent_request_id IS NULL " +
+                        "GROUP BY ta.tech_act_number, ta.tech_act_name " +
+                        "ORDER BY ta.tech_act_number ASC"));
         Optional<RequestEntity> req = requestRepository.findById(Integer.valueOf(requestNum));
         if (req.isPresent()) {
             List<String> techActs = techActRepository.findByParentRequestIdOrderByTechActNumberAsc(req.get()).stream().map(v -> v.getTechActNumber() + ", " + v.getTechActName()).collect(Collectors.toList());

@@ -27,6 +27,8 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 
     List<TaskEntity> findByRequestId(RequestEntity requestId);
 
+    @Transactional
+    @Modifying
     @Query("update TaskEntity t set t.taskNumber = ?1 where t.taskNumber = ?2")
     int updateTaskNumberByTaskNumber(String taskNumber, String taskNumber1);
 

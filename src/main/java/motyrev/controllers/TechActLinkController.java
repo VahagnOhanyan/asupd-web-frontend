@@ -114,9 +114,9 @@ public class TechActLinkController implements Controller {
         Optional<TechActEntity> techAct = Optional.empty();
         this.techActNumber = techActNumber;
         this.techActId = techActId;
-        if (!techActNumber.equals("")) {
+        if (!techActNumber.isEmpty()) {
             techAct = techActRepository.findByTechActNumber(techActNumber);
-        } else if (!techActId.equals("")) {
+        } else if (!techActId.isEmpty()) {
             techAct = techActRepository.findById(Integer.valueOf(techActId));
         }
 
@@ -130,7 +130,7 @@ public class TechActLinkController implements Controller {
             } else {
                 requestQueryString = "IS NULL";
             }
-            lblTechAct.setText("Номер ТехАкта: " + techActNumber);
+            lblTechAct.setText("Номер ТехАкта:  " + this.techActNumber);
         /*Optional<RequestEntity> request = requestRepository.findById(requestNum);
         if (request.isPresent()) {
             ContractEntity contractEntity = request.get().getContractId();

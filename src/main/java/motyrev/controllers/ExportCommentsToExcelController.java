@@ -48,6 +48,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.sql.Timestamp;
+import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.util.List;
@@ -80,9 +81,9 @@ public class ExportCommentsToExcelController implements Controller {
     String path = System.getProperty("user.home") + File.separator + "Documents" + File.separator;
     SimpleDateFormat sdf2 = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss");
     SimpleDateFormat sdf1 = new SimpleDateFormat("yyyy-MM");
-    SimpleDateFormat sdf = new SimpleDateFormat("yyyy.MM.dd HH:mm:ss");
-    SimpleDateFormat sdf3 = new SimpleDateFormat("dd");
-    SimpleDateFormat sdf4 = new SimpleDateFormat("dd/MM/yy");
+    SimpleDateFormat sdf =  new SimpleDateFormat("dd.MM.yyyy HH:mm:ss");
+    SimpleDateFormat sdf3 = new SimpleDateFormat("yyyy.MM.dd HH:mm:ss");
+    SimpleDateFormat sdf4 = new SimpleDateFormat("dd.MM.yyyy");
     private int rowCounter = 3;
     private Stage stage;
     @FXML
@@ -252,7 +253,9 @@ public class ExportCommentsToExcelController implements Controller {
         wb.setSheetName(0, "Комментарии");
         Row userRow = sheet.createRow(0);
         if (userEntity != null) {
-            userRow.createCell(0).setCellValue(userEntity.getUserFullname() + " Дата выгрузки: " + months[LocalDate.now().getMonthValue()]);
+            userRow.createCell(0).setCellValue("Дата выгрузки: " + sdf.format(new GregorianCalendar().getTime()));
+            userRow.createCell(1).setCellValue("Дата табеля: " + sdf4.format(date.getTime()));
+            userRow.createCell(2).setCellValue("ФИО: " + userEntity.getUserFullname());
             Row rowHead = sheet.createRow(1);
             fillHeadRow(rowHead);
             for (Item item : source) {
@@ -260,82 +263,82 @@ public class ExportCommentsToExcelController implements Controller {
                 if (item.isSelected()) {
                     System.out.println("selected item: " + item.name);
                     if (item.getName().equals("Не проектная")) {
-                            UserStageTypeEntity stageType = userStageTypeRepository.findByUserStageTypeName(item.getDetails());
-                            Optional<UserStageEntity> stageOpt = userStageRepository.findByUserIdAndUserStageTypeId(userEntity, stageType);
-                            if (stageOpt.isPresent()) {
-                                UserStageEntity stage = stageOpt.get();
-                                List<UserStageNoteEntity> stageNoteList = userStageNoteRepository.findByUserStageId(stage);
-                                Map<String, Double> stageDateMap0 = userStageDailyRepository.findByUserStageId(stage).stream().filter(v -> sdf1.format(v.getDailyWorkId().getDailyWorkDate()).equals(sdf1.format(date.getTime()))).collect(groupingBy(v -> sdf4.format(v.getDailyWorkId().getDailyWorkDate()), summingDouble(v -> v.getDailyWorkId().getDailyIntensity())));
-                                Map<String, Double> stageDateMap = stageDateMap0.entrySet().stream().sorted(Map.Entry.comparingByKey()).collect(Collectors.toMap(
-                                        Map.Entry::getKey,
-                                        Map.Entry::getValue,
-                                        (e1, e2) -> e1, // Merge function to handle key collisions
-                                        LinkedHashMap::new // Collecting into a LinkedHashMap to maintain order
-                                ));
+                        UserStageTypeEntity stageType = userStageTypeRepository.findByUserStageTypeName(item.getDetails());
+                        Optional<UserStageEntity> stageOpt = userStageRepository.findByUserIdAndUserStageTypeId(userEntity, stageType);
+                        if (stageOpt.isPresent()) {
+                            UserStageEntity stage = stageOpt.get();
+                            List<UserStageNoteEntity> stageNoteList = userStageNoteRepository.findByUserStageId(stage);
+                            Map<String, Double> stageDateMap0 = userStageDailyRepository.findByUserStageId(stage).stream().filter(v -> sdf1.format(v.getDailyWorkId().getDailyWorkDate()).equals(sdf1.format(date.getTime()))).collect(groupingBy(v -> sdf4.format(v.getDailyWorkId().getDailyWorkDate()), summingDouble(v -> v.getDailyWorkId().getDailyIntensity())));
+                            Map<String, Double> stageDateMap = stageDateMap0.entrySet().stream().sorted(Map.Entry.comparingByKey()).collect(Collectors.toMap(
+                                    Map.Entry::getKey,
+                                    Map.Entry::getValue,
+                                    (e1, e2) -> e1, // Merge function to handle key collisions
+                                    LinkedHashMap::new // Collecting into a LinkedHashMap to maintain order
+                            ));
 
-                                Map<String, String> stageNoteDateMap0 = stageNoteList.stream().filter(v -> sdf1.format(v.getUserStageNoteDate()).equals(sdf1.format(date.getTime()))).collect(groupingBy(v -> sdf4.format(v.getUserStageNoteDate()), Collectors.mapping(v -> v.getUserStageNoteText() + ":::" + sdf.format(v.getUserStageNoteDate()), Collectors.joining("#%#"))));
-                                Map<String, String> stageNoteDateMap = stageNoteDateMap0.entrySet().stream().sorted(Map.Entry.comparingByKey()).collect(Collectors.toMap(
-                                        Map.Entry::getKey,
-                                        Map.Entry::getValue,
-                                        (e1, e2) -> e1, // Merge function to handle key collisions
-                                        LinkedHashMap::new // Collecting into a LinkedHashMap to maintain order
-                                ));
-                                Map<String, String> commentDataList = new HashMap<>();
-                                for (Map.Entry<String, String> entry : stageNoteDateMap.entrySet()) {
-                                    String[] split = entry.getValue().split("#%#");
-                                    for (String s : split) {
-                                        String date = s.substring(s.indexOf(":::") + 3);
-                                        String comment = s.substring(0, s.indexOf(":::") - 1);
-                                        commentDataList.putIfAbsent(comment, date);
-                                    }
-
+                            Map<String, String> stageNoteDateMap0 = stageNoteList.stream().filter(v -> sdf1.format(v.getUserStageNoteDate()).equals(sdf1.format(date.getTime()))).collect(groupingBy(v -> sdf4.format(v.getUserStageNoteDate()), Collectors.mapping(v -> v.getUserStageNoteText() + ":::" + sdf.format(v.getUserStageNoteDate()), Collectors.joining("#%#"))));
+                            Map<String, String> stageNoteDateMap = stageNoteDateMap0.entrySet().stream().sorted(Map.Entry.comparingByKey()).collect(Collectors.toMap(
+                                    Map.Entry::getKey,
+                                    Map.Entry::getValue,
+                                    (e1, e2) -> e1, // Merge function to handle key collisions
+                                    LinkedHashMap::new // Collecting into a LinkedHashMap to maintain order
+                            ));
+                            Map<String, String> commentDataList = new HashMap<>();
+                            for (Map.Entry<String, String> entry : stageNoteDateMap.entrySet()) {
+                                String[] split = entry.getValue().split("#%#");
+                                for (String s : split) {
+                                    String date = s.substring(s.indexOf(":::") + 3);
+                                    String comment = s.substring(0, s.indexOf(":::") - 1);
+                                    commentDataList.putIfAbsent(comment, date);
                                 }
-
-                                for (Map.Entry<String, Double> entry : stageDateMap.entrySet()) {
-                                   // String taskNum = item.getName();
-                                   // String taskName = task.getTaskName();
-                                    String stageName = item.getDetails();
-                                    String comment = "";
-                                    String commentDate = "";
-                                    String hours = String.valueOf(entry.getValue());
-                                    if (hours == null) {
-                                        hours = "0.0";
-                                    }
-                                    if (stageNoteDateMap.containsKey(entry.getKey())) {
-
-                                        int count = 0;
-                                        for (Map.Entry<String, String> cd : commentDataList.entrySet()) {
-                                            row = sheet.createRow(rowCounter);
-                                            rowCounter++;
-                                            count++;
-                                            if (count > 1) {
-                                                hours = "-";
-                                                sheet.getRow(rowCounter).setRowStyle(cellStyleGrey);
-
-                                            }
-                                            comment = cd.getKey();
-                                            commentDate = cd.getValue();
-                                            fillExcellByComments(entry.getKey(), "Непроектная задача", stageName,
-                                                    stageName, hours,
-                                                    comment, commentDate,
-                                                    userEntity.getUserFullname());
-                                        }
-                                        continue;
-                                    }
-                                    row = sheet.createRow(rowCounter);
-                                    rowCounter++;
-                                    System.out.println("333");
-                                    fillExcellByComments(entry.getKey(), "Непроектная задача", stageName,
-                                            stageName, hours,
-                                            comment, commentDate,
-                                            userEntity.getUserFullname());
-                                }
-
 
                             }
 
+                            for (Map.Entry<String, Double> entry : stageDateMap.entrySet()) {
+                                // String taskNum = item.getName();
+                                // String taskName = task.getTaskName();
+                                String stageName = item.getDetails();
+                                String comment = "";
+                                String commentDate = "";
+                                String hours = String.valueOf(entry.getValue());
+                                if (hours == null) {
+                                    hours = "0.0";
+                                }
+                                if (stageNoteDateMap.containsKey(entry.getKey())) {
 
-                     //   }
+                                    int count = 0;
+                                    for (Map.Entry<String, String> cd : commentDataList.entrySet()) {
+                                        row = sheet.createRow(rowCounter);
+                                        rowCounter++;
+                                        count++;
+                                        if (count > 1) {
+                                            hours = "-";
+                                            sheet.getRow(rowCounter).setRowStyle(cellStyleGrey);
+
+                                        }
+                                        comment = cd.getKey();
+                                        commentDate = cd.getValue();
+                                        fillExcellByComments(entry.getKey(), "Непроектная задача", stageName,
+                                                stageName, hours,
+                                                comment, commentDate,
+                                                userEntity.getUserFullname());
+                                    }
+                                    continue;
+                                }
+                                row = sheet.createRow(rowCounter);
+                                rowCounter++;
+                                System.out.println("333");
+                                fillExcellByComments(entry.getKey(), "Непроектная задача", stageName,
+                                        stageName, hours,
+                                        comment, commentDate,
+                                        userEntity.getUserFullname());
+                            }
+
+
+                        }
+
+
+                        //   }
 
 
                     } else {
@@ -430,7 +433,7 @@ public class ExportCommentsToExcelController implements Controller {
         fillTotal();
 
         try {
-            filePath = path + "Комментарии_" + userEntity.getUserSurname() + "_" + userEntity.getUserName()+ "_" + userEntity.getUserMidname() + "_" + sdf1.format(date.getTime()) + "_" + sdf2.format(new Date()) + ".xls";
+            filePath = path + "Комментарии_" + userEntity.getUserSurname() + "_" + userEntity.getUserName() + "_" + userEntity.getUserMidname() + "_" + sdf1.format(date.getTime()) + "_" + sdf2.format(new Date()) + ".xls";
             fileOut = new FileOutputStream(filePath);
             wb.write(fileOut);
             setAlertStage(null, null, "Файл успешно выгружен", INFO, null);
@@ -482,16 +485,32 @@ public class ExportCommentsToExcelController implements Controller {
     private void fillExcellByComments(String workDate, String taskNumber, String taskName,
                                       String stage, String hours, String stageNoteText,
                                       String stageNoteDate, String userFullname) {
-        double h = Double.parseDouble(hours);
-        sum = h + sum;
+
 
         row.createCell(0).setCellValue(workDate);
         row.getCell(0).setCellStyle(cellStyleRight);
         row.createCell(1).setCellValue(taskNumber);
         row.createCell(2).setCellValue(taskName);
         row.createCell(3).setCellValue(stage);
-        row.createCell(4).setCellValue(h);
+        if (!hours.equals("-")) {
+            double h = Double.parseDouble(hours);
+            sum = h + sum;
+            row.createCell(4).setCellValue(h);
+        } else {
+            row.createCell(4).setCellValue(hours);
+            row.createCell(4).setCellStyle(cellStyleRight);
+        }
+
         row.createCell(5).setCellValue(stageNoteText);
+       /* try {
+            if (!stageNoteDate.isEmpty()) {
+                Date commentDate = sdf3.parse(stageNoteDate);
+                System.out.println(commentDate);
+                stageNoteDate = sdf.format(commentDate);
+            }
+        } catch (ParseException e) {
+            throw new RuntimeException(e);
+        }*/
         row.createCell(6).setCellValue(stageNoteDate);
         row.createCell(7).setCellValue(userFullname);
         sheet.autoSizeColumn(0);
@@ -508,7 +527,7 @@ public class ExportCommentsToExcelController implements Controller {
 
     private void fillHeadRow(Row rowHead) {
 
-        rowHead.createCell(0).setCellValue("Дата, Время");
+        rowHead.createCell(0).setCellValue("Дата");
         rowHead.createCell(1).setCellValue("Задача");
         rowHead.createCell(2).setCellValue("Наименование задачи");
         rowHead.createCell(3).setCellValue("Этап");

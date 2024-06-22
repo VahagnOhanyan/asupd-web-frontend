@@ -9,3 +9,5 @@ asupd.iml
 null/ASUPD/config/userLogin.ini
 pom.xml
 null\\ASUPD\\config\\userLogin.ini
+src/main/resources/.DS_Store
+src/main/resources/templates/.DS_Store

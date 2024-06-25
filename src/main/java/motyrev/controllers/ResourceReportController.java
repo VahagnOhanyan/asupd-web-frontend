@@ -649,15 +649,19 @@ public class ResourceReportController implements Controller {
                 for (int i = numberOfSheets - 1; i > 5; i--) {
                     wb.removeSheetAt(i);
                 }
-                Sheet sheet = wb.getSheetAt(0);
-                originalSheet = wb.getSheetAt(5);
-                int lastRowNum = originalSheet.getLastRowNum();
-                for (int i = lastRowNum; i > 2; i--) {
-                    Row row = originalSheet.getRow(i);
-                    if (row != null) {
-                        originalSheet.removeRow(row);
+                numberOfSheets = wb.getNumberOfSheets();
+                for (int j = 0; j < numberOfSheets; j++) {
+                    Sheet s = wb.getSheetAt(j);
+                    int lastRowNum = s.getLastRowNum();
+                    for (int i = lastRowNum; i > 2; i--) {
+                        Row row = s.getRow(i);
+                        if (row != null) {
+                            s.removeRow(row);
+                        }
                     }
                 }
+                Sheet sheet = wb.getSheetAt(0);
+                originalSheet = wb.getSheetAt(5);
                 HSSFCellStyle cellStyle = (HSSFCellStyle) wb.createCellStyle();
                 HSSFCellStyle cellStyle2 = (HSSFCellStyle) wb.createCellStyle();
                 HSSFCellStyle cellStyle3 = (HSSFCellStyle) wb.createCellStyle();

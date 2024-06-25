@@ -313,8 +313,6 @@ public class ExportCommentsToExcelController implements Controller {
                                         count++;
                                         if (count > 1) {
                                             hours = "-";
-                                            sheet.getRow(rowCounter).setRowStyle(cellStyleGrey);
-
                                         }
                                         comment = cd.getKey();
                                         commentDate = cd.getValue();

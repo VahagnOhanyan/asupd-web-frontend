@@ -1584,6 +1584,7 @@ public class MainController {
                                     "join public.contract c on c.contract_id = cp.contract_id " +
                                     "join public.customer cr on cr.customer_id = p.customer_id " +
                                     "ORDER BY cr.customer_name, c.contract_number, p.project_name";
+                           /* "select * from projects_super_user";*/
                         } else if (role.equalsIgnoreCase("Менеджер проекта")) {
                             sql = "SELECT p.project_id, cr.customer_name, c.contract_number, p.project_name FROM public.project p " +
                                     "join public.contract_project cp on cp.project_id = p.project_id " +

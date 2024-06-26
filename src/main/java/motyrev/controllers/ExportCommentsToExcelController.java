@@ -244,11 +244,11 @@ public class ExportCommentsToExcelController implements Controller {
         } catch (IOException e) {
             e.printStackTrace();
         }
-        HSSFCellStyle cellStyleGrey = (HSSFCellStyle) wb.createCellStyle();
+       // HSSFCellStyle cellStyleGrey = (HSSFCellStyle) wb.createCellStyle();
         cellStyleRight = (HSSFCellStyle) wb.createCellStyle();
         cellStyleRight.setAlignment(HorizontalAlignment.RIGHT);
-        cellStyleGrey.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-        cellStyleGrey.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
+       // cellStyleGrey.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+      //  cellStyleGrey.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
         sheet = wb.getSheetAt(0);
         wb.setSheetName(0, "Комментарии");
         Row userRow = sheet.createRow(0);
@@ -395,8 +395,7 @@ public class ExportCommentsToExcelController implements Controller {
                                             count++;
                                             if (count > 1) {
                                                 hours = "-";
-                                                sheet.getRow(rowCounter).setRowStyle(cellStyleGrey);
-                                            }
+                                             }
                                             rowCounter++;
                                             comment = cd.getKey();
                                             commentDate = cd.getValue();

@@ -180,7 +180,7 @@ public class TechActLinkController implements Controller {
         if (techAct.isPresent()) {
             List<TaskEntity> taskList = taskRepository.findByTechActId(techAct.get());
             double sum = taskList.stream().map(TaskEntity::getTaskPaIntensity).reduce(0.0, Double::sum);
-            techAct.get().setIntensity(sum);
+            techAct.get().setIntensityTz(sum);
             techActRepository.updateIntensityByTechActId(sum, Integer.parseInt(techActId));
         }
     }

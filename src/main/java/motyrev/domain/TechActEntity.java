@@ -63,6 +63,10 @@ public class TechActEntity {
     @Column(name = "intensity")
     private Double intensity;
     @Basic
+    @Column(name = "intensity_tz")
+    private Double intensityTz;
+    @Basic
     @Column(name = "inherited")
     private Boolean inherited;
+
 }

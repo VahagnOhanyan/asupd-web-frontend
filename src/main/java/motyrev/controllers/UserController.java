@@ -23,6 +23,7 @@ import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
+import java.sql.SQLOutput;
 import java.util.ArrayList;
 import java.util.Optional;
 
@@ -96,6 +97,7 @@ public class UserController implements Controller {
         stage.setMinWidth(200);
         stage.setResizable(false);
         stage.initModality(Modality.WINDOW_MODAL);
+        accessController.savedInMemory = false;
         siteBox.getItems().addAll(data("SELECT site_name FROM public.site ORDER BY site_id"));
         statusBox.getItems().addAll(data("SELECT user_activity_name FROM public.user_activity ORDER BY user_activity_id"));
         roleBox.getItems().addAll(data("SELECT user_role_name FROM public.user_role WHERE user_role_name != 'Super_user' AND user_role_name != 'Admin' ORDER BY user_role_name"));
@@ -209,13 +211,27 @@ public class UserController implements Controller {
         System.out.println("type1: " + type);
         if (type.equalsIgnoreCase("create")) {
             System.out.println("type2: " + type);
-            if (!txtTabel.getText().isEmpty() & !txtSurname.getText().isEmpty() & !txtLogin.getText().isEmpty() & !txtPassword.getText().isEmpty() & !siteBox.getSelectionModel().isEmpty() & !roleBox.getSelectionModel().isEmpty() & !statusBox.getSelectionModel().isEmpty()) {
-
+            System.out.println(!txtTabel.getText().isEmpty());
+            System.out.println(!txtSurname.getText().isEmpty());
+            System.out.println(!txtLogin.getText().isEmpty());
+            System.out.println(!txtPassword.getText().isEmpty());
+            System.out.println(!siteBox.getSelectionModel().isEmpty());
+            System.out.println(!statusBox.getSelectionModel().isEmpty());
+            System.out.println(!roleBox.getSelectionModel().isEmpty());
+            System.out.println(!role.getText().isEmpty());
+            if (!txtTabel.getText().isEmpty() & !txtSurname.getText().isEmpty() & !txtLogin.getText().isEmpty()
+                    & !txtPassword.getText().isEmpty() & !siteBox.getSelectionModel().isEmpty() &
+                    !role.getText().isEmpty() & !statusBox.getSelectionModel().isEmpty()) {
+                System.out.println("no empty");
                 dBconnection.openDB();
                 try {
-
+                    System.out.println(roleBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", ""));
+                    System.out.println(roleBox.getSelectionModel().getSelectedItem().toString());
                     Optional<UserRoleEntity> role = userRoleRepository.findByUserRoleNameIgnoreCase(roleBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", ""));
+
                     if (role.isPresent()) {
+                        System.out.println(role.get());
+                        System.out.println("CREATING");
                         UserInfoEntity userInfoEntity = new UserInfoEntity();
                         userInfoEntity.setUserLogin(txtLogin.getText());
                         userInfoEntity.setUserPass(txtPassword.getText());
@@ -238,6 +254,7 @@ public class UserController implements Controller {
                         userEntity.setUserInfoId(userInfoEntity);
                         userEntity.setSiteId(site);
                         userRepository.save(userEntity);
+                        System.out.println("CREATED");
 
                     }
                     dBconnection.getC().commit();
@@ -254,8 +271,9 @@ public class UserController implements Controller {
                 accessController.setUserLogin(txtLogin.getText());
                 accessController.clearAccessLists();
                 accessController.updatePrivileges();
-                accessController.savedInMemory = false;
+               // accessController.savedInMemory = false;
                 actionClose(actionEvent);
+                accessController.savedInMemory = false;
             } else {
          /*       infoAlert.setTitle("Недостаточно данных");
                 infoAlert.setHeaderText(null);
@@ -434,6 +452,7 @@ public class UserController implements Controller {
 
     private void setAccessStage() {
         System.out.println("idNumber: " + idNumber);
+     //   fxWeaver.loadController(AccessController.class).show(history, backCount, idNumber, type);
         if (accessController != null && accessController.savedInMemory) {
             System.out.println("savedInMemory");
             fxWeaver.loadController(AccessController.class).showThis();
@@ -442,7 +461,8 @@ public class UserController implements Controller {
             fxWeaver.loadController(AccessController.class).show(history, backCount, idNumber, type);
             System.out.println("accessController.roleBox.getValue(): " + accessController.roleBox.getValue());
             role.setText(accessController.roleBox.getValue());
-            roleBox.setValue("[" + role.getText() + "]");
+           /* roleBox.setValue("[" + role.getText() + "]");
+            roleBox.getSelectionModel().select("[" + role.getText() + "]");*/
         }
 
 

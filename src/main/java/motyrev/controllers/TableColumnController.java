@@ -87,8 +87,12 @@ public class TableColumnController {
     private String НО;
     private String В;
     private String Итого;
+
+
+
     private String end_date;
     private String start_date;
+    private String intensity_tz;
 
     public TableColumnController(String bdColName, String value) {
         tableColValue = value;
@@ -193,6 +197,10 @@ public class TableColumnController {
             case "task_tz_intensity":
                 tableColName = "Тр-ть план. внешн.";
                 task_tz_intensity = tableColValue;
+                break;
+            case "intensity_tz":
+                tableColName = "Тр-ть план. внешн.";
+                intensity_tz = tableColValue;
                 break;
             case "task_out":
                 tableColName = "Аутсорс";
@@ -878,6 +886,7 @@ public class TableColumnController {
         return intensity;
     }
 
+
     public String getInherited() {
         return inherited;
     }
@@ -899,6 +908,10 @@ public class TableColumnController {
         return Итого;
     }
 
+    public String getIntensity_tz() {
+        return intensity_tz;
+    }
+
     @Override
     public String toString() {
         return "TableColumnController{" +
@@ -918,6 +931,7 @@ public class TableColumnController {
                 ", period_end='" + period_end + '\'' +
                 ", approved='" + approved + '\'' +
                 ", intensity='" + intensity + '\'' +
+                ", intensity_tz='" + intensity_tz + '\'' +
                 ", start_date='" + start_date + '\'' +
                 ", end_date='" + end_date + '\'' +
                 ", inherited='" + inherited + '\'' +

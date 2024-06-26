@@ -7,3 +7,8 @@
 .table-row-cell:odd:filled:selected {
   -fx-background: -fx-control-inner-background-alt ;
 }
+.table-row-cell.last-row {
+  -fx-background-color: #f0ad4e; /* Background color for the last row */
+  -fx-text-fill: white; /* Text color for the last row */
+  -fx-font-weight: bold; /* Make the text bold */
+}

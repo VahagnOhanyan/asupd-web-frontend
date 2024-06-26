@@ -127,16 +127,10 @@ public class AccessController implements Controller {
                     roleList) {
                 availableRoles.add(r.getUserRoleName());
             }
-            if (!role.equals("")) {
+            if (!role.isEmpty()) {
                 roleBox.setValue(role);
             }
             clearAccessLists();
-            /*refAccesslist.clear();
-            managementAccesslist.clear();
-            taskAccesslist.clear();
-            reportAccesslist.clear();
-            allPrivileges.clear();
-            allOriginalPrivileges.clear();*/
             stage = new Stage();
             stage.setScene(new Scene(accessControlPane));
             stage.setMinHeight(100);
@@ -177,7 +171,7 @@ public class AccessController implements Controller {
 
             stage.setTitle("Настройка доступа >>> " + role + " >>> " + userFullName);
         }
-        if (!role.equals("")) {
+        if (!role.isEmpty()) {
             roleBox.setValue(role);
             fillAccessControls(roleBox.getValue());
         }
@@ -208,7 +202,7 @@ public class AccessController implements Controller {
             if (newValue.equals("apply")) {
                 role = roleBox.getValue();
             }
-            if (!role.equals("") && (newValue.equals("reset") || newValue.equals("cancel")) && !idNumber.equals("")) {
+            if (!role.isEmpty() && (newValue.equals("reset") || newValue.equals("cancel")) && !idNumber.isEmpty()) {
                 roleBox.setValue(role);
             }
 
@@ -411,7 +405,8 @@ public class AccessController implements Controller {
                 if (!idNumber.isEmpty()) {
                     setDialogStage(null, null, "Внимание!" +
                             "\n" +
-                            "При смене роли сотрудника на другую, настройки доступа будут сброшены до значений по умолчанию.Доступ текущей роли сотрудника был настроен индивидуально." +
+                            "При смене роли сотрудника на другую, настройки доступа будут сброшены до значений по умолчанию." +
+                            "Доступ текущей роли сотрудника был настроен индивидуально." +
                             "\n" +
                             "Продолжить?", DialogController.DialogType.WARNING);
                 }
@@ -421,15 +416,18 @@ public class AccessController implements Controller {
                     updatePrivileges();
                     fillAccessControls("apply");
                 }
+
                 if (type.equals("create")) {
                     savedInMemory = true;
                 }
                 break;
             case "cancel":
                 fillAccessControls("cancel");
+                savedInMemory = false;
                 break;
             case "close":
                 stage.close();
+              //  savedInMemory = false;
                 break;
             case "reset":
                 if (!idNumber.isEmpty()) {
@@ -447,6 +445,7 @@ public class AccessController implements Controller {
                         fillAccessControls("reset");
                     }
                 }
+                savedInMemory = false;
                 break;
         }
         /*if ((!idNumber.isEmpty() && DialogController.result.equals("confirm")) || type.equals("create")) {

@@ -129,7 +129,7 @@ public class TechActController implements Controller {
         List<TaskEntity> taskList = taskRepository.findByTechActId(techAct);
         double sum = taskList.stream().map(TaskEntity::getTaskTzIntensity).reduce(0.0, Double::sum);
         intensity.setText(String.valueOf(sum));
-        techAct.setIntensity(sum);
+        techAct.setIntensityTz(sum);
         //   }
     }
 
@@ -193,7 +193,7 @@ public class TechActController implements Controller {
             }
             techAct.setInherited(inheritedSwitch.isSelected());
             if (intensity.getText() != null) {
-                techAct.setIntensity(Double.valueOf(intensity.getText()));
+                techAct.setIntensityTz(Double.valueOf(intensity.getText()));
             }
 
             techActRepository.save(techAct);

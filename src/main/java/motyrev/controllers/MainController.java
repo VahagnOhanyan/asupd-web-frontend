@@ -759,11 +759,13 @@ public class MainController {
 
     private void fillTableColumnList(int columnSize) throws SQLException {
         int count = 0;
+
         Map<String, String> sumIntensity = null;
-        if (detailsSwitch.isSelected()) {
-         sumIntensity = taskRepositoryCustom.getSumIntensity();
-        }
+        //    if (detailsSwitch.isSelected()) {
+        sumIntensity = taskRepositoryCustom.getSumIntensity();
+        //  }
         while (dBconnection.getRs().next()) {
+            double sumIntensityTechAct = 0.0;
             int passedWorkDays = 0;
             int filledWorkDays = 0;
             String userIdNumber = "";
@@ -772,21 +774,48 @@ public class MainController {
             String taskId = "";
 
             for (int i = 1; i <= columnSize; i++) {
+
                 String value = dBconnection.getRs().getString(i);
                 String column = dBconnection.getRs().getMetaData().getColumnName(i);
                 if (column.equals("task_id")) {
                     taskId = value;
                     System.out.println("taskId: " + taskId);
                 }
-                if (column.equals("intensity") || column.equals("start_date")) {
-                    if (!detailsSwitch.isSelected()) {
-                        continue;
-                    } else {
-                        if (column.equals("intensity")) {
-                            System.out.println("sumIntensity: " + sumIntensity);
-                            value = sumIntensity.getOrDefault(taskId, "0.0");
+                if (prevNode.equalsIgnoreCase("ТехАкты")) {
+                    if (column.equals("tech_act_id")) {
+                        System.out.println("tech_act_id");
+                        Optional<TechActEntity> techActEntity = techActRepository.findById(Integer.valueOf(value));
+                        if (techActEntity.isPresent()) {
+                            System.out.println("exists");
+                            List<TaskEntity> techActList = taskRepository.findByTechActId(techActEntity.get());
+                            for (TaskEntity task : techActList) {
+                                System.out.println("task.getTaskId()");
+                                System.out.println(task.getTaskId());
+                                sumIntensityTechAct = Double.parseDouble(sumIntensity.getOrDefault(String.valueOf(task.getTaskId()), "0.0")) + sumIntensityTechAct;
+                                System.out.println("sumIntensityTechAct");
+                                System.out.println(sumIntensityTechAct);
+                            }
 
                         }
+
+
+                    }
+                }
+                if (!prevNode.equalsIgnoreCase("ТехАкты")) {
+                    if (column.equals("intensity") || column.equals("start_date")) {
+                        if (!detailsSwitch.isSelected()) {
+                            continue;
+                        } else {
+                            if (column.equals("intensity")) {
+                                System.out.println("sumIntensity: " + sumIntensity);
+                                value = sumIntensity.getOrDefault(taskId, "0.0");
+
+                            }
+                        }
+                    }
+                } else {
+                    if (column.equals("intensity")) {
+                        value = String.valueOf(sumIntensityTechAct);
                     }
                 }
                 if (count == 0) {
@@ -1584,7 +1613,7 @@ public class MainController {
                                     "join public.contract c on c.contract_id = cp.contract_id " +
                                     "join public.customer cr on cr.customer_id = p.customer_id " +
                                     "ORDER BY cr.customer_name, c.contract_number, p.project_name";
-                           /* "select * from projects_super_user";*/
+                            /* "select * from projects_super_user";*/
                         } else if (role.equalsIgnoreCase("Менеджер проекта")) {
                             sql = "SELECT p.project_id, cr.customer_name, c.contract_number, p.project_name FROM public.project p " +
                                     "join public.contract_project cp on cp.project_id = p.project_id " +
@@ -1811,6 +1840,11 @@ public class MainController {
                                     "left join public.task t on t.request_id = r.request_id " +
                                     "left join public.status s on s.status_id = t.status_id " +
                                     "left join public.request_approve ra on ra.request_id = r.request_id " +
+                                    "join public.contract_project cp on cp.contract_id = ct.contract_id " +
+                                    "join public.project p on p.project_id = cp.project_id " +
+                                    "join public.project_manager pm on pm.project_id = p.project_id " +
+                                    "join public.user u on u.user_id = pm.user_id " +
+                                    "WHERE u.user_fullname = '" + who + "' " +
                                     "GROUP BY r.request_id, cr.customer_name, ct.contract_number, r.request_number, r.request_description, ra.mp_create, ra.aup_approve, ra.customer_approve " +
                                     "ORDER BY cr.customer_name, ct.contract_number, r.request_number";
                         }
@@ -1818,7 +1852,7 @@ public class MainController {
 
                     case "ТехАкты":
                         sql = "SELECT ta.tech_act_id, cr.customer_name, ct.contract_number, r.request_number, ta.tech_act_number,  ta.tech_act_description, ta.period_start,\n" +
-                                "ta.period_end, s.status_name, ta.approved, ta.intensity \n" +
+                                "ta.period_end, s.status_name, ta.approved, ta.intensity, ta.intensity_tz\n" +
                                 "FROM public.tech_act ta\n" +
                                 "left join public.request r on ta.parent_request_id = r.request_id\n" +
                                 "left join public.task t on t.request_id = r.request_id\n" +
@@ -1826,7 +1860,7 @@ public class MainController {
                                 "left join public.contract ct on ct.contract_id = ta.parent_contract_id\n" +
                                 "left join public.customer cr on cr.customer_id = ct.customer_id\n" +
                                 "GROUP BY ta.tech_act_id, cr.customer_name, ct.contract_number, r.request_number , ta.tech_act_number, ta.tech_act_description, ta.period_start,\n" +
-                                "ta.period_end, s.status_name, ta.approved, ta.intensity\n" +
+                                "ta.period_end, s.status_name, ta.approved, ta.intensity, ta.intensity_tz\n" +
                                 "ORDER BY cr.customer_name, ct.contract_number, r.request_number, ta.tech_act_number";
 
                         break;
@@ -2119,7 +2153,7 @@ public class MainController {
                             "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
                             "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, " +
                             "t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan " +
-                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
+                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
         }
     }
 

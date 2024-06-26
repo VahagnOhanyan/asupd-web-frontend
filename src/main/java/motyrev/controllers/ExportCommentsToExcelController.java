@@ -275,7 +275,7 @@ public class ExportCommentsToExcelController implements Controller {
                                     (e1, e2) -> e1, // Merge function to handle key collisions
                                     LinkedHashMap::new // Collecting into a LinkedHashMap to maintain order
                             ));
-
+                            System.out.println(stageDateMap);
                             Map<String, String> stageNoteDateMap0 = stageNoteList.stream().filter(v -> sdf1.format(v.getUserStageNoteDate()).equals(sdf1.format(date.getTime()))).collect(groupingBy(v -> sdf4.format(v.getUserStageNoteDate()), Collectors.mapping(v -> v.getUserStageNoteText() + ":::" + sdf.format(v.getUserStageNoteDate()), Collectors.joining("#%#"))));
                             Map<String, String> stageNoteDateMap = stageNoteDateMap0.entrySet().stream().sorted(Map.Entry.comparingByKey()).collect(Collectors.toMap(
                                     Map.Entry::getKey,
@@ -351,20 +351,23 @@ public class ExportCommentsToExcelController implements Controller {
                             if (stageOpt.isPresent()) {
                                 StageEntity stage = stageOpt.get();
                                 List<StageNoteEntity> stageNoteList = stageNoteRepository.findByStageId(stage);
-                                Map<String, Double> stageDateMap0 = stageDailyRepository.findByStageId(stage).stream().filter(v -> sdf1.format(v.getDailyWorkId().getDailyWorkDate()).equals(sdf1.format(date.getTime()))).collect(groupingBy(v -> sdf4.format(v.getDailyWorkId().getDailyWorkDate()), summingDouble(v -> v.getDailyWorkId().getDailyIntensity())));
+                                Map<String, Double> stageDateMap0 = stageDailyRepository.findByStageId(stage).stream().filter(v -> v.getDailyWorkId().getUserId().equals(userEntity)).filter(v -> sdf1.format(v.getDailyWorkId().getDailyWorkDate()).equals(sdf1.format(date.getTime()))).collect(groupingBy(v -> sdf4.format(v.getDailyWorkId().getDailyWorkDate()), summingDouble(v -> v.getDailyWorkId().getDailyIntensity())));
                                 Map<String, Double> stageDateMap = stageDateMap0.entrySet().stream().sorted(Map.Entry.comparingByKey()).collect(Collectors.toMap(
                                         Map.Entry::getKey,
                                         Map.Entry::getValue,
                                         (e1, e2) -> e1, // Merge function to handle key collisions
                                         LinkedHashMap::new // Collecting into a LinkedHashMap to maintain order
                                 ));
+                                System.out.println(stageDateMap);
                                 Map<String, String> stageNoteDateMap0 = stageNoteList.stream().filter(v -> sdf1.format(v.getStageNoteDate()).equals(sdf1.format(date.getTime()))).collect(groupingBy(v -> sdf4.format(v.getStageNoteDate()), Collectors.mapping(v -> v.getStageNoteText() + ":::" + sdf.format(v.getStageNoteDate()), Collectors.joining("#%#"))));
+
                                 Map<String, String> stageNoteDateMap = stageNoteDateMap0.entrySet().stream().sorted(Map.Entry.comparingByKey()).collect(Collectors.toMap(
                                         Map.Entry::getKey,
                                         Map.Entry::getValue,
                                         (e1, e2) -> e1, // Merge function to handle key collisions
                                         LinkedHashMap::new // Collecting into a LinkedHashMap to maintain order
                                 ));
+
                                 Map<String, String> commentDataList = new HashMap<>();
                                 for (Map.Entry<String, String> entry : stageNoteDateMap.entrySet()) {
                                     String[] split = entry.getValue().split("#%#");

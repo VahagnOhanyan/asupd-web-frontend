@@ -2,7 +2,6 @@ package motyrev.controllers;
 
 
 import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -17,7 +16,6 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.stage.Modality;
@@ -113,18 +111,22 @@ public class RequestViewController implements Controller {
     private final FxWeaver fxWeaver;
     private FxControllerAndView<DialogController, Node> dialog;
     private static int count = 0;
+    private String css = "";
 
     @FXML
     private void initialize() {
         stage = new Stage();
-        stage.setScene(new Scene(anchorPane));
+        css = this.getClass().getResource("/css/tableCellStyles.css").toExternalForm();
+        Scene scene = new Scene(anchorPane);
+        scene.getStylesheets().add(css);
+        stage.setScene(scene);
         stage.setMinHeight(100);
         stage.setMinWidth(200);
         stage.setResizable(true);
         stage.initModality(Modality.WINDOW_MODAL);
 
         requestField.textProperty().addListener((observable, oldValue, newValue) -> {
-            if (newValue.equals("")) {
+            if (newValue.isEmpty()) {
                 requestDate.setEditable(false);
             } else {
                 requestDate.setEditable(true);
@@ -281,7 +283,7 @@ public class RequestViewController implements Controller {
     }
 
     public void setScrollBarBinding() {
-     //   bindScrollBars(requestView, requestViewSum, Orientation.HORIZONTAL);
+        //   bindScrollBars(requestView, requestViewSum, Orientation.HORIZONTAL);
     }
 
     public void initRequestView(String request) {
@@ -465,6 +467,14 @@ public class RequestViewController implements Controller {
                                     } else {
                                         newText.setText(item);
                                         setGraphic(newText);
+                                        TableRow<ObservableList> row = getTableRow();
+                                        if (row != null && row.getIndex() == getTableView().getItems().size() - 1) {
+                                            row.getStyleClass().add("last-row");
+                                        } else {
+                                            if (row != null) {
+                                                row.getStyleClass().remove("last-row");
+                                            }
+                                        }
                                     }
                                 }
 
@@ -968,14 +978,14 @@ public class RequestViewController implements Controller {
                     tableColumn2.setStyle("-fx-alignment: CENTER;");
                 }*/
 
-           //     tableColumn2.prefWidthProperty().bind(tableColumn.widthProperty());
+                //     tableColumn2.prefWidthProperty().bind(tableColumn.widthProperty());
 
                 tableColumn.setOnEditCommit(((EventHandler<TableColumn.CellEditEvent<ObservableList, String>>) event -> {
                     editCell(event);
                 }));
 
                 requestView.getColumns().addAll(tableColumn);
-              //  requestViewSum.getColumns().addAll(tableColumn2);
+                //  requestViewSum.getColumns().addAll(tableColumn2);
             }
 
             while (dBconnection.getRs().next()) {
@@ -1006,7 +1016,7 @@ public class RequestViewController implements Controller {
         Collections.addAll(data, dataSum.get(0));
         System.out.println("data: " + data);
         requestView.setItems(data);
-       // requestView.setItems(dataSum);
+        // requestView.setItems(dataSum);
        /* requestViewSum.addEventFilter(ScrollToEvent.ANY, event -> {
             requestViewSum.lookupAll("*").forEach(System.out::println);
         });
@@ -1359,7 +1369,7 @@ public class RequestViewController implements Controller {
         data.clear();
         dataSum.clear();
         requestView.getItems().clear();
-      //  requestViewSum.getItems().clear();
+        //  requestViewSum.getItems().clear();
         tableUpdate(sql, sqlSum);
     }
 
@@ -1495,7 +1505,7 @@ public class RequestViewController implements Controller {
 
     public void formClear() {
         requestView.getItems().clear();
-       // requestViewSum.getItems().clear();
+        // requestViewSum.getItems().clear();
         data.clear();
         dataSum.clear();
         dataSelect.clear();

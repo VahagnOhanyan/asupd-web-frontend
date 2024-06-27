@@ -49,7 +49,7 @@ public class ContractController implements Controller {
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(100);
         stage.setMinWidth(200);
-        stage.setResizable(true);
+        stage.setResizable(false);
         stage.initModality(Modality.WINDOW_MODAL);
         customerBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             if (!customerBox.getSelectionModel().isEmpty()) {

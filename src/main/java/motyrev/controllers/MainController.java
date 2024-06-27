@@ -854,10 +854,20 @@ public class MainController {
             if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
                 c.setTableColValue("Итого", String.valueOf(sum));
                 if (!userIdNumber.isEmpty()) {
+                    System.out.println("userIdNumber");
+                    System.out.println(userIdNumber);
                     Optional<UserEntity> user = userRepository.findByUserIdNumber(userIdNumber);
                     if (user.isPresent()) {
-                        String month = date.get(Calendar.MONTH) < 10 ? "0" + date.get(Calendar.MONTH) : "" + date.get(Calendar.MONTH);
+                        int m = date.get(Calendar.MONTH) + 1;
+                        String month = m < 10 ? "0" + m : "" + m;
+                        System.out.println("user: ");
+                        System.out.println(user.get().getUserId());
+                        System.out.println("month: ");
+                        System.out.println(month);
+                        System.out.println("date: ");
+                        System.out.println(date.get(Calendar.YEAR));
                         Optional<CurrentApproveEntity> curApprove = currentApproveRepository.findByUserIdAndSheetMonthAndSheetYear(user.get(), month, String.valueOf(date.get(Calendar.YEAR)));
+
                         if (curApprove.isPresent()) {
                             c.setTableColValue("МП", String.valueOf(curApprove.get().isManagerApprove()).equals("true") ? "Да" : "Нет");
                             c.setTableColValue("НО", String.valueOf(curApprove.get().isDepHeadApprove()).equals("true") ? "Да" : "Нет");

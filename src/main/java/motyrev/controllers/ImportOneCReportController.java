@@ -59,7 +59,7 @@ public class ImportOneCReportController implements Controller {
     @FXML
     private Button import1C;
     private Stage stage;
-
+    private boolean wasOpened = false;
     private String monthYear;
     File csvFile = null;
     private final OnecRepository onecRepository;
@@ -108,6 +108,7 @@ public class ImportOneCReportController implements Controller {
     }
 
     public void browse() throws FileNotFoundException {
+        wasOpened = false;
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Open Resource File");
         csvFile = fileChooser.showOpenDialog(new Stage());
@@ -139,6 +140,7 @@ public class ImportOneCReportController implements Controller {
                 if (!e) {
                     setAlertStage("Ошибка", null, "Некорректный формат файла", ERROR, null);
                     csvFile = null;
+                    throw new IOException();
                 } else {
                     for (int i = 0; i < tableHeaderRow.length; i++) {
                         String r = returnRowName(headerRow[i]);
@@ -160,7 +162,9 @@ public class ImportOneCReportController implements Controller {
                 }
             }
         } catch (IOException e) {
-            setAlertStage("Ошибка", null, "Файл не валиден", ERROR, null);
+            if(!wasOpened) {
+                setAlertStage("Ошибка", null, "Файл не валиден", ERROR, null);
+            }
             csvFile = null;
 
         }
@@ -183,6 +187,7 @@ public class ImportOneCReportController implements Controller {
         try {
             parseAndSaveCSV(csvFile);
             setAlertStage(null, null, "Файл успешно загружен", INFO, null);
+            alreadyImported.setVisible(false);
 
         } catch (Exception e) {
             setAlertStage("Ошибка", null, "Проверьте корректность значений в файле", ERROR, null);
@@ -380,6 +385,7 @@ public class ImportOneCReportController implements Controller {
 
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
+        wasOpened = true;
     }
 
     private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {

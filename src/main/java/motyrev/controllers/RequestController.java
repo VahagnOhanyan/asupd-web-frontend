@@ -52,7 +52,7 @@ public class RequestController implements Controller {
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(100);
         stage.setMinWidth(200);
-        stage.setResizable(true);
+        stage.setResizable(false);
         stage.initModality(Modality.WINDOW_MODAL);
         stage.setOnCloseRequest(arg0 -> formClear());
 

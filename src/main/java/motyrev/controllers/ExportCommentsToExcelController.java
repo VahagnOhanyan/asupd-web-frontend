@@ -141,6 +141,7 @@ public class ExportCommentsToExcelController implements Controller {
                 .map(v -> v.getWork_num() + ":" + v.getWork_stage())
                 .collect(Collectors.toList());
         addData(tasks, tasksNonProject);
+        sum = 0.0;
         stage.show();
     }
 
@@ -239,6 +240,7 @@ public class ExportCommentsToExcelController implements Controller {
 
     public void exportCommentsToExcel() {
         rowCounter = 3;
+        sum = 0.0;
         try {
             inp = Objects.requireNonNull(this.getClass().getResource("/templates/comments.xls")).openStream();
             wb = WorkbookFactory.create(inp);

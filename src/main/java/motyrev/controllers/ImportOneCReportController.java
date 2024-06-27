@@ -29,6 +29,8 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -66,6 +68,7 @@ public class ImportOneCReportController implements Controller {
     private final OnecImportedRepository onecImportedRepository;
     private final AlertController alertController;
     private final DialogController dialogController;
+    SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy");
 
     @FXML
     private void initialize() {
@@ -84,8 +87,8 @@ public class ImportOneCReportController implements Controller {
         } else {
             noReportImported.setVisible(false);
         }
-
-        monthYearBox.getItems().addAll(onecImportedEntities.stream().map(OnecImportedEntity::getMonthyear).collect(Collectors.toList()));
+        monthYearBox.getItems().clear();
+        monthYearBox.getItems().addAll(onecImportedEntities.stream().map(OnecImportedEntity::getMonthyear).sorted(monthComparator).collect(Collectors.toList()));
         monthYearBox.getSelectionModel().selectLast();
         monthYearBox.setDisable(onecImportedEntities.isEmpty());
         rollBack.setDisable(onecImportedEntities.isEmpty());
@@ -123,11 +126,12 @@ public class ImportOneCReportController implements Controller {
             headerRow = csvReader.readNext();
 
             if (null == headerRow) {
-                setAlertStage("Ошибка", null, "В файле не определены колонки.Проверьте формат файла", ERROR, null);
+                setAlertStage("Ошибка", null, "В файле не определены колонки. Проверьте формат файла", ERROR, null);
                 csvFile = null;
             } else {
                 String[] tableHeaderRow = new String[7];
                 Set<String> expectedHeaders = new HashSet<>();
+
                 expectedHeaders.add("Табельный номер");
                 expectedHeaders.add("ФИО");
                 expectedHeaders.add("Месяц, Год");
@@ -151,7 +155,7 @@ public class ImportOneCReportController implements Controller {
                     while ((nextLine = csvReader.readNext()) != null) {
                         for (int i = 1; i <= tableHeaderRow.length; i++) {
                             if (tableHeaderRow[i - 1].equals("monthYear")) {
-                                if (nextLine[i - 1] == null || nextLine[i - 1].equals("")) {
+                                if (nextLine[i - 1] == null || nextLine[i - 1].isEmpty()) {
                                     break;
                                 }
                                 monthYear = nextLine[i - 1];
@@ -162,7 +166,7 @@ public class ImportOneCReportController implements Controller {
                 }
             }
         } catch (IOException e) {
-            if(!wasOpened) {
+            if (!wasOpened) {
                 setAlertStage("Ошибка", null, "Файл не валиден", ERROR, null);
             }
             csvFile = null;
@@ -194,7 +198,8 @@ public class ImportOneCReportController implements Controller {
             e.printStackTrace();
         }
         import1C.setDisable(true);
-        monthYearBox.getItems().addAll(onecImportedRepository.findAll().stream().map(OnecImportedEntity::getMonthyear).collect(Collectors.toList()));
+        monthYearBox.getItems().clear();
+        monthYearBox.getItems().addAll(onecImportedRepository.findAll().stream().map(OnecImportedEntity::getMonthyear).sorted(monthComparator).collect(Collectors.toList()));
         monthYearBox.getSelectionModel().selectLast();
         monthYearBox.setDisable(monthYearBox.getItems().isEmpty());
         rollBack.setDisable(monthYearBox.getItems().isEmpty());
@@ -240,7 +245,7 @@ public class ImportOneCReportController implements Controller {
 
                         OnecEntity onec = new OnecEntity();
                         OnecIdEntity onecId = new OnecIdEntity();
-                        if (nextLine[0] == null || nextLine[0].equals("") || nextLine[0].equals("Итого")) {
+                        if (nextLine[0] == null || nextLine[0].isEmpty() || nextLine[0].equals("Итого")) {
                             continue;
                         }
                         System.out.println("label: " + nextLine[0]);
@@ -265,7 +270,7 @@ public class ImportOneCReportController implements Controller {
                                 case "monthYear":
 
                                     System.out.println("monthYear: " + nextLine[i - 1]);
-                                    if (nextLine[i - 1] == null || nextLine[i - 1].equals("")) {
+                                    if (nextLine[i - 1] == null || nextLine[i - 1].isEmpty()) {
                                         break label;
                                     }
                                     monthYear = nextLine[i - 1];
@@ -324,18 +329,16 @@ public class ImportOneCReportController implements Controller {
         new Thread(taskResourceCalculate).start();
     }
 
-    public void rollBack(ActionEvent actionEvent) {
+    public void rollBack() {
         setDialogStage("Подтвердите выбор", null, "Вы действительно хотите удалить 1C отчёт за " + monthYearBox.getValue(), DialogController.DialogType.QUESTION);
         if (DialogController.result.equals("confirm")) {
             List<OnecEntity> monthYearList = onecRepository.findByMonthyear(monthYearBox.getValue());
             Optional<OnecImportedEntity> monthYearImported = onecImportedRepository.findById(monthYearBox.getValue());
-            for (OnecEntity Onec : monthYearList) {
-                onecRepository.delete(Onec);
-            }
+            onecRepository.deleteAll(monthYearList);
             monthYearImported.ifPresent(onecImportedRepository::delete);
             monthYearBox.getItems().clear();
             List<OnecImportedEntity> onecImportedEntities = onecImportedRepository.findAll();
-            monthYearBox.getItems().addAll(onecImportedEntities.stream().map(OnecImportedEntity::getMonthyear).collect(Collectors.toList()));
+            monthYearBox.getItems().addAll(onecImportedEntities.stream().map(OnecImportedEntity::getMonthyear).sorted(monthComparator).collect(Collectors.toList()));
             monthYearBox.getSelectionModel().selectLast();
             monthYearBox.setDisable(onecImportedEntities.isEmpty());
             if (onecImportedEntities.isEmpty()) {
@@ -376,6 +379,17 @@ public class ImportOneCReportController implements Controller {
         }
         return r;
     }
+
+    Comparator<String> monthComparator = (m1, m2) -> {
+        /*String m1Reversed = new StringBuilder(m1).reverse().toString();
+        String m2Reversed = new StringBuilder(m2).reverse().toString();
+        return m1Reversed.compareTo(m2Reversed);*/
+        try {
+            return sdf.parse(m1).compareTo(sdf.parse(m2));
+        } catch (ParseException e) {
+            throw new RuntimeException(e);
+        }
+    };
 
     public void actionClose(ActionEvent actionEvent) {
         Node source = (Node) actionEvent.getSource();

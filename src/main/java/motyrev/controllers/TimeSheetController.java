@@ -1191,7 +1191,9 @@ public class TimeSheetController implements Controller {
         timeSheet.setWork_note(noteTxt.getText());
 
         dBconnection.openDB();
-        if (task.equals("[Не проектная]")) {
+        System.out.println("task");
+        System.out.println(task);
+        if (task.equals("Не проектная")) {
             try {
                 dBconnection.query("SELECT user_stage_id from public.user_stage us " +
                         "join public.user u on u.user_id = us.user_id " +

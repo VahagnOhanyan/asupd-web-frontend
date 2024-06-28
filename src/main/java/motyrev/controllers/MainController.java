@@ -766,6 +766,7 @@ public class MainController {
         //  }
         while (dBconnection.getRs().next()) {
             double sumIntensityTechAct = 0.0;
+            double sumIntensityTz = 0.0;
             int passedWorkDays = 0;
             int filledWorkDays = 0;
             String userIdNumber = "";
@@ -783,17 +784,18 @@ public class MainController {
                 }
                 if (prevNode.equalsIgnoreCase("ТехАкты")) {
                     if (column.equals("tech_act_id")) {
-                        System.out.println("tech_act_id");
                         Optional<TechActEntity> techActEntity = techActRepository.findById(Integer.valueOf(value));
                         if (techActEntity.isPresent()) {
-                            System.out.println("exists");
+
+                            List<TaskEntity> taskList = taskRepository.findByTechActId(techActEntity.get());
+                            if (!techActEntity.get().getInherited()) {
+                                sumIntensityTz = techActEntity.get().getIntensityTz();
+                            } else {
+                                sumIntensityTz = taskList.stream().map(TaskEntity::getTaskTzIntensity).reduce(0.0, Double::sum);
+                            }
                             List<TaskEntity> techActList = taskRepository.findByTechActId(techActEntity.get());
                             for (TaskEntity task : techActList) {
-                                System.out.println("task.getTaskId()");
-                                System.out.println(task.getTaskId());
                                 sumIntensityTechAct = Double.parseDouble(sumIntensity.getOrDefault(String.valueOf(task.getTaskId()), "0.0")) + sumIntensityTechAct;
-                                System.out.println("sumIntensityTechAct");
-                                System.out.println(sumIntensityTechAct);
                             }
 
                         }
@@ -802,6 +804,7 @@ public class MainController {
                     }
                 }
                 if (!prevNode.equalsIgnoreCase("ТехАкты")) {
+
                     if (column.equals("intensity") || column.equals("start_date")) {
                         if (!detailsSwitch.isSelected()) {
                             continue;
@@ -814,8 +817,15 @@ public class MainController {
                         }
                     }
                 } else {
+
+
+                    //   }
+
                     if (column.equals("intensity")) {
                         value = String.valueOf(sumIntensityTechAct);
+                    }
+                    if (column.equals("intensity_tz")) {
+                        value = String.valueOf(sumIntensityTz);
                     }
                 }
                 if (count == 0) {
@@ -1479,7 +1489,7 @@ public class MainController {
 
     private void setTaskPlanStage(String title) {
         fxWeaver.loadController(TaskPlanController.class).show(history, backCount, title, workNumber);
-
+        clearSelectedItemAndUpdateView();
     }
 
     private void setProjectStage(String title) {
@@ -1496,7 +1506,6 @@ public class MainController {
 
     private void setTechActStage(String title) {
         fxWeaver.loadController(TechActController.class).show(history, backCount, title, exemp);
-        clearSelectedItemAndUpdateView();
     }
 
     private void setProjectAccessStage() {
@@ -1515,10 +1524,12 @@ public class MainController {
 
     private void setRequestLinkStage() {
         fxWeaver.loadController(RequestLinkController.class).show(history, backCount, "Привязка задач", exemp);
+        clearSelectedItemAndUpdateView();
     }
 
     private void setTechActLinkStage() {
         fxWeaver.loadController(TechActLinkController.class).show(history, backCount, "Привязка задач", "", exemp);
+        clearSelectedItemAndUpdateView();
     }
 
     private void setPassChangeStage(String title) {
@@ -1527,15 +1538,17 @@ public class MainController {
 
     private void setRequestViewStage() {
         fxWeaver.loadController(RequestViewController.class).show(history, backCount, "Перспектива 'Заявка'", exemp);
-
+        clearSelectedItemAndUpdateView();
     }
 
     private void setTaskViewStage() {
         fxWeaver.loadController(TaskViewController.class).show(history, backCount, "Перспектива 'Задача'", workNumber);
+        clearSelectedItemAndUpdateView();
     }
 
     private void setUserViewStage() {
         fxWeaver.loadController(UserViewController.class).show(history, backCount, "Перспектива 'Сотрудник'", exemp);
+        clearSelectedItemAndUpdateView();
     }
 
     private void clearSelectedItemAndUpdateView() {

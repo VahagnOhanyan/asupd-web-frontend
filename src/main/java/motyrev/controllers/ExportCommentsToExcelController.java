@@ -298,7 +298,7 @@ public class ExportCommentsToExcelController implements Controller {
                                 String[] split = entry.getValue().split("#%#");
                                 for (String s : split) {
                                     String date = s.substring(s.indexOf(":::") + 3);
-                                    String comment = s.substring(0, s.indexOf(":::") - 1);
+                                    String comment = s.substring(0, s.indexOf(":::"));
                                     commentDataList.putIfAbsent(comment, date);
                                 }
 
@@ -356,39 +356,39 @@ public class ExportCommentsToExcelController implements Controller {
                         if (taskOpt.isPresent()) {
                             TaskEntity task = taskOpt.get();
                             StageTypeEntity stageType = stageTypeRepository.findByStageTypeName(item.getDetails());
+                            System.out.println(stageType.getStageTypeName());
+                            System.out.println(stageType.getStageTypeId());
 
                             Optional<StageEntity> stageOpt = stageRepository.findByTaskIdAndStageTypeId(task, stageType);
                             if (stageOpt.isPresent()) {
+                                System.out.println("stage: ");
+                                System.out.println(stageOpt.get().getStageId());
                                 StageEntity stage = stageOpt.get();
                                 List<StageNoteEntity> stageNoteList = stageNoteRepository.findByStageId(stage);
+                                System.out.println("stageNoteList");
+                                for (StageNoteEntity stageNoteEntity : stageNoteList) {
+                                    System.out.println(stageNoteEntity.getStageNoteText());
+                                }
+
                                 Map<String, Double> stageDateMap = stageDailyRepository.findByStageId(stage).stream().filter(v -> v.getDailyWorkId().getUserId().equals(userEntity)).filter(v -> sdf1.format(v.getDailyWorkId().getDailyWorkDate()).equals(sdf1.format(date.getTime()))).collect(groupingBy(v -> sdf4.format(v.getDailyWorkId().getDailyWorkDate()), summingDouble(v -> v.getDailyWorkId().getDailyIntensity())));
-                             /*   Map<String, Double> stageDateMap = stageDateMap0.entrySet().stream().sorted(Map.Entry.comparingByKey()).collect(Collectors.toMap(
-                                        Map.Entry::getKey,
-                                        Map.Entry::getValue,
-                                        (e1, e2) -> e1, // Merge function to handle key collisions
-                                        LinkedHashMap::new // Collecting into a LinkedHashMap to maintain order
-                                ));*/
+                                System.out.println("stageDateMap");
                                 System.out.println(stageDateMap);
-                                Map<String, String> stageNoteDateMap = stageNoteList.stream().filter(v -> sdf1.format(v.getStageNoteDate()).equals(sdf1.format(date.getTime()))).collect(groupingBy(v -> sdf4.format(v.getStageNoteDate()), Collectors.mapping(v -> v.getStageNoteText() + ":::" + sdf.format(v.getStageNoteDate()), Collectors.joining("#%#"))));
+                                Map<String, String> stageNoteDateMap = stageNoteList.stream().filter(v -> v.getUserId().equals(userEntity)).filter(v -> sdf1.format(v.getStageNoteDate()).equals(sdf1.format(date.getTime()))).collect(groupingBy(v -> sdf4.format(v.getStageNoteDate()), Collectors.mapping(v -> v.getStageNoteText() + ":::" + sdf.format(v.getStageNoteDate()), Collectors.joining("#%#"))));
 
-                                /*Map<String, String> stageNoteDateMap = stageNoteDateMap0.entrySet().stream().sorted(Map.Entry.comparingByKey()).collect(Collectors.toMap(
-                                        Map.Entry::getKey,
-                                        Map.Entry::getValue,
-                                        (e1, e2) -> e1, // Merge function to handle key collisions
-                                        LinkedHashMap::new // Collecting into a LinkedHashMap to maintain order
-                                ));*/
-
+                                System.out.println("stageNoteDateMap");
+                                System.out.println(stageNoteDateMap);
                                 Map<String, String> commentDataList = new HashMap<>();
                                 for (Map.Entry<String, String> entry : stageNoteDateMap.entrySet()) {
                                     String[] split = entry.getValue().split("#%#");
                                     for (String s : split) {
                                         String date = s.substring(s.indexOf(":::") + 3);
-                                        String comment = s.substring(0, s.indexOf(":::") - 1);
+                                        String comment = s.substring(0, s.indexOf(":::"));
                                         commentDataList.putIfAbsent(comment, date);
                                     }
 
                                 }
-
+                                System.out.println("commentDataList");
+                                System.out.println(commentDataList);
                                 for (Map.Entry<String, Double> entry : stageDateMap.entrySet()) {
                                     String taskNum = item.getName();
                                     String taskName = task.getTaskName();
@@ -399,6 +399,7 @@ public class ExportCommentsToExcelController implements Controller {
                                     if (hours == null) {
                                         hours = "0.0";
                                     }
+
                                     if (stageNoteDateMap.containsKey(entry.getKey())) {
 
                                         int count = 0;
@@ -417,15 +418,24 @@ public class ExportCommentsToExcelController implements Controller {
                                                     stageName, hours,
                                                     comment, commentDate,
                                                     userEntity.getUserFullname());
+                                            stageNoteDateMap.remove(entry.getKey());
                                         }
                                         continue;
                                     }
+
                                     row = sheet.createRow(rowCounter);
                                     rowCounter++;
 
                                     fillExcellByComments(entry.getKey(), taskNum, taskName,
                                             stageName, hours,
                                             comment, commentDate,
+                                            userEntity.getUserFullname());
+                                }
+                                row = sheet.createRow(rowCounter);
+                                for (Map.Entry<String, String> entry : commentDataList.entrySet()) {
+                                    fillExcellByComments(entry.getValue().substring(0, 10), task.getTaskNumber(), task.getTaskName(),
+                                            stage.getStageTypeId().getStageTypeName(), "0.0",
+                                            entry.getKey(), entry.getValue(),
                                             userEntity.getUserFullname());
                                 }
                             }
@@ -444,7 +454,7 @@ public class ExportCommentsToExcelController implements Controller {
         int columnToSortBy = 0;
         int rowCounter = 1;
         for (Row row : sheet) {
-            if(rowCounter>2) {
+            if (rowCounter > 2) {
                 rows.add(row);
             }
             rowCounter++;
@@ -514,6 +524,7 @@ public class ExportCommentsToExcelController implements Controller {
         }
 
     }
+
     Comparator<Row> stageComparator = (row1, row2) -> {
         int o = defineOrder(row1.getCell(3).getStringCellValue());
         int o2 = defineOrder(row2.getCell(3).getStringCellValue());
@@ -524,6 +535,7 @@ public class ExportCommentsToExcelController implements Controller {
         String o2 = row2.getCell(1).getStringCellValue();
         return o.compareToIgnoreCase(o2);
     };
+
     private void fillTotal() {
         row.createCell(3).setCellValue("Сумма");
         row.createCell(4).setCellValue(sum);
@@ -597,11 +609,12 @@ public class ExportCommentsToExcelController implements Controller {
 
 
     }
+
     private static void copyRow(Row sourceRow, Row targetRow, HSSFCellStyle cellStyleRight) {
         for (int i = 0; i < sourceRow.getLastCellNum(); i++) {
             Cell newCell = targetRow.createCell(i);
             Cell oldCell = sourceRow.getCell(i);
-            if(i == 0){
+            if (i == 0) {
                 newCell.setCellStyle(cellStyleRight);
             }
 
@@ -625,6 +638,7 @@ public class ExportCommentsToExcelController implements Controller {
             }
         }
     }
+
     private static String getCellValueAsString(Cell cell) {
         if (cell == null) {
             return "";

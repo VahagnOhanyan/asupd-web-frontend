@@ -45,7 +45,7 @@ public class TechActController implements Controller {
     @FXML
     public ComboBox<String> statusBox;
     @FXML
-    public TextField intensity;
+    public TextField intensityTz;
     @FXML
     private Button btnSave;
     @FXML
@@ -65,6 +65,7 @@ public class TechActController implements Controller {
     private final TaskRepository taskRepository;
     private final AlertController alertController;
     TechActEntity techAct;
+    TechActEntity techActOrigin;
 
     @FXML
     private void initialize() {
@@ -79,17 +80,23 @@ public class TechActController implements Controller {
 
         inheritedSwitch.setOnMouseClicked(e -> {
             inheritedSwitch.switchButton();
-            intensity.setDisable(inheritedSwitch.isSelected());
+            intensityTz.setDisable(inheritedSwitch.isSelected());
             if (inheritedSwitch.isSelected()) {
                 if (!id.isEmpty()) {
                     calculateIntensityFromTasks();
                 }
+            } else {
+                if (!id.isEmpty()) {
+                    System.out.println(techActOrigin.getIntensityTz());
+                    intensityTz.setText(techActOrigin.getIntensityTz() == null ? "0.0" : String.valueOf(techActOrigin.getIntensityTz()));
+                    techAct.setIntensityTz(Double.valueOf(intensityTz.getText()));
+                }
             }
         });
-        intensity.textProperty().addListener((ov, oldValue, newValue) -> {
+        intensityTz.textProperty().addListener((ov, oldValue, newValue) -> {
             if (newValue != null) {
                 if (!newValue.matches("\\d*")) {
-                    intensity.setText(newValue.replaceAll("[^\\d.?]", ""));
+                    intensityTz.setText(newValue.replaceAll("[^\\d.?]", ""));
                 }
             }
         });
@@ -115,7 +122,7 @@ public class TechActController implements Controller {
                 periodEnd.setDisable(false);
                 statusBox.setDisable(false);
                 inheritedSwitch.setDisable(false);
-                intensity.setDisable(false);
+                intensityTz.setDisable(false);
                 btnSave.setDisable(false);
             }
         });
@@ -124,13 +131,10 @@ public class TechActController implements Controller {
     }
 
     private void calculateIntensityFromTasks() {
-        //  Optional<TechActEntity> techAct = techActRepository.findById(Integer.parseInt(techActId));
-        //  if (techAct.isPresent()) {
         List<TaskEntity> taskList = taskRepository.findByTechActId(techAct);
         double sum = taskList.stream().map(TaskEntity::getTaskTzIntensity).reduce(0.0, Double::sum);
-        intensity.setText(String.valueOf(sum));
+        intensityTz.setText(String.valueOf(sum));
         techAct.setIntensityTz(sum);
-        //   }
     }
 
     public void show(ArrayList<Object> history, int backCount, String title, String exemp) {
@@ -192,9 +196,8 @@ public class TechActController implements Controller {
                 techAct.setApproved(Date.valueOf(approved));
             }
             techAct.setInherited(inheritedSwitch.isSelected());
-            if (intensity.getText() != null) {
-                techAct.setIntensityTz(Double.valueOf(intensity.getText()));
-            }
+            techAct.setIntensityTz(intensityTz.getText() == null ? 0.0 : Double.parseDouble(intensityTz.getText()));
+
 
             techActRepository.save(techAct);
 
@@ -211,12 +214,14 @@ public class TechActController implements Controller {
         periodEnd.setDisable(false);
         approvedDate.setDisable(false);
         statusBox.setDisable(false);
-        intensity.setDisable(false);
+        intensityTz.setDisable(false);
         inheritedSwitch.setDisable(false);
 
         Optional<TechActEntity> techActOpt = techActRepository.findById(Integer.parseInt(id));
+        Optional<TechActEntity> techActOptOrigin = techActRepository.findById(Integer.parseInt(id));
 
-        if (techActOpt.isPresent()) {
+        if (techActOpt.isPresent() && techActOptOrigin.isPresent()) {
+            techActOrigin = techActOptOrigin.get();
             techAct = techActOpt.get();
             txtTechAct.setText(techAct.getTechActNumber());
             txtTechActDesc.setText(techAct.getTechActDescription());
@@ -237,10 +242,10 @@ public class TechActController implements Controller {
             }
             if (techAct.getInherited() != null) {
                 inheritedSwitch.setSelected(techAct.getInherited());
-                intensity.setDisable(inheritedSwitch.isSelected());
+                intensityTz.setDisable(inheritedSwitch.isSelected());
             }
-            if (techAct.getIntensity() != null) {
-                intensity.setText(String.valueOf(techAct.getIntensity()));
+            if (techAct.getIntensityTz() != null) {
+                intensityTz.setText(String.valueOf(techAct.getIntensityTz()));
             }
         }
     }
@@ -258,7 +263,7 @@ public class TechActController implements Controller {
         periodStart.setValue(null);
         periodEnd.setValue(null);
         approvedDate.setValue(null);
-        intensity.setText(null);
+        intensityTz.setText(null);
         inheritedSwitch.setSelected(false);
         id = "";
 

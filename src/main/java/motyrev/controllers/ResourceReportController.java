@@ -30,6 +30,7 @@ import motyrev.interfaces.impls.CollectionUserState;
 import motyrev.interfaces.impls.CollectionWorksBook;
 import motyrev.objects.UserState;
 import motyrev.objects.Works;
+import org.apache.poi.ss.usermodel.Cell;
 import org.springframework.stereotype.Component;
 
 import java.awt.*;
@@ -657,6 +658,26 @@ public class ResourceReportController implements Controller {
                         Row row = s.getRow(i);
                         if (row != null) {
                             s.removeRow(row);
+                        }
+                    }
+                }
+                for (int j = 0; j < numberOfSheets; j++) {
+                    if (j == 1 || j == 2) {
+                        Sheet s = wb.getSheetAt(j);
+                        Row row = s.getRow(1);
+
+                        short numberOfCells = row.getLastCellNum();
+                        for (int cellIndex = 0; cellIndex < numberOfCells; cellIndex++) {
+                            Cell cell = row.getCell(cellIndex, Row.MissingCellPolicy.RETURN_BLANK_AS_NULL);
+                            if (cell != null) {
+                                System.out.println("cell");
+                                System.out.println(cell);
+                                if (!cell.toString().equals("№ п/п") &&
+                                        !cell.toString().equals("Табельный номер") &&
+                                        !cell.toString().equals("ФИО")) {
+                                    row.removeCell(cell);
+                                }
+                            }
                         }
                     }
                 }
@@ -2607,10 +2628,12 @@ public class ResourceReportController implements Controller {
 
     }
 
-    private void addTotal(Sheet sheet, int row, double adm, double boln, double otpusk, double study, double idle, double count_spent, double count_recieve,
+    private void addTotal(Sheet sheet, int row, double adm, double boln, double otpusk, double study, double idle,
+                          double count_spent, double count_recieve,
                           double count_execute, double count_escort,
                           double count_check, double count_approve, String pa, String tz,
-                          HSSFCellStyle cellStyle, HSSFCellStyle cellStyle2, HSSFCellStyle cellStyle4, HSSFCellStyle cellStyle5, HSSFCellStyle
+                          HSSFCellStyle cellStyle, HSSFCellStyle cellStyle2, HSSFCellStyle cellStyle4, HSSFCellStyle
+                                  cellStyle5, HSSFCellStyle
                                   cellStyle13, HSSFCellStyle cellStyle16, boolean applicable) {
         System.out.println("TOTAL: " + TOTAL);
         Row taskRow = sheet.createRow(row);
@@ -2682,11 +2705,15 @@ public class ResourceReportController implements Controller {
         }
     }
 
-    private void addTotalUser(String status, String uom, String uomFact, String uomPlan, String customerValue, String contractValue, String requestValue, String projectValue, Sheet sheet, int row, double adm, double boln, double otpusk, double study, double idle, double count_spent, double count_recieve,
+    private void addTotalUser(String status, String uom, String uomFact, String uomPlan, String
+            customerValue, String contractValue, String requestValue, String projectValue, Sheet sheet, int row, double adm,
+                              double boln, double otpusk, double study, double idle, double count_spent, double count_recieve,
                               double count_execute, double count_escort,
                               double count_check, double count_approve, String pa, String tz,
-                              HSSFCellStyle cellStyle, HSSFCellStyle cellStyle2, HSSFCellStyle cellStyle4, HSSFCellStyle cellStyle5, HSSFCellStyle
-                                      cellStyle13, HSSFCellStyle cellStyle16, HSSFCellStyle cellStyle17, HSSFCellStyle cellStyle12, HSSFCellStyle cellStyle11, HSSFCellStyle cellStyle10, HSSFCellStyle cellStyle9, HSSFCellStyle cellStyle8, boolean applicable) {
+                              HSSFCellStyle cellStyle, HSSFCellStyle cellStyle2, HSSFCellStyle cellStyle4, HSSFCellStyle
+                                      cellStyle5, HSSFCellStyle
+                                      cellStyle13, HSSFCellStyle cellStyle16, HSSFCellStyle cellStyle17, HSSFCellStyle cellStyle12, HSSFCellStyle
+                                      cellStyle11, HSSFCellStyle cellStyle10, HSSFCellStyle cellStyle9, HSSFCellStyle cellStyle8, boolean applicable) {
         System.out.println("TOTAL: " + TOTAL);
         Row taskRow = sheet.createRow(row);
         taskRow.createCell(4).setCellValue(TOTAL);
@@ -2930,7 +2957,8 @@ public class ResourceReportController implements Controller {
 
     }
 
-    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType
+            type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }
 

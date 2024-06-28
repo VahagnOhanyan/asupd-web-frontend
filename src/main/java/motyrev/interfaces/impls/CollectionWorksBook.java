@@ -329,69 +329,46 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             project = dBconnection.getRs().getString(13);
             contract = dBconnection.getRs().getString(14);
 
-            dBconnection.serviceQuery("SELECT sum(daily_intensity) FROM public.daily_work dw " +
-                    "join public.user u on u.user_id = dw.user_id " +
-                    "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
-                    "join public.stage s on s.stage_id = sd.stage_id " +
-                    "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                    "join public.task t on t.task_id = s.task_id " +
-                    "WHERE t.task_number = '" + designation + "' AND st.stage_type_name = 'Подготовка' AND " + period + " AND " +
-                    "u.user_fullname = '" + userFullName + "'");
+            dBconnection.serviceQuery("SELECT sum FROM sum_by_user_task_stage_period " +
+                    "WHERE task_number = '" + designation + "' AND stage_type_name = 'Подготовка' AND "
+                    + period + " AND " +
+                    "user_fullname = '" + userFullName + "'");
 
             while (dBconnection.getServiceRs().next()) {
                 stage_recieve = dBconnection.getServiceRs().getString(1);
             }
             dBconnection.serviceQueryClose();
 
-            dBconnection.serviceQuery("SELECT sum(daily_intensity) FROM public.daily_work dw " +
-                    "join public.user u on u.user_id = dw.user_id " +
-                    "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
-                    "join public.stage s on s.stage_id = sd.stage_id " +
-                    "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                    "join public.task t on t.task_id = s.task_id " +
-                    "WHERE t.task_number = '" + designation + "' AND (st.stage_type_name = 'ПА' OR st.stage_type_name = 'КЭМ' OR st.stage_type_name = 'Расчет' OR st.stage_type_name = 'Оформление') AND " + period + " AND " +
-                    "u.user_fullname = '" + userFullName + "'");
+            dBconnection.serviceQuery("SELECT sum FROM sum_by_user_task_stage_period " +
+                    "WHERE task_number = '" + designation + "' AND (stage_type_name = 'ПА' OR stage_type_name = 'КЭМ' OR stage_type_name = 'Расчет' OR stage_type_name = 'Оформление') AND "
+                    + period + " AND " +
+                    "user_fullname = '" + userFullName + "'");
 
             while (dBconnection.getServiceRs().next()) {
                 stage_execute = dBconnection.getServiceRs().getString(1);
             }
             dBconnection.serviceQueryClose();
-            dBconnection.serviceQuery("SELECT sum(daily_intensity) FROM public.daily_work dw " +
-                    "join public.user u on u.user_id = dw.user_id " +
-                    "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
-                    "join public.stage s on s.stage_id = sd.stage_id " +
-                    "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                    "join public.task t on t.task_id = s.task_id " +
-                    "WHERE t.task_number = '" + designation + "' AND st.stage_type_name = 'Сопровождение' AND " + period + " AND " +
-                    "u.user_fullname = '" + userFullName + "'");
+            dBconnection.serviceQuery("SELECT sum FROM sum_by_user_task_stage_period " +
+                    "WHERE task_number = '" + designation + "' AND stage_type_name = 'Сопровождение' AND " + period + " AND " +
+                    "user_fullname = '" + userFullName + "'");
 
             while (dBconnection.getServiceRs().next()) {
                 stage_escort = dBconnection.getServiceRs().getString(1);
             }
             dBconnection.serviceQueryClose();
 
-            dBconnection.serviceQuery("SELECT sum(daily_intensity) FROM public.daily_work dw " +
-                    "join public.user u on u.user_id = dw.user_id " +
-                    "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
-                    "join public.stage s on s.stage_id = sd.stage_id " +
-                    "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                    "join public.task t on t.task_id = s.task_id " +
-                    "WHERE t.task_number = '" + designation + "' AND st.stage_type_name = 'Проверка' AND " + period + " AND " +
-                    "u.user_fullname = '" + userFullName + "'");
+            dBconnection.serviceQuery("SELECT sum FROM sum_by_user_task_stage_period " +
+                    "WHERE task_number = '" + designation + "' AND stage_type_name = 'Проверка' AND " + period + " AND " +
+                    "user_fullname = '" + userFullName + "'");
 
             while (dBconnection.getServiceRs().next()) {
                 stage_check = dBconnection.getServiceRs().getString(1);
             }
             dBconnection.serviceQueryClose();
 
-            dBconnection.serviceQuery("SELECT sum(daily_intensity) FROM public.daily_work dw " +
-                    "join public.user u on u.user_id = dw.user_id " +
-                    "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
-                    "join public.stage s on s.stage_id = sd.stage_id " +
-                    "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                    "join public.task t on t.task_id = s.task_id " +
-                    "WHERE t.task_number = '" + designation + "' AND st.stage_type_name = 'Утверждение' AND " + period + " AND " +
-                    "u.user_fullname = '" + userFullName + "'");
+            dBconnection.serviceQuery("SELECT sum FROM sum_by_user_task_stage_period " +
+                    "WHERE task_number = '" + designation + "' AND stage_type_name = 'Утверждение' AND " + period + " AND " +
+                    "user_fullname = '" + userFullName + "'");
 
             while (dBconnection.getServiceRs().next()) {
                 stage_approve = dBconnection.getServiceRs().getString(1);

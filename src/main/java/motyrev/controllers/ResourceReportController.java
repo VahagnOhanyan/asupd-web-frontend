@@ -896,7 +896,7 @@ public class ResourceReportController implements Controller {
                 previousUserId = "";
                 Optional<TaskEntity> task = Optional.empty();
                 try {
-                    worksBook.fillTaskActivityByUsersReportCollectionDB(generatePeriod());
+                    worksBook.fillTaskActivityByUsersReportCollectionDB(generatePeriod().replaceAll("dw\\.", ""));
                 } catch (SQLException e) {
                     e.printStackTrace();
                 }

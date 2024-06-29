@@ -2231,9 +2231,10 @@ public class MainController {
                     if (tableColName.equals("Площадка") || tableColName.equals("Роль")) {
                         tableColumns[i - 1].setVisible(false);
                     }
-                    if (i == 1) {
-                        // tableColumns[i - 1].setPrefWidth(10);
-                    }
+                   if(i > columnSize - 3){
+                       tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
+                       }
+
                     if (i > 3 && i < columnSize - 3) {
                         timeSheetController2.date = date;
                         int d = i - 3;
@@ -2254,7 +2255,6 @@ public class MainController {
                             tableColumns[i - 1].setCellFactory(column ->
                             {
                                 WeekEndCell w = WeekEndCell.createStringEditCell();
-                                //  w.setOnMouseClicked(null);
                                 return w;
                             });
                         } else if (CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), d) &&
@@ -2268,7 +2268,7 @@ public class MainController {
                         }
                     }
                 }
-                dataView.setRowFactory(row -> new TableRow<TableColumnController>() {
+                dataView.setRowFactory(row -> new TableRow<>() {
 
                     @Override
                     public void updateItem(TableColumnController item, boolean empty) {
@@ -2323,26 +2323,11 @@ public class MainController {
             if (!columnList.isEmpty()) {
                 Collections.addAll(columns, tableColumns);
             }
-            //наполнение observableList данными из базы
-
-      /*      for (TableColumnController t :
-                    dataView.getItems()) {
-                int rowHash = calculateTableRowHash(t);
-                nodeChanges.add(rowHash);
-            }*/
-
-
-            // dataView.setSelectionModel(null);
         } catch (Exception e) {
             e.printStackTrace();
         }
         dBconnection.closeDB();
     }
-
-    private int calculateTableRowHash(TableColumnController row) {
-        return row.hashCode();
-    }
-
     public void actionChangeDate(ActionEvent actionEvent) {
         Object source = actionEvent.getSource();
         if (!(source instanceof Button)) {

@@ -32,6 +32,11 @@ public class TreeCell<S> extends TableCell<S, String> {
             tooltip.setText("У данного пользователя индивидуальная настройка доступа");
             setTooltip(tooltip);
         }
+        if (prevNode.equals("Табель")){
+            if(item != null && item.equals("Нет")){
+                setStyle("-fx-background-color: orange;");
+            }
+        }
         if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
                 prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
             if (tableCol.getText().equals("Наименование задачи")) {

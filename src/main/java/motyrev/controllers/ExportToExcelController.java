@@ -287,6 +287,7 @@ public class ExportToExcelController implements Controller {
                         fileOut.close();
                         wb.close();
                         inp.close();
+                        fileOut.close();
                     } catch (Exception ex) {
                         ex.printStackTrace();
                     }

@@ -498,7 +498,7 @@ public class TimeSheetReportController implements Controller {
             fileOut.close();
             wb.close();
             inp.close();
-
+            fileOut.close();
             Desktop desktop = null;
             if (Desktop.isDesktopSupported()) {
                 desktop = Desktop.getDesktop();

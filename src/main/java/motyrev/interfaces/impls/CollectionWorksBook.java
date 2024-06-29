@@ -22,6 +22,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -93,12 +96,13 @@ public class CollectionWorksBook implements WorksBook, Serializable {
     private final TaskPlanRepository taskPlanRepository;
     private final TechActRepository techActRepository;
     private final ContractRepository contractRepository;
+    private ResultSet rs;
 
 
     //deprecated since 07.04.2018 in order to import modifying
     public void sheetParsingCollection(File file) {
         try {
-            writer = new PrintWriter(file.getAbsolutePath() + sdf2.format(new Date()) + "_" + "parsing.log", "UTF-8");
+            writer = new PrintWriter(file.getAbsolutePath() + sdf2.format(new Date()) + "_" + "parsing.log", StandardCharsets.UTF_8);
             writer.println("[" + new Date(System.currentTimeMillis()) + "] файл " + file.getName() + ". Инициализация чтения.");
             FileInputStream fis = new FileInputStream(file);
             /*XSSFWorkbook wb = new XSSFWorkbook(fis);
@@ -124,7 +128,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     workName = getCellStringValue(row.getCell(6));
                     intensity = getCellStringValue(row.getCell(7));
                     overtime = getCellStringValue(row.getCell(8));
-                    if (overtime.equals("") || overtime.equals("N") || overtime.equals("N/A")) {
+                    if (Objects.equals(overtime, "") || Objects.equals(overtime, "N") || Objects.equals(overtime, "N/A")) {
                         overtime = "0";
                     }
                     sum_intensity = getCellStringValue(row.getCell(9));
@@ -132,15 +136,15 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     workEndDatePA = getCellStringValue(row.getCell(11));
                     workEndDate = getCellStringValue(row.getCell(12));
                     stage = getCellStringValue(row.getCell(13));
-                    if (designation.equals("") || designation.length() < 4) {
-                        if (stage.equals("") && customer.equals("") && contract.equals("") && request.equals("")) {
+                    if (designation.isEmpty() || designation.length() < 4) {
+                        if (Objects.equals(stage, "") && customer.isEmpty() && contract.isEmpty() && request.isEmpty()) {
                             writer.println("[" + new Date(System.currentTimeMillis()) + "] ОШИБКА: отсутствуют данные, строка считана не будет");
                             continue;
                         } else {
                             designation = "ОШИБКА";
                         }
                     }
-                    if (intensity.equals("") || intensity.equals("N") || intensity.equals("N/A")) {
+                    if (intensity.isEmpty() || intensity.equals("N") || intensity.equals("N/A")) {
                         intensity = "0";
                     }
                     note = getCellStringValue(row.getCell(14));
@@ -179,18 +183,17 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             Iterator<Sheet> sht = wb.iterator();
 
             while (sht.hasNext()) {
-                Iterator<Row> it = sht.next().iterator();
-                while (it.hasNext()) {
-                    HSSFRow row = (HSSFRow) it.next();
+                for (Row cells : sht.next()) {
+                    HSSFRow row = (HSSFRow) cells;
                     if (row.getRowNum() > 2) {
                         customer = getCellStringValue(row.getCell(1));
                         contract = getCellStringValue(row.getCell(2));
                         project = getCellStringValue(row.getCell(3));
                         request = getCellStringValue(row.getCell(4));
                         incomingDate = getCellStringValue(row.getCell(6));
-                        designation = getCellStringValue(row.getCell(7)).replace("Т", "T");
+                        designation = Objects.requireNonNull(getCellStringValue(row.getCell(7))).replace("Т", "T");
 
-                        if (customer.equals("") & contract.equals("") & designation.equals("")) {
+                        if (customer.isEmpty() & contract.isEmpty() & designation.isEmpty()) {
                             continue;
                         }
 
@@ -205,20 +208,20 @@ public class CollectionWorksBook implements WorksBook, Serializable {
 
                         pa_intensity = getCellStringValue(row.getCell(14));
 
-                        if (incomingDate.equalsIgnoreCase("N/A") || incomingDate.equals("")) {
+                        if (incomingDate.equalsIgnoreCase("N/A") || incomingDate.isEmpty()) {
                             incomingDate = "";
                         }
-                        if (pa_intensity.equals("") || pa_intensity.equals("N") || pa_intensity.equals("N/A")) {
+                        if (Objects.equals(pa_intensity, "") || Objects.equals(pa_intensity, "N") || Objects.equals(pa_intensity, "N/A")) {
                             pa_intensity = "0";
                         }
                         tz_intensity = getCellStringValue(row.getCell(15));
-                        if (tz_intensity.equals("") || tz_intensity.equals("N") || tz_intensity.equals("N/A")) {
+                        if (Objects.equals(tz_intensity, "") || Objects.requireNonNull(tz_intensity).equals("N") || tz_intensity.equals("N/A")) {
                             tz_intensity = "0";
                         }
 
                         status_id = getCellStringValue(row.getCell(23)).toLowerCase();
 
-                        if (status_id.equals("")) {
+                        if (status_id.isEmpty()) {
                             status_id = "в работе";
                         }
 
@@ -275,26 +278,26 @@ public class CollectionWorksBook implements WorksBook, Serializable {
         System.out.println("fillTaskActivityByUsersReportCollectionDB start");
         workslist.clear();
         dBconnection.openDB();
-     dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
-                    "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, " +
-                    "p.project_name, ct.contract_number FROM public.task t " +
-                    "join public.stage s on s.task_id = t.task_id left " +
-                    "join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
-                    "join public.project p on p.project_id = t.project_id " +
-                    "join public.contract_project cp on cp.project_id = p.project_id " +
-                    "join public.contract ct on ct.contract_id = cp.contract_id " +
-                    "join public.status ss on ss.status_id = t.status_id " +
-                    "join public.stage_daily sd on sd.stage_id = s.stage_id " +
-                    "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
-                    "join public.user u on u.user_id = dw.user_id " +
-                    "left join public.user_subordination us on us.user_sub_id = u.user_id " +
-                    "left join public.request r on r.request_id = t.request_id " +
-                    "join public.customer cr on cr.customer_id = ct.customer_id " +
-                    "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') " +
-                    "OR u.user_fullname = '" + MainController.who + "') " +
-                    "AND " + period + " " +
-                    "GROUP BY u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
-                    "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name, ct.contract_number HAVING count(t.task_id)>=1 ORDER BY u.user_fullname");
+        dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
+                "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, " +
+                "p.project_name, ct.contract_number FROM public.task t " +
+                "join public.stage s on s.task_id = t.task_id left " +
+                "join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                "join public.project p on p.project_id = t.project_id " +
+                "join public.contract_project cp on cp.project_id = p.project_id " +
+                "join public.contract ct on ct.contract_id = cp.contract_id " +
+                "join public.status ss on ss.status_id = t.status_id " +
+                "join public.stage_daily sd on sd.stage_id = s.stage_id " +
+                "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
+                "join public.user u on u.user_id = dw.user_id " +
+                "left join public.user_subordination us on us.user_sub_id = u.user_id " +
+                "left join public.request r on r.request_id = t.request_id " +
+                "join public.customer cr on cr.customer_id = ct.customer_id " +
+                "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') " +
+                "OR u.user_fullname = '" + MainController.who + "') " +
+                "AND " + period + " " +
+                "GROUP BY u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
+                "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name, ct.contract_number HAVING count(t.task_id)>=1 ORDER BY u.user_fullname");
 
         int number = 0;
         while (dBconnection.getRs().next()) {
@@ -328,52 +331,58 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             outsource = dBconnection.getRs().getString(12);
             project = dBconnection.getRs().getString(13);
             contract = dBconnection.getRs().getString(14);
+            PreparedStatement ps = dBconnection.getC().prepareStatement(
+                    "SELECT sum FROM sum_by_user_task_stage_period " +
+                            "WHERE task_number = ? AND stage_type_name = ? AND "
+                            + period + " AND user_fullname = ?");
+            PreparedStatement ps2 = dBconnection.getC().prepareStatement(
+                    "SELECT sum FROM sum_by_user_task_stage_period " +
+                            "WHERE task_number = ? AND " +
+                            "(stage_type_name = 'ПА' OR stage_type_name = 'КЭМ' OR stage_type_name = 'Расчет' OR stage_type_name = 'Оформление') AND " +
+                            period + " AND " +
+                            "user_fullname = ?");
 
-            dBconnection.serviceQuery("SELECT sum FROM sum_by_user_task_stage_period " +
-                    "WHERE task_number = '" + designation + "' AND stage_type_name = 'Подготовка' AND "
-                    + period + " AND " +
-                    "user_fullname = '" + userFullName + "'");
+            ps.setString(1, designation);
+            ps.setString(2, "Подготовка");
+            ps.setString(3, userFullName);
+            rs = ps.executeQuery();
+            System.out.println("111");
 
-            while (dBconnection.getServiceRs().next()) {
-                stage_recieve = dBconnection.getServiceRs().getString(1);
+           while (rs.next()) {
+                stage_recieve = rs.getString(1);
             }
-            dBconnection.serviceQueryClose();
 
-            dBconnection.serviceQuery("SELECT sum FROM sum_by_user_task_stage_period " +
-                    "WHERE task_number = '" + designation + "' AND (stage_type_name = 'ПА' OR stage_type_name = 'КЭМ' OR stage_type_name = 'Расчет' OR stage_type_name = 'Оформление') AND "
-                    + period + " AND " +
-                    "user_fullname = '" + userFullName + "'");
-
-            while (dBconnection.getServiceRs().next()) {
-                stage_execute = dBconnection.getServiceRs().getString(1);
+            System.out.println("222");
+            ps2.setString(1, designation);
+            ps2.setString(2, userFullName);
+            rs = ps2.executeQuery();
+            while (rs.next()) {
+                stage_execute = rs.getString(1);
             }
-            dBconnection.serviceQueryClose();
-            dBconnection.serviceQuery("SELECT sum FROM sum_by_user_task_stage_period " +
-                    "WHERE task_number = '" + designation + "' AND stage_type_name = 'Сопровождение' AND " + period + " AND " +
-                    "user_fullname = '" + userFullName + "'");
-
-            while (dBconnection.getServiceRs().next()) {
-                stage_escort = dBconnection.getServiceRs().getString(1);
+            System.out.println("333");
+            ps.setString(1, designation);
+            ps.setString(2, "Сопровождение");
+            ps.setString(3, userFullName);
+            rs = ps.executeQuery();
+            while (rs.next()) {
+                stage_escort = rs.getString(1);
             }
-            dBconnection.serviceQueryClose();
 
-            dBconnection.serviceQuery("SELECT sum FROM sum_by_user_task_stage_period " +
-                    "WHERE task_number = '" + designation + "' AND stage_type_name = 'Проверка' AND " + period + " AND " +
-                    "user_fullname = '" + userFullName + "'");
-
-            while (dBconnection.getServiceRs().next()) {
-                stage_check = dBconnection.getServiceRs().getString(1);
+            ps.setString(1, designation);
+            ps.setString(2, "Проверка");
+            ps.setString(3, userFullName);
+            rs = ps.executeQuery();
+            while (rs.next()) {
+                stage_check = rs.getString(1);
             }
-            dBconnection.serviceQueryClose();
 
-            dBconnection.serviceQuery("SELECT sum FROM sum_by_user_task_stage_period " +
-                    "WHERE task_number = '" + designation + "' AND stage_type_name = 'Утверждение' AND " + period + " AND " +
-                    "user_fullname = '" + userFullName + "'");
-
-            while (dBconnection.getServiceRs().next()) {
-                stage_approve = dBconnection.getServiceRs().getString(1);
+            ps.setString(1, designation);
+            ps.setString(2, "Утверждение");
+            ps.setString(3, userFullName);
+            rs = ps.executeQuery();
+            while (rs.next()) {
+                stage_approve = rs.getString(1);
             }
-            dBconnection.serviceQueryClose();
 
             if (stage_recieve == null) {
                 stage_recieve = "0";
@@ -402,8 +411,12 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             System.out.println("add");
             workslist.add(new Works(num, user_id, userFullName, customer, contract, request, designation, pa_intensity, tz_intensity, plan_intensity, plan_intensity_out, intensity, uom, uom_plan, uom_fact, stage_recieve, stage_execute, stage_escort,
                     stage_check, stage_approve, status_id, outsource, project));
+            if (rs != null) rs.close();
+            ps.close();
+            //if (dBconnection.getC() != null) dBconnection.getC().close();
 
         }
+
         dBconnection.queryClose();
         dBconnection.closeDB();
     }
@@ -412,26 +425,26 @@ public class CollectionWorksBook implements WorksBook, Serializable {
         System.out.println("fillUserTaskActivityReportCollectionDB start");
         workslist.clear();
         dBconnection.openDB();
-           dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
-                    "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, " +
-                    "p.project_name, ct.contract_number FROM public.task t " +
-                    "join public.stage s on s.task_id = t.task_id left " +
-                    "join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
-                    "join public.project p on p.project_id = t.project_id " +
-                    "join public.contract_project cp on cp.project_id = p.project_id " +
-                    "join public.contract ct on ct.contract_id = cp.contract_id " +
-                    "join public.status ss on ss.status_id = t.status_id " +
-                    "join public.stage_daily sd on sd.stage_id = s.stage_id " +
-                    "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
-                    "join public.user u on u.user_id = dw.user_id " +
-                    "left join public.user_subordination us on us.user_sub_id = u.user_id " +
-                    "left join public.request r on r.request_id = t.request_id " +
-                    "join public.customer cr on cr.customer_id = ct.customer_id " +
-                    "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') " +
-                    "OR u.user_fullname = '" + MainController.who + "') " +
-                    "AND " + period + " " +
-                    "GROUP BY u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
-                    "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name, ct.contract_number HAVING count(t.task_id)>=1 ORDER BY t.task_number");
+        dBconnection.query("SELECT u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, " +
+                "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, " +
+                "p.project_name, ct.contract_number FROM public.task t " +
+                "join public.stage s on s.task_id = t.task_id left " +
+                "join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                "join public.project p on p.project_id = t.project_id " +
+                "join public.contract_project cp on cp.project_id = p.project_id " +
+                "join public.contract ct on ct.contract_id = cp.contract_id " +
+                "join public.status ss on ss.status_id = t.status_id " +
+                "join public.stage_daily sd on sd.stage_id = s.stage_id " +
+                "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
+                "join public.user u on u.user_id = dw.user_id " +
+                "left join public.user_subordination us on us.user_sub_id = u.user_id " +
+                "left join public.request r on r.request_id = t.request_id " +
+                "join public.customer cr on cr.customer_id = ct.customer_id " +
+                "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') " +
+                "OR u.user_fullname = '" + MainController.who + "') " +
+                "AND " + period + " " +
+                "GROUP BY u.user_id_number, u.user_fullname, cr.customer_name, r.request_number, t.task_number, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
+                "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name, ct.contract_number HAVING count(t.task_id)>=1 ORDER BY t.task_number");
         int number = 0;
         while (dBconnection.getRs().next()) {
             number++;
@@ -849,10 +862,10 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             status_id = dBconnection.getRs().getString(10);
             outsource = dBconnection.getRs().getString(11);
             project = dBconnection.getRs().getString(12);
-            System.out.println(num + " " + customer + " " + contract + " " +  request + " " + techAct +
-                            " " + designation + " " + pa_intensity + " " + tz_intensity + " " + uom + " " +
-                            uom_plan + " " + uom_fact + " " + stage_recieve + " " + stage_execute + " " +
-                            stage_escort + " " + stage_check + " " + stage_approve + " " + status_id + " " +
+            System.out.println(num + " " + customer + " " + contract + " " + request + " " + techAct +
+                    " " + designation + " " + pa_intensity + " " + tz_intensity + " " + uom + " " +
+                    uom_plan + " " + uom_fact + " " + stage_recieve + " " + stage_execute + " " +
+                    stage_escort + " " + stage_check + " " + stage_approve + " " + status_id + " " +
                     outsource + " " + project);
             workslist.add(new Works(num, customer, contract, request, techAct, designation, pa_intensity, tz_intensity, uom, uom_plan, uom_fact, stage_recieve, stage_execute, stage_escort,
                     stage_check, stage_approve, status_id, outsource, project));

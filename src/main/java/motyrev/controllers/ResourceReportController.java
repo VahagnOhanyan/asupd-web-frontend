@@ -430,7 +430,7 @@ public class ResourceReportController implements Controller {
 
         txtLabel.setText("Ожидайте!");
 
-        Task<Integer> taskResourceCalculate = new Task<Integer>() {
+        Task<Integer> taskResourceCalculate = new Task<>() {
             @Override
             protected Integer call() throws Exception {
 

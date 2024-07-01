@@ -300,6 +300,16 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                 "t.task_unit_plan, t.task_unit_fact, ss.status_name, t.task_out, p.project_name, ct.contract_number HAVING count(t.task_id)>=1 ORDER BY u.user_fullname");
 
         int number = 0;
+        PreparedStatement ps = dBconnection.getC().prepareStatement(
+                "SELECT sum FROM sum_by_user_task_stage_period " +
+                        "WHERE task_number = ? AND stage_type_name = ? AND "
+                        + period + " AND user_fullname = ?");
+        PreparedStatement ps2 = dBconnection.getC().prepareStatement(
+                "SELECT sum FROM sum_by_user_task_stage_period " +
+                        "WHERE task_number = ? AND " +
+                        "(stage_type_name = 'ПА' OR stage_type_name = 'КЭМ' OR stage_type_name = 'Расчет' OR stage_type_name = 'Оформление') AND " +
+                        period + " AND " +
+                        "user_fullname = ?");
         while (dBconnection.getRs().next()) {
             number++;
             String num = String.valueOf(number);
@@ -331,35 +341,23 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             outsource = dBconnection.getRs().getString(12);
             project = dBconnection.getRs().getString(13);
             contract = dBconnection.getRs().getString(14);
-            PreparedStatement ps = dBconnection.getC().prepareStatement(
-                    "SELECT sum FROM sum_by_user_task_stage_period " +
-                            "WHERE task_number = ? AND stage_type_name = ? AND "
-                            + period + " AND user_fullname = ?");
-            PreparedStatement ps2 = dBconnection.getC().prepareStatement(
-                    "SELECT sum FROM sum_by_user_task_stage_period " +
-                            "WHERE task_number = ? AND " +
-                            "(stage_type_name = 'ПА' OR stage_type_name = 'КЭМ' OR stage_type_name = 'Расчет' OR stage_type_name = 'Оформление') AND " +
-                            period + " AND " +
-                            "user_fullname = ?");
+
 
             ps.setString(1, designation);
             ps.setString(2, "Подготовка");
             ps.setString(3, userFullName);
             rs = ps.executeQuery();
-            System.out.println("111");
 
            while (rs.next()) {
                 stage_recieve = rs.getString(1);
             }
 
-            System.out.println("222");
             ps2.setString(1, designation);
             ps2.setString(2, userFullName);
             rs = ps2.executeQuery();
             while (rs.next()) {
                 stage_execute = rs.getString(1);
             }
-            System.out.println("333");
             ps.setString(1, designation);
             ps.setString(2, "Сопровождение");
             ps.setString(3, userFullName);
@@ -412,11 +410,8 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             workslist.add(new Works(num, user_id, userFullName, customer, contract, request, designation, pa_intensity, tz_intensity, plan_intensity, plan_intensity_out, intensity, uom, uom_plan, uom_fact, stage_recieve, stage_execute, stage_escort,
                     stage_check, stage_approve, status_id, outsource, project));
             if (rs != null) rs.close();
-            ps.close();
-            //if (dBconnection.getC() != null) dBconnection.getC().close();
-
         }
-
+        ps.close();
         dBconnection.queryClose();
         dBconnection.closeDB();
     }

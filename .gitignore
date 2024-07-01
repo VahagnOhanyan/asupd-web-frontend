@@ -11,3 +11,6 @@ pom.xml
 null\\ASUPD\\config\\userLogin.ini
 src/main/resources/.DS_Store
 src/main/resources/templates/.DS_Store
+.DS_Store
+src/.DS_Store
+src/main/.DS_Store

@@ -381,9 +381,6 @@ public class ImportOneCReportController implements Controller {
     }
 
     Comparator<String> monthComparator = (m1, m2) -> {
-        /*String m1Reversed = new StringBuilder(m1).reverse().toString();
-        String m2Reversed = new StringBuilder(m2).reverse().toString();
-        return m1Reversed.compareTo(m2Reversed);*/
         try {
             return sdf.parse(m1).compareTo(sdf.parse(m2));
         } catch (ParseException e) {

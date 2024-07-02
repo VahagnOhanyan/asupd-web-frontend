@@ -10,9 +10,13 @@ import motyrev.domain.TaskExecutorEntity;
 import motyrev.domain.TaskPlanEntity;
 import motyrev.repo.TaskExecutorRepository;
 
+import java.util.Calendar;
+import java.util.GregorianCalendar;
 import java.util.List;
 
 public class TreeCell<S> extends TableCell<S, String> {
+    private GregorianCalendar date = new GregorianCalendar();
+    GregorianCalendar currentDate = new GregorianCalendar();
     String prevNode;
     TableColumn<TableColumnController, String> tableCol;
     private final Text newText = new Text();
@@ -21,6 +25,12 @@ public class TreeCell<S> extends TableCell<S, String> {
         this.tableCol = tableCol;
         this.prevNode = prevNode;
 
+    }
+
+    public TreeCell(TableColumn<TableColumnController, String> tableCol, String prevNode, GregorianCalendar date) {
+        this.tableCol = tableCol;
+        this.prevNode = prevNode;
+        this.date = date;
     }
 
     @Override
@@ -32,9 +42,21 @@ public class TreeCell<S> extends TableCell<S, String> {
             tooltip.setText("У данного пользователя индивидуальная настройка доступа");
             setTooltip(tooltip);
         }
-        if (prevNode.equals("Табель")){
-            if(item != null && item.equals("Нет")){
-                setStyle("-fx-background-color: orange;");
+        if (prevNode.equals("Табель")) {
+
+            if (item != null) {
+                if ((tableCol.getText().equals("МП") || tableCol.getText().equals("НО") || tableCol.getText().equals("В")) && item.equals("Нет") && date.before(currentDate)) {
+                    setStyle("-fx-background-color: #f3bf63;");
+                }
+                if(tableCol.getText().startsWith("%") ){
+                    if(item.startsWith("100")){
+                        setStyle("-fx-background-color: #B4C6E7;");
+                    }else{
+                        setStyle("-fx-background-color: #F7CAAC;");
+                    }
+                }
+            } else {
+                setStyle("");
             }
         }
         if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||

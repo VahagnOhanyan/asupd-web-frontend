@@ -2196,7 +2196,7 @@ public class MainController {
             columns.clear();
             int columnSize = dBconnection.getRs().getMetaData().getColumnCount();
             if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
-                columnSize = date.getActualMaximum(Calendar.DAY_OF_MONTH) + 7;
+                columnSize = date.getActualMaximum(Calendar.DAY_OF_MONTH) + 9;
             }
 
 
@@ -2231,13 +2231,15 @@ public class MainController {
                     if (tableColName.equals("Площадка") || tableColName.equals("Роль")) {
                         tableColumns[i - 1].setVisible(false);
                     }
-                   if(i > columnSize - 3){
-                       tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
-                       }
-
-                    if (i > 3 && i < columnSize - 3) {
+                    if (i > columnSize - 3) {
+                        tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode, date));
+                    }
+                    if (i ==5 ) {
+                        tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
+                    }
+                    if (i > 5 && i < columnSize - 3) {
                         timeSheetController2.date = date;
-                        int d = i - 3;
+                        int d = i - 5;
 
                         if (timeSheetController2.checkDateForCurrent(d)) {
                             if ((timeSheetController2.checkDate(d) || CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), d)) &&
@@ -2268,7 +2270,7 @@ public class MainController {
                         }
                     }
                 }
-                dataView.setRowFactory(row -> new TableRow<>() {
+                dataView.setRowFactory(row -> new TableRow<TableColumnController>() {
 
                     @Override
                     public void updateItem(TableColumnController item, boolean empty) {

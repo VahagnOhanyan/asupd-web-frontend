@@ -19,7 +19,7 @@
         <Label layoutX="16.0" layoutY="249.0" text="Дата утверждения" />
         <DatePicker fx:id="approvedDate" disable="true" layoutX="140.0" layoutY="245.0" prefHeight="25.0" prefWidth="122.0" />
         <Label layoutX="16.0" layoutY="286.0" text="Трудоёмкость, ч*ч" />
-        <TextField fx:id="intensity" disable="true" layoutX="140.0" layoutY="282.0" prefHeight="25.0" prefWidth="122.0"/>
+        <TextField fx:id="intensityTz" disable="true" layoutX="140.0" layoutY="282.0" prefHeight="25.0" prefWidth="122.0"/>
         <Label layoutX="16.0" layoutY="316.0" text="Наследовать из задач" />
         <ToggleSwitchCustom fx:id="inheritedSwitch" disable="true" layoutX="179.0" layoutY="317.0" />
         <Label layoutX="16.0" layoutY="350.0" text="Статус" />

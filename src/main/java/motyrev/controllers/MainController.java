@@ -766,6 +766,7 @@ public class MainController {
         //  }
         while (dBconnection.getRs().next()) {
             double sumIntensityTechAct = 0.0;
+            double sumIntensityTz = 0.0;
             int passedWorkDays = 0;
             int filledWorkDays = 0;
             String userIdNumber = "";
@@ -783,17 +784,18 @@ public class MainController {
                 }
                 if (prevNode.equalsIgnoreCase("ТехАкты")) {
                     if (column.equals("tech_act_id")) {
-                        System.out.println("tech_act_id");
                         Optional<TechActEntity> techActEntity = techActRepository.findById(Integer.valueOf(value));
                         if (techActEntity.isPresent()) {
-                            System.out.println("exists");
+
+                            List<TaskEntity> taskList = taskRepository.findByTechActId(techActEntity.get());
+                            if (!techActEntity.get().getInherited()) {
+                                sumIntensityTz = techActEntity.get().getIntensityTz() == null ? 0.0 : techActEntity.get().getIntensityTz();
+                            } else {
+                                sumIntensityTz = taskList.stream().map(TaskEntity::getTaskTzIntensity).reduce(0.0, Double::sum);
+                            }
                             List<TaskEntity> techActList = taskRepository.findByTechActId(techActEntity.get());
                             for (TaskEntity task : techActList) {
-                                System.out.println("task.getTaskId()");
-                                System.out.println(task.getTaskId());
                                 sumIntensityTechAct = Double.parseDouble(sumIntensity.getOrDefault(String.valueOf(task.getTaskId()), "0.0")) + sumIntensityTechAct;
-                                System.out.println("sumIntensityTechAct");
-                                System.out.println(sumIntensityTechAct);
                             }
 
                         }
@@ -802,6 +804,7 @@ public class MainController {
                     }
                 }
                 if (!prevNode.equalsIgnoreCase("ТехАкты")) {
+
                     if (column.equals("intensity") || column.equals("start_date")) {
                         if (!detailsSwitch.isSelected()) {
                             continue;
@@ -814,8 +817,15 @@ public class MainController {
                         }
                     }
                 } else {
+
+
+                    //   }
+
                     if (column.equals("intensity")) {
                         value = String.valueOf(sumIntensityTechAct);
+                    }
+                    if (column.equals("intensity_tz")) {
+                        value = String.valueOf(sumIntensityTz);
                     }
                 }
                 if (count == 0) {
@@ -1479,7 +1489,7 @@ public class MainController {
 
     private void setTaskPlanStage(String title) {
         fxWeaver.loadController(TaskPlanController.class).show(history, backCount, title, workNumber);
-
+        clearSelectedItemAndUpdateView();
     }
 
     private void setProjectStage(String title) {
@@ -1496,7 +1506,6 @@ public class MainController {
 
     private void setTechActStage(String title) {
         fxWeaver.loadController(TechActController.class).show(history, backCount, title, exemp);
-        clearSelectedItemAndUpdateView();
     }
 
     private void setProjectAccessStage() {
@@ -1515,10 +1524,12 @@ public class MainController {
 
     private void setRequestLinkStage() {
         fxWeaver.loadController(RequestLinkController.class).show(history, backCount, "Привязка задач", exemp);
+        clearSelectedItemAndUpdateView();
     }
 
     private void setTechActLinkStage() {
         fxWeaver.loadController(TechActLinkController.class).show(history, backCount, "Привязка задач", "", exemp);
+        clearSelectedItemAndUpdateView();
     }
 
     private void setPassChangeStage(String title) {
@@ -1527,15 +1538,17 @@ public class MainController {
 
     private void setRequestViewStage() {
         fxWeaver.loadController(RequestViewController.class).show(history, backCount, "Перспектива 'Заявка'", exemp);
-
+        clearSelectedItemAndUpdateView();
     }
 
     private void setTaskViewStage() {
         fxWeaver.loadController(TaskViewController.class).show(history, backCount, "Перспектива 'Задача'", workNumber);
+        clearSelectedItemAndUpdateView();
     }
 
     private void setUserViewStage() {
         fxWeaver.loadController(UserViewController.class).show(history, backCount, "Перспектива 'Сотрудник'", exemp);
+        clearSelectedItemAndUpdateView();
     }
 
     private void clearSelectedItemAndUpdateView() {
@@ -2183,7 +2196,7 @@ public class MainController {
             columns.clear();
             int columnSize = dBconnection.getRs().getMetaData().getColumnCount();
             if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
-                columnSize = date.getActualMaximum(Calendar.DAY_OF_MONTH) + 7;
+                columnSize = date.getActualMaximum(Calendar.DAY_OF_MONTH) + 9;
             }
 
 
@@ -2218,12 +2231,15 @@ public class MainController {
                     if (tableColName.equals("Площадка") || tableColName.equals("Роль")) {
                         tableColumns[i - 1].setVisible(false);
                     }
-                    if (i == 1) {
-                        // tableColumns[i - 1].setPrefWidth(10);
+                    if (i > columnSize - 3) {
+                        tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode, date));
                     }
-                    if (i > 3 && i < columnSize - 3) {
+                    if (i ==5 ) {
+                        tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
+                    }
+                    if (i > 5 && i < columnSize - 3) {
                         timeSheetController2.date = date;
-                        int d = i - 3;
+                        int d = i - 5;
 
                         if (timeSheetController2.checkDateForCurrent(d)) {
                             if ((timeSheetController2.checkDate(d) || CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), d)) &&
@@ -2241,7 +2257,6 @@ public class MainController {
                             tableColumns[i - 1].setCellFactory(column ->
                             {
                                 WeekEndCell w = WeekEndCell.createStringEditCell();
-                                //  w.setOnMouseClicked(null);
                                 return w;
                             });
                         } else if (CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), d) &&
@@ -2310,26 +2325,11 @@ public class MainController {
             if (!columnList.isEmpty()) {
                 Collections.addAll(columns, tableColumns);
             }
-            //наполнение observableList данными из базы
-
-      /*      for (TableColumnController t :
-                    dataView.getItems()) {
-                int rowHash = calculateTableRowHash(t);
-                nodeChanges.add(rowHash);
-            }*/
-
-
-            // dataView.setSelectionModel(null);
         } catch (Exception e) {
             e.printStackTrace();
         }
         dBconnection.closeDB();
     }
-
-    private int calculateTableRowHash(TableColumnController row) {
-        return row.hashCode();
-    }
-
     public void actionChangeDate(ActionEvent actionEvent) {
         Object source = actionEvent.getSource();
         if (!(source instanceof Button)) {

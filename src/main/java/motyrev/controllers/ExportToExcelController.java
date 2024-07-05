@@ -40,11 +40,11 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Date;
+import java.util.*;
 import java.util.List;
-import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * todo Document type ExportToExcelController
@@ -67,6 +67,7 @@ public class ExportToExcelController implements Controller {
     String path = System.getProperty("user.home") + File.separator + "Documents" + File.separator;
     SimpleDateFormat sdf = new SimpleDateFormat("MM-yyyy");
     SimpleDateFormat sdf2 = new SimpleDateFormat("yyyy-MM-dd");
+    SimpleDateFormat sdf3 = new SimpleDateFormat("dd.MM.yyyy");
     String[] stages = {"Работы по бэк-офису", "Отпуск", "Больничный", "Обучение", "IDLE", "", "Отпуск без сохранения з/п"};
     ArrayList<String> monthYearList = new ArrayList<>();
     private final AlertController alertController;
@@ -287,6 +288,7 @@ public class ExportToExcelController implements Controller {
                         fileOut.close();
                         wb.close();
                         inp.close();
+                        fileOut.close();
                     } catch (Exception ex) {
                         ex.printStackTrace();
                     }
@@ -295,6 +297,14 @@ public class ExportToExcelController implements Controller {
         pgBar.progressProperty().bind(taskResourceCalculate.progressProperty());
         new Thread(taskResourceCalculate).start();
     }
+
+    Comparator<String> monthComparator = (m1, m2) -> {
+        try {
+            return sdf3.parse(m1).compareTo(sdf3.parse(m2));
+        } catch (ParseException e) {
+            throw new RuntimeException(e);
+        }
+    };
 
     public void actionClose(ActionEvent actionEvent) {
         Node source = (Node) actionEvent.getSource();
@@ -309,7 +319,7 @@ public class ExportToExcelController implements Controller {
         for (OnecImportedEntity onecImportedEntity : onecImportedEntities) {
             monthYearList.add(onecImportedEntity.getMonthyear());
         }
-        monthYear.getItems().addAll(monthYearList);
+        monthYear.getItems().addAll(monthYearList.stream().sorted(monthComparator).collect(Collectors.toList()));
         monthYear.getSelectionModel().selectLast();
         exportToExcel.setDisable(monthYearList.isEmpty());
     }

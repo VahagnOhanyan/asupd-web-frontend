@@ -7,27 +7,38 @@ spring:
     #url: jdbc:postgresql://10.230.5.104:5432/pm_db_alpha
     #password: M6k4V@9$rXuih~!Fer
     #for local
-    url: jdbc:postgresql://localhost:5432/pm_db_alpha
+    #url: jdbc:postgresql://localhost:5432/ctp
+    #password: root
+    url: jdbc:postgresql://localhost:5432/postgres
     password: root
     username: postgres
     driver-class-name: org.postgresql.Driver
-  #jpa:
-    #show-sql: true
-    #properties:
+      #jpa:
+      #show-sql: true
+      #properties:
       #hibernate:
-        #generate_statistics: true
-        #use_sql_comments: true
-        #format_sql: true
+      #generate_statistics: true
+    #use_sql_comments: true
+    #format_sql: true
   flyway:
     baseline-on-migrate: true
-    #out-of-order: true
-#org:
-  #hibernate:
-    #stat: DEBUG
-    #SQL: DEBUG
-    #SQL_SLOW: INFO
-    #cache: DEBUG
-    #type:
-      #descriptor:
-        #sql: TRACE
+      #out-of-order: true
+      #org:
+      #hibernate:
+      #stat: DEBUG
+      #SQL: DEBUG
+      #SQL_SLOW: INFO
+      #cache: DEBUG
+      #type:
+    #descriptor:
+    #sql: TRACE
+logging:
+  level:
+    root: error
+  logback:
+    rolling policy:
+      file-name-pattern: logs/%d{yyyy-MM}/app.%d{yyyy-MM-dd}.%i.log
+      max-file-size: 100MB
+      total-size-cap: 10GB
+      max-history: 10
 

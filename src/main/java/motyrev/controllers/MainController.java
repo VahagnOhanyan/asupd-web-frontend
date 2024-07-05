@@ -789,7 +789,7 @@ public class MainController {
 
                             List<TaskEntity> taskList = taskRepository.findByTechActId(techActEntity.get());
                             if (!techActEntity.get().getInherited()) {
-                                sumIntensityTz = techActEntity.get().getIntensityTz();
+                                sumIntensityTz = techActEntity.get().getIntensityTz() == null ? 0.0 : techActEntity.get().getIntensityTz();
                             } else {
                                 sumIntensityTz = taskList.stream().map(TaskEntity::getTaskTzIntensity).reduce(0.0, Double::sum);
                             }

@@ -9,7 +9,7 @@ spring:
     #for local
     #url: jdbc:postgresql://localhost:5432/ctp
     #password: root
-    url: jdbc:postgresql://localhost:5432/pm_db_alpha
+    url: jdbc:postgresql://localhost:5432/postgres
     password: root
     username: postgres
     driver-class-name: org.postgresql.Driver

@@ -333,10 +333,15 @@ public class ExportCommentsToExcelController implements Controller {
                                     System.out.println(stageNoteEntity.getStageNoteText());
                                 }
 
-                                Map<String, Double> stageDateMap = stageDailyRepository.findByStageId(stage).stream().filter(v -> v.getDailyWorkId().getUserId().equals(userEntity)).filter(v -> sdf1.format(v.getDailyWorkId().getDailyWorkDate()).equals(sdf1.format(date.getTime()))).collect(groupingBy(v -> sdf4.format(v.getDailyWorkId().getDailyWorkDate()), summingDouble(v -> v.getDailyWorkId().getDailyIntensity())));
+                                Map<String, Double> stageDateMap = stageDailyRepository.findByStageId(stage).stream()
+                                        .filter(v -> v.getDailyWorkId().getUserId().equals(userEntity))
+                                        .filter(v -> sdf1.format(v.getDailyWorkId().getDailyWorkDate()).equals(sdf1.format(date.getTime())))
+                                        .collect(groupingBy(v -> sdf4.format(v.getDailyWorkId().getDailyWorkDate()), summingDouble(v -> v.getDailyWorkId().getDailyIntensity())));
                                 System.out.println("stageDateMap");
                                 System.out.println(stageDateMap);
-                                Map<String, String> stageNoteDateMap = stageNoteList.stream().filter(v -> v.getUserId().equals(userEntity)).filter(v -> sdf1.format(v.getStageNoteDate()).equals(sdf1.format(date.getTime()))).collect(groupingBy(v -> sdf4.format(v.getStageNoteDate()), Collectors.mapping(v -> v.getStageNoteText() + ":::" + sdf.format(v.getStageNoteDate()), Collectors.joining("#%#"))));
+                                Map<String, String> stageNoteDateMap = stageNoteList.stream().filter(v -> v.getUserId().equals(userEntity))
+                                        .filter(v -> sdf1.format(v.getStageNoteDate()).equals(sdf1.format(date.getTime())))
+                                        .collect(groupingBy(v -> sdf4.format(v.getStageNoteDate()), Collectors.mapping(v -> v.getStageNoteText() + ":::" + sdf.format(v.getStageNoteDate()), Collectors.joining("#%#"))));
 
                                 System.out.println("stageNoteDateMap");
                                 System.out.println(stageNoteDateMap);
@@ -346,6 +351,9 @@ public class ExportCommentsToExcelController implements Controller {
                                     for (String s : split) {
                                         String date = s.substring(s.indexOf(":::") + 3);
                                         String comment = s.substring(0, s.indexOf(":::"));
+                                        comment = comment.replaceAll("\\r|\\n", " ");
+                                        System.out.println("comment");
+                                        System.out.println(comment);
                                         commentDataList.putIfAbsent(comment, date);
                                     }
 
@@ -362,25 +370,28 @@ public class ExportCommentsToExcelController implements Controller {
                                     if (hours == null) {
                                         hours = "0.0";
                                     }
-
+                                    System.out.println("stageNoteDateMap.containsKey(entry.getKey()");
                                     if (stageNoteDateMap.containsKey(entry.getKey())) {
-
+                                        System.out.println("containsKey(entry.getKey()");
+                                        System.out.println(entry.getKey());
                                         int count = 0;
                                         for (Map.Entry<String, String> cd : commentDataList.entrySet()) {
-                                            row = sheet.createRow(rowCounter);
+                                            if (cd.getValue().startsWith(entry.getKey())) {
+                                                row = sheet.createRow(rowCounter);
 
-                                            count++;
-                                            if (count > 1) {
-                                                hours = "-";
+                                                count++;
+                                                if (count > 1) {
+                                                    hours = "-";
+                                                }
+                                                rowCounter++;
+                                                comment = cd.getKey();
+                                                commentDate = cd.getValue();
+                                                fillExcellByComments(entry.getKey(), taskNum, taskName,
+                                                        stageName, hours,
+                                                        comment, commentDate,
+                                                        userEntity.getUserFullname());
+                                                stageNoteDateMap.remove(entry.getKey());
                                             }
-                                            rowCounter++;
-                                            comment = cd.getKey();
-                                            commentDate = cd.getValue();
-                                            fillExcellByComments(entry.getKey(), taskNum, taskName,
-                                                    stageName, hours,
-                                                    comment, commentDate,
-                                                    userEntity.getUserFullname());
-                                            stageNoteDateMap.remove(entry.getKey());
                                         }
                                         continue;
                                     }
@@ -411,6 +422,7 @@ public class ExportCommentsToExcelController implements Controller {
 
                 }
             }
+
         }
 
         List<Row> rows = new ArrayList<>();

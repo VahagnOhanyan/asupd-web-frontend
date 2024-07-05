@@ -47,6 +47,8 @@ public class TreeCell<S> extends TableCell<S, String> {
             if (item != null) {
                 if ((tableCol.getText().equals("МП") || tableCol.getText().equals("НО") || tableCol.getText().equals("В")) && item.equals("Нет") && date.before(currentDate)) {
                     setStyle("-fx-background-color: #f3bf63;");
+                }else{
+                    setStyle("");
                 }
                 if(tableCol.getText().startsWith("%") ){
                     if(item.startsWith("100")){

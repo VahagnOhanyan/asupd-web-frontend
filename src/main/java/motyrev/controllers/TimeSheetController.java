@@ -664,7 +664,7 @@ public class TimeSheetController implements Controller {
         Итог_ASUPD.setStyle("-fx-background-color: white");
         totalForMonth.setStyle("-fx-background-color: white");
         Итог.setStyle("-fx-background-color: white");
-        if (!Я_ASUPD.getText().equals("") && !Я.getText().equals("")) {
+        if (!Я_ASUPD.getText().isEmpty() && !Я.getText().isEmpty()) {
             if (Double.parseDouble(Я_ASUPD.getText()) > Double.parseDouble(Я.getText())) {
                 Я_ASUPD.setStyle("-fx-background-color: #F7CAAC");
             } else if (Double.parseDouble(Я_ASUPD.getText()) < Double.parseDouble(Я.getText())) {
@@ -675,7 +675,7 @@ public class TimeSheetController implements Controller {
         } else {
             Я_ASUPD.setStyle("-fx-background-color: white");
         }
-        if (!О_ASUPD.getText().equals("") && !О.getText().equals("")) {
+        if (!О_ASUPD.getText().isEmpty() && !О.getText().isEmpty()) {
             if (Double.parseDouble(О_ASUPD.getText()) > Double.parseDouble(О.getText())) {
                 О_ASUPD.setStyle("-fx-background-color: #F7CAAC");
             } else if (Double.parseDouble(О_ASUPD.getText()) < Double.parseDouble(О.getText())) {
@@ -686,7 +686,7 @@ public class TimeSheetController implements Controller {
         } else {
             О_ASUPD.setStyle("-fx-background-color: white");
         }
-        if (!Б_ASUPD.getText().equals("") && !Б.getText().equals("")) {
+        if (!Б_ASUPD.getText().isEmpty() && !Б.getText().isEmpty()) {
             if (Double.parseDouble(Б_ASUPD.getText()) > Double.parseDouble(Б.getText())) {
                 Б_ASUPD.setStyle("-fx-background-color: #F7CAAC");
             } else if (Double.parseDouble(Б_ASUPD.getText()) < Double.parseDouble(Б.getText())) {
@@ -697,7 +697,7 @@ public class TimeSheetController implements Controller {
         } else {
             Б_ASUPD.setStyle("-fx-background-color: white");
         }
-        if (!Итог_ASUPD.getText().equals("") && !Итог.getText().equals("")) {
+        if (!Итог_ASUPD.getText().isEmpty() && !Итог.getText().isEmpty()) {
             if (Double.parseDouble(Итог_ASUPD.getText()) > Double.parseDouble(Итог.getText())) {
                 Итог_ASUPD.setStyle("-fx-background-color: #F7CAAC");
             } else if (Double.parseDouble(Итог_ASUPD.getText()) < Double.parseDouble(Итог.getText())) {

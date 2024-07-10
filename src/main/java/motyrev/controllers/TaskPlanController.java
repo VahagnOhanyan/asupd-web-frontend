@@ -16,6 +16,7 @@ import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.domain.*;
 import motyrev.repo.*;
 import net.rgielen.fxweaver.core.FxmlView;
@@ -27,6 +28,7 @@ import java.util.*;
 
 import static java.util.stream.Collectors.*;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("taskPlan.fxml")

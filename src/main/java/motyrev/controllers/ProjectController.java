@@ -12,6 +12,7 @@ import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 
 import static motyrev.controllers.AlertController.AlertType.WARN;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("project.fxml")
@@ -143,6 +145,7 @@ public class ProjectController implements Controller {
     }
 
     public void saveData(ActionEvent actionEvent) {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
 
         // System.out.print("----size:  "+nnn + "--------     ");
 
@@ -184,6 +187,7 @@ public class ProjectController implements Controller {
 
                     dBconnection.getC().commit();
                 } catch (SQLException e) {
+                    log.error(e.getMessage());
                     e.printStackTrace();
                     dBconnection.closeDB();
                     return;
@@ -210,7 +214,8 @@ public class ProjectController implements Controller {
 
                         dBconnection.getC().commit();
                     } catch (SQLException e) {
-                        e.printStackTrace();
+                       log.error(e.getMessage());
+e.printStackTrace();
                         dBconnection.closeDB();
                         return;
                     }
@@ -241,6 +246,7 @@ public class ProjectController implements Controller {
           /*  errorAlert.setTitle("Ошибка data");
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return ret;
@@ -263,6 +269,7 @@ public class ProjectController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataSelect;
@@ -285,6 +292,7 @@ public class ProjectController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return data;

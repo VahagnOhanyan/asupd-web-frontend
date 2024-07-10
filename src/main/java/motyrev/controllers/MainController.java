@@ -17,6 +17,8 @@ import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import motyrev.code.OpenFile;
 import motyrev.code.custom.TreeCell;
@@ -53,6 +55,7 @@ import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 import static motyrev.controllers.AlertController.AlertType.*;
 import static motyrev.controllers.FxmlViewAccessController.getTranslatedValue;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("main.fxml")
@@ -262,11 +265,7 @@ public class MainController {
     private final CalendarRepository calendarRepository;
     private int startYear = 2018;
     private int curYear = LocalDate.now().getYear();
-    private boolean hasIndPlan = false;
     private String tableColType = "";
-    private boolean hasChange = false;
-    private boolean stay = false;
-    private boolean isReturn = false;
     private final TaskPlanRepository taskPlanRepository;
     private final TaskExecutorRepository taskExecutorRepository;
 
@@ -276,14 +275,9 @@ public class MainController {
     private final TechActRepository techActRepository;
     private ObservableList<String> customerFilterKeys;
     private ObservableList<String> contractFilterKeys;
-    private ObservableList<String> projectFilterKeys;
-    private ObservableList<String> techActFilterKeys;
     private Map<String, String> contractListCustomer;
     private List<String> projectListCustomer;
     private List<String> projectListContract;
-    private List<String> techActListCustomer;
-    private List<String> techActListContract;
-    private List<String> techActListProject;
     private final CurrentApproveRepository currentApproveRepository;
     ArrayList<Object> history = new ArrayList<>();
     private int backCount = 1;
@@ -292,7 +286,6 @@ public class MainController {
 
     @FXML
     private void initialize() {
-
         stage = new Stage();
         stage.setTitle("АСУ ПД " + version);
         stage.setMinHeight(600);
@@ -990,14 +983,6 @@ public class MainController {
 
     private List<CalendarEntity> getCalendarData() {
         List<CalendarEntity> byYearAndMonth = calendarRepository.findByYearAndMonth(Integer.parseInt(yearBox.getValue()), timeSheetController2.returnMonth(monthBox.getValue()) + 1);
-     /*   dBconnection.openDB();
-        try {
-            resultSet = dBconnection.getC().prepareStatement("SELECT day, type FROM public.calendar where year =" + yearBox.getValue() + " and month= " +
-                            (timeSheetController2.returnMonth(monthBox.getValue()) + 1), ResultSet.TYPE_SCROLL_SENSITIVE, ResultSet.CONCUR_UPDATABLE)
-                    .executeQuery();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }*/
         return byYearAndMonth;
     }
 
@@ -1954,6 +1939,10 @@ public class MainController {
                                         "WHERE user_fullname != 'super_user' " +
                                         "ORDER BY user_fullname";
                             } else {
+                               /* sql = "SELECT user_id_number, user_fullname, site_name, user_role_name, percentage, \"Итого\", \"В\", \"НО\", \"МП\",\n" +
+                                        "             day1, day2, day3, day4, day5, day6, day7, day8, day9, day10, day11, day12, day13, day14,\n" + "             day15, day16, day17, day18, day19, day20, day21, day22, day23, day24, day25, day26, day27, day28, day29,\n" +
+                                        "             day30, day31 FROM my_timesheet_detailed_super_user " +
+                                        "WHERE daily_work_date = '" + sdf2.format(date.getTime()) + "'";*/
                                 sql = "SELECT * FROM crosstab(" +
                                         "'SELECT u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name, ''percentage'', ''Итого'', ''В'',''НО'',''МП'',dw.day_num, sum(dw.daily_intensity) " +
                                         "FROM " +
@@ -2234,7 +2223,7 @@ public class MainController {
                     if (i > columnSize - 3) {
                         tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode, date));
                     }
-                    if (i ==5 ) {
+                    if (i == 5) {
                         tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
                     }
                     if (i > 5 && i < columnSize - 3) {
@@ -2326,10 +2315,12 @@ public class MainController {
                 Collections.addAll(columns, tableColumns);
             }
         } catch (Exception e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         dBconnection.closeDB();
     }
+
     public void actionChangeDate(ActionEvent actionEvent) {
         Object source = actionEvent.getSource();
         if (!(source instanceof Button)) {
@@ -2736,7 +2727,6 @@ public class MainController {
         } catch (Exception e) {
             setAlertStage("Ошибка data", null,
                     e.getMessage(), ERROR, null);
-            e.printStackTrace();
         }
         dBconnection.closeDB();
         return dataSelect;
@@ -2758,7 +2748,6 @@ public class MainController {
         } catch (Exception e) {
             setAlertStage("Ошибка data", null,
                     e.getMessage(), ERROR, null);
-            e.printStackTrace();
         }
         dBconnection.closeDB();
         return list;

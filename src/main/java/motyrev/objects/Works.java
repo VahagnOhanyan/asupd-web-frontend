@@ -120,7 +120,7 @@ public class Works {
         this.project = new SimpleStringProperty(project);
     }
 
-    public Works(String num, String customer, String contract, String request,String techAct, String designation, String pa_intensity, String tz_intensity, String uom, String uom_plan, String uom_fact, String stage_recieve, String stage_execute, String stage_escort,
+    public Works(String num, String customer, String contract, String request, String techAct, String designation, String pa_intensity, String tz_intensity, String uom, String uom_plan, String uom_fact, String stage_recieve, String stage_execute, String stage_escort,
                  String stage_check, String stage_approve, String status_id, String outsource, String project) {
         this.num = new SimpleStringProperty(num);
         this.customer = new SimpleStringProperty(customer);

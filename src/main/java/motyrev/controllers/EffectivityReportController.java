@@ -15,6 +15,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import motyrev.domain.YearsRangeEntity;
 import motyrev.interfaces.impls.CollectionUserState;
@@ -38,6 +39,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("effectivityReport.fxml")
@@ -636,6 +638,7 @@ public class EffectivityReportController implements Controller {
                 Runtime.getRuntime().exec("cmd /c start " + filePath);
             }
         } catch (IOException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
     }
@@ -699,6 +702,7 @@ public class EffectivityReportController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataSelect;

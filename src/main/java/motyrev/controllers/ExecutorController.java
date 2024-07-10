@@ -15,6 +15,7 @@ import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.domain.TaskEntity;
 import motyrev.domain.TaskExecutorEntity;
 import motyrev.domain.TaskPlanEntity;
@@ -34,6 +35,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("taskExecutor.fxml")
@@ -224,6 +226,7 @@ public class ExecutorController implements Controller {
     }
 
     public void saveData(ActionEvent actionEvent) {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         if (taskNumArray.size() > 1) {
             commonExecutorsString.removeAll(executorView.getTargetItems());
             for (int i = 0; i <= commonExecutorsString.size() - 1; i++) {

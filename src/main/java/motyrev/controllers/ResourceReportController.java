@@ -19,6 +19,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.custom.ToggleSwitchCustom;
 import motyrev.domain.*;
 import motyrev.repo.*;
@@ -46,6 +47,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.List;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("resourceReport.fxml")
@@ -919,6 +921,7 @@ public class ResourceReportController implements Controller {
                 try {
                     worksBook.fillTaskActivityByUsersReportCollectionDB(generatePeriod().replaceAll("dw\\.", ""));
                 } catch (SQLException e) {
+                    log.error(e.getMessage());
                     e.printStackTrace();
                 }
                 System.out.println("fillTaskActivityByUsersReportCollectionDB end");
@@ -1288,6 +1291,7 @@ public class ResourceReportController implements Controller {
 
                     worksBook.fillUserTaskActivityReportCollectionDB(generatePeriod());
                 } catch (Exception e) {
+                    log.error(e.getMessage());
                     e.printStackTrace();
                 }
                 System.out.println("fillUserTaskActivityReportCollectionDB end");
@@ -1582,6 +1586,7 @@ public class ResourceReportController implements Controller {
                         worksBook.fillPeriodReportCollectionDB(contractNumber, generatePeriod());
                         System.out.println("fillPeriodReportCollectionDB end");
                     } catch (SQLException e) {
+                        log.error(e.getMessage());
                         e.printStackTrace();
                     }
 
@@ -1802,6 +1807,7 @@ public class ResourceReportController implements Controller {
                 try {
                     userState.fillUserResourceReportCollectionDB(generatePeriod());
                 } catch (SQLException e) {
+                    log.error(e.getMessage());
                     e.printStackTrace();
                 }
 
@@ -2825,6 +2831,7 @@ public class ResourceReportController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataSelect;
@@ -2847,6 +2854,7 @@ public class ResourceReportController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataProjects;
@@ -2869,6 +2877,7 @@ public class ResourceReportController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataRequests;
@@ -2891,6 +2900,7 @@ public class ResourceReportController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataActivity;
@@ -2913,6 +2923,7 @@ public class ResourceReportController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataActivityReq;
@@ -2935,6 +2946,7 @@ public class ResourceReportController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataApproved;

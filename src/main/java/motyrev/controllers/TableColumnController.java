@@ -89,7 +89,6 @@ public class TableColumnController {
     private String Итого;
 
 
-
     private String end_date;
     private String start_date;
     private String intensity_tz;

@@ -3,6 +3,7 @@ package motyrev.code;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.interfaces.impls.CollectionWorksBook;
 import motyrev.objects.Works;
 import org.springframework.stereotype.Component;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.sql.SQLException;
 
 @Component
+@Slf4j
 @RequiredArgsConstructor
 public class Validator {
 
@@ -134,6 +136,7 @@ public class Validator {
                 count = 0;
             }
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
             dBconnection.closeDB();
             return;

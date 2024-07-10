@@ -32,6 +32,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.domain.*;
 import motyrev.objects.TimeSheet;
 import motyrev.repo.*;
@@ -57,6 +58,7 @@ import static motyrev.controllers.AlertController.AlertType.INFO;
 /**
  * todo Document type ExportToExcelController
  */
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("exportCommentsToExcel.fxml")
@@ -230,12 +232,14 @@ public class ExportCommentsToExcelController implements Controller {
     }
 
     public void exportCommentsToExcel() {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         int rowCounter = 3;
         sum = 0.0;
         try {
             inp = Objects.requireNonNull(this.getClass().getResource("/templates/comments.xls")).openStream();
             wb = WorkbookFactory.create(inp);
         } catch (IOException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         cellStyleRight = (HSSFCellStyle) wb.createCellStyle();
@@ -487,6 +491,7 @@ public class ExportCommentsToExcelController implements Controller {
                 }
 
             } catch (IOException e) {
+                log.error(e.getMessage());
                 e.printStackTrace();
             } finally {
                 fileOut.close();

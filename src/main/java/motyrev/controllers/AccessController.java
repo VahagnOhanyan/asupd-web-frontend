@@ -13,6 +13,7 @@ import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.domain.*;
 import motyrev.repo.*;
 import net.rgielen.fxweaver.core.FxWeaver;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("access.fxml")
@@ -240,13 +242,14 @@ public class AccessController implements Controller {
         }
     }
 
-   private void initAR(){
-       initAccessRights("Справочники", referencesAccessView, refAccessControls, null, refAccesslist);
-       initAccessRights("Менеджмент", managementAccessView, managementAccessControls, null, managementAccesslist);
-       initAccessRights("Задачи", tasksAccessView, taskAccessControls, null, taskAccesslist);
-       initAccessRights("Табель", timeSheetAccessView, timeSheetAccessControls, null, timeSheetAccesslist);
-       initAccessRights("Отчёты", reportsAccessView, null, reportAccessControls, reportAccesslist);
-   }
+    private void initAR() {
+        initAccessRights("Справочники", referencesAccessView, refAccessControls, null, refAccesslist);
+        initAccessRights("Менеджмент", managementAccessView, managementAccessControls, null, managementAccesslist);
+        initAccessRights("Задачи", tasksAccessView, taskAccessControls, null, taskAccesslist);
+        initAccessRights("Табель", timeSheetAccessView, timeSheetAccessControls, null, timeSheetAccesslist);
+        initAccessRights("Отчёты", reportsAccessView, null, reportAccessControls, reportAccesslist);
+    }
+
     private void initAccessRights(String subject, TableView<AccessControls> accessView, TableColumn<AccessControls, ComboBox<String>>[] accessControls, TableColumn<AccessControls, RadioButton>[] accessRadioButtons, ObservableList<AccessControls> accessList) {
         accessView.getColumns().clear();
         accessList.clear();
@@ -427,7 +430,7 @@ public class AccessController implements Controller {
                 break;
             case "close":
                 stage.close();
-              //  savedInMemory = false;
+                //  savedInMemory = false;
                 break;
             case "reset":
                 if (!idNumber.isEmpty()) {

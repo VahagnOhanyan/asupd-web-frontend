@@ -10,6 +10,7 @@ import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.custom.ToggleSwitchCustom;
 import motyrev.domain.ContractEntity;
 import motyrev.domain.StatusEntity;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("techAct.fxml")
@@ -168,7 +170,7 @@ public class TechActController implements Controller {
     }
 
     public void saveData(ActionEvent actionEvent) {
-        // TechActEntity techAct = null;
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         if (btnSave.getText().contains("Добавить")) {
             techAct = new TechActEntity();
             techAct.setParentContractId(contractEntity);

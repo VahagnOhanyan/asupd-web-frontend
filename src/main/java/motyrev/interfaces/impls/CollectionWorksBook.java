@@ -5,6 +5,7 @@ import javafx.collections.ObservableList;
 import javafx.scene.control.Alert;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.domain.*;
 import motyrev.repo.*;
 import org.apache.poi.hssf.usermodel.HSSFCell;
@@ -34,6 +35,7 @@ import static java.util.stream.Collectors.summingInt;
 import static org.apache.poi.ss.usermodel.CellType.*;
 
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 public class CollectionWorksBook implements WorksBook, Serializable {
@@ -161,14 +163,17 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             writer.close();
 
         } catch (FileNotFoundException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         /*    infoAlert.setTitle("Файл не найден");
             infoAlert.setHeaderText(null);
             infoAlert.setContentText("В директории с программой не найден excel файл с показаниями, попробуйте указать путь к файлу или заполнить показания вручную");
             infoAlert.showAndWait();*/
         } catch (IOException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         } catch (NullPointerException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
     }
@@ -235,6 +240,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             wb.close();
 
         } catch (FileNotFoundException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
             /*    infoAlert.setTitle("Файл не найден");
                 infoAlert.setHeaderText(null);
@@ -242,8 +248,10 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                 infoAlert.showAndWait();*/
             return;
         } catch (IOException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         } catch (NullPointerException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
     }
@@ -348,7 +356,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             ps.setString(3, userFullName);
             rs = ps.executeQuery();
 
-           while (rs.next()) {
+            while (rs.next()) {
                 stage_recieve = rs.getString(1);
             }
 
@@ -895,6 +903,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             }
             return cellValue;
         } catch (NullPointerException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
             return null;
         }

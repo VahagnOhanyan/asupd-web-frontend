@@ -43,15 +43,15 @@ public class TimeSheet {
 
     private SimpleStringProperty end_perc = new SimpleStringProperty("");
 
-    public TimeSheet () {
+    public TimeSheet() {
 
     }
 
-    public TimeSheet (String work_num, String work_stage, String work_note, String start_perc,String day1, String day2, String day3, String day4, String day5,
-                      String day6, String day7, String day8, String day9, String day10, String day11, String day12, String day13, String day14,
-                      String day15, String day16, String day17, String day18, String day19, String day20, String day21, String day22,
-                      String day23, String day24, String day25, String day26, String day27, String day28, String day29, String day30,
-                      String day31, String end_perc) {
+    public TimeSheet(String work_num, String work_stage, String work_note, String start_perc, String day1, String day2, String day3, String day4, String day5,
+                     String day6, String day7, String day8, String day9, String day10, String day11, String day12, String day13, String day14,
+                     String day15, String day16, String day17, String day18, String day19, String day20, String day21, String day22,
+                     String day23, String day24, String day25, String day26, String day27, String day28, String day29, String day30,
+                     String day31, String end_perc) {
 
         this.work_num = new SimpleStringProperty(work_num);
         this.work_stage = new SimpleStringProperty(work_stage);
@@ -91,11 +91,11 @@ public class TimeSheet {
         this.end_perc = new SimpleStringProperty(end_perc);
     }
 
-    public TimeSheet (String work_num, String work_stage, String work_note, String start_perc,String day1, String day2, String day3, String day4, String day5,
-                      String day6, String day7, String day8, String day9, String day10, String day11, String day12, String day13, String day14,
-                      String day15, String day16, String day17, String day18, String day19, String day20, String day21, String day22,
-                      String day23, String day24, String day25, String day26, String day27, String day28, String day29, String day30,
-                      String end_perc) {
+    public TimeSheet(String work_num, String work_stage, String work_note, String start_perc, String day1, String day2, String day3, String day4, String day5,
+                     String day6, String day7, String day8, String day9, String day10, String day11, String day12, String day13, String day14,
+                     String day15, String day16, String day17, String day18, String day19, String day20, String day21, String day22,
+                     String day23, String day24, String day25, String day26, String day27, String day28, String day29, String day30,
+                     String end_perc) {
 
         this.work_num = new SimpleStringProperty(work_num);
         this.work_stage = new SimpleStringProperty(work_stage);
@@ -134,10 +134,10 @@ public class TimeSheet {
         this.end_perc = new SimpleStringProperty(end_perc);
     }
 
-    public TimeSheet (String work_num, String work_stage, String work_note, String day1, String day2, String day3, String day4, String day5,
-                      String day6, String day7, String day8, String day9, String day10, String day11, String day12, String day13, String day14,
-                      String day15, String day16, String day17, String day18, String day19, String day20, String day21, String day22,
-                      String day23, String day24, String day25, String day26, String day27, String day28, String day29) {
+    public TimeSheet(String work_num, String work_stage, String work_note, String day1, String day2, String day3, String day4, String day5,
+                     String day6, String day7, String day8, String day9, String day10, String day11, String day12, String day13, String day14,
+                     String day15, String day16, String day17, String day18, String day19, String day20, String day21, String day22,
+                     String day23, String day24, String day25, String day26, String day27, String day28, String day29) {
 
         this.work_num = new SimpleStringProperty(work_num);
         this.work_stage = new SimpleStringProperty(work_stage);
@@ -173,10 +173,10 @@ public class TimeSheet {
         this.day29 = new SimpleStringProperty(day29);
     }
 
-    public TimeSheet (String work_num, String work_stage, String work_note, String day1, String day2, String day3, String day4, String day5,
-                      String day6, String day7, String day8, String day9, String day10, String day11, String day12, String day13, String day14,
-                      String day15, String day16, String day17, String day18, String day19, String day20, String day21, String day22,
-                      String day23, String day24, String day25, String day26, String day27, String day28) {
+    public TimeSheet(String work_num, String work_stage, String work_note, String day1, String day2, String day3, String day4, String day5,
+                     String day6, String day7, String day8, String day9, String day10, String day11, String day12, String day13, String day14,
+                     String day15, String day16, String day17, String day18, String day19, String day20, String day21, String day22,
+                     String day23, String day24, String day25, String day26, String day27, String day28) {
 
         this.work_num = new SimpleStringProperty(work_num);
         this.work_stage = new SimpleStringProperty(work_stage);

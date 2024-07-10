@@ -15,6 +15,7 @@ import javafx.stage.Modality;
 import javafx.stage.Popup;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.apache.poi.hssf.usermodel.HSSFCellStyle;
 import org.apache.poi.ss.usermodel.*;
@@ -30,6 +31,7 @@ import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.ArrayList;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("periodReport.fxml")
@@ -205,6 +207,7 @@ public class PeriodReportController implements Controller {
         try {
             worksBook.fillPeriodReportCollectionDB(contractNumber, period);
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
 
@@ -478,6 +481,7 @@ public class PeriodReportController implements Controller {
                 Runtime.getRuntime().exec("cmd /c start " + filePath);
             }
         } catch (IOException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
 
@@ -502,6 +506,7 @@ public class PeriodReportController implements Controller {
         try {
             worksBook.fillPeriodReportCollectionDB(contractNumber, period);
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
 
@@ -787,6 +792,7 @@ public class PeriodReportController implements Controller {
                 Runtime.getRuntime().exec("cmd /c start " + filePath);
             }
         } catch (IOException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
 
@@ -809,6 +815,7 @@ public class PeriodReportController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataSelect;

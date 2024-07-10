@@ -18,6 +18,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.Callback;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
@@ -28,6 +29,7 @@ import java.util.ArrayList;
 
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("accessTool.fxml")
@@ -115,6 +117,7 @@ public class AccessToolController {
             // Выделяем корневой узел на старте
             roleView.getSelectionModel().select(roleView.getRow(rootItem));
         } catch (Exception e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
     }
@@ -173,6 +176,7 @@ public class AccessToolController {
                                             "WHERE role_access_id = '" + data.get(j).get(0) + "'");
                                     dBconnection.getC().commit();
                                 } catch (SQLException e) {
+                                    log.error(e.getMessage());
                                     e.printStackTrace();
                                 }
                                 dBconnection.closeDB();
@@ -202,6 +206,7 @@ public class AccessToolController {
             rightsView.setItems(data);
             /*rightsView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);*/
         } catch (Exception e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         dBconnection.closeDB();
@@ -238,6 +243,7 @@ public class AccessToolController {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataSelect;
@@ -261,6 +267,7 @@ public class AccessToolController {
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
 
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return accessData;

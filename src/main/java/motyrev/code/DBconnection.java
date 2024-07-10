@@ -1,11 +1,14 @@
 package motyrev.code;
 
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Service;
+
 import java.sql.*;
 
+@Slf4j
 @Service
 @Scope("prototype")
 public class DBconnection {
@@ -30,6 +33,7 @@ public class DBconnection {
             stmt = c.createStatement();
             serviceStmt = c.createStatement();
         } catch (Exception e) {
+            log.error(e.getMessage());
             e.printStackTrace();
           /*  errorAlert.setTitle("Ошибка подключения");
             errorAlert.setHeaderText(null);
@@ -43,6 +47,7 @@ public class DBconnection {
             System.out.println(sql);
             rs = stmt.executeQuery(sql);
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
     }
@@ -51,6 +56,7 @@ public class DBconnection {
         try {
             rs.close();
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
     }
@@ -59,6 +65,7 @@ public class DBconnection {
         try {
             serviceRs = serviceStmt.executeQuery(sql);
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
     }
@@ -67,6 +74,7 @@ public class DBconnection {
         try {
             serviceRs.close();
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
     }

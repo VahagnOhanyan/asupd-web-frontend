@@ -25,6 +25,7 @@ import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import motyrev.domain.OnecEntity;
 import motyrev.domain.OnecImportedEntity;
@@ -49,6 +50,7 @@ import java.util.stream.Collectors;
 /**
  * todo Document type ExportToExcelController
  */
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("exportToExcel.fxml")
@@ -110,6 +112,7 @@ public class ExportToExcelController implements Controller {
     }
 
     public void exportToExcel() {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         Task<Integer> taskResourceCalculate = new Task<Integer>() {
             @Override
             protected Integer call() {
@@ -118,6 +121,7 @@ public class ExportToExcelController implements Controller {
                     inp = Objects.requireNonNull(this.getClass().getResource("/templates/asupdAnd1cReport.xls")).openStream();
                     wb = WorkbookFactory.create(inp);
                 } catch (IOException e) {
+                    log.error(e.getMessage());
                     e.printStackTrace();
                 }
 
@@ -264,6 +268,7 @@ public class ExportToExcelController implements Controller {
                     pgBarLabel.setVisible(false);
 
                 } catch (Exception e) {
+                    log.error(e.getMessage());
                     e.printStackTrace();
                 }
                 return 0;

@@ -12,6 +12,8 @@ import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import lombok.extern.slf4j.Slf4j;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -21,6 +23,8 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.Properties;
 
+
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("passChange.fxml")
@@ -133,7 +137,8 @@ public class PassChangeController implements Controller {
             }
 
         } catch (Exception e) {
-            e.printStackTrace();
+           log.error(e.getMessage());
+e.printStackTrace();
             setAlertStage("Ошибка подключения", "", "База данных не доступна, обратитесь к системному администратору.", AlertController.AlertType.ERROR, null);
         }
 

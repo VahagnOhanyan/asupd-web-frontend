@@ -14,6 +14,7 @@
 package motyrev.repo.impl;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.domain.SystemBuildEntity;
 import motyrev.repo.SystemBuildRepository;
 import motyrev.repo.SystemBuildService;
@@ -24,6 +25,7 @@ import java.util.Optional;
 /**
  * todo Document type ContractProjectServiceImpl
  */
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class SystemBuildServiceImpl implements SystemBuildService {

@@ -25,16 +25,18 @@ import org.springframework.security.config.core.GrantedAuthorityDefaults;
  * todo Document type WebSecurityConfig
  */
 @Configuration
-@EnableGlobalMethodSecurity(securedEnabled=true, prePostEnabled=true)
+@EnableGlobalMethodSecurity(securedEnabled = true, prePostEnabled = true)
 public class SecurityConfiguration extends GlobalMethodSecurityConfiguration {
     @Override
     public void configure(AuthenticationManagerBuilder auth) throws Exception {
 
     }
+
     @Bean
     public AuthenticationManager authenticationManager() throws Exception {
         return super.authenticationManager();
     }
+
     @Bean
     public GrantedAuthorityDefaults grantedAuthorityDefaults() {
         return new GrantedAuthorityDefaults("");

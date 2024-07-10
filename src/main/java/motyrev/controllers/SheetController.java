@@ -18,6 +18,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.Callback;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
@@ -28,6 +29,7 @@ import java.util.ArrayList;
 import static javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY;
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("sheetConfig.fxml")
@@ -267,6 +269,7 @@ public class SheetController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataSelect;
@@ -372,6 +375,7 @@ public class SheetController implements Controller {
                 infoAlert.showAndWait();*/
             }
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         dBconnection.closeDB();
@@ -427,6 +431,7 @@ public class SheetController implements Controller {
                     "WHERE sheet_id = '" + id + "' AND sheet_works_count = '" + count + "'");
             dBconnection.getC().commit();
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
             dBconnection.closeDB();
             return;

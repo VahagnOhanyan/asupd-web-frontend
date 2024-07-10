@@ -14,6 +14,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import motyrev.domain.TaskEntity;
 import motyrev.domain.YearsRangeEntity;
@@ -41,6 +42,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.*;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("timeSheetExportToExcel.fxml")
@@ -438,6 +440,7 @@ public class TimeSheetReportController implements Controller {
             inp = Objects.requireNonNull(this.getClass().getResource("/templates/timeSheetReport.xls")).openStream();
             wb = WorkbookFactory.create(inp);
         } catch (IOException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         System.out.println("startDate: " + startDate.getValue() + " endDate: " + endDate.getValue());
@@ -521,6 +524,7 @@ public class TimeSheetReportController implements Controller {
                 }
             }
         } catch (IOException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
 
@@ -586,6 +590,7 @@ public class TimeSheetReportController implements Controller {
                 System.out.println(data);
             }
         } catch (Exception e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         int k = 0;
@@ -611,6 +616,7 @@ public class TimeSheetReportController implements Controller {
                     System.out.println("effectivity: " + effectivity);
                 }
             } catch (SQLException e) {
+                log.error(e.getMessage());
                 e.printStackTrace();
             }
             data.get(k).set(2, effectivity.replace(".", ","));
@@ -791,6 +797,7 @@ public class TimeSheetReportController implements Controller {
             /*errorAlert.setTitle("Ошибка базы данных");
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/
+            log.error(e.getMessage());
             e.printStackTrace();
         }
     }
@@ -839,6 +846,7 @@ public class TimeSheetReportController implements Controller {
             /*errorAlert.setTitle(DATA_ERROR);
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataSelect;
@@ -863,6 +871,7 @@ public class TimeSheetReportController implements Controller {
            /* errorAlert.setTitle(DATA_ERROR);
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataProjects;
@@ -887,6 +896,7 @@ public class TimeSheetReportController implements Controller {
            /* errorAlert.setTitle(DATA_ERROR);
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataRequests;
@@ -911,6 +921,7 @@ public class TimeSheetReportController implements Controller {
           /*  errorAlert.setTitle(DATA_ERROR);
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataActivity;
@@ -935,6 +946,7 @@ public class TimeSheetReportController implements Controller {
             /*errorAlert.setTitle(DATA_ERROR);
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataActivityReq;
@@ -959,6 +971,7 @@ public class TimeSheetReportController implements Controller {
            /* errorAlert.setTitle(DATA_ERROR);
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataApproved;

@@ -14,6 +14,7 @@ import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.controlsfx.control.ListSelectionView;
 import motyrev.code.DBconnection;
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Component;
 import java.sql.SQLException;
 import java.util.ArrayList;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("userAccess.fxml")
@@ -117,6 +119,8 @@ public class UserAccessController implements Controller {
     }
 
     public void saveData(ActionEvent actionEvent) {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         dBconnection.openDB();
         try {
             dBconnection.getStmt().executeUpdate("DELETE FROM public.user_subordination " +
@@ -138,6 +142,7 @@ public class UserAccessController implements Controller {
 
             dBconnection.getC().commit();
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         dBconnection.closeDB();
@@ -183,6 +188,7 @@ public class UserAccessController implements Controller {
           /*  errorAlert.setTitle("Ошибка data");
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         if (type.equals("target")) {

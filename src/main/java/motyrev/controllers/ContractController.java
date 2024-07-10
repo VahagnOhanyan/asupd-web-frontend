@@ -12,6 +12,7 @@ import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Component;
 import java.sql.SQLException;
 import java.util.ArrayList;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("contract.fxml")
@@ -118,6 +120,7 @@ public class ContractController implements Controller {
     }
 
     public void saveData(ActionEvent actionEvent) {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         dBconnection.openDB();
         try {
             if (btnSave.getText().equals("Добавить")) {
@@ -169,6 +172,7 @@ public class ContractController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", null, e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataSelect;

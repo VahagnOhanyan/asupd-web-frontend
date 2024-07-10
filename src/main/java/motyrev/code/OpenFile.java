@@ -1,11 +1,14 @@
 package motyrev.code;
 
+import lombok.extern.slf4j.Slf4j;
+
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 
+@Slf4j
 public class OpenFile {
     static String helpPath = "src/main/resources/help/Руководство по_АСУ_ПД_Сотрудник.pdf";
     static String whatsNewPath = "src/main/resources/help/whatsnew.txt";
@@ -37,6 +40,7 @@ public class OpenFile {
                 }
             }
         } catch (IOException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
     }

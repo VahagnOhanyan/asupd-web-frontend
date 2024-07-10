@@ -34,6 +34,7 @@ import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import motyrev.code.custom.CheckBoxCell;
 import motyrev.domain.*;
@@ -61,6 +62,7 @@ import static motyrev.controllers.AlertController.AlertType.INFO;
 /**
  * todo Document type ExportToExcelController
  */
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("exportRightsToExcel.fxml")
@@ -183,11 +185,13 @@ public class ExportRightsToExcelController implements Controller {
     }
 
     public void exportRightsToExcel() {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         rowCounter = 0;
         try {
             inp = Objects.requireNonNull(this.getClass().getResource("/templates/employeesRights.xls")).openStream();
             wb = WorkbookFactory.create(inp);
         } catch (IOException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         Sheet sheet = wb.getSheetAt(0);

@@ -14,6 +14,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.custom.ToggleSwitchCustom;
 import motyrev.domain.*;
 import motyrev.repo.*;
@@ -36,6 +37,7 @@ import java.util.stream.Collectors;
 
 import static java.time.LocalDate.parse;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("task.fxml")
@@ -526,6 +528,7 @@ public class TaskController implements Controller {
     }
 
     public void saveData(ActionEvent actionEvent) {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         dBconnection.openDB();
         try {
             if (btnSave.getText().equals("Добавить")) {
@@ -656,6 +659,7 @@ public class TaskController implements Controller {
 
             }
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
             setAlertStage("Ошибка", null, "Задача уже существует или произошла ошибка базы данных", AlertController.AlertType.ERROR, null);
             dBconnection.closeDB();
@@ -685,6 +689,7 @@ public class TaskController implements Controller {
         } catch (Exception e) {
             setAlertStage("Ошибка data", null, e.getMessage(), AlertController.AlertType.ERROR, null);
 
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataSelect;
@@ -708,6 +713,7 @@ public class TaskController implements Controller {
         } catch (Exception e) {
             setAlertStage("Ошибка data", null, e.getMessage(), AlertController.AlertType.ERROR, null);
 
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return data;

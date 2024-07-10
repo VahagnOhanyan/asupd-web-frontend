@@ -22,6 +22,8 @@ import javafx.util.Callback;
 import javafx.collections.ListChangeListener;
 import javafx.util.StringConverter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import motyrev.code.custom.DateEditingCell;
 import motyrev.domain.YearsRangeEntity;
@@ -45,6 +47,7 @@ import java.util.*;
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 import static motyrev.controllers.AlertController.AlertType.WARN;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("userView.fxml")
@@ -422,7 +425,8 @@ public class UserViewController implements Controller {
             }
 
         } catch (IOException e) {
-            e.printStackTrace();
+           log.error(e.getMessage());
+e.printStackTrace();
         }*/
 
         data.clear();
@@ -637,6 +641,7 @@ public class UserViewController implements Controller {
                 data.add(row);
             }
         } catch (Exception e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
 
@@ -677,6 +682,7 @@ public class UserViewController implements Controller {
 
                     dBconnection.getC().commit();
                 } catch (SQLException e) {
+                    log.error(e.getMessage());
                     e.printStackTrace();
                     dBconnection.closeDB();
                     return;
@@ -708,6 +714,7 @@ public class UserViewController implements Controller {
 
                         dBconnection.getC().commit();
                     } catch (SQLException e) {
+                        log.error(e.getMessage());
                         e.printStackTrace();
                         dBconnection.closeDB();
                         return;
@@ -761,6 +768,7 @@ public class UserViewController implements Controller {
                 subordinatesdata.add(row);
             }
         } catch (Exception e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
 
@@ -812,6 +820,7 @@ public class UserViewController implements Controller {
                 bossesdata.add(row);
             }
         } catch (Exception e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
 
@@ -934,6 +943,7 @@ public class UserViewController implements Controller {
          /*   errorAlert.setTitle("Ошибка data");
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataSelect;

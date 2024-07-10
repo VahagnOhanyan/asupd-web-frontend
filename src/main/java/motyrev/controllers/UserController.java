@@ -12,6 +12,7 @@ import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import motyrev.domain.*;
 import motyrev.repo.SiteRepository;
@@ -27,6 +28,7 @@ import java.sql.SQLOutput;
 import java.util.ArrayList;
 import java.util.Optional;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("user.fxml")
@@ -196,6 +198,7 @@ public class UserController implements Controller {
     }
 
     public void saveData(ActionEvent actionEvent) {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
 
         if (txtAdress.getText().isEmpty()) {
             txtAdress.setText("нет");
@@ -259,6 +262,7 @@ public class UserController implements Controller {
                     }
                     dBconnection.getC().commit();
                 } catch (SQLException e) {
+                    log.error(e.getMessage());
                     e.printStackTrace();
                   /*  infoAlert.setTitle("Ошибка");
                     infoAlert.setContentText("Табельный номер или логин уже существует");
@@ -271,7 +275,7 @@ public class UserController implements Controller {
                 accessController.setUserLogin(txtLogin.getText());
                 accessController.clearAccessLists();
                 accessController.updatePrivileges();
-               // accessController.savedInMemory = false;
+                // accessController.savedInMemory = false;
                 actionClose(actionEvent);
                 accessController.savedInMemory = false;
             } else {
@@ -309,6 +313,7 @@ public class UserController implements Controller {
 
                         dBconnection.getC().commit();
                     } catch (SQLException e) {
+                        log.error(e.getMessage());
                         e.printStackTrace();
                     /*    infoAlert.setTitle("Ошибка");
                         infoAlert.setHeaderText(null);
@@ -317,6 +322,7 @@ public class UserController implements Controller {
                         dBconnection.closeDB();
                         return;
                     } catch (NullPointerException e) {
+                        log.error(e.getMessage());
                         e.printStackTrace();
                     /*    infoAlert.setTitle("Ошибка");
                         infoAlert.setHeaderText(null);
@@ -357,6 +363,7 @@ public class UserController implements Controller {
                         dBconnection.getC().commit();
                     }
                 } catch (SQLException e) {
+                    log.error(e.getMessage());
                     e.printStackTrace();
               /*      infoAlert.setTitle("Ошибка");
                     infoAlert.setHeaderText(null);
@@ -365,6 +372,7 @@ public class UserController implements Controller {
                     dBconnection.closeDB();
                     return;
                 } catch (NullPointerException e) {
+                    log.error(e.getMessage());
                     e.printStackTrace();
                   /*  infoAlert.setTitle("Ошибка");
                     infoAlert.setHeaderText(null);
@@ -396,6 +404,7 @@ public class UserController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataSelect;
@@ -452,7 +461,7 @@ public class UserController implements Controller {
 
     private void setAccessStage() {
         System.out.println("idNumber: " + idNumber);
-     //   fxWeaver.loadController(AccessController.class).show(history, backCount, idNumber, type);
+        //   fxWeaver.loadController(AccessController.class).show(history, backCount, idNumber, type);
         if (accessController != null && accessController.savedInMemory) {
             System.out.println("savedInMemory");
             fxWeaver.loadController(AccessController.class).showThis();

@@ -4,6 +4,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.control.Alert;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import motyrev.controllers.MainController;
 import motyrev.interfaces.UserStateInterface;
@@ -15,6 +16,7 @@ import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 
 @Component
+@Slf4j
 @RequiredArgsConstructor
 public class CollectionUserState implements UserStateInterface, Serializable {
 

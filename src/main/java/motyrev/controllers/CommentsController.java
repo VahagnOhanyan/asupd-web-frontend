@@ -18,6 +18,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.Callback;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
@@ -29,6 +30,7 @@ import static javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY;
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 
 @Component
+@Slf4j
 @RequiredArgsConstructor
 @FxmlView("comments.fxml")
 public class CommentsController implements Controller {
@@ -210,6 +212,7 @@ public class CommentsController implements Controller {
 
             commentsView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
         } catch (Exception e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
     }

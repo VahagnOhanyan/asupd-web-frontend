@@ -24,14 +24,14 @@ import java.util.Collection;
 
 public class UserAuthDetails implements UserDetails {
 
-   
+
     private final String login;
     private final String password;
 
     private final Collection<? extends GrantedAuthority> authorities;
 
     public UserAuthDetails(String login, String password,
-            Collection<? extends GrantedAuthority> authorities) {
+                           Collection<? extends GrantedAuthority> authorities) {
         this.login = login;
         this.password = password;
         this.authorities = authorities;

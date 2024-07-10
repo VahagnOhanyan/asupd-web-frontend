@@ -24,4 +24,5 @@ public class ContextController {
     public static String who;
     public static String userIdNumber;
     public static int who_id;
+    public static String who_id_number;
 }

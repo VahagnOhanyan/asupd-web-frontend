@@ -15,6 +15,7 @@ package motyrev.domain;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import lombok.Setter;
 import org.springframework.lang.Nullable;
 
@@ -28,6 +29,7 @@ import java.util.Set;
 @Getter
 @Setter
 @Entity
+@Slf4j
 @RequiredArgsConstructor
 @Table(name = "user_info", schema = "public", catalog = "pm_db_alpha")
 public class UserInfoEntity {

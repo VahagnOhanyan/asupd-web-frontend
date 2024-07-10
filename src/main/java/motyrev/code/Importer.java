@@ -11,6 +11,7 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.layout.AnchorPane;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.interfaces.impls.CollectionWorksBook;
 import motyrev.objects.Works;
 import net.rgielen.fxweaver.core.FxmlView;
@@ -23,6 +24,8 @@ import java.io.UnsupportedEncodingException;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("import.fxml")
@@ -47,7 +50,7 @@ public class Importer {
     private String sheetStatus = "";
     private String errors = "";
 
-    private String incomeDate ="";
+    private String incomeDate = "";
 
     private File file;
 
@@ -62,7 +65,7 @@ public class Importer {
     private final DBconnection dBconnection;
     private final CollectionWorksBook worksBook;
 
- /*   private Alert errorAlert = new Alert(Alert.AlertType.ERROR);*/
+    /*   private Alert errorAlert = new Alert(Alert.AlertType.ERROR);*/
 
 
     private final Validator validator;
@@ -73,7 +76,7 @@ public class Importer {
 
     SimpleDateFormat sdf2 = new SimpleDateFormat("dd.MM.yyyy'_'HH-mm-ss");
 
-    public void importData (File file) {
+    public void importData(File file) {
 
         txtLabel.setText("Производится импорт, пожалуйста подождите");
 
@@ -177,7 +180,7 @@ public class Importer {
                                     "(SELECT r.request_id FROM public.request r " +
                                     "join public.contract c on c.contract_id = r.contract_id " +
                                     "WHERE r.request_number = '" + work.getRequest() + "' AND c.contract_number = '" + work.getContract() + "'), " +
-                                    "'" + work.getPa_intensity() + "', '" + work.getTz_intensity() + "', '"+work.getOutsource()+"')");
+                                    "'" + work.getPa_intensity() + "', '" + work.getTz_intensity() + "', '" + work.getOutsource() + "')");
 
                             for (int i = 0; i < stageArray.size(); i++) {
                                 dBconnection.getStmt().executeUpdate("INSERT INTO public.stage (task_id, stage_type_id, stage_intensity, stage_overtime) VALUES " +
@@ -188,7 +191,8 @@ public class Importer {
 
                             dBconnection.getC().commit();
                         }
-                    }catch (Exception e) {
+                    } catch (Exception e) {
+                        log.error(e.getMessage());
                         e.printStackTrace();
                         counter += 1;
                         errors += "\n" + e.getMessage();
@@ -201,7 +205,7 @@ public class Importer {
                     hasRequest = false;
                     hasTask = false;
 
-                    incomeDate ="";
+                    incomeDate = "";
 
                     customerArray.clear();
                     contractArray.clear();
@@ -211,8 +215,8 @@ public class Importer {
                     stageArray.clear();
 
                     fillComparisonLists();
-                    counter +=1;
-                    updateProgress(counter,size);
+                    counter += 1;
+                    updateProgress(counter, size);
                     Thread.sleep(20);
                 }
 
@@ -230,7 +234,7 @@ public class Importer {
                     }
                 });
                 worksBook.getWorkslist().clear();
-                return  0;
+                return 0;
             }
         };
 
@@ -243,13 +247,13 @@ public class Importer {
     }
 
 
-    private void fillComparisonLists () {
+    private void fillComparisonLists() {
         dBconnection.openDB();
         try {
             dBconnection.query("SELECT customer_name FROM public.customer");
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
-                for(int i=1 ; i<=dBconnection.getRs().getMetaData().getColumnCount(); i++){
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
                     //Перебор колонок
                     row.add(dBconnection.getRs().getString(i));
                 }
@@ -260,7 +264,7 @@ public class Importer {
                     "join public.customer cr on cr.customer_id = c.customer_id");
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
-                for(int i=1 ; i<=dBconnection.getRs().getMetaData().getColumnCount(); i++){
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
                     //Перебор колонок
                     row.add(dBconnection.getRs().getString(i));
                 }
@@ -275,7 +279,7 @@ public class Importer {
                     "WHERE s.status_name = 'linked' AND st.status_type_name = 'links' AND cp.active_from < current_timestamp AND cp.active_to > current_timestamp AND p.customer_id = c.customer_id");
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
-                for(int i=1 ; i<=dBconnection.getRs().getMetaData().getColumnCount(); i++){
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
                     //Перебор колонок
                     row.add(dBconnection.getRs().getString(i));
                 }
@@ -286,7 +290,7 @@ public class Importer {
                     "join public.contract c on c.contract_id = r.contract_id");
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
-                for(int i=1 ; i<=dBconnection.getRs().getMetaData().getColumnCount(); i++){
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
                     //Перебор колонок
                     row.add(dBconnection.getRs().getString(i));
                 }
@@ -298,7 +302,7 @@ public class Importer {
                     "left join public.request r on r.request_id = t.request_id ");
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
-                for(int i=1 ; i<=dBconnection.getRs().getMetaData().getColumnCount(); i++){
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
                     //Перебор колонок
                     row.add(dBconnection.getRs().getString(i));
                 }
@@ -308,15 +312,15 @@ public class Importer {
             dBconnection.query("SELECT stage_type_id FROM public.stage_type ORDER BY stage_type_id");
             while (dBconnection.getRs().next()) {
                 ObservableList<String> row = FXCollections.observableArrayList();
-                for(int i=1 ; i<=dBconnection.getRs().getMetaData().getColumnCount(); i++){
+                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
                     //Перебор колонок
                     row.add(dBconnection.getRs().getString(i));
                 }
                 stageArray.add(row);
             }
 
-        } catch ( Exception e ) {
-            System.err.println( e.getClass().getName()+": "+ e.getMessage() );
+        } catch (Exception e) {
+            System.err.println(e.getClass().getName() + ": " + e.getMessage());
             System.exit(0);
         }
         dBconnection.queryClose();
@@ -328,158 +332,161 @@ public class Importer {
         txtLabel.setText("Производится импорт, пожалуйста подождите");
 
         Task<Integer> task1 = new Task<Integer>() {
-                    @Override
-                    protected Integer call() throws Exception {
+            @Override
+            protected Integer call() throws Exception {
 
-                        try {
-                            writer = new PrintWriter(folder.getAbsolutePath() + "\\" + sdf2.format(new Date()) + "_system_parsing.log", "UTF-8");
-                        } catch (FileNotFoundException e) {
-                            e.printStackTrace();
-                        } catch (UnsupportedEncodingException e) {
-                            e.printStackTrace();
-                        }
+                try {
+                    writer = new PrintWriter(folder.getAbsolutePath() + "\\" + sdf2.format(new Date()) + "_system_parsing.log", "UTF-8");
+                } catch (FileNotFoundException e) {
+                    log.error(e.getMessage());
+                    e.printStackTrace();
+                } catch (UnsupportedEncodingException e) {
+                    log.error(e.getMessage());
+                    e.printStackTrace();
+                }
 
-                        fillComparisonLists();
+                fillComparisonLists();
 
 
+                File[] folderEntries = folder.listFiles();
 
-                        File[] folderEntries = folder.listFiles();
+                double size = folderEntries.length;
+                double counter = 0;
 
-                        double size = folderEntries.length;
-                        double counter = 0;
-
-                        writer.println("[" + new Date(System.currentTimeMillis()) + "] [Процедура считывания данных начата.]");
-                        for (File entry : folderEntries) {
-                            try {
-                                if (entry.isDirectory()) {
-                                    counter +=1;
-                                    updateProgress(counter,size);
-                                    Thread.sleep(20);
-                                    continue;
-                                } else if (entry.getName().substring(entry.getName().lastIndexOf("."), entry.getName().length()).equalsIgnoreCase(".xls")){
-                                    file = entry;
-                                    worksBook.sheetParsingCollection(file);
-                                    writer.println("[" + new Date(System.currentTimeMillis()) + "] [данные файла '"+ entry.getName()+"' считаны в память.]");
-                                    dBconnection.openDB();
-
-                                    dBconnection.getStmt().executeUpdate(
-                                            "INSERT INTO public.sheet (sheet_name, sheet_works_count, status_id) VALUES " +
-                                                    "('"+entry.getName()+"', '"+worksBook.getWorkslist().size()+"', (SELECT status_id FROM public.status s " +
-                                                    "join public.status_type st on st.status_type_id = s.status_type " +
-                                                    "WHERE s.status_name = 'new' AND st.status_type_name = 'incoming_sheets'))");
-
-                                    for (Works work : worksBook.getWorkslist()) {
-
-                                        if (work.getDesignation().equalsIgnoreCase("Админ. деятельность") || work.getDesignation().equalsIgnoreCase("Отпуск")
-                                                || work.getDesignation().equalsIgnoreCase("Больничный")
-                                                || work.getDesignation().equalsIgnoreCase("Обучение") || work.getDesignation().equalsIgnoreCase("IDLE")) {
-                                            userTaskValidated = true;
-                                        } else {
-                                            for (int i = 0; i <= taskArray.size() - 1; i++) {
-                                                if (taskArray.get(i).toString().substring(1, taskArray.get(i).toString().length() - 1).equals(work.getDesignation())) {
-                                                    taskValidated = true;
-                                                    break;
-                                                }
-                                            }
-                                        }
-
-                                        if (taskValidated) {
-                                            for (int i = 0; i <= customerArray.size() - 1; i++) {
-                                                if (customerArray.get(i).toString().substring(1, customerArray.get(i).toString().length() - 1).equals(work.getCustomer())) {
-                                                    customerValidated = true;
-                                                    break;
-                                                }
-                                            }
-                                        }
-
-                                        if (userTaskValidated || ((taskValidated) & (customerValidated))) {
-                                            validStatus = "validated";
-                                        } else {
-                                            validStatus = "invalidated";
-                                            sheetStatus = "incorrect";
-                                        }
-
-                                        dBconnection.getStmt().executeUpdate(
-                                                "INSERT INTO public.parsing_sheet " +
-                                                        "(user_id_number, year, month, work_number, stage, work_name, customer, contract, request, " +
-                                                        "intensity, overtime, work_start_date, work_end_date_pa, work_end_date, note, status_id, sheet_id) " +
-                                                        "VALUES " +
-                                                        "('" + (file.getName().substring(file.getName().lastIndexOf("_") + 1, file.getName().indexOf(" "))) + "', " +
-                                                        "'" + (file.getName().substring(0, file.getName().indexOf("-"))) + "', " +
-                                                        "'" + (file.getName().substring(file.getName().indexOf("-") + 1, file.getName().indexOf("_"))) + "', '" + work.getDesignation().replace("Т","T") + "', '" + work.getStage().replace(" ","") + "', '" + work.getWorkName() + "', '" + work.getCustomer() + "', '" + work.getContract() + "', " +
-                                                        "'" + work.getRequest() + "', '" + work.getIntensity() + "', '" + work.getOvertime() + "', '" + work.getWorkStartDate() + "', '" + work.getWorkEndDatePA() + "', '" + work.getWorkEndDate() + "', " +
-                                                        "'" + work.getNote() + "', (SELECT status_id FROM public.status s " +
-                                                        "join public.status_type st on st.status_type_id = s.status_type " +
-                                                        "WHERE s.status_name = '" + validStatus + "' AND st.status_type_name = 'incoming_works'), " +
-                                                        "(SELECT sheet_id FROM public.sheet WHERE sheet_name = '"+entry.getName()+"'))");
-
-                                        taskValidated = false;
-                                        customerValidated = false;
-                                        userTaskValidated = false;
-                                    }
-                                    if (sheetStatus.equals("incorrect")) {
-                                        dBconnection.getStmt().executeUpdate("UPDATE public.sheet SET status_id = (SELECT status_id FROM public.status s " +
-                                                "join public.status_type st on st.status_type_id = s.status_type " +
-                                                "WHERE s.status_name = '" + sheetStatus + "' AND st.status_type_name = 'incoming_sheets') " +
-                                                "WHERE sheet_id = (SELECT max(sheet_id) FROM public.sheet)");
-                                    }
-                                    dBconnection.getC().commit();
-                                    writer.println("[" + new Date(System.currentTimeMillis()) + "] [данные файла '"+ entry.getName()+"' внесены в базу.]");
-                                    worksBook.clear();
-                                    dBconnection.closeDB();
-                                } else {
-                                    counter +=1;
-                                    updateProgress(counter,size);
-                                    Thread.sleep(20);
-                                    continue;
-                                }
-                            } catch (SQLException e) {
-                                e.printStackTrace();
-                                writer.println("[" + new Date(System.currentTimeMillis()) + "] [ОШИБКА: ошибка ввода в базу данных файла '"+ entry.getName()+"'.]");
-                                taskValidated = false;
-                                customerValidated = false;
-                                userTaskValidated = false;
-                                worksBook.clear();
-                                dBconnection.closeDB();
-                                counter +=1;
-                                updateProgress(counter,size);
-                                Thread.sleep(20);
-                                continue;
-                            } catch (IndexOutOfBoundsException e) {
-                                e.printStackTrace();
-                                writer.println("[" + new Date(System.currentTimeMillis()) + "] [ОШИБКА: Не удается идентифицировать параметры отчета. Ошибка в имени файла '"+ entry.getName()+"'.]");
-                                taskValidated = false;
-                                customerValidated = false;
-                                userTaskValidated = false;
-                                worksBook.clear();
-                                dBconnection.closeDB();
-                                counter +=1;
-                                updateProgress(counter,size);
-                                Thread.sleep(20);
-                                continue;
-                            }
-                            taskArray.clear();
-                            customerArray.clear();
-
-                            counter +=1;
-                            updateProgress(counter,size);
+                writer.println("[" + new Date(System.currentTimeMillis()) + "] [Процедура считывания данных начата.]");
+                for (File entry : folderEntries) {
+                    try {
+                        if (entry.isDirectory()) {
+                            counter += 1;
+                            updateProgress(counter, size);
                             Thread.sleep(20);
-                        }
-                        writer.println("[" + new Date(System.currentTimeMillis()) + "] [Процедура считывания данных завершена.]");
-                        writer.close();
-                        validator.validate();
+                            continue;
+                        } else if (entry.getName().substring(entry.getName().lastIndexOf("."), entry.getName().length()).equalsIgnoreCase(".xls")) {
+                            file = entry;
+                            worksBook.sheetParsingCollection(file);
+                            writer.println("[" + new Date(System.currentTimeMillis()) + "] [данные файла '" + entry.getName() + "' считаны в память.]");
+                            dBconnection.openDB();
 
-                        Platform.runLater(new Runnable() {
+                            dBconnection.getStmt().executeUpdate(
+                                    "INSERT INTO public.sheet (sheet_name, sheet_works_count, status_id) VALUES " +
+                                            "('" + entry.getName() + "', '" + worksBook.getWorkslist().size() + "', (SELECT status_id FROM public.status s " +
+                                            "join public.status_type st on st.status_type_id = s.status_type " +
+                                            "WHERE s.status_name = 'new' AND st.status_type_name = 'incoming_sheets'))");
 
-                            @Override
-                            public void run() {
-                                labelChange();
+                            for (Works work : worksBook.getWorkslist()) {
+
+                                if (work.getDesignation().equalsIgnoreCase("Админ. деятельность") || work.getDesignation().equalsIgnoreCase("Отпуск")
+                                        || work.getDesignation().equalsIgnoreCase("Больничный")
+                                        || work.getDesignation().equalsIgnoreCase("Обучение") || work.getDesignation().equalsIgnoreCase("IDLE")) {
+                                    userTaskValidated = true;
+                                } else {
+                                    for (int i = 0; i <= taskArray.size() - 1; i++) {
+                                        if (taskArray.get(i).toString().substring(1, taskArray.get(i).toString().length() - 1).equals(work.getDesignation())) {
+                                            taskValidated = true;
+                                            break;
+                                        }
+                                    }
+                                }
+
+                                if (taskValidated) {
+                                    for (int i = 0; i <= customerArray.size() - 1; i++) {
+                                        if (customerArray.get(i).toString().substring(1, customerArray.get(i).toString().length() - 1).equals(work.getCustomer())) {
+                                            customerValidated = true;
+                                            break;
+                                        }
+                                    }
+                                }
+
+                                if (userTaskValidated || ((taskValidated) & (customerValidated))) {
+                                    validStatus = "validated";
+                                } else {
+                                    validStatus = "invalidated";
+                                    sheetStatus = "incorrect";
+                                }
+
+                                dBconnection.getStmt().executeUpdate(
+                                        "INSERT INTO public.parsing_sheet " +
+                                                "(user_id_number, year, month, work_number, stage, work_name, customer, contract, request, " +
+                                                "intensity, overtime, work_start_date, work_end_date_pa, work_end_date, note, status_id, sheet_id) " +
+                                                "VALUES " +
+                                                "('" + (file.getName().substring(file.getName().lastIndexOf("_") + 1, file.getName().indexOf(" "))) + "', " +
+                                                "'" + (file.getName().substring(0, file.getName().indexOf("-"))) + "', " +
+                                                "'" + (file.getName().substring(file.getName().indexOf("-") + 1, file.getName().indexOf("_"))) + "', '" + work.getDesignation().replace("Т", "T") + "', '" + work.getStage().replace(" ", "") + "', '" + work.getWorkName() + "', '" + work.getCustomer() + "', '" + work.getContract() + "', " +
+                                                "'" + work.getRequest() + "', '" + work.getIntensity() + "', '" + work.getOvertime() + "', '" + work.getWorkStartDate() + "', '" + work.getWorkEndDatePA() + "', '" + work.getWorkEndDate() + "', " +
+                                                "'" + work.getNote() + "', (SELECT status_id FROM public.status s " +
+                                                "join public.status_type st on st.status_type_id = s.status_type " +
+                                                "WHERE s.status_name = '" + validStatus + "' AND st.status_type_name = 'incoming_works'), " +
+                                                "(SELECT sheet_id FROM public.sheet WHERE sheet_name = '" + entry.getName() + "'))");
+
+                                taskValidated = false;
+                                customerValidated = false;
+                                userTaskValidated = false;
                             }
-                        });
-
-                        worksBook.getWorkslist().clear();
-                        return  0;
+                            if (sheetStatus.equals("incorrect")) {
+                                dBconnection.getStmt().executeUpdate("UPDATE public.sheet SET status_id = (SELECT status_id FROM public.status s " +
+                                        "join public.status_type st on st.status_type_id = s.status_type " +
+                                        "WHERE s.status_name = '" + sheetStatus + "' AND st.status_type_name = 'incoming_sheets') " +
+                                        "WHERE sheet_id = (SELECT max(sheet_id) FROM public.sheet)");
+                            }
+                            dBconnection.getC().commit();
+                            writer.println("[" + new Date(System.currentTimeMillis()) + "] [данные файла '" + entry.getName() + "' внесены в базу.]");
+                            worksBook.clear();
+                            dBconnection.closeDB();
+                        } else {
+                            counter += 1;
+                            updateProgress(counter, size);
+                            Thread.sleep(20);
+                            continue;
+                        }
+                    } catch (SQLException e) {
+                        log.error(e.getMessage());
+                        e.printStackTrace();
+                        writer.println("[" + new Date(System.currentTimeMillis()) + "] [ОШИБКА: ошибка ввода в базу данных файла '" + entry.getName() + "'.]");
+                        taskValidated = false;
+                        customerValidated = false;
+                        userTaskValidated = false;
+                        worksBook.clear();
+                        dBconnection.closeDB();
+                        counter += 1;
+                        updateProgress(counter, size);
+                        Thread.sleep(20);
+                        continue;
+                    } catch (IndexOutOfBoundsException e) {
+                        log.error(e.getMessage());
+                        e.printStackTrace();
+                        writer.println("[" + new Date(System.currentTimeMillis()) + "] [ОШИБКА: Не удается идентифицировать параметры отчета. Ошибка в имени файла '" + entry.getName() + "'.]");
+                        taskValidated = false;
+                        customerValidated = false;
+                        userTaskValidated = false;
+                        worksBook.clear();
+                        dBconnection.closeDB();
+                        counter += 1;
+                        updateProgress(counter, size);
+                        Thread.sleep(20);
+                        continue;
                     }
+                    taskArray.clear();
+                    customerArray.clear();
+
+                    counter += 1;
+                    updateProgress(counter, size);
+                    Thread.sleep(20);
+                }
+                writer.println("[" + new Date(System.currentTimeMillis()) + "] [Процедура считывания данных завершена.]");
+                writer.close();
+                validator.validate();
+
+                Platform.runLater(new Runnable() {
+
+                    @Override
+                    public void run() {
+                        labelChange();
+                    }
+                });
+
+                worksBook.getWorkslist().clear();
+                return 0;
+            }
         };
 
         pgBar.progressProperty().bind(task1.progressProperty());

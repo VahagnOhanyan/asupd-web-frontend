@@ -34,10 +34,9 @@ spring:
     #sql: TRACE
 logging:
   level:
-    root: error
+    root: info
   logback:
     rolling policy:
-      file-name-pattern: logs/%d{yyyy-MM}/app.%d{yyyy-MM-dd}.%i.log
       max-file-size: 100MB
       total-size-cap: 10GB
       max-history: 10

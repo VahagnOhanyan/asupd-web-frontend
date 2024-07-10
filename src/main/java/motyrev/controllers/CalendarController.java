@@ -13,6 +13,7 @@ import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.custom.CalendarCell;
 import motyrev.code.DBconnection;
 import motyrev.domain.CalendarEntity;
@@ -29,6 +30,7 @@ import java.time.LocalDate;
 import java.util.*;
 
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("calendar.fxml")
@@ -68,6 +70,7 @@ public class CalendarController implements Controller {
 
     @FXML
     private void initialize() {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         stage = new Stage();
         stage.setScene(new Scene(calendarPane));
         stage.setMinHeight(100);

@@ -14,6 +14,7 @@ import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import motyrev.domain.*;
 import motyrev.repo.RequestRepository;
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("techActLink.fxml")
@@ -156,6 +158,7 @@ public class TechActLinkController implements Controller {
     }
 
     public void saveData(ActionEvent actionEvent) {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
 
         if (taskView.getTargetItems().size() != 0) {
 
@@ -222,6 +225,7 @@ public class TechActLinkController implements Controller {
          /*   errorAlert.setTitle("Ошибка data");
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         if (type.equals("target")) {

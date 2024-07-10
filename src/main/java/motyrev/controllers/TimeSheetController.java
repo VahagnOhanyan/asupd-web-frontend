@@ -20,6 +20,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.Callback;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.*;
 import motyrev.code.custom.*;
 /*import motyrev.code.custom.table.FixedTableCell;*/
@@ -49,6 +50,7 @@ import static javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY;
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 import static motyrev.controllers.AlertController.AlertType.INFO;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @Scope("prototype")
@@ -650,6 +652,7 @@ public class TimeSheetController implements Controller {
                     "' and monthyear= '" + sdf6.format(date.getTime()) + "'");
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         } finally {
             dBconnection.queryClose();
@@ -857,6 +860,7 @@ public class TimeSheetController implements Controller {
                             "' AND u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "'))");
             dBconnection.getC().commit();
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         dBconnection.closeDB();
@@ -885,6 +889,7 @@ public class TimeSheetController implements Controller {
                             "' AND u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "'))");
             dBconnection.getC().commit();
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         dBconnection.closeDB();
@@ -925,6 +930,7 @@ public class TimeSheetController implements Controller {
                             "' AND u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "'))");
             dBconnection.getC().commit();
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         dBconnection.closeDB();
@@ -953,6 +959,7 @@ public class TimeSheetController implements Controller {
                             "' AND u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "'))");
             dBconnection.getC().commit();
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         dBconnection.closeDB();
@@ -993,6 +1000,7 @@ public class TimeSheetController implements Controller {
                             "' AND u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "'))");
             dBconnection.getC().commit();
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         dBconnection.closeDB();
@@ -1021,6 +1029,7 @@ public class TimeSheetController implements Controller {
                             "' AND u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "'))");
             dBconnection.getC().commit();
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         dBconnection.closeDB();
@@ -1212,6 +1221,7 @@ public class TimeSheetController implements Controller {
                     dBconnection.getC().commit();
                 }
             } catch (SQLException e) {
+                log.error(e.getMessage());
                 e.printStackTrace();
             }
 
@@ -1238,6 +1248,7 @@ public class TimeSheetController implements Controller {
 
                 dBconnection.getC().commit();
             } catch (SQLException e) {
+                log.error(e.getMessage());
                 e.printStackTrace();
             }
         } else {
@@ -1258,6 +1269,7 @@ public class TimeSheetController implements Controller {
                     dBconnection.getC().commit();
                 }
             } catch (SQLException e) {
+                log.error(e.getMessage());
                 e.printStackTrace();
             }
 
@@ -1280,6 +1292,7 @@ public class TimeSheetController implements Controller {
 
                 dBconnection.getC().commit();
             } catch (SQLException e) {
+                log.error(e.getMessage());
                 e.printStackTrace();
             }
         }
@@ -1407,6 +1420,7 @@ public class TimeSheetController implements Controller {
                 fillDiffView();
             } catch (Exception e) {
                 setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+                log.error(e.getMessage());
                 e.printStackTrace();
             }
         }
@@ -1439,6 +1453,7 @@ public class TimeSheetController implements Controller {
                 procEndColWidth = props.getProperty("proc_end_col_width");
             }
         } catch (IOException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
 
@@ -1775,8 +1790,10 @@ public class TimeSheetController implements Controller {
             properties.store(fileOut, "Tabel Perspective");
             fileOut.close();
         } catch (FileNotFoundException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         } catch (IOException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
     }
@@ -1834,6 +1851,7 @@ public class TimeSheetController implements Controller {
 
                 fillCurrentTimeSheet();
             } catch (SQLException e) {
+                log.error(e.getMessage());
                 e.printStackTrace();
             }
         } else {
@@ -2031,6 +2049,7 @@ public class TimeSheetController implements Controller {
             System.out.println("Метод завершен, база закрыта: " + sdf3.format(new Date()));
         } catch (Exception e) {
             setAlertStage("Ошибка базы даннных", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
     }
@@ -2296,6 +2315,7 @@ public class TimeSheetController implements Controller {
                     dBconnection.closeDB();
                 }
             } catch (SQLException e) {
+                log.error(e.getMessage());
                 e.printStackTrace();
             }
         } else {
@@ -2343,6 +2363,7 @@ public class TimeSheetController implements Controller {
                     dBconnection.closeDB();
                 }
             } catch (SQLException e) {
+                log.error(e.getMessage());
                 e.printStackTrace();
             }
         }
@@ -2431,6 +2452,7 @@ public class TimeSheetController implements Controller {
           /*  errorAlert.setTitle("Ошибка data");
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return ret;
@@ -2453,6 +2475,7 @@ public class TimeSheetController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataSelect;
@@ -2475,6 +2498,7 @@ public class TimeSheetController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return specData;
@@ -2570,6 +2594,7 @@ public class TimeSheetController implements Controller {
             dBconnection.getStmt().executeUpdate("DELETE FROM public.timesheet_view WHERE edit_user = '" + MainController.who + "'");
             dBconnection.getC().commit();
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         dBconnection.closeDB();

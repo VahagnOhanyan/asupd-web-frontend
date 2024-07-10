@@ -13,6 +13,7 @@ import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import lombok.val;
 import motyrev.domain.OnecEntity;
 import motyrev.domain.OnecIdEntity;
@@ -37,6 +38,7 @@ import java.util.stream.Collectors;
 import static motyrev.controllers.AlertController.AlertType.ERROR;
 import static motyrev.controllers.AlertController.AlertType.INFO;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("importOneCReport.fxml")
@@ -195,6 +197,7 @@ public class ImportOneCReportController implements Controller {
 
         } catch (Exception e) {
             setAlertStage("Ошибка", null, "Проверьте корректность значений в файле", ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         import1C.setDisable(true);

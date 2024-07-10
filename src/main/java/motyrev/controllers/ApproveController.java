@@ -16,6 +16,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.Callback;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
@@ -25,6 +26,7 @@ import java.util.ArrayList;
 import static javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY;
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("approveHistory.fxml")
@@ -163,6 +165,7 @@ public class ApproveController implements Controller {
 
             approveView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
         } catch (Exception e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         dBconnection.closeDB();

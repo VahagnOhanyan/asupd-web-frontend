@@ -13,6 +13,8 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.main.Main;
 import motyrev.code.custom.ToggleSwitchCustom;
 import motyrev.code.auth.UserAuthDetails;
@@ -40,6 +42,7 @@ import java.util.stream.Collectors;
 import static motyrev.controllers.AlertController.AlertType.ERROR;
 import static motyrev.controllers.AlertController.AlertType.INFO;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("auth.fxml")
@@ -97,7 +100,7 @@ public class AuthController {
                 fldLogin.setText(props.getProperty("user_login"));
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            log.error(e.getMessage());
         }
     }
 
@@ -130,6 +133,7 @@ public class AuthController {
             try {
                 propDir.mkdirs();
             } catch (SecurityException se) {
+                log.error(se.getMessage());
                 se.printStackTrace();
             }
         }
@@ -143,8 +147,10 @@ public class AuthController {
             properties.store(fileOut, "Autologin");
             fileOut.close();
         } catch (FileNotFoundException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         } catch (IOException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
     }
@@ -229,6 +235,7 @@ public class AuthController {
             user.ifPresent(userEntity -> {
                 ContextController.who = userEntity.getUserFullname();
                 ContextController.who_id = userEntity.getUserId();
+                ContextController.who_id_number = userEntity.getUserIdNumber();
             });
             user.ifPresent(userEntity -> ContextController.userIdNumber = userEntity.getUserIdNumber());
 
@@ -257,6 +264,7 @@ public class AuthController {
     }
 
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+        log.error(content);
         alertController.show(title, header, content, type, expContent);
     }
 

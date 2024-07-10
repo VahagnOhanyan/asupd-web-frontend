@@ -23,6 +23,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.Callback;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import motyrev.code.custom.DateEditingCell;
 import motyrev.code.custom.ToggleSwitchCustom;
@@ -46,6 +47,7 @@ import java.util.*;
 
 import static javafx.scene.control.TableView.*;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @Scope("prototype")
@@ -505,7 +507,8 @@ public class TaskViewController implements Controller {
             }
 
         } catch (IOException e) {
-            e.printStackTrace();
+           log.error(e.getMessage());
+e.printStackTrace();
         }*/
 
         dBconnection.openDB();
@@ -833,6 +836,7 @@ public class TaskViewController implements Controller {
                 data.add(row);
             }
         } catch (Exception e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
 
@@ -2595,8 +2599,10 @@ public class TaskViewController implements Controller {
             properties.store(fileOut, "Tabel Perspective");
             fileOut.close();
         } catch (FileNotFoundException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         } catch (IOException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
     }
@@ -2639,6 +2645,7 @@ public class TaskViewController implements Controller {
             }
             dBconnection.getC().commit();
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         dBconnection.closeDB();
@@ -2744,6 +2751,7 @@ public class TaskViewController implements Controller {
          /*   errorAlert.setTitle("Ошибка data");
             errorAlert.setContentText(e.getMessage());
             errorAlert.showAndWait();*/
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataSelect;
@@ -2779,6 +2787,7 @@ public class TaskViewController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return specData;

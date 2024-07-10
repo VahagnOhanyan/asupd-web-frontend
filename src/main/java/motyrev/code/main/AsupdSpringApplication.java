@@ -12,6 +12,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
 @SpringBootApplication
 @ComponentScan(basePackages = "motyrev")
 @EnableJpaRepositories(basePackages = "motyrev.repo")
@@ -23,13 +26,9 @@ public class AsupdSpringApplication {
 
     public static void main(String[] args) {
         if (os.contains("mac")) {
-            System.out.println("userProfileMac");
-            System.out.println(userProfileMac);
-            System.setProperty("logging.file.name", userProfileMac + "/logs/app.log");
+            System.setProperty("logging.file.name", userProfileMac + "/logs/" + LocalDateTime.now() + ".log");
         } else if (os.contains("win")) {
-            System.out.println("userprofile");
-            System.out.println(userprofile);
-            System.setProperty("logging.file.name", userprofile + "/logs/app.log");
+            System.setProperty("logging.file.name", userprofile + "/logs/" + LocalDateTime.now() + ".log");
         }
 
         Application.launch(Main.class, args);

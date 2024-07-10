@@ -12,6 +12,7 @@ import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Component;
 import java.sql.SQLException;
 import java.util.ArrayList;
 
+@Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("site.fxml")
@@ -111,6 +113,7 @@ public class SiteController implements Controller {
     }
 
     public void saveData(ActionEvent actionEvent) {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         dBconnection.openDB();
         try {
             if (addBtn.getText().equals("Добавить")) {
@@ -132,6 +135,7 @@ public class SiteController implements Controller {
             }
             dBconnection.getC().commit();
         } catch (SQLException e) {
+            log.error(e.getMessage());
             e.printStackTrace();
             setAlertStage("Ошибка", "", "При внесении данных о площадке произошла ошибка, данные уже есть в базе", AlertController.AlertType.ERROR, null);
             return;
@@ -157,6 +161,7 @@ public class SiteController implements Controller {
             dBconnection.closeDB();
         } catch (Exception e) {
             setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            log.error(e.getMessage());
             e.printStackTrace();
         }
         return dataSelect;

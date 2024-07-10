@@ -15,6 +15,7 @@ package motyrev.code.auth;
 
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import motyrev.code.auth.UserAuthDetails;
 import motyrev.domain.UserInfoEntity;
 import motyrev.repo.UserInfoRepository;
@@ -33,6 +34,7 @@ import java.util.stream.Collectors;
 /**
  * todo Document type UserDetailsService
  */
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class UserAuthDetailsService implements UserDetailsService {

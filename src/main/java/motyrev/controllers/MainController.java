@@ -1769,6 +1769,7 @@ public class MainController {
                     case "Заявки":
                         if (role.equalsIgnoreCase("Super_user") || role.equalsIgnoreCase("Admin") || role.equalsIgnoreCase("АУП")) {
                             sql = "SELECT r.request_id, cr.customer_name, ct.contract_number, r.request_number, r.request_description, " +
+                                    "sum(rv.task_tz_intensity) as task_tz_intensity, sum(rv.sum) as intensity, " +
                                     "(CASE WHEN min(s.status_hierarchy) = 1 THEN 'в ожидании' " +
                                     "WHEN min(s.status_hierarchy) = 2 THEN 'в работе' " +
                                     "WHEN min(s.status_hierarchy) = 3 THEN 'выполнено' " +
@@ -1791,7 +1792,8 @@ public class MainController {
                                     "left join public.task t on t.request_id = r.request_id " +
                                     "left join public.status s on s.status_id = t.status_id " +
                                     "left join public.request_approve ra on ra.request_id = r.request_id " +
-                                    "GROUP BY r.request_id, cr.customer_name, ct.contract_number, r.request_number, r.request_description, ra.mp_create, ra.aup_approve, ra.customer_approve " +
+                                    "left join public.request_view rv on t.task_number = rv.task_number " +
+                                    "GROUP BY r.request_id, cr.customer_name, ct.contract_number, r.request_number, ra.mp_create, ra.aup_approve, ra.customer_approve " +
                                     "ORDER BY cr.customer_name, ct.contract_number, r.request_number";
                         } else if (role.equalsIgnoreCase("Менеджер проекта")) {
                             sql = "SELECT r.request_id, cr.customer_name, ct.contract_number, r.request_number, r.request_description, " +
@@ -1939,11 +1941,11 @@ public class MainController {
                                         "WHERE user_fullname != 'super_user' " +
                                         "ORDER BY user_fullname";
                             } else {
-                               /* sql = "SELECT user_id_number, user_fullname, site_name, user_role_name, percentage, \"Итого\", \"В\", \"НО\", \"МП\",\n" +
+                                sql = "SELECT user_id_number, user_fullname, site_name, user_role_name, percentage, \"Итого\", \"В\", \"НО\", \"МП\",\n" +
                                         "             day1, day2, day3, day4, day5, day6, day7, day8, day9, day10, day11, day12, day13, day14,\n" + "             day15, day16, day17, day18, day19, day20, day21, day22, day23, day24, day25, day26, day27, day28, day29,\n" +
                                         "             day30, day31 FROM my_timesheet_detailed_super_user " +
-                                        "WHERE daily_work_date = '" + sdf2.format(date.getTime()) + "'";*/
-                                sql = "SELECT * FROM crosstab(" +
+                                        "WHERE daily_work_date = '" + sdf2.format(date.getTime()) + "'";
+                                /*sql = "SELECT * FROM crosstab(" +
                                         "'SELECT u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name, ''percentage'', ''Итого'', ''В'',''НО'',''МП'',dw.day_num, sum(dw.daily_intensity) " +
                                         "FROM " +
                                         "public.user u " +
@@ -1963,7 +1965,7 @@ public class MainController {
                                         "day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric, " +
                                         "day16 numeric, day17 numeric, day18 numeric, day19 numeric, day20 numeric, " +
                                         "day21 numeric, day22 numeric, day23 numeric, day24 numeric, day25 numeric, " +
-                                        "day26 numeric, day27 numeric, day28 numeric, day29 numeric, day30 numeric, day31 numeric)";
+                                        "day26 numeric, day27 numeric, day28 numeric, day29 numeric, day30 numeric, day31 numeric)";*/
                             }
                         } else if (role.equalsIgnoreCase("АУП")) {
                             if (!inDetails.isSelected()) {

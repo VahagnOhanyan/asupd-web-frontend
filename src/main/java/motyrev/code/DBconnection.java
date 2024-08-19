@@ -63,6 +63,7 @@ public class DBconnection {
 
     public void serviceQuery(String sql) {
         try {
+            System.out.println(sql);
             serviceRs = serviceStmt.executeQuery(sql);
         } catch (SQLException e) {
             log.error(e.getMessage());

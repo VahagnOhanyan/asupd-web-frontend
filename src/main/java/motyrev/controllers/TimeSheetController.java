@@ -1,6 +1,7 @@
 package motyrev.controllers;
 
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
@@ -11,6 +12,8 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.paint.Color;
@@ -24,13 +27,10 @@ import lombok.extern.slf4j.Slf4j;
 import motyrev.code.*;
 import motyrev.code.custom.*;
 /*import motyrev.code.custom.table.FixedTableCell;*/
-import motyrev.domain.CalendarEntity;
-import motyrev.domain.UserEntity;
-import motyrev.domain.YearsRangeEntity;
+import motyrev.domain.*;
 import motyrev.interfaces.impls.CollectionTimeSheet;
 import motyrev.objects.TimeSheet;
-import motyrev.repo.CalendarRepository;
-import motyrev.repo.YearsRangeRepository;
+import motyrev.repo.*;
 import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
@@ -40,9 +40,12 @@ import org.springframework.stereotype.Component;
 import java.io.*;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -56,6 +59,14 @@ import static motyrev.controllers.AlertController.AlertType.INFO;
 @Scope("prototype")
 @FxmlView("timeSheet.fxml")
 public class TimeSheetController implements Controller {
+    private final TimesheetTaskViewRepository timesheetTaskViewRepository;
+    private final ViewTimesheetTaskIntensityRepository viewTimesheetTaskIntensityRepository;
+    private final StageTypeRepository stageTypeRepository;
+    private final StageRepository stageRepository;
+    private final StageNoteRepository stageNoteRepository;
+    private final StageDailyRepository stageDailyRepository;
+    private final UserRepository userRepository;
+    private final DailyWorkRepository dailyWorkRepository;
     @FXML
     public Group diffBox;
 
@@ -67,6 +78,7 @@ public class TimeSheetController implements Controller {
     public ToggleSwitchCustom fixColumns;
     @FXML
     public ScrollBar scrollBar;
+
     @FXML
     private Button reportTimeSheet;
     @FXML
@@ -99,6 +111,8 @@ public class TimeSheetController implements Controller {
     private Button btnShow;
     @FXML
     private Button btnTask;
+    @FXML
+    public Button replaceBtn;
     @FXML
     private TextArea noteTxt;
     @FXML
@@ -145,7 +159,8 @@ public class TimeSheetController implements Controller {
     private String procStartColWidth = "";
     private String dayColWidth = "";
     private String procEndColWidth = "";
-
+    String prevTask = "";
+    String prevStage = "";
     private final FxWeaver fxWeaver;
     String userprofile = System.getenv("USERPROFILE");
 
@@ -164,7 +179,7 @@ public class TimeSheetController implements Controller {
     private final DBconnection dBconnection;
     private final CalendarController calendarController;
     private final CalendarRepository calendarRepository;
-
+    private final TaskRepository taskRepository;
     private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
     private ObservableList<ObservableList> specData = FXCollections.observableArrayList();
     private ObservableList<ObservableList> data = FXCollections.observableArrayList();
@@ -176,6 +191,7 @@ public class TimeSheetController implements Controller {
     private ApproveController approveHistoryController;
     private TaskPaneController taskPaneController;
 
+
     private final DialogController dialogController;
 
     String[] stages = {"Работы по бэк-офису", "Отпуск", "Больничный", "Обучение", "IDLE", "", "Отпуск без сохранения з/п"};
@@ -183,7 +199,7 @@ public class TimeSheetController implements Controller {
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
-
+    int columnIndex;
     private boolean result = false;
 
     private FxControllerAndView<DialogController, Node> dialog;
@@ -207,6 +223,17 @@ public class TimeSheetController implements Controller {
         FxmlViewAccessController.resolveAccess(anchorPane, null, true);
         noteTxt.setWrapText(true);
         noteTxt2.setWrapText(true);
+        replaceBtn.setStyle(null);
+        InputStream image = null;
+        try {
+            image = this.getClass().getResource("/images/replace-icon.png").openStream();
+            Image replaceIcon = new Image(image);
+            image.close();
+            replaceBtn.setGraphic(new ImageView(replaceIcon));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
 
         fixColumns.setOnMouseClicked(e -> {
             fixColumns.switchButton();
@@ -444,6 +471,20 @@ public class TimeSheetController implements Controller {
             fixedTimeSheetView.scrollTo(newValue.intValue());
             timeSheetView.scrollTo(newValue.intValue());
         });
+
+
+        timeSheetView.getSelectionModel().getSelectedCells().addListener((ListChangeListener<TablePosition>) change -> {
+            while (change.next()) {
+                if (change.wasAdded()) {
+                    for (TablePosition<?, ?> position : change.getAddedSubList()) {
+                        columnIndex = position.getColumn();
+                        System.out.println("Selected Column Index: " + columnIndex);
+                    }
+                }
+            }
+        });
+
+
     }
 
     public void show(ArrayList<Object> history, int backCount, String title, String s, GregorianCalendar date) {
@@ -455,6 +496,7 @@ public class TimeSheetController implements Controller {
         if (history != null) {
             history.add(history.size() - backCount + 1, this);
         }
+
         System.out.println("-------------");
         System.out.println("history: " + history);
         System.out.println("backCount: " + backCount);
@@ -498,20 +540,27 @@ public class TimeSheetController implements Controller {
         fxWeaver.loadController(TaskPaneController.class).show(history, backCount, "Выбор задачи", user, this);
     }
 
-    private void editState() {
-        editTimeSheet.setText("Редактировать");
-        editTimeSheet.setTextFill(Color.BLACK);
-        taskBox.setDisable(true);
+    private void replaceState() {
+        addBtn.setText("Добавить");
+        replaceBtn.setDisable(true);
         taskBox.getSelectionModel().clearSelection();
         taskBox.getItems().clear();
-        btnTask.setDisable(true);
-        stageBox.setDisable(true);
         stageBox.getSelectionModel().clearSelection();
         stageBox.getItems().clear();
-        noteTxt.setDisable(true);
         noteTxt.clear();
+
+    }
+
+    private void editState() {
+        replaceState();
+        editTimeSheet.setText("Редактировать");
+        editTimeSheet.setTextFill(Color.BLACK);
         timeSheetView.setEditable(false);
         fixedTimeSheetView.setEditable(false);
+        noteTxt.setDisable(true);
+        btnTask.setDisable(true);
+        stageBox.setDisable(true);
+        taskBox.setDisable(true);
     }
 
     public void initTimeSheet(String user, Calendar calendar) {
@@ -1110,6 +1159,9 @@ public class TimeSheetController implements Controller {
 
     public void allowEdit(ActionEvent actionEvent) throws SQLException {
         if (editTimeSheet.getText().equalsIgnoreCase("редактировать")) {
+            if (columnIndex == 0 && !timeSheetView.getSelectionModel().getSelectedItem().equals("")) {
+                replaceBtn.setDisable(false);
+            }
             dBconnection.openDB();
             dBconnection.query("SELECT tv.timesheet_view_id, tv.edit_user, date_trunc('second', tv.edit_start) FROM public.timesheet_view tv " +
                     "join public.user u on u.user_id = tv.user_id " +
@@ -1137,12 +1189,11 @@ public class TimeSheetController implements Controller {
                 timeSheetView.setEditable(true);
                 fixedTimeSheetView.setEditable(true);
                 taskBox.getItems().add("[Не проектная]");
-                taskBox.getItems().addAll(data("SELECT task_number FROM public.task t " +
-                        "join public.task_executor te on te.task_id = t.task_id " +
-                        "join public.user u on u.user_id = te.user_id " +
-                        "join public.status s on s.status_id = t.status_id " +
+                List<String> taskBoxItems = timesheetTaskViewRepository.findByUserIdNumberAndStatusName(user.substring(0, user.indexOf(",")), "утверждено").stream().map(TimesheetTaskViewEntity::getTaskNumber).collect(Collectors.toList());
+                taskBox.getItems().addAll(taskBoxItems);
+               /* taskBox.getItems().addAll(data("SELECT task_number FROM timesheet_task_view " +
                         "WHERE u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "' AND s.status_name != 'утверждено' " +
-                        "ORDER BY task_number"));
+                        "ORDER BY task_number"));*/
                 taskBox.setDisable(false);
                 btnTask.setDisable(false);
                 taskBox.getSelectionModel().select(0);
@@ -1162,7 +1213,8 @@ public class TimeSheetController implements Controller {
             dBconnection.getStmt().executeUpdate("DELETE FROM public.timesheet_view WHERE edit_user = '" + MainController.who + "'");
             dBconnection.getC().commit();
             dBconnection.closeDB();
-
+            replaceBtn.setDisable(true);
+            addBtn.setText("Добавить");
             editTimeSheet.setTextFill(Color.BLACK);
             editTimeSheet.setText("Редактировать");
             taskBox.getSelectionModel().select(0);
@@ -1184,129 +1236,212 @@ public class TimeSheetController implements Controller {
         data3.clear();
     }
 
+    public void replaceTimeSheet() {
+        replaceBtn.setStyle(null);
+        String t = addBtn.getText().equals("Добавить") ? "Заменить" : "Добавить";
+        addBtn.setText(t);
+        if (t.equals("Добавить")) {
+            replaceBtn.setStyle(null);
+            replaceState();
+        } else {
+            replaceBtn.setStyle("-fx-background-color: lightblue;");
+        }
+    }
+
     public void addTimeSheet() {
-        removeSum();
-        addBtn.setDisable(true);
-        noteTxt.setDisable(true);
+        if (addBtn.getText().equals("Заменить")) {
+            int pst = stageTypeRepository.findByStageTypeName(prevStage).getStageTypeId();
+            setDialogStage("", "", "Вы действительно хотите заменить задачу?", DialogController.DialogType.QUESTION);
+            if (DialogController.result.equals("confirm")) {
+                String u = user.substring(0, user.indexOf(","));
+                Optional<UserEntity> userEntity = userRepository.findByUserIdNumber(u);
 
-        TimeSheet timeSheet = new TimeSheet();
-        String task = taskBox.getSelectionModel().getSelectedItem().toString().replaceFirst("\\[", "");
-        StringBuilder sb = new StringBuilder();
-        String reverse = new StringBuilder().append(task).reverse().toString();
-        task = reverse.replaceFirst("\\]", "");
-        task = new StringBuilder().append(task).reverse().toString();
-        timeSheet.setWork_num(task);
-        timeSheet.setWork_stage(stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", ""));
-        timeSheet.setWork_note(noteTxt.getText());
+                if (userEntity.isPresent()) {
 
-        dBconnection.openDB();
-        System.out.println("task");
-        System.out.println(task);
-        if (task.equals("Не проектная")) {
-            try {
-                dBconnection.query("SELECT user_stage_id from public.user_stage us " +
-                        "join public.user u on u.user_id = us.user_id " +
-                        "join public.user_stage_type ust on ust.user_stage_type_id = us.user_stage_type_id " +
-                        "WHERE u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "' " +
-                        "AND ust.user_stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "'");
-                if (!dBconnection.getRs().next()) {
-                    dBconnection.getStmt().execute("INSERT INTO public.user_stage (user_id, user_stage_type_id, user_stage_note) " +
-                            "WITH t1 AS (SELECT user_id from public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "'), " +
-                            "t2 AS (SELECT user_stage_type_id FROM public.user_stage_type WHERE user_stage_type_name = '" +
-                            stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "') " +
-                            "SELECT t1.user_id, t2.user_stage_type_id, '" + noteTxt.getText() + "' " +
-                            "FROM t1, t2");
+                    LocalDate ds = LocalDate.parse(sdf2.format(date.getTime()) + "-01");
+                    LocalDate de = LocalDate.parse(sdf2.format(date.getTime()) + "-" + checkMaximux());
+                    List<ViewTimesheetTaskIntensityEntity> dataList = viewTimesheetTaskIntensityRepository.findByUserIdNumberIgnoreCaseAndTaskNumberIgnoreCaseAndDailyWorkDateBetween(u, prevTask, ds, de).stream().filter(v -> v.getStageTypeId() == pst).collect(Collectors.toList());
+                    for (ViewTimesheetTaskIntensityEntity v : dataList) {
+                        Optional<StageEntity> stageEntityOpt = stageRepository.findById(v.getStageId());
+                        if (stageEntityOpt.isPresent()) {
+                            System.out.println("exists");
+                            Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskBox.getValue().toString());
+                            if (task.isPresent()) {
+                                StageTypeEntity st = stageTypeRepository.findByStageTypeName(stageBox.getValue().toString().replace("[", "").replace("]", ""));
+                                StageEntity stageNew = new StageEntity();
+                                stageNew.setStageNote(noteTxt.getText());
+                                stageNew.setStageTypeId(st);
+                                stageNew.setTaskId(task.get());
+                                stageRepository.save(stageNew);
+                                System.out.println("stage saved: " + stageNew.getStageId());
+                                Optional<StageEntity> stageOpt = stageRepository.findById(v.getStageId());
+                                if (stageOpt.isPresent()) {
+                                    System.out.println("stage replaced: " + v.getStageId());
+                                    List<Integer> stageNoteToRemove = stageNoteRepository.findByUserIdAndStageId(userEntity.get(), stageOpt.get()).stream().map(StageNoteEntity::getStageNoteId).collect(Collectors.toList());
+                                    for (Integer stn : stageNoteToRemove) {
+                                        stageNoteRepository.deleteById(stn);
+                                        System.out.println("deleted stage note: " + stn);
+                                    }
+                                    StageNoteEntity stageNoteEntity = new StageNoteEntity();
+                                    stageNoteEntity.setStageNoteText(noteTxt.getText());
+                                    Timestamp timestamp = Timestamp.valueOf(LocalDateTime.now());
+                                    stageNoteEntity.setStageNoteDate(timestamp);
+                                    stageNoteEntity.setStageId(stageNew);
+                                    stageNoteEntity.setUserId(userEntity.get());
+                                    stageNoteRepository.save(stageNoteEntity);
+                                    System.out.println("new stage note: " + stageNoteEntity.getStageNoteId());
+                                    List<StageDailyEntity> stdList = stageDailyRepository.findByStageId(stageEntityOpt.get());
+                                    stdList = stdList.stream()
+                                            .filter(s -> (s.getDailyWorkId().getDailyWorkDate().toLocalDate().isAfter(ds) || s.getDailyWorkId().getDailyWorkDate().toLocalDate().isEqual(ds))
+                                                    && (s.getDailyWorkId().getDailyWorkDate().toLocalDate().isBefore(de) || s.getDailyWorkId().getDailyWorkDate().toLocalDate().isEqual(de))
+                                                    && s.getDailyWorkId().getUserId().getUserIdNumber().equals(u)).collect(Collectors.toList());
+                                    for (StageDailyEntity stageDailyEntity : stdList) {
+                                        stageDailyRepository.updateStageIdByStageDailyId(stageNew, stageDailyEntity.getStageDailyId());
+                                        System.out.println("updated stage daily: " + stageNew.getStageId());
+                                    }
 
-                    System.out.println("В первый заход");
-                    dBconnection.getC().commit();
+
+                                }
+
+
+                            }
+
+
+                        }
+
+                    }
                 }
-            } catch (SQLException e) {
-                log.error(e.getMessage());
-                e.printStackTrace();
-            }
-
-            try {
-                dBconnection.getStmt().execute("UPDATE public.user_stage SET user_stage_note = '" + noteTxt.getText() + "' " +
-                        "WHERE user_stage_id = (SELECT user_stage_id FROM public.user_stage s " +
-                        "join public.user u on u.user_id = s.user_id " +
-                        "join public.user_stage_type st on st.user_stage_type_id = s.user_stage_type_id " +
-                        "WHERE u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "' AND " +
-                        "st.user_stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "')");
-
-                dBconnection.getStmt()
-                        .execute("INSERT INTO public.user_stage_note (user_stage_note_date, user_stage_note_text, user_stage_id, user_id) VALUES " +
-                                "(current_timestamp, '" + noteTxt.getText() + "', (SELECT user_stage_id FROM public.user_stage s " +
-                                "join public.user u on u.user_id = s.user_id " +
-                                "join public.user_stage_type st on st.user_stage_type_id = s.user_stage_type_id " +
-                                "WHERE u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "' AND " +
-                                "st.user_stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") +
-                                "'), " +
-                                "(SELECT user_id FROM public.user " +
-                                "WHERE user_fullname = '" + MainController.who + "'))");
-
-                System.out.println("Во второй заход");
-
-                dBconnection.getC().commit();
-            } catch (SQLException e) {
-                log.error(e.getMessage());
-                e.printStackTrace();
+                formClear();
+                addData(date);
+            } else {
+                addBtn.setText("Добавить");
+                replaceBtn.setDisable(true);
+                replaceState();
             }
         } else {
-            try {
-                dBconnection.query("SELECT stage_id from public.stage s " +
-                        "join public.task t on t.task_id = s.task_id " +
-                        "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                        "WHERE t.task_number = '" + task + "' " +
-                        "AND st.stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "'");
-                if (!dBconnection.getRs().next()) {
-                    dBconnection.getStmt().execute("INSERT INTO public.stage (task_id, stage_type_id, stage_note) " +
-                            "WITH t1 AS (SELECT task_id from public.task WHERE task_number = '" +
-                            task + "'), " +
-                            "t2 AS (SELECT stage_type_id FROM public.stage_type WHERE stage_type_name = '" +
-                            stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "') " +
-                            "SELECT t1.task_id, t2.stage_type_id, '" + noteTxt.getText() + "' " +
-                            "FROM t1, t2");
-                    dBconnection.getC().commit();
+            removeSum();
+            addBtn.setDisable(true);
+            noteTxt.setDisable(true);
+
+            TimeSheet timeSheet = new TimeSheet();
+            String task = taskBox.getSelectionModel().getSelectedItem().toString().replaceFirst("\\[", "");
+            StringBuilder sb = new StringBuilder();
+            String reverse = new StringBuilder().append(task).reverse().toString();
+            task = reverse.replaceFirst("\\]", "");
+            task = new StringBuilder().append(task).reverse().toString();
+            timeSheet.setWork_num(task);
+            timeSheet.setWork_stage(stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", ""));
+            timeSheet.setWork_note(noteTxt.getText());
+
+            dBconnection.openDB();
+            System.out.println("task");
+            System.out.println(task);
+            if (task.equals("Не проектная")) {
+                try {
+                    dBconnection.query("SELECT user_stage_id from public.user_stage us " +
+                            "join public.user u on u.user_id = us.user_id " +
+                            "join public.user_stage_type ust on ust.user_stage_type_id = us.user_stage_type_id " +
+                            "WHERE u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "' " +
+                            "AND ust.user_stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "'");
+                    if (!dBconnection.getRs().next()) {
+                        dBconnection.getStmt().execute("INSERT INTO public.user_stage (user_id, user_stage_type_id, user_stage_note) " +
+                                "WITH t1 AS (SELECT user_id from public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "'), " +
+                                "t2 AS (SELECT user_stage_type_id FROM public.user_stage_type WHERE user_stage_type_name = '" +
+                                stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "') " +
+                                "SELECT t1.user_id, t2.user_stage_type_id, '" + noteTxt.getText() + "' " +
+                                "FROM t1, t2");
+
+                        System.out.println("В первый заход");
+                        dBconnection.getC().commit();
+                    }
+                } catch (SQLException e) {
+                    log.error(e.getMessage());
+                    e.printStackTrace();
                 }
-            } catch (SQLException e) {
-                log.error(e.getMessage());
-                e.printStackTrace();
+
+                try {
+                    dBconnection.getStmt().execute("UPDATE public.user_stage SET user_stage_note = '" + noteTxt.getText() + "' " +
+                            "WHERE user_stage_id = (SELECT user_stage_id FROM public.user_stage s " +
+                            "join public.user u on u.user_id = s.user_id " +
+                            "join public.user_stage_type st on st.user_stage_type_id = s.user_stage_type_id " +
+                            "WHERE u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "' AND " +
+                            "st.user_stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "')");
+
+                    dBconnection.getStmt()
+                            .execute("INSERT INTO public.user_stage_note (user_stage_note_date, user_stage_note_text, user_stage_id, user_id) VALUES " +
+                                    "(current_timestamp, '" + noteTxt.getText() + "', (SELECT user_stage_id FROM public.user_stage s " +
+                                    "join public.user u on u.user_id = s.user_id " +
+                                    "join public.user_stage_type st on st.user_stage_type_id = s.user_stage_type_id " +
+                                    "WHERE u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "' AND " +
+                                    "st.user_stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") +
+                                    "'), " +
+                                    "(SELECT user_id FROM public.user " +
+                                    "WHERE user_fullname = '" + MainController.who + "'))");
+
+                    System.out.println("Во второй заход");
+
+                    dBconnection.getC().commit();
+                } catch (SQLException e) {
+                    log.error(e.getMessage());
+                    e.printStackTrace();
+                }
+            } else {
+                try {
+                    dBconnection.query("SELECT stage_id from public.stage s " +
+                            "join public.task t on t.task_id = s.task_id " +
+                            "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
+                            "WHERE t.task_number = '" + task + "' " +
+                            "AND st.stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "'");
+                    if (!dBconnection.getRs().next()) {
+                        dBconnection.getStmt().execute("INSERT INTO public.stage (task_id, stage_type_id, stage_note) " +
+                                "WITH t1 AS (SELECT task_id from public.task WHERE task_number = '" +
+                                task + "'), " +
+                                "t2 AS (SELECT stage_type_id FROM public.stage_type WHERE stage_type_name = '" +
+                                stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "') " +
+                                "SELECT t1.task_id, t2.stage_type_id, '" + noteTxt.getText() + "' " +
+                                "FROM t1, t2");
+                        dBconnection.getC().commit();
+                    }
+                } catch (SQLException e) {
+                    log.error(e.getMessage());
+                    e.printStackTrace();
+                }
+
+                try {
+                    dBconnection.getStmt().execute("UPDATE public.stage SET stage_note = '" + noteTxt.getText() + "' " +
+                            "WHERE stage_id = (SELECT stage_id FROM public.stage s " +
+                            "join public.task t on t.task_id = s.task_id " +
+                            "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
+                            "WHERE t.task_number = '" + task + "' AND " +
+                            "st.stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "')");
+
+                    dBconnection.getStmt().execute("INSERT INTO public.stage_note (stage_note_date, stage_note_text, stage_id, user_id) VALUES " +
+                            "(current_timestamp, '" + noteTxt.getText() + "', (SELECT stage_id FROM public.stage s " +
+                            "join public.task t on t.task_id = s.task_id " +
+                            "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
+                            "WHERE t.task_number = '" + task + "' AND " +
+                            "st.stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "'), " +
+                            "(SELECT user_id FROM public.user " +
+                            "WHERE user_fullname = '" + MainController.who + "'))");
+
+                    dBconnection.getC().commit();
+                } catch (SQLException e) {
+                    log.error(e.getMessage());
+                    e.printStackTrace();
+                }
             }
 
-            try {
-                dBconnection.getStmt().execute("UPDATE public.stage SET stage_note = '" + noteTxt.getText() + "' " +
-                        "WHERE stage_id = (SELECT stage_id FROM public.stage s " +
-                        "join public.task t on t.task_id = s.task_id " +
-                        "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                        "WHERE t.task_number = '" + task + "' AND " +
-                        "st.stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "')");
+            dBconnection.closeDB();
 
-                dBconnection.getStmt().execute("INSERT INTO public.stage_note (stage_note_date, stage_note_text, stage_id, user_id) VALUES " +
-                        "(current_timestamp, '" + noteTxt.getText() + "', (SELECT stage_id FROM public.stage s " +
-                        "join public.task t on t.task_id = s.task_id " +
-                        "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                        "WHERE t.task_number = '" + task + "' AND " +
-                        "st.stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "'), " +
-                        "(SELECT user_id FROM public.user " +
-                        "WHERE user_fullname = '" + MainController.who + "'))");
+            timeSheetList.add(timeSheet);
 
-                dBconnection.getC().commit();
-            } catch (SQLException e) {
-                log.error(e.getMessage());
-                e.printStackTrace();
+            taskBox.getSelectionModel().clearSelection();
+            if (timeSheetList.getTimesheetlist().size() == 1) {
+                tableUpdate();
             }
+
+            sumTimeSheet();
         }
-
-        dBconnection.closeDB();
-
-        timeSheetList.add(timeSheet);
-
-        taskBox.getSelectionModel().clearSelection();
-        if (timeSheetList.getTimesheetlist().size() == 1) {
-            tableUpdate();
-        }
-
-        sumTimeSheet();
     }
 
     private void sumTimeSheet() {
@@ -1464,7 +1599,6 @@ public class TimeSheetController implements Controller {
         fixedTimeSheetView.getColumns().clear();
         fixedTimeSheetView.setColumnResizePolicy(CONSTRAINED_RESIZE_POLICY);
         TableColumn tableCol1 = new TableColumn("Задача");
-        // tableCol1.setCellFactory(c -> new FixedTableCell());
         if (taskColWidth.equals("")) {
             tableCol1.setPrefWidth(200);
         } else {
@@ -1475,7 +1609,71 @@ public class TimeSheetController implements Controller {
         tableCol1.widthProperty().addListener((observable, oldValue, newValue) -> {
             taskColWidth = newValue.toString();
         });
+        if (MainController.role.equalsIgnoreCase("Super_user") || MainController.role.equalsIgnoreCase("Admin")) {
+           /* tableCol1.setCellFactory(c ->
+                    new TableComboBoxCell(timeSheetView, (TableColumn) c, editTimeSheet, "Табель", taskRepository, timesheetTaskViewRepository, viewTimesheetTaskIntensityRepository, dialogController, stageTypeRepository, stageRepository, user.substring(0, user.indexOf(",")), sdf2.format(date.getTime()) + "-01", sdf2.format(date.getTime()) + "-" + checkMaximux()));
+        */
 
+            tableCol1.setCellFactory(new Callback<TableColumn, TableCell>() {
+
+                public TableCell call(TableColumn param) {
+
+                    return new TableCell<ObservableList, String>() {
+
+                        private final Text newText;
+
+                        {
+                            newText = new Text();
+                            newText.wrappingWidthProperty().bind(tableCol1.widthProperty());
+                        }
+
+                        @Override
+                        public void updateItem(String item, boolean empty) {
+                            super.updateItem(item, empty);
+
+                            setPrefHeight(Control.USE_COMPUTED_SIZE);
+
+                            if (empty || item == null) {
+                                newText.setText("");
+                                setGraphic(newText);
+                                setStyle("");
+                            } else {
+                                newText.setText(item);
+                                setGraphic(newText);
+                            }
+                        }
+
+                        @Override
+                        public void updateSelected(boolean selected) {
+                            super.updateSelected(selected);
+                            int index;
+                            if (getTableRow() != null && getTableRow().getIndex() >= 0) {
+                                index = getTableRow().getIndex();
+                                System.out.println(((TimeSheet) timeSheetView.getItems().get(index)).getWork_stage());
+                                prevStage = ((TimeSheet) timeSheetView.getItems().get(index)).getWork_stage();
+                                prevTask = ((TimeSheet) timeSheetView.getItems().get(index)).getWork_num();
+
+                            }
+                            if (selected && !prevTask.isEmpty()) {
+                                newText.setFill(Color.WHITE);
+                                setGraphic(newText);
+
+                                if (editTimeSheet.getText().equals("Готово")) {
+                                    replaceBtn.setDisable(false);
+                                }
+                            } else {
+                                if (timeSheetView.getFocusModel().getFocusedCell().getColumn() != 0) {
+                                    replaceBtn.setDisable(true);
+                                }
+                                newText.setFill(Color.BLACK);
+                                setGraphic(newText);
+
+                            }
+                        }
+                    };
+                }
+            });
+        }
         TableColumn tableCol2 = new TableColumn("Этап");
         if (stageColWidth.equals("")) {
             tableCol2.setPrefWidth(160);
@@ -1907,7 +2105,7 @@ public class TimeSheetController implements Controller {
 
             System.out.println("База открыта: " + sdf3.format(new Date()));
 
-            /*dBconnection.query("SELECT * " +
+            dBconnection.query("SELECT * " +
                     "FROM crosstab(" +
                     "'SELECT s.stage_id, t.task_number, st.stage_type_name, stn.stage_note_text, dw.day_num, dw.daily_intensity FROM " +
                     "public.stage s " +
@@ -1917,31 +2115,10 @@ public class TimeSheetController implements Controller {
                     "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
                     "join public.user u on u.user_id = dw.user_id " +
                     "left join public.stage_note stn on stn.stage_id = s.stage_id " +
-                    "WHERE dw.daily_work_date >= ''" + sdf2.format(date.getTime()) + "-01" + "'' AND dw.daily_work_date <= ''" + sdf2.format(date.getTime()) +"-"+ checkMaximux() + "'' AND u.user_id_number = ''"+ user.substring(0, user.indexOf(",")) +"'' " +
-                    "AND (stn.stage_note_id = (SELECT max(stage_note_id) FROM public.stage_note stgn WHERE stgn.user_id = u.user_id AND stgn.stage_id = s.stage_id AND stgn.stage_note_date >= ''" + sdf2.format(date.getTime()) + "-01" +"'' AND stgn.stage_note_date <= ''" + sdf2.format(date.getTime()) +"-"+ checkMaximux() + " 23:59:59" +"'') " +
-                    "OR NOT EXISTS (SELECT stage_note_id FROM public.stage_note stgn WHERE stgn.stage_note_date >= ''" + sdf2.format(date.getTime()) + "-01" +"'' AND stgn.stage_note_date <= ''" + sdf2.format(date.getTime()) +"-"+ checkMaximux() + " 23:59:59" +"'' " +
+                    "WHERE dw.daily_work_date >= ''" + sdf2.format(date.getTime()) + "-01" + "'' AND dw.daily_work_date <= ''" + sdf2.format(date.getTime()) + "-" + checkMaximux() + "'' AND u.user_id_number = ''" + user.substring(0, user.indexOf(",")) + "'' " +
+                    "AND (stn.stage_note_id = (SELECT max(stage_note_id) FROM public.stage_note stgn WHERE stgn.user_id = u.user_id AND stgn.stage_id = s.stage_id AND stgn.stage_note_date >= ''" + sdf2.format(date.getTime()) + "-01" + "'' AND stgn.stage_note_date <= ''" + sdf2.format(date.getTime()) + "-" + checkMaximux() + " 23:59:59" + "'') " +
+                    "OR NOT EXISTS (SELECT stage_note_id FROM public.stage_note stgn WHERE stgn.stage_note_date >= ''" + sdf2.format(date.getTime()) + "-01" + "'' AND stgn.stage_note_date <= ''" + sdf2.format(date.getTime()) + "-" + checkMaximux() + " 23:59:59" + "'' " +
                     "AND stgn.stage_id = s.stage_id AND stgn.user_id = u.user_id)) " +
-                    "ORDER BY t.task_number, s.stage_id', " +
-                    "'SELECT d from generate_series(1,31) d') " +
-                    "AS (stage_id integer, task_number text, stage_type_name text, stage_note text, day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric, " +
-                    "day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric, " +
-                    "day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric, " +
-                    "day16 numeric, day17 numeric, day18 numeric, day19 numeric, day20 numeric, " +
-                    "day21 numeric, day22 numeric, day23 numeric, day24 numeric, day25 numeric, " +
-                    "day26 numeric, day27 numeric, day28 numeric, day29 numeric, day30 numeric, day31 numeric)");*/
-
-            dBconnection.query("SELECT * " +
-                    "FROM crosstab(" +
-                    "'SELECT s.stage_id, t.task_number, st.stage_type_name, ''Загр. врем. отключена'', dw.day_num, sum(dw.daily_intensity) FROM " +
-                    "public.stage s " +
-                    "join public.task t on t.task_id = s.task_id " +
-                    "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                    "join public.stage_daily sd on sd.stage_id = s.stage_id " +
-                    "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
-                    "join public.user u on u.user_id = dw.user_id " +
-                    "WHERE dw.daily_work_date >= ''" + sdf2.format(date.getTime()) + "-01" + "'' AND dw.daily_work_date <= ''" + sdf2.format(date.getTime()) +
-                    "-" + checkMaximux() + "'' AND u.user_id_number = ''" + user.substring(0, user.indexOf(",")) + "'' " +
-                    "GROUP BY t.task_number, s.stage_id, st.stage_type_name, dw.day_num " +
                     "ORDER BY t.task_number, s.stage_id', " +
                     "'SELECT d from generate_series(1,31) d') " +
                     "AS (stage_id integer, task_number text, stage_type_name text, stage_note text, day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric, " +
@@ -1951,6 +2128,11 @@ public class TimeSheetController implements Controller {
                     "day21 numeric, day22 numeric, day23 numeric, day24 numeric, day25 numeric, " +
                     "day26 numeric, day27 numeric, day28 numeric, day29 numeric, day30 numeric, day31 numeric)");
 
+          /*  dBconnection.query("SELECT * from view_timesheet_view " +
+                    "WHERE daily_work_date >= '" + sdf2.format(date.getTime()) + "-01" + "' AND daily_work_date <= '" + sdf2.format(date.getTime()) +
+                    "-" + checkMaximux() + "' AND user_id_number = '" + user.substring(0, user.indexOf(",")) + "'");
+
+       */
             System.out.println("Запрос выполнен: " + sdf3.format(new Date()));
 
             System.out.println("Заполнение ObservableList: " + sdf3.format(new Date()));
@@ -1963,8 +2145,10 @@ public class TimeSheetController implements Controller {
                     if (i > 4 & i <= 35) {
                         h += checkVal2(dBconnection.getRs().getString(i));
                     }
+                    //  if (i != 5 && i != 6) {
 
                     row.add(dBconnection.getRs().getString(i));
+                    //    }
                 }
 
                 row.add(new DecimalFormat("#0.00").format(h));
@@ -2033,7 +2217,10 @@ public class TimeSheetController implements Controller {
                         h += checkVal2(dBconnection.getRs().getString(i));
                     }
 
+                    // if (i != 5 && i != 6) {
+
                     row.add(dBconnection.getRs().getString(i));
+                    //  }
                 }
                 row.add(new DecimalFormat("#0.00").format(h));
                 data.add(row);
@@ -2561,6 +2748,9 @@ public class TimeSheetController implements Controller {
     public void formClear() {
         editTimeSheet.setTextFill(Color.BLACK);
         editTimeSheet.setText("Редактировать");
+        addBtn.setText("Добавить");
+        replaceBtn.setDisable(true);
+        replaceBtn.setStyle(null);
         btnNotes.setDisable(true);
         taskBox.getSelectionModel().select(0);
         taskBox.getSelectionModel().clearSelection();

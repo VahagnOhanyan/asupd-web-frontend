@@ -19,7 +19,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 @Component
 public class DialogController {
-    enum DialogType {
+    public enum DialogType {
         QUESTION, WARNING
     }
 

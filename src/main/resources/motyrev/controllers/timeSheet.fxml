@@ -21,7 +21,7 @@
         <Button fx:id="editTimeSheet" layoutX="14.0" layoutY="118.0" mnemonicParsing="false" onAction="#allowEdit" prefHeight="31.0" prefWidth="188.0" text="Редактировать" AnchorPane.leftAnchor="14.0" AnchorPane.topAnchor="118.0" />
         <ComboBox fx:id="taskBox" disable="true" layoutX="213.0" layoutY="78.0" prefHeight="31.0" prefWidth="188.0" promptText="Выберите задачу" AnchorPane.leftAnchor="213.0" AnchorPane.topAnchor="78.0" />
         <ComboBox fx:id="stageBox" disable="true" layoutX="213.0" layoutY="118.0" prefHeight="31.0" prefWidth="188.0" promptText="Выберите этап" AnchorPane.leftAnchor="213.0" AnchorPane.topAnchor="118.0" />
-        <TextArea fx:id="noteTxt" disable="true" layoutX="443.0" layoutY="80.0" prefHeight="69.0" prefWidth="336.0" AnchorPane.leftAnchor="443.0" AnchorPane.rightAnchor="531.0" AnchorPane.topAnchor="80.0" />
+        <TextArea fx:id="noteTxt" disable="true" layoutX="443.0" layoutY="80.0" prefHeight="69.0" prefWidth="336.0" AnchorPane.leftAnchor="450.0" AnchorPane.rightAnchor="526.0" AnchorPane.topAnchor="80.0" />
         <Button fx:id="addBtn" disable="true" layoutX="793.0" layoutY="78.0" mnemonicParsing="false" onAction="#addTimeSheet" prefHeight="31.0" prefWidth="188.0" text="Добавить" AnchorPane.rightAnchor="329.0" AnchorPane.topAnchor="78.0" />
         <Label fx:id="fixColumnsLabel" layoutX="50.0" layoutY="160.0" text="Фиксировать колонки" visible="false">
             <font>
@@ -79,7 +79,7 @@
             </Label>
             <TextField fx:id="totalForMonth" editable="false" layoutX="1219.0" layoutY="736.0" prefHeight="31.0" prefWidth="76.0" AnchorPane.bottomAnchor="56.799999999999955" AnchorPane.rightAnchor="15.0" />
         </Group>
-        <TextArea fx:id="noteTxt2" layoutX="421.0" layoutY="80.0" prefHeight="69.0" prefWidth="358.0" visible="false" AnchorPane.leftAnchor="443.0" AnchorPane.rightAnchor="531.0" AnchorPane.topAnchor="80.0" />
+        <TextArea fx:id="noteTxt2" layoutX="421.0" layoutY="80.0" prefHeight="69.0" prefWidth="358.0" visible="false" AnchorPane.leftAnchor="450.0" AnchorPane.rightAnchor="526.0" AnchorPane.topAnchor="80.0" />
         <Button fx:id="changeBtn" layoutX="793.0" layoutY="78.0" mnemonicParsing="false" onAction="#updateNote" prefHeight="31.0" prefWidth="188.0" text="Изменить" visible="false" AnchorPane.rightAnchor="329.0" AnchorPane.topAnchor="78.0" />
         <Button fx:id="reportTimeSheet" disable="true" layoutX="15.0" layoutY="679.0" mnemonicParsing="false" onAction="#openExportToExcelWindow" prefHeight="31.0" prefWidth="198.0" text="Экспорт в Excel" AnchorPane.bottomAnchor="14.0" AnchorPane.leftAnchor="15.0" />
         <Button fx:id="commentsDownloadBtn" layoutX="225.0" layoutY="779.0" mnemonicParsing="false" onAction="#openExportCommentsToExcelWindow" prefHeight="31.0" prefWidth="198.0" text="Выгрузка комментариев" AnchorPane.bottomAnchor="14.0" AnchorPane.leftAnchor="225.0" />
@@ -112,7 +112,8 @@
         <ComboBox fx:id="yearBox" disable="true" layoutX="786.0" layoutY="23.0" prefHeight="31.0" prefWidth="76.0" promptText="Год" AnchorPane.rightAnchor="448.0" AnchorPane.topAnchor="23.0" />
         <Button fx:id="backBtn" disable="true" layoutX="15.0" layoutY="78.0" mnemonicParsing="false" onAction="#actionChangeDate" prefHeight="31.0" prefWidth="89.0" text="&lt; назад" AnchorPane.leftAnchor="15.0" AnchorPane.topAnchor="78.0" />
         <Button fx:id="forwardBtn" disable="true" layoutX="113.0" layoutY="78.0" mnemonicParsing="false" onAction="#actionChangeDate" prefHeight="31.0" prefWidth="89.0" text="вперед &gt;" AnchorPane.leftAnchor="113.0" AnchorPane.topAnchor="78.0" />
-        <Button fx:id="btnTask" disable="true" layoutX="409.0" layoutY="78.0" mnemonicParsing="false" onAction="#showTaskPane" prefHeight="31.0" prefWidth="27.0" text="+" AnchorPane.leftAnchor="409.0" AnchorPane.topAnchor="78.0" />
+        <Button fx:id="btnTask" disable="true" layoutX="409.0" layoutY="78.0" mnemonicParsing="false" onAction="#showTaskPane" prefHeight="31.0" prefWidth="31.0" text="+" AnchorPane.leftAnchor="409.0" AnchorPane.topAnchor="78.0" />
+        <Button fx:id="replaceBtn" disable="true" layoutX="409.0" layoutY="118.0" mnemonicParsing="false" onAction="#replaceTimeSheet" prefHeight="31.0" prefWidth="22.0" AnchorPane.leftAnchor="409.0" AnchorPane.topAnchor="118.0" />
       <ScrollBar fx:id="scrollBar" layoutX="7.0" layoutY="186.0" orientation="VERTICAL" prefHeight="500.0" prefWidth="14.0" visible="false" />
     </children>
 </AnchorPane>

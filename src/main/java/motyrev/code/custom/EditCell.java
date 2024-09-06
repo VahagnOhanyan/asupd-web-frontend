@@ -114,7 +114,7 @@ public class EditCell<S, T> extends TableCell<S, T> {
     // commits the edit. Update property if possible and revert to text display
     @Override
     public void commitEdit(T item) {
-
+        System.out.println("Commit edit");
         // This block is necessary to support commit on losing focus, because the baked-in mechanism
         // sets our editing state to false before we can intercept the loss of focus.
         // The default commitEdit(...) method simply bails if we are not editing...

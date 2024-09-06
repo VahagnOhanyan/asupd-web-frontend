@@ -7,6 +7,7 @@ import motyrev.domain.StatusEntity;
 import motyrev.domain.TaskEntity;
 import motyrev.domain.TaskUomEntity;
 import motyrev.repo.StatusRepository;
+import motyrev.repo.TaskRepository;
 import motyrev.repo.TaskUomRepository;
 
 import java.util.ArrayList;
@@ -64,6 +65,7 @@ public class ComboBoxCell extends TableCell<TableColumnController, String> {
         if (getTableRow() != null && getTableRow().getIndex() >= 0) {
             index = getTableRow().getIndex();
         }
+
         if (tableCol.getText().equals("Статус")) {
             comboBox.setItems(FXCollections.observableArrayList(statusRepository.findAll().stream().filter(v -> v.getStatusHierarchy() != null).map(StatusEntity::getStatusName).collect(Collectors.toList())));
         }

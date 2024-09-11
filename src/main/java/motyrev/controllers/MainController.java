@@ -1941,11 +1941,11 @@ public class MainController {
                                         "WHERE user_fullname != 'super_user' " +
                                         "ORDER BY user_fullname";
                             } else {
-                                sql = "SELECT user_id_number, user_fullname, site_name, user_role_name, percentage, \"Итого\", \"В\", \"НО\", \"МП\",\n" +
+                                /*sql = "SELECT user_id_number, user_fullname, site_name, user_role_name, percentage, \"Итого\", \"В\", \"НО\", \"МП\",\n" +
                                         "             day1, day2, day3, day4, day5, day6, day7, day8, day9, day10, day11, day12, day13, day14,\n" + "             day15, day16, day17, day18, day19, day20, day21, day22, day23, day24, day25, day26, day27, day28, day29,\n" +
                                         "             day30, day31 FROM my_timesheet_detailed_super_user " +
-                                        "WHERE daily_work_date = '" + sdf2.format(date.getTime()) + "'";
-                                /*sql = "SELECT * FROM crosstab(" +
+                                        "WHERE daily_work_date = '" + sdf2.format(date.getTime()) + "'";*/
+                                sql = "SELECT * FROM crosstab(" +
                                         "'SELECT u.user_id_number, u.user_fullname, s.site_name, ur.user_role_name, ''percentage'', ''Итого'', ''В'',''НО'',''МП'',dw.day_num, sum(dw.daily_intensity) " +
                                         "FROM " +
                                         "public.user u " +
@@ -1965,7 +1965,7 @@ public class MainController {
                                         "day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric, " +
                                         "day16 numeric, day17 numeric, day18 numeric, day19 numeric, day20 numeric, " +
                                         "day21 numeric, day22 numeric, day23 numeric, day24 numeric, day25 numeric, " +
-                                        "day26 numeric, day27 numeric, day28 numeric, day29 numeric, day30 numeric, day31 numeric)";*/
+                                        "day26 numeric, day27 numeric, day28 numeric, day29 numeric, day30 numeric, day31 numeric)";
                             }
                         } else if (role.equalsIgnoreCase("АУП")) {
                             if (!inDetails.isSelected()) {

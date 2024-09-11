@@ -104,7 +104,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
     //deprecated since 07.04.2018 in order to import modifying
     public void sheetParsingCollection(File file) {
         try {
-            writer = new PrintWriter(file.getAbsolutePath() + sdf2.format(new Date()) + "_" + "parsing.log", StandardCharsets.UTF_8);
+            writer = new PrintWriter(file.getAbsolutePath() + sdf2.format(new Date()) + "_" + "parsing.log", String.valueOf(StandardCharsets.UTF_8));
             writer.println("[" + new Date(System.currentTimeMillis()) + "] файл " + file.getName() + ". Инициализация чтения.");
             FileInputStream fis = new FileInputStream(file);
             /*XSSFWorkbook wb = new XSSFWorkbook(fis);

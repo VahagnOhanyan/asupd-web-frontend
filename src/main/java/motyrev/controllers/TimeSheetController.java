@@ -347,7 +347,7 @@ public class TimeSheetController implements Controller {
         timeSheetView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             if (!timeSheetView.getSelectionModel().isEmpty()) {
                 for (TimeSheet timeSheet : timeSheetList.getTimesheetlist()) {
-                    if (timeSheet.equals(timeSheetView.getSelectionModel().getSelectedItem()) & !timeSheet.getWork_num().equals("") &
+                    if (timeSheet.equals(timeSheetView.getSelectionModel().getSelectedItem()) & !timeSheet.getWork_num().isEmpty() &
                             !timeSheet.getWork_num().equals("Готово")) {
                         btnNotes.setDisable(false);
                         workNum = timeSheet.getWork_num();

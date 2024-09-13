@@ -535,7 +535,7 @@ public class TaskController implements Controller {
                 if (uomBox.getSelectionModel().isEmpty()) {
                     System.out.println("taskName: " + txtAreaName.getText());
                     String taskName = txtAreaName.getText().replaceAll("'", "''");
-                    dBconnection.getStmt().execute("INSERT INTO public.task (task_number, task_name, task_description, status_id, task_income_date, project_id, task_pa_intensity, task_tz_intensity, task_out, user_id, create_date) VALUES " +
+                    dBconnection.getStmt().execute("INSERT INTO public.task (task_number, task_name, task_description, status_id, task_income_date, project_id, task_pa_intensity, task_tz_intensity, task_out, has_ind_plan, user_id, create_date) VALUES " +
                             "('" + txtTask.getText().replace("Т", "T") + "', '" + taskName + "', '" + txtAreaDesc.getText() + "', " +
                             "(SELECT status_id FROM public.status s " +
                             "join public.status_type st on st.status_type_id = s.status_type " +
@@ -543,10 +543,11 @@ public class TaskController implements Controller {
                             "'" + taskDate.getValue() + "', " +
                             "'" + projectBox.getSelectionModel().getSelectedItem().getId() + "', " +
                             "'" + txtPA.getText() + "', '" + txtTZ.getText() + "', '" + out + "', " +
+                            "'" + indPlanSwitch.isSelected() + "', " +
                             "'" + ContextController.who_id + "'," +
                             " CURRENT_DATE " + ")");
                 } else {
-                    dBconnection.getStmt().execute("INSERT INTO public.task (task_number, task_name, task_description, status_id, task_income_date, project_id, task_pa_intensity, task_tz_intensity, task_out, task_uom_id, task_unit_plan, task_unit_fact, user_id, create_date) VALUES " +
+                    dBconnection.getStmt().execute("INSERT INTO public.task (task_number, task_name, task_description, status_id, task_income_date, project_id, task_pa_intensity, task_tz_intensity, task_out, task_uom_id, task_unit_plan, task_unit_fact, has_ind_plan, user_id, create_date) VALUES " +
                             "('" + txtTask.getText().replace("Т", "T") + "', '" + txtAreaName.getText() + "', '" + txtAreaDesc.getText() + "', " +
                             "(SELECT status_id FROM public.status s " +
                             "join public.status_type st on st.status_type_id = s.status_type " +
@@ -557,6 +558,7 @@ public class TaskController implements Controller {
                             "(SELECT task_uom_id FROM public.task_uom WHERE task_uom_name = '" + uomBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "'), " +
                             "'" + txt_uom_plan.getText() + "', " +
                             "'" + txt_uom_fact.getText() + "', " +
+                            "'" + indPlanSwitch.isSelected() + "', " +
                             "'" + ContextController.who_id + "'," +
                             " CURRENT_DATE " + ")");
                 }

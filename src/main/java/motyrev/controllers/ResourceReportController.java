@@ -2314,10 +2314,10 @@ public class ResourceReportController implements Controller {
                     fileOut = new FileOutputStream(path + "Ресурсный_отчет_на_" + yearBox.getValue() + "_год" + ".xls");
                 }
                 if (reportSwitchForHalfYear.isSelected()) {
-                    fileOut = new FileOutputStream(path + "Ресурсный_отчет_на_" + halfyearBox.getValue() + "_" + yearBox.getValue() + "_года" + ".xls");
+                    fileOut = new FileOutputStream(path + "Ресурсный_отчет_на_" + halfyearBox.getValue() + "_полугодие_" + yearBox.getValue() + "_года" + ".xls");
                 }
                 if (reportSwitchForQuarter.isSelected()) {
-                    fileOut = new FileOutputStream(path + "Ресурсный_отчет_на_" + quarterBox.getValue() + "_" + yearBox.getValue() + "_года" + ".xls");
+                    fileOut = new FileOutputStream(path + "Ресурсный_отчет_на_" + quarterBox.getValue() + "_квартал_" + yearBox.getValue() + "_года" + ".xls");
                 }
                 if (reportSwitchForMonth.isSelected()) {
                     fileOut = new FileOutputStream(path + "Ресурсный_отчет_на_" + monthBox.getValue() + "_" + yearBox.getValue() + "_года" + ".xls");

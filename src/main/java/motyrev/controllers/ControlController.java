@@ -28,9 +28,6 @@ public class ControlController {
                     break;
                 case "Индивид. план":
                 case "Аутсорс":
-              /*  case "МП":
-                case "НО":
-                case "В":*/
                     type = "CheckBox";
                     break;
                 case "Номер задачи":
@@ -48,6 +45,22 @@ public class ControlController {
                     type = "";
             }
         }
+        if (prevNode.equals("Табель")) {
+            System.out.println("FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF");
+            switch (columnName) {
+                case "В":
+                case "МП":
+                case "НО":
+                    type = "ComboBox";
+                    break;
+                default:
+                    type = "";
+            }
+
+        }
+        System.out.println("type");
+        System.out.println(columnName);
+        System.out.println(type);
         return type;
     }
 }

@@ -279,6 +279,12 @@
                                          <Button fx:id="emplFiltersClearBtn" mnemonicParsing="false"
                                                  onAction="#actionEmplFilterClear" prefHeight="31.0"
                                                  prefWidth="79.0" text="Очистить"/>
+                                         <Button fx:id="btnChangesApplyTs" disable="true" mnemonicParsing="false"
+                                                 onAction="#actionButtonPressed" prefHeight="31.0"
+                                                 prefWidth="93.0" text="Сохранить"/>
+                                         <Button fx:id="btnChangesCancelTs" disable="true" mnemonicParsing="false"
+                                                 onAction="#actionButtonPressed" prefHeight="31.0"
+                                                 prefWidth="93.0" text="Сбросить"/>
                                      </items>
                                  </ToolBar>
                              </children>

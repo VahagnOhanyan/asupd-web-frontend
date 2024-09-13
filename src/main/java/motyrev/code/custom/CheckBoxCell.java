@@ -1,36 +1,44 @@
 package motyrev.code.custom;
 
-import javafx.collections.FXCollections;
 import javafx.scene.control.*;
 import motyrev.controllers.TableColumnController;
-import motyrev.domain.StatusEntity;
-import motyrev.repo.StatusRepository;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.stream.Collectors;
+import java.text.SimpleDateFormat;
+import java.util.*;
 
 public class CheckBoxCell extends TableCell<TableColumnController, String> {
 
+  //  private final TableView<TableColumnController> dataView;
     boolean firstEdit = true;
     private final CheckBox checkBox = new CheckBox("");
     private final TreeView<String> treeView;
-
+   /* private final CurrentApproveRepository currentApproveRepository;
+    private final ApproveHistoryRepository approveHistoryRepository;
+    private final DialogController dialogController;
+    private final UserRepository userRepository;*/
     TableColumn<TableColumnController, String> tableCol;
+    SimpleDateFormat sdf4 = new SimpleDateFormat("yyyy");
+    SimpleDateFormat sdf5 = new SimpleDateFormat("MM");
     int index;
     String prevNode;
     Map<Integer, Map<String, String>> changesMap;
     Button btnChangesApply;
     Button btnChangesCancel;
+   // GregorianCalendar date;
 
     public CheckBoxCell(TreeView<String> treeView, Button btnChangesApply, Button btnChangesCancel, Map<Integer, Map<String, String>> changes, TableColumn<TableColumnController, String> tableCol, String prevNode) {
         changesMap = changes;
+      //  this.date = date;
         this.tableCol = tableCol;
         this.prevNode = prevNode;
         this.treeView = treeView;
+       // this.dataView = dataView;
         this.btnChangesApply = btnChangesApply;
         this.btnChangesCancel = btnChangesCancel;
+       /*this.currentApproveRepository = currentApproveRepository;
+        this.approveHistoryRepository = approveHistoryRepository;
+        this.dialogController = dialogController;
+        this.userRepository = userRepository;*/
 
 
     }
@@ -39,15 +47,62 @@ public class CheckBoxCell extends TableCell<TableColumnController, String> {
     protected void updateItem(String item, boolean empty) {
         super.updateItem(item, empty);
         setText(item);
+
         if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
                 prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
             if (tableCol.getText().equals("Индивид. план")
                     || tableCol.getText().equals("Аутсорс")) {
                 setStyle("-fx-alignment: CENTER;");
             }
-        }
+        } /*else if (prevNode.equals("Табель")) {
+            index = getTableRow().getIndex();
+           TableColumnController tableColumnController = dataView.getItems().get(index);*/
+           /* String dh = tableColumnController.getНО();
+            String l = tableColumnController.getВ();
+            String pm = tableColumnController.getМП();
+            boolean hasConfirmTimeSheetLE = ContextController.authorities.containsKey("confirmTimeSheetLE") && ContextController.authorities.get("confirmTimeSheetLE") == 1;
+            boolean hasConfirmTimeSheetDH = ContextController.authorities.containsKey("confirmTimeSheetDH") && ContextController.authorities.get("confirmTimeSheetDH") == 1;
+            boolean hasConfirmTimeSheetPM = ContextController.authorities.containsKey("confirmTimeSheetPM") && ContextController.authorities.get("confirmTimeSheetPM") == 1;
+            boolean hasConfirmSuperUser = ContextController.authorities.containsKey("confirmTimeSheetSuper_user") && ContextController.authorities.get("confirmTimeSheetSuper_user") == 1;
+            boolean isAUP = MainController.role.equalsIgnoreCase("АУП");
+
+            if ((hasConfirmTimeSheetLE || (hasConfirmTimeSheetDH && l.equals("Нет")) || (hasConfirmTimeSheetPM || isAUP)) && l.equals("Нет")) {
+                if (tableCol.getText().equals("В")) {
+                    setDisable(false);
+                }
+            } else if ((hasConfirmTimeSheetDH || hasConfirmTimeSheetPM || isAUP) && l.equals("Да") && dh.equals("Нет")) {
+                if (tableCol.getText().equals("В") || tableCol.getText().equals("НО")) {
+                    setDisable(false);
+                }
+            } else if ((hasConfirmTimeSheetPM || isAUP) && l.equals("Да") && dh.equals("Да") && pm.equals("Да")) {
+                if (tableCol.getText().equals("МП") || tableCol.getText().equals("НО")) {
+                    setDisable(false);
+                }
+            } else if (hasConfirmSuperUser && l.equals("Да") && dh.equals("Да")) {
+                if (tableCol.getText().equals("В")) {
+                    setDisable(false);
+                }
+                if (tableCol.getText().equals("МП")) {
+                    setDisable(pm.equals("Нет"));
+                }
+                if (tableCol.getText().equals("НО")) {
+                    setDisable(false);
+                }
+            } else if (hasConfirmSuperUser && l.equals("Нет")) {
+                if (tableCol.getText().equals("В")) {
+                    setDisable(false);
+                }
+            }*/
+
+       //     pressedProperty().addListener(observable -> {
+
+       //     });
+     //   }
+
 
     }
+
+
 
     @Override
     public void startEdit() {

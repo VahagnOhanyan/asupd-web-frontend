@@ -22,10 +22,9 @@ import motyrev.interfaces.impls.CollectionUserState;
 import motyrev.interfaces.impls.CollectionWorksBook;
 import motyrev.repo.YearsRangeRepository;
 import net.rgielen.fxweaver.core.FxmlView;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.ss.usermodel.WorkbookFactory;
+import org.apache.poi.hpsf.Decimal;
+import org.apache.poi.hssf.usermodel.HSSFCellStyle;
+import org.apache.poi.ss.usermodel.*;
 import org.springframework.stereotype.Component;
 
 import java.awt.*;
@@ -142,6 +141,7 @@ public class TimeSheetReportController implements Controller {
     private final YearsRangeRepository yearsRangeRepository;
     private int startYear = 2018;
     private int curYear = LocalDate.now().getYear();
+    private HSSFCellStyle cellStyle2;
 
     @FXML
     private void initialize() {
@@ -439,6 +439,13 @@ public class TimeSheetReportController implements Controller {
         try {
             inp = Objects.requireNonNull(this.getClass().getResource("/templates/timeSheetReport.xls")).openStream();
             wb = WorkbookFactory.create(inp);
+            cellStyle2 = (HSSFCellStyle) wb.createCellStyle();
+            // cellStyle2.setDataFormat(wb.createDataFormat().getFormat("0.00"));
+            cellStyle2.setAlignment(HorizontalAlignment.CENTER);
+            cellStyle2.setBorderBottom(BorderStyle.THIN);
+            cellStyle2.setBorderTop(BorderStyle.THIN);
+            cellStyle2.setBorderLeft(BorderStyle.THIN);
+            cellStyle2.setBorderRight(BorderStyle.THIN);
         } catch (IOException e) {
             log.error(e.getMessage());
             e.printStackTrace();
@@ -541,12 +548,25 @@ public class TimeSheetReportController implements Controller {
             int cellNum = 1;
             row = sheet.createRow(i + 3);
             ObservableList rowData = data.get(i - 1);
-
+            row.createCell(0).setCellValue(i);
             for (int j = 0; j < rowData.size(); j++) {
                 if (j == 0 || j == 3) {
                     continue;
                 }
-                row.createCell(cellNum).setCellValue((String) rowData.get(j));
+
+                if (j > 3) {
+                    double v = 0.00;
+                    String o = (String) rowData.get(j);
+                    System.out.println(o);
+                    if (o != null && !o.isEmpty()) {
+                        v = Double.parseDouble(o);
+                    }
+                    row.createCell(cellNum).setCellValue(v);
+                    row.getCell(cellNum).setCellStyle(cellStyle2);
+
+                } else {
+                    row.createCell(cellNum).setCellValue((String) rowData.get(j));
+                }
                 cellNum++;
             }
         }
@@ -637,9 +657,28 @@ public class TimeSheetReportController implements Controller {
 
         for (int i = 0; i < data.size(); i++) {
             row = sheet.createRow(i + 4);
+            row.createCell(0).setCellValue(i + 1);
             ObservableList rowData = data.get(i);
             for (int j = 0; j < rowData.size(); j++) {
-                row.createCell(j + 1).setCellValue((String) rowData.get(j));
+
+                if (j > 1 && j < 4) {
+                    double v = 0.00;
+                    String o = (String) rowData.get(j);
+                    if (o != null && !o.isEmpty()) {
+                        if (o.contains(",")) {
+                            String modified = o.replace(',', '.');
+                            v = Double.parseDouble(modified);
+                        } else {
+                            v = Double.parseDouble(o);
+                        }
+
+                    }
+                    row.createCell(j + 1).setCellValue(v);
+                    row.getCell(j + 1).setCellStyle(cellStyle2);
+                } else {
+                    row.createCell(j + 1).setCellValue((String) rowData.get(j));
+                }
+
             }
         }
     }
@@ -993,7 +1032,8 @@ public class TimeSheetReportController implements Controller {
 
     }
 
-    private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
+    private void setAlertStage(String title, String header, String content, AlertController.AlertType
+            type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
     }
 

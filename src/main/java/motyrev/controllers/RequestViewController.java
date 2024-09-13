@@ -28,6 +28,7 @@ import motyrev.code.custom.DateEditingCell;
 import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
+import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import java.io.*;
@@ -43,6 +44,7 @@ import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 @Slf4j
 @RequiredArgsConstructor
 @Component
+@Scope("prototype")
 @FxmlView("requestView.fxml")
 public class RequestViewController implements Controller {
 

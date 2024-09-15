@@ -11,15 +11,15 @@
 <AnchorPane fx:id="anchorPane" prefHeight="364.0" prefWidth="576.0" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.UserController">
    <children>
       <TextField fx:id="txtTabel" layoutX="107.0" layoutY="14.0" prefHeight="25.0" prefWidth="90.0" promptText="XXXX" />
-      <TextField fx:id="txtSurname" layoutX="107.0" layoutY="55.0" prefHeight="25.0" prefWidth="172.0" />
-      <TextField fx:id="txtName" layoutX="107.0" layoutY="93.0" prefHeight="25.0" prefWidth="172.0" />
-      <TextField fx:id="txtMidname" layoutX="107.0" layoutY="132.0" prefHeight="25.0" prefWidth="172.0" />
+      <TextField fx:id="txtName" layoutX="107.0" layoutY="55.0" prefHeight="25.0" prefWidth="172.0" />
+      <TextField fx:id="txtMidname" layoutX="107.0" layoutY="93.0" prefHeight="25.0" prefWidth="172.0" />
+      <TextField fx:id="txtSurname" layoutX="107.0" layoutY="132.0" prefHeight="25.0" prefWidth="172.0" />
       <TextField fx:id="txtTel" layoutX="384.0" layoutY="55.0" prefHeight="25.0" prefWidth="172.0" />
       <TextField fx:id="txtAdress" layoutX="383.0" layoutY="93.0" prefHeight="25.0" prefWidth="172.0" />
       <TextField fx:id="txtEmail" layoutX="383.0" layoutY="132.0" prefHeight="25.0" prefWidth="172.0" />
-      <Label layoutX="17.0" layoutY="58.0" text="Фамилия" textFill="RED" />
-      <Label layoutX="18.0" layoutY="96.0" text="Имя" />
-      <Label layoutX="18.0" layoutY="135.0" text="Отчество" />
+      <Label layoutX="17.0" layoutY="58.0" text="Имя"  />
+      <Label layoutX="18.0" layoutY="96.0" text="Отчество" />
+      <Label layoutX="18.0" layoutY="135.0" text="Фамилия" textFill="RED"/>
       <Label layoutX="17.0" layoutY="18.0" text="Таб. номер" textFill="RED" />
       <Separator layoutX="20.0" layoutY="172.0" prefHeight="3.0" prefWidth="536.0" />
       <Label layoutX="313.0" layoutY="58.0" text="Телефон" />

@@ -11,23 +11,23 @@ import java.util.List;
 import java.util.Optional;
 
 public interface CurrentApproveRepository extends JpaRepository<CurrentApproveEntity, Integer> {
-    List<CurrentApproveEntity> findByUserIdAndSheetMonthAndSheetYear(UserEntity userId, String sheetMonth, String sheetYear);
+    Optional<CurrentApproveEntity> findByUserIdAndSheetMonthAndSheetYear(UserEntity userId, String sheetMonth, String sheetYear);
 
     @Transactional
     @Modifying
     @Query("update CurrentApproveEntity c set c.depHeadApprove = ?1 " +
-            "where c.depHeadFullname = ?2 and c.sheetYear = ?3 and c.sheetMonth = ?4 and c.userId = ?5")
-    int updateDepHeadApproveByDepHeadFullnameAndSheetYearAndSheetMonthAndUserId(boolean depHeadApprove, String depHeadFullname, String sheetYear, String sheetMonth, UserEntity userId);
+            "where c.sheetYear = ?2 and c.sheetMonth = ?3 and c.userId = ?4")
+    int updateDepHeadApproveBySheetYearAndSheetMonthAndUserId(boolean depHeadApprove, String sheetYear, String sheetMonth, UserEntity userId);
 
     @Transactional
     @Modifying
     @Query("update CurrentApproveEntity c set c.managerApprove = ?1 " +
-            "where c.managerFullname = ?2 and c.sheetYear = ?3 and c.sheetMonth = ?4 and c.userId = ?5")
-    int updateManagerApproveByManagerFullnameAndSheetYearAndSheetMonthAndUserId(boolean managerApprove, String managerFullname, String sheetYear, String sheetMonth, UserEntity userId);
+            "where c.sheetYear = ?2 and c.sheetMonth = ?3 and c.userId = ?4")
+    int updateManagerApproveBySheetYearAndSheetMonthAndUserId(boolean managerApprove, String sheetYear, String sheetMonth, UserEntity userId);
 
     @Transactional
     @Modifying
     @Query("update CurrentApproveEntity c set c.leadApprove = ?1 " +
-            "where c.leadFullname = ?2 and c.sheetMonth = ?3 and c.sheetYear = ?4 and c.userId = ?5")
-    int updateLeadApproveByLeadFullnameAndSheetMonthAndSheetYearAndUserId(boolean leadApprove, String leadFullname, String sheetMonth, String sheetYear, UserEntity userId);
+            "where c.sheetMonth = ?2 and c.sheetYear = ?3 and c.userId = ?4")
+    int updateLeadApproveBySheetMonthAndSheetYearAndUserId(boolean leadApprove, String sheetMonth, String sheetYear, UserEntity userId);
 }

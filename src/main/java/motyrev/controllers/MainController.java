@@ -110,10 +110,10 @@ public class MainController {
     public Button btnChangesApply;
     @FXML
     public Button btnChangesCancel;
-    @FXML
-    public Button btnChangesApplyTs;
-    @FXML
-    public Button btnChangesCancelTs;
+    /* @FXML
+     public Button btnChangesApplyTs;
+     @FXML
+     public Button btnChangesCancelTs;*/
     private final StageRepository stageRepository;
     private final DailyWorkRepository dailyWorkRepository;
     private final StageDailyRepository stageDailyRepository;
@@ -871,17 +871,16 @@ public class MainController {
                         System.out.println(month);
                         System.out.println("date: ");
                         System.out.println(date.get(Calendar.YEAR));
-                        List<CurrentApproveEntity> curApprove = currentApproveRepository.findByUserIdAndSheetMonthAndSheetYear(user.get(), month, String.valueOf(date.get(Calendar.YEAR)));
-                        for (CurrentApproveEntity currentApproveEntity : curApprove) {
-                            if (!curApprove.isEmpty()) {
-                                c.setTableColValue("МП", String.valueOf(currentApproveEntity.isManagerApprove()).equals("true") ? "Да" : "Нет");
-                                c.setTableColValue("НО", String.valueOf(currentApproveEntity.isDepHeadApprove()).equals("true") ? "Да" : "Нет");
-                                c.setTableColValue("В", String.valueOf(currentApproveEntity.isLeadApprove()).equals("true") ? "Да" : "Нет");
-                            } else {
-                                c.setTableColValue("МП", "Нет");
-                                c.setTableColValue("НО", "Нет");
-                                c.setTableColValue("В", "Нет");
-                            }
+                        Optional<CurrentApproveEntity> curApprove = currentApproveRepository.findByUserIdAndSheetMonthAndSheetYear(user.get(), month, String.valueOf(date.get(Calendar.YEAR)));
+
+                        if (curApprove.isPresent()) {
+                            c.setTableColValue("МП", String.valueOf(curApprove.get().isManagerApprove()).equals("true") ? "Да" : "Нет");
+                            c.setTableColValue("НО", String.valueOf(curApprove.get().isDepHeadApprove()).equals("true") ? "Да" : "Нет");
+                            c.setTableColValue("В", String.valueOf(curApprove.get().isLeadApprove()).equals("true") ? "Да" : "Нет");
+                        } else {
+                            c.setTableColValue("МП", "Нет");
+                            c.setTableColValue("НО", "Нет");
+                            c.setTableColValue("В", "Нет");
                         }
 
 
@@ -1220,9 +1219,9 @@ public class MainController {
                         }
                     }
                     btnChangesCancel.setDisable(true);
-                    btnChangesCancelTs.setDisable(true);
+                    //  btnChangesCancelTs.setDisable(true);
                     btnChangesApply.setDisable(true);
-                    btnChangesApplyTs.setDisable(true);
+                    //  btnChangesApplyTs.setDisable(true);
                     treeView.setDisable(false);
                     changes.clear();
                     node = prevNode;
@@ -2239,7 +2238,7 @@ public class MainController {
                         tableColumns[i - 1].setVisible(false);
                     }
                     if (i > columnSize - 3) {
-                       // tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode, date));
+                        // tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode, date));
                     }
                     if (i == 5) {
                         tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));

@@ -1,5 +1,5 @@
 CREATE VIEW request_view AS
-SELECT row_number() OVER(ORDER BY t.task_number), t.task_number, t.task_name, ta.tech_act_number, to_char(t.req_date_start, 'DD.MM.YYYY') req_start, to_char(t.req_date_end, 'DD.MM.YYYY') req_end,
+SELECT row_number() OVER(ORDER BY t.task_number), t.task_number, t.request_id, t.task_name, ta.tech_act_number, to_char(t.req_date_start, 'DD.MM.YYYY') req_start, to_char(t.req_date_end, 'DD.MM.YYYY') req_end,
        to_char(min(dw.daily_work_date), 'DD.MM.YYYY') min_start, t.req_date_start-min(dw.daily_work_date) delta_start, to_char(max(dw.daily_work_date), 'DD.MM.YYYY') max_start,
        t.req_date_end-max(dw.daily_work_date) delta_end, s.status_name, t.task_unit_plan,
        t.task_unit_fact, (round(t.task_unit_fact/nullif(t.task_unit_plan, 0), 2))*100 vip,
@@ -19,5 +19,5 @@ SELECT row_number() OVER(ORDER BY t.task_number), t.task_number, t.task_name, ta
                                left join public.stage_daily sd on sd.stage_id = st.stage_id
                                left join public.daily_work dw on dw.daily_work_id = sd.daily_work_id
                                left join public.tech_act ta on ta.tech_act_id = t.tech_act_id
-GROUP BY t.task_number, t.task_name, ta.tech_act_number, s.status_name, t.task_unit_plan, t.task_unit_fact, t.task_pa_intensity, t.task_tz_intensity, t.req_date_start, t.req_date_end, t.task_out
+GROUP BY t.task_number, request_id, t.task_name, ta.tech_act_number, s.status_name, t.task_unit_plan, t.task_unit_fact, t.task_pa_intensity, t.task_tz_intensity, t.req_date_start, t.req_date_end, t.task_out
 ORDER BY t.task_number

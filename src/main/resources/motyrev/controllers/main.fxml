@@ -227,6 +227,19 @@
                                          <ToggleSwitchCustom fx:id="detailsSwitch" />
                                      </items>
                                  </ToolBar>
+                                 <ToolBar fx:id="requestTools" prefHeight="34.0" prefWidth="857.0"
+                                          AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0"
+                                          AnchorPane.topAnchor="0.0" visible="false">
+                                     <items>
+                                         <Label fx:id="requestDetailsSwitchLabel"
+                                                text="Детали">
+                                             <font>
+                                                 <Font name="System Bold" size="12.0"/>
+                                             </font>
+                                         </Label>
+                                         <ToggleSwitchCustom fx:id="requestDetailsSwitch" />
+                                     </items>
+                                 </ToolBar>
                                  <ToolBar fx:id="emplTools" layoutX="10.0" layoutY="10.0" prefHeight="34.0"
                                           prefWidth="857.0" visible="true"
                                           AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0"

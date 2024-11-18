@@ -60,6 +60,7 @@ import static motyrev.controllers.FxmlViewAccessController.getTranslatedValue;
 @Component
 @FxmlView("main.fxml")
 public class MainController {
+    private final RequestViewRepository requestViewRepository;
     @Value("${version}")
     String version;
 
@@ -67,6 +68,10 @@ public class MainController {
     public ToggleSwitchCustom detailsSwitch;
     @FXML
     public Label detailsSwitchLabel;
+    @FXML
+    public ToggleSwitchCustom requestDetailsSwitch;
+    @FXML
+    public Label requestDetailsSwitchLabel;
     @FXML
     public Button backButton;
     @FXML
@@ -159,7 +164,7 @@ public class MainController {
     private String prevNode = "";
     private String searchNode = "";
     private String sql = "";
-    private String tableColName;
+    private String tableColName = "";
     private String workNumber;
     private ArrayList<String> workNumberArray;
     private String workName;
@@ -188,6 +193,8 @@ public class MainController {
     private ToolBar sheetTools;
     @FXML
     private ToolBar emplTools;
+    @FXML
+    private ToolBar requestTools;
     @FXML
     private ComboBox taskStatusBox;
     @FXML
@@ -367,6 +374,12 @@ public class MainController {
             actionFilter();
 
         });
+        requestDetailsSwitch.setSelected(false);
+        requestDetailsSwitch.setOnMouseClicked(e -> {
+            requestDetailsSwitch.switchButton();
+            actionFilter();
+
+        });
         treeView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             if (!isBack && !isForward) {
                 history.add(newValue);
@@ -427,7 +440,11 @@ public class MainController {
             } else {
                 sheetTools.setVisible(false);
             }
-
+            if (newValue.getValue().contains("Заявки")) {
+                requestTools.setVisible(true);
+            } else {
+                requestTools.setVisible(false);
+            }
             if (newValue.getValue().contains("Сотрудники") || newValue.getValue().contains("Табель")) {
                 if (newValue.getValue().contains("Табель")) {
                     defineToolBarVisibility(inDetails.isSelected());
@@ -754,7 +771,13 @@ public class MainController {
 
     private void fillTableColumnList(int columnSize) throws SQLException {
         int count = 0;
-
+        boolean added = false;
+        List<RequestViewEntity> tasksList = null;
+        if (prevNode.contains("Заявки")) {
+            if (requestDetailsSwitch.isSelected()) {
+                tasksList = requestViewRepository.findAll().stream().filter(v -> v.getRequestId() != null).collect(Collectors.toList());
+            }
+        }
         Map<String, String> sumIntensity = null;
         //    if (detailsSwitch.isSelected()) {
         sumIntensity = taskRepositoryCustom.getSumIntensity();
@@ -768,6 +791,7 @@ public class MainController {
             double sum = 0.0;
             TableColumnController c = null;
             String taskId = "";
+
 
             for (int i = 1; i <= columnSize; i++) {
 
@@ -798,9 +822,10 @@ public class MainController {
 
                     }
                 }
-                if (!prevNode.equalsIgnoreCase("ТехАкты")) {
+                if (prevNode.contains("Мои задачи") || prevNode.contains("В работе") || prevNode.contains("Выполнено") ||
+                        prevNode.contains("Проверено") || prevNode.contains("Утверждено") || prevNode.contains("В ожидании")) {
 
-                    if (column.equals("intensity") || column.equals("start_date")) {
+                    if (column.equals("intensity") || column.equals("start_date") || column.equals("outsource")) {
                         if (!detailsSwitch.isSelected()) {
                             continue;
                         } else {
@@ -811,11 +836,7 @@ public class MainController {
                             }
                         }
                     }
-                } else {
-
-
-                    //   }
-
+                } else if (prevNode.equalsIgnoreCase("ТехАкты")) {
                     if (column.equals("intensity")) {
                         value = String.valueOf(sumIntensityTechAct);
                     }
@@ -825,6 +846,14 @@ public class MainController {
                 }
                 if (count == 0) {
                     columnList.add(column);
+                    if (prevNode.contains("Заявки")) {
+                        if (requestDetailsSwitch.isSelected() && !added) {
+                            columnList.add("intensity");
+                            columnList.add("task_tz_intensity");
+                            columnList.add("effect");
+                            added = true;
+                        }
+                    }
                 }
 
                 if (i == 1) {
@@ -833,6 +862,52 @@ public class MainController {
                 } else {
                     c.setTableColValue(column, value);
                 }
+
+                if (prevNode.contains("Заявки")) {
+                    if (requestDetailsSwitch.isSelected()) {
+                        if (column.equals("request_id")) {
+                            final String requestId = value;
+                            double s = 0.0;
+                            double tz = 0.0;
+                            double out = 0;
+                            double effect = 0.0;
+                            List<RequestViewEntity> tasksListByRequestId = tasksList.stream().filter(v -> v.getRequestId().intValue() == Integer.valueOf(requestId).intValue()).collect(Collectors.toList());
+                            if (!tasksListByRequestId.isEmpty()) {
+                                for (RequestViewEntity requestViewEntity : tasksListByRequestId) {
+                                    if (requestViewEntity.getSum() != null) {
+                                        s = requestViewEntity.getSum().doubleValue() + s;
+
+                                    }
+                                    if (requestViewEntity.getTaskPaIntensity() != null) {
+                                        out = requestViewEntity.getTaskPaIntensity().doubleValue() + out;
+                                    }
+                                    if (requestViewEntity.getTaskTzIntensity() != null) {
+                                        tz = requestViewEntity.getTaskTzIntensity().doubleValue() + tz;
+                                    }
+                                }
+                                if (s != 0) {
+                                    effect = (tz + out) / s;
+                                } else {
+                                    effect = 0;
+                                }
+                            } else {
+                                s = 0.0;
+                                tz = 0.0;
+                                effect = 0.0;
+                            }
+
+                            c.setTableColValue("intensity", String.format("%.2f", s));
+                            c.setTableColValue("task_tz_intensity", String.format("%.2f", tz));
+                            c.setTableColValue("effect", String.format("%.2f", effect));
+
+
+                        }
+
+
+                    }
+                }
+
+
                 if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
                     if (i > 9) {
                         if (value != null && !value.isEmpty()) {
@@ -1132,6 +1207,7 @@ public class MainController {
                 break;
             case "btnChangesApply":
             case "btnChangesApplyTs":
+                boolean hasError = false;
                 setDialogStage("", "", "Вы действительно хотите сохранить внесённый изменения?", DialogController.DialogType.QUESTION);
                 if (DialogController.result.equals("confirm")) {
                     String taskNumber;
@@ -1146,25 +1222,31 @@ public class MainController {
                                     if (kv2.getKey().equals("Номер задачи")) {
                                         taskNumber = kv2.getValue();
                                         System.out.println("new task number: " + taskNumber);
-                                        taskRepository.updateTaskNumberByTaskNumber(taskNumber, dataView.getItems().get(kv.getKey()).getTask_number());
+                                        if (!taskRepository.existsByTaskNumber(taskNumber)) {
+                                            taskRepository.updateTaskNumberByTaskNumber(taskNumber, dataView.getItems().get(kv.getKey()).getTask_number());
+                                        } else {
+                                            setAlertStage("Ошибка сохранения", null,
+                                                    "Задача с номером " + taskNumber + " уже существует", ERROR, null);
+                                            hasError = true;
+                                        }
                                     }
                                 }
                             }
-
-                            Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskNumber);
-                            if (task.isPresent()) {
-                                for (Map.Entry<String, String> column :
-                                        kv.getValue().entrySet()) {
-                                    if (column.getKey().equals("Статус")) {
-                                        Optional<StatusEntity> status = statusRepository.findByStatusName(column.getValue());
-                                        status.ifPresent(statusEntity -> taskRepository.updateStatusIdByTaskNumber(statusEntity, task.get().getTaskNumber()));
-                                    }
-                                    if (column.getKey().equals("Ед. изм. задачи")) {
-                                        Optional<TaskUomEntity> taskUom = taskUomRepository.findByTaskUomName(column.getValue());
-                                        taskUom.ifPresent(taskUomEntity -> taskRepository.updateTaskUomIdByTaskNumber(taskUomEntity, task.get().getTaskNumber()));
-                                    }
-                                    if (column.getKey().equals("Индивид. план")) {
-                                        taskRepository.updateHasIndPlanByTaskNumber(getBoolean(column.getValue()), task.get().getTaskNumber());
+                            if (!hasError) {
+                                Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskNumber);
+                                if (task.isPresent()) {
+                                    for (Map.Entry<String, String> column :
+                                            kv.getValue().entrySet()) {
+                                        if (column.getKey().equals("Статус")) {
+                                            Optional<StatusEntity> status = statusRepository.findByStatusName(column.getValue());
+                                            status.ifPresent(statusEntity -> taskRepository.updateStatusIdByTaskNumber(statusEntity, task.get().getTaskNumber()));
+                                        }
+                                        if (column.getKey().equals("Ед. изм. задачи")) {
+                                            Optional<TaskUomEntity> taskUom = taskUomRepository.findByTaskUomName(column.getValue());
+                                            taskUom.ifPresent(taskUomEntity -> taskRepository.updateTaskUomIdByTaskNumber(taskUomEntity, task.get().getTaskNumber()));
+                                        }
+                                        if (column.getKey().equals("Индивид. план")) {
+                                            taskRepository.updateHasIndPlanByTaskNumber(getBoolean(column.getValue()), task.get().getTaskNumber());
                                   /*  List<TaskExecutorEntity> taskExecutorsEntities = taskExecutorRepository.findByTaskId(task.get());
                                     if (column.getValue().equals("t")) {
                                         for (TaskExecutorEntity taskExecutor :
@@ -1191,26 +1273,27 @@ public class MainController {
 
                                         }
                                     }*/
-                                    }
-                                    if (column.getKey().equals("Аутсорс")) {
-                                        taskRepository.updateTaskOutByTaskNumber(getBoolean(column.getValue()), task.get().getTaskNumber());
-                                    }
-                                    if (column.getKey().equals("Наименование задачи")) {
-                                        taskRepository.updateTaskNameByTaskNumber(column.getValue(), task.get().getTaskNumber());
-                                    }
-                                    if (column.getKey().equals("Тр-ть план. внешн.")) {
-                                        taskRepository.updateTaskTzIntensityByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
-                                    }
-                                    if (column.getKey().equals("Тр-ть план. внутр.")) {
-                                        taskRepository.updateTaskPaIntensityByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
-                                    }
-                                    if (column.getKey().equals("Ед. факт")) {
-                                        taskRepository.updateTaskUnitFactByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
-                                    }
-                                    if (column.getKey().equals("Ед. план")) {
-                                        taskRepository.updateTaskUnitPlanByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
-                                    } else if (column.getKey().equals("Дата получения")) {
-                                        taskRepository.updateTaskIncomeDateByTaskNumber(Date.valueOf(column.getValue()), task.get().getTaskNumber());
+                                        }
+                                        if (column.getKey().equals("Аутсорс")) {
+                                            taskRepository.updateTaskOutByTaskNumber(getBoolean(column.getValue()), task.get().getTaskNumber());
+                                        }
+                                        if (column.getKey().equals("Наименование задачи")) {
+                                            taskRepository.updateTaskNameByTaskNumber(column.getValue(), task.get().getTaskNumber());
+                                        }
+                                        if (column.getKey().equals("Тр-ть план. внешн.")) {
+                                            taskRepository.updateTaskTzIntensityByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
+                                        }
+                                        if (column.getKey().equals("Тр-ть план. внутр.")) {
+                                            taskRepository.updateTaskPaIntensityByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
+                                        }
+                                        if (column.getKey().equals("Ед. факт")) {
+                                            taskRepository.updateTaskUnitFactByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
+                                        }
+                                        if (column.getKey().equals("Ед. план")) {
+                                            taskRepository.updateTaskUnitPlanByTaskNumber(Double.valueOf(column.getValue()), task.get().getTaskNumber());
+                                        } else if (column.getKey().equals("Дата получения")) {
+                                            taskRepository.updateTaskIncomeDateByTaskNumber(Date.valueOf(column.getValue()), task.get().getTaskNumber());
+                                        }
                                     }
                                 }
                             }
@@ -1218,18 +1301,19 @@ public class MainController {
 
                         }
                     }
-                    btnChangesCancel.setDisable(true);
-                    //  btnChangesCancelTs.setDisable(true);
-                    btnChangesApply.setDisable(true);
-                    //  btnChangesApplyTs.setDisable(true);
-                    treeView.setDisable(false);
-                    changes.clear();
-                    node = prevNode;
-                    prevNode = "";
-                    tableShowContent(node, false);
-                    actionSearch();
-                    actionFilter();
-
+                    if (!hasError) {
+                        btnChangesCancel.setDisable(true);
+                        //  btnChangesCancelTs.setDisable(true);
+                        btnChangesApply.setDisable(true);
+                        //  btnChangesApplyTs.setDisable(true);
+                        treeView.setDisable(false);
+                        changes.clear();
+                        node = prevNode;
+                        prevNode = "";
+                        tableShowContent(node, false);
+                        actionSearch();
+                        actionFilter();
+                    }
 
                 }
 
@@ -1661,7 +1745,11 @@ public class MainController {
                             sql =
                                     "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, " +
                                             "r.request_number, ta.tech_act_number, t.task_number, t.task_name, " +
-                                            "t.task_income_date, sum(dw.daily_intensity) as intensity, min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, " +
+                                            "t.task_income_date, sum(dw.daily_intensity) as intensity, " +
+                                            "(CASE WHEN t.task_out = false THEN 0 " +
+                                            "ELSE t.task_pa_intensity " +
+                                            "END) outsource, " +
+                                            "min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, " +
                                             "t.task_tz_intensity, " +
                                             "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, " +
                                             "s.status_name, t.has_ind_plan " +
@@ -1687,7 +1775,12 @@ public class MainController {
                             sql =
                                     "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
                                             "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, " +
-                                            "sum(dw.daily_intensity) as intensity, min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, t.task_tz_intensity, " +
+                                            "sum(dw.daily_intensity) as intensity, " +
+                                            "(CASE WHEN t.task_out = false THEN 0 " +
+                                            "ELSE t.task_pa_intensity " +
+                                            "END) outsource, " +
+                                            "min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, " +
+                                            "t.task_tz_intensity, " +
                                             "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, " +
                                             "s.status_name, t.has_ind_plan FROM public.task t " +
                                             "join public.project p on p.project_id = t.project_id " +
@@ -1714,9 +1807,14 @@ public class MainController {
                         } else {
                             sql =
                                     "SELECT t.task_id, cr.customer_name, ta.tech_act_number, t.task_number, t.task_name, " +
-                                            "sum(dw.daily_intensity) as intensity, min(dw.daily_work_date) as start_date, " +
-                                            "max(dw.daily_work_date) as end_date, t.task_pa_intensity, tu.task_uom_name, " +
-                                            "t.task_unit_plan, t.task_income_date, " +
+                                            "sum(dw.daily_intensity) as intensity, " +
+                                            "(CASE WHEN t.task_out = false THEN 0 " +
+                                            "ELSE t.task_pa_intensity " +
+                                            "END) outsource, " +
+                                            "min(dw.daily_work_date) as start_date, " +
+                                            "max(dw.daily_work_date) as end_date, t.task_pa_intensity, " +
+                                            "tu.task_uom_name, " +
+                                            "t.task_unit_plan, t.task_unit_fact, t.task_income_date, " +
                                             "s.status_name, t.has_ind_plan FROM public.task t " +
                                             "join public.project p on p.project_id = t.project_id " +
                                             "left join public.request r on r.request_id = t.request_id " +
@@ -1783,7 +1881,6 @@ public class MainController {
                     case "Заявки":
                         if (role.equalsIgnoreCase("Super_user") || role.equalsIgnoreCase("Admin") || role.equalsIgnoreCase("АУП")) {
                             sql = "SELECT r.request_id, cr.customer_name, ct.contract_number, r.request_number, r.request_description, " +
-                                    "sum(rv.task_tz_intensity) as task_tz_intensity, sum(rv.sum) as intensity, " +
                                     "(CASE WHEN min(s.status_hierarchy) = 1 THEN 'в ожидании' " +
                                     "WHEN min(s.status_hierarchy) = 2 THEN 'в работе' " +
                                     "WHEN min(s.status_hierarchy) = 3 THEN 'выполнено' " +
@@ -2108,7 +2205,11 @@ public class MainController {
             sql =
                     "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
                             "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, " +
-                            "sum(dw.daily_intensity) as intensity, min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, " +
+                            "sum(dw.daily_intensity) as intensity, " +
+                            "(CASE WHEN t.task_out = false THEN 0 " +
+                            "ELSE t.task_pa_intensity " +
+                            "END) outsource, " +
+                            "min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, " +
                             "t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, " +
                             "s.status_name, t.has_ind_plan FROM public.task t " +
                             "join public.project p on p.project_id = t.project_id " +
@@ -2133,7 +2234,12 @@ public class MainController {
             sql =
                     "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
                             "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, " +
-                            "sum(dw.daily_intensity) as intensity, min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, " +
+                            "sum(dw.daily_intensity) as intensity, " +
+                            "(CASE WHEN t.task_out = false THEN 0 " +
+                            "ELSE t.task_pa_intensity " +
+                            "END) outsource, " +
+                            "min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, " +
+                            "t.task_tz_intensity, tu.task_uom_name, " +
                             "t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
                             "join public.project p on p.project_id = t.project_id " +
                             "left join public.request r on r.request_id = t.request_id " +
@@ -2161,7 +2267,12 @@ public class MainController {
         } else {
             sql =
                     "SELECT t.task_id, cr.customer_name, ta.tech_act_number, t.task_number, t.task_name, " +
-                            "sum(dw.daily_intensity) as intensity, min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, " +
+                            "sum(dw.daily_intensity) as intensity, " +
+                            "(CASE WHEN t.task_out = false THEN 0 " +
+                            "ELSE t.task_pa_intensity " +
+                            "END) outsource, " +
+                            "min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, " +
+                            "tu.task_uom_name, t.task_unit_plan, t.task_income_date, " +
                             "s.status_name, t.has_ind_plan FROM public.task t " +
                             "join public.project p on p.project_id = t.project_id " +
                             "left join public.request r on r.request_id = t.request_id " +
@@ -2217,6 +2328,10 @@ public class MainController {
                 tableColName = columnList.get(i - 1);
                 tableColName = tcc.generateColName(tableColName);
                 tableColType = cc.defineColumnType(prevNode, tableColName);
+                if (tableColName.startsWith("Дата") || tableColName.startsWith("Тр-ть") || tableColName.startsWith("Ед.") ||
+                        tableColName.contains("затраты")) {
+                    tableColName = tableColName.replaceAll(" ", " \n");
+                }
                 tableColumns[i - 1] = new TableColumn<>(tableColName);
                 tableColumns[i - 1].setCellValueFactory(new PropertyValueFactory<>(columnList.get(i - 1)));
                 if (tableColType.equals("ComboBox")) {

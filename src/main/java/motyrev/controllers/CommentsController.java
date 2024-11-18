@@ -73,6 +73,7 @@ public class CommentsController implements Controller {
     }
 
     public void show(ArrayList<Object> history, int backCount, String title, String workNum, String workStage, String user) {
+
         addData(workNum, workStage, user);
         stage.setTitle(title);
         if (history != null) {
@@ -124,21 +125,30 @@ public class CommentsController implements Controller {
         lblStage.setTextFill(Color.BLUE);
         lblStage.setText("Этап: " + stage);
 
-
-        if (!task.equals("Не проектная")) {
+        if(stage.isEmpty() && user.isEmpty()) {
+            lblStage.setVisible(false);
             sql = "SELECT to_char(sn.stage_note_date, 'DD-MM-YYYY HH24:MI:SS'), sn.stage_note_text, u.user_fullname FROM public.stage_note sn " +
                     "left join public.user u on u.user_id = sn.user_id " +
-                    "WHERE stage_id = (SELECT stage_id FROM public.stage s " +
-                    "join public.task t on t.task_id = s.task_id " +
-                    "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                    "WHERE t.task_number = '" + task + "' AND st.stage_type_name = '" + stage + "') AND u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "'";
-        } else {
-            sql = "SELECT to_char(sn.user_stage_note_date, 'DD-MM-YYYY HH24:MI:SS'), sn.user_stage_note_text, u.user_fullname FROM public.user_stage_note sn " +
-                    "left join public.user u on u.user_id = sn.user_id " +
-                    "WHERE user_stage_id = (SELECT user_stage_id FROM public.user_stage s " +
-                    "join public.user ur on ur.user_id = s.user_id " +
-                    "join public.user_stage_type st on st.user_stage_type_id = s.user_stage_type_id " +
-                    "WHERE ur.user_id_number = '" + user.substring(0, user.indexOf(",")) + "' AND st.user_stage_type_name = '" + stage + "')";
+                    "left join public.stage st on st.stage_id = sn.stage_id " +
+                    "left join public.task t on t.task_id = st.task_id " +
+                    "WHERE t.task_number = '" + task + "' " +
+                    "ORDER BY sn.stage_note_date DESC";
+        }else {
+            if (!task.equals("Не проектная")) {
+                sql = "SELECT to_char(sn.stage_note_date, 'DD-MM-YYYY HH24:MI:SS'), sn.stage_note_text, u.user_fullname FROM public.stage_note sn " +
+                        "left join public.user u on u.user_id = sn.user_id " +
+                        "WHERE stage_id = (SELECT stage_id FROM public.stage s " +
+                        "join public.task t on t.task_id = s.task_id " +
+                        "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
+                        "WHERE t.task_number = '" + task + "' AND st.stage_type_name = '" + stage + "') AND u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "'";
+            } else {
+                sql = "SELECT to_char(sn.user_stage_note_date, 'DD-MM-YYYY HH24:MI:SS'), sn.user_stage_note_text, u.user_fullname FROM public.user_stage_note sn " +
+                        "left join public.user u on u.user_id = sn.user_id " +
+                        "WHERE user_stage_id = (SELECT user_stage_id FROM public.user_stage s " +
+                        "join public.user ur on ur.user_id = s.user_id " +
+                        "join public.user_stage_type st on st.user_stage_type_id = s.user_stage_type_id " +
+                        "WHERE ur.user_id_number = '" + user.substring(0, user.indexOf(",")) + "' AND st.user_stage_type_name = '" + stage + "')";
+            }
         }
         tableGenerator(sql);
     }

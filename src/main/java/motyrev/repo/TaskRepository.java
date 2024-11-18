@@ -91,4 +91,5 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 
     List<TaskEntity> findByTaskNumberStartsWith(String taskNumber);
 
+    boolean existsByTaskNumber(String taskNumber);
 }

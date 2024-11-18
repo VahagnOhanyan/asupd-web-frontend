@@ -92,6 +92,8 @@ public class TableColumnController {
     private String end_date;
     private String start_date;
     private String intensity_tz;
+    private String outsource;
+    private String effect;
 
     public TableColumnController(String bdColName, String value) {
         tableColValue = value;
@@ -134,19 +136,19 @@ public class TableColumnController {
                 request_number = tableColValue;
                 break;
             case "tech_act_id":
-                tableColName = "ID ТехАкта";
+                tableColName = "ID техакта";
                 tech_act_id = tableColValue;
                 break;
             case "tech_act_number":
-                tableColName = "Номер ТехАкта";
+                tableColName = "Номер техакта";
                 tech_act_number = tableColValue;
                 break;
             case "tech_act_name":
-                tableColName = "Название ТехАкта";
+                tableColName = "Название техакта";
                 tech_act_name = tableColValue;
                 break;
             case "tech_act_description":
-                tableColName = "Описание ТехАкта";
+                tableColName = "Описание техакта";
                 tech_act_description = tableColValue;
                 break;
             case "tech_act_state":
@@ -204,6 +206,14 @@ public class TableColumnController {
             case "task_out":
                 tableColName = "Аутсорс";
                 task_out = tableColValue;
+                break;
+            case "effect":
+                tableColName = "Эффективность";
+                effect = tableColValue;
+                break;
+            case "outsource":
+                tableColName = "Аутсорс затраты";
+                outsource = tableColValue;
                 break;
             case "has_ind_plan":
                 tableColName = "Индивид. план";
@@ -911,6 +921,14 @@ public class TableColumnController {
         return intensity_tz;
     }
 
+    public String getOutsource() {
+        return outsource;
+    }
+
+    public String getEffect() {
+        return effect;
+    }
+
     @Override
     public String toString() {
         return "TableColumnController{" +
@@ -971,6 +989,8 @@ public class TableColumnController {
                 ", АУП='" + АУП + '\'' +
                 ", Заказчик='" + Заказчик + '\'' +
                 ", has_ind_plan='" + has_ind_plan + '\'' +
+                ", outsource='" + outsource + '\'' +
+                ", effect='" + effect + '\'' +
                 '}';
     }
 }

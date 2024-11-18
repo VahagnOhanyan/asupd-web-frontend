@@ -28,6 +28,7 @@ import motyrev.code.DBconnection;
 import motyrev.code.custom.DateEditingCell;
 import motyrev.code.custom.ToggleSwitchCustom;
 import motyrev.domain.YearsRangeEntity;
+import motyrev.objects.TimeSheet;
 import motyrev.repo.YearsRangeRepository;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
@@ -2838,5 +2839,10 @@ e.printStackTrace();
         Node source = (Node) actionEvent.getSource();
         Stage stage = (Stage) source.getScene().getWindow();
         stage.hide();
+    }
+
+    public void showComments() {
+
+        fxWeaver.loadController(CommentsController.class).show(history, backCount, "Комментарии", workNumber, "", "");
     }
 }

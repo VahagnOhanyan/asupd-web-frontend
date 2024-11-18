@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.control.*?>
-<?import javafx.scene.layout.*?>
-<?import javafx.scene.text.*?>
-<?import motyrev.code.custom.*?>
+<?import javafx.scene.control.Accordion?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.ScrollBar?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.text.Font?>
 
-<AnchorPane fx:id="anchorPane" minHeight="-Infinity" minWidth="-Infinity" prefHeight="724.0" prefWidth="1310.0" xmlns="http://javafx.com/javafx/17.0.2-ea" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.TaskViewController">
+<?import motyrev.code.custom.ToggleSwitchCustom?>
+<AnchorPane fx:id="anchorPane" minHeight="-Infinity" minWidth="-Infinity" prefHeight="724.0" prefWidth="1310.0" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="motyrev.controllers.TaskViewController">
     <children>
         <TextArea fx:id="noteTxt2" layoutX="421.0" layoutY="80.0" prefHeight="69.0" prefWidth="358.0" visible="false" AnchorPane.leftAnchor="421.0" AnchorPane.rightAnchor="531.0" AnchorPane.topAnchor="80.0" />
         <Button fx:id="changeBtn" layoutX="793.0" layoutY="78.0" mnemonicParsing="false" prefHeight="31.0" prefWidth="188.0" text="Изменить" visible="false" AnchorPane.rightAnchor="329.0" AnchorPane.topAnchor="78.0" />
@@ -55,6 +70,7 @@
             </font>
         </Label>
         <TextField fx:id="createDateField" editable="false" layoutX="1100.0" layoutY="46.0" prefHeight="25.0" prefWidth="100.0" AnchorPane.leftAnchor="1100.0" AnchorPane.topAnchor="46.0" />
+        <Button fx:id="btnNotes" disable="false" layoutX="860.0" layoutY="100.0" mnemonicParsing="false" onAction="#showComments" prefHeight="31.0" prefWidth="188.0" text="Комментарии" AnchorPane.leftAnchor="860.0" AnchorPane.topAnchor="100.0" />
 
         <Label layoutX="15.0" layoutY="19.0" text="Задача" textFill="#ff4200" AnchorPane.leftAnchor="15.0" AnchorPane.topAnchor="19.0">
             <font>
@@ -118,7 +134,7 @@
                                 <RadioButton fx:id="showByUsers" disable="false" layoutX="206.0" layoutY="-8.0" mnemonicParsing="false" prefHeight="31.0" prefWidth="140.0" text="Сотрудникам" AnchorPane.rightAnchor="932.4" AnchorPane.topAnchor="-8.0" />
                                 <RadioButton fx:id="showByStages" disable="false" layoutX="36.0" layoutY="-8.0" mnemonicParsing="false" prefHeight="31.0" prefWidth="120.0" text="Этап" AnchorPane.rightAnchor="1122.4" AnchorPane.topAnchor="-8.0" />
                                 <CheckBox fx:id="hideEmpty" disable="false" layoutX="469.0" layoutY="14.0" mnemonicParsing="false" prefHeight="18.0" prefWidth="136.0" text="Скрыть пустые" AnchorPane.rightAnchor="673.4" AnchorPane.topAnchor="14.0" />
-                                <Label fx:id="fixColumnsSwitchLabel" layoutX="700.0" layoutY="20.0" prefHeight="17.0" prefWidth="135.0" text="Фиксировать колонки" AnchorPane.rightAnchor="480.0" AnchorPane.topAnchor="20.0" visible="false">
+                                <Label fx:id="fixColumnsSwitchLabel" layoutX="700.0" layoutY="20.0" prefHeight="17.0" prefWidth="135.0" text="Фиксировать колонки" visible="false" AnchorPane.rightAnchor="480.0" AnchorPane.topAnchor="20.0">
                                     <font>
                                         <Font name="System Bold" size="12.0" />
                                     </font>

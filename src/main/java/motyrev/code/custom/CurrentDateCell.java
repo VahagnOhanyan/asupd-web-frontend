@@ -34,6 +34,17 @@ public class CurrentDateCell<S, T> extends TableCell<S, T> {
         setGraphic(textField);
         setContentDisplay(ContentDisplay.TEXT_ONLY);
         setStyle("-fx-alignment: CENTER;  -fx-background-color:#ddebf7;");
+        setOnMousePressed(e -> {
+
+            if (!getText().isEmpty()) {
+                setStyle("-fx-alignment: CENTER;");
+            }
+        });
+        focusedProperty().addListener((obs, wasFocused, isNowFocused) -> {
+            if (!isNowFocused) {
+                setStyle("-fx-alignment: CENTER;  -fx-background-color:#ddebf7;");
+            }
+        });
         textField.setOnAction(evt -> {
             commitEdit(this.converter.fromString(textField.getText()));
         });

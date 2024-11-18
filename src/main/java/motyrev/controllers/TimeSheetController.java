@@ -1159,7 +1159,7 @@ public class TimeSheetController implements Controller {
 
     public void allowEdit(ActionEvent actionEvent) throws SQLException {
         if (editTimeSheet.getText().equalsIgnoreCase("редактировать")) {
-            if (columnIndex == 0 && !timeSheetView.getSelectionModel().getSelectedItem().equals("")) {
+            if (columnIndex == 0 /*&& timeSheetView != null && !timeSheetView.getSelectionModel().getSelectedItem().equals("")*/) {
                 replaceBtn.setDisable(false);
             }
             dBconnection.openDB();

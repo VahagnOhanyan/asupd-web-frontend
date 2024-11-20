@@ -1881,17 +1881,20 @@ public class ResourceReportController implements Controller {
                 }
 
                 if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
-                    dataActivity("SELECT u.user_id_number, p.project_id, sum(daily_intensity) FROM public.daily_work dw " +
+
+                    dataActivity("SELECT  u.user_id_number, p.project_id, sum(daily_intensity)  from user_subordination us " +
+                            "join daily_work dw  on dw.user_id = us.user_sub_id " +
                             "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
                             "join public.user u on u.user_id = dw.user_id " +
                             "join public.stage s on s.stage_id = sd.stage_id " +
                             "join public.task t on t.task_id = s.task_id " +
                             "join public.project p on p.project_id = t.project_id " +
                             "join public.project_manager pm on pm.project_id = p.project_id " +
-                            "WHERE " + period + " AND pm.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') " +
+                            "where pm.user_id = " + ContextController.who_id + " and us.user_id = " + ContextController.who_id + " and " + period +
                             "GROUP BY u.user_id_number, p.project_id");
 
-                    dataActivityReq("SELECT u.user_id_number, r.request_id, sum(daily_intensity) FROM public.daily_work dw " +
+                    dataActivityReq("SELECT  u.user_id_number, r.request_id, sum(daily_intensity)  from user_subordination us " +
+                            "join daily_work dw  on dw.user_id = us.user_sub_id " +
                             "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
                             "join public.user u on u.user_id = dw.user_id " +
                             "join public.stage s on s.stage_id = sd.stage_id " +
@@ -1899,7 +1902,7 @@ public class ResourceReportController implements Controller {
                             "join public.project p on p.project_id = t.project_id " +
                             "join public.project_manager pm on pm.project_id = p.project_id " +
                             "join public.request r on r.request_id = t.request_id " +
-                            "WHERE " + period + " AND pm.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') " +
+                            "where pm.user_id = " + ContextController.who_id + " and us.user_id = " + ContextController.who_id + " and " + period +
                             "GROUP BY u.user_id_number, r.request_id");
                 } else {
 

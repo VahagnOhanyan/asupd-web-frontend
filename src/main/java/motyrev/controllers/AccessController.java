@@ -512,9 +512,12 @@ public class AccessController implements Controller {
                     userPrivilegeRepository.deleteAll(userPrivileges);
                     ++counter;
                 }
+                System.out.println("rPrivilegeList: " + rPrivilegeList);
+                System.out.println("access.getPrivilegeList(): " + access.getPrivilegeList());
                 for (PrivilegeEntity p :
                         access.getPrivilegeList()) {
                     boolean newPrivilege = true;
+                    System.out.println("p.getPrivilegeName(): " + p.getPrivilegeName());
                     for (PrivilegeEntity pe :
                             rPrivilegeList) {
                         if (p.getPrivilegeName().contains(pe.getPrivilegeName())) {

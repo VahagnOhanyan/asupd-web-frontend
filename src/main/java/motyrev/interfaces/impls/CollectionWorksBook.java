@@ -350,7 +350,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             project = dBconnection.getRs().getString(13);
             contract = dBconnection.getRs().getString(14);
 
-
+            System.out.println("1");
             ps.setString(1, designation);
             ps.setString(2, "Подготовка");
             ps.setString(3, userFullName);
@@ -359,7 +359,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             while (rs.next()) {
                 stage_recieve = rs.getString(1);
             }
-
+            System.out.println("2");
             ps2.setString(1, designation);
             ps2.setString(2, userFullName);
             rs = ps2.executeQuery();
@@ -373,7 +373,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             while (rs.next()) {
                 stage_escort = rs.getString(1);
             }
-
+            System.out.println("3");
             ps.setString(1, designation);
             ps.setString(2, "Проверка");
             ps.setString(3, userFullName);
@@ -381,7 +381,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             while (rs.next()) {
                 stage_check = rs.getString(1);
             }
-
+            System.out.println("4");
             ps.setString(1, designation);
             ps.setString(2, "Утверждение");
             ps.setString(3, userFullName);
@@ -389,7 +389,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             while (rs.next()) {
                 stage_approve = rs.getString(1);
             }
-
+            System.out.println("5");
             if (stage_recieve == null) {
                 stage_recieve = "0";
             }

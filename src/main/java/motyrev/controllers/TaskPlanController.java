@@ -33,6 +33,7 @@ import static java.util.stream.Collectors.*;
 @Component
 @FxmlView("taskPlan.fxml")
 public class TaskPlanController implements Controller {
+    private final ResourceReportController resourceReportController;
     @FXML
     public TableView<TaskPlanEntity> executorView;
     @FXML
@@ -57,6 +58,9 @@ public class TaskPlanController implements Controller {
     private final StageDailyRepository stageDailyRepository;
     private final UserRepository userRepository;
     private boolean isRemoved = false;
+    double count_execute = 0;
+    TaskPlanEntity taskPlanEntity = new TaskPlanEntity();
+    UserEntity u = new UserEntity();
 
     @FXML
     private void initialize() {
@@ -136,7 +140,7 @@ public class TaskPlanController implements Controller {
             List<TaskPlanEntity> sortedExecutorList = taskPlanEntityList.stream().filter(v -> v.getIsCurrentExecutor() == null || !v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
             executorView.setItems(FXCollections.observableArrayList(sortedExecutorList));
             plan_intensity_total.setText(String.valueOf(taskPlanEntityList.stream().map(TaskPlanEntity::getPlanIntensity).reduce(0.0, Double::sum)));
-            taskRepository.updateTaskPaIntensityByTaskNumber(Double.valueOf(plan_intensity_total.getText()), exemp);
+            taskRepository.updateTaskPaIntensityByTaskNumber(Double.parseDouble(plan_intensity_total.getText()), exemp);
         });
         plan_intensity_out.setOnEditCommit(event -> {
             TaskPlanEntity taskPlan = event.getRowValue();
@@ -148,22 +152,64 @@ public class TaskPlanController implements Controller {
             taskRepository.updateTaskTzIntensityByTaskNumber(Double.valueOf(plan_intensity_out_total.getText()), exemp);
         });
         plan_intensity_curEx.setOnEditCommit(event -> {
-            TaskPlanEntity taskPlan = event.getRowValue();
-            taskPlanRepository.updatePlanIntensityByTaskPlanId(Double.valueOf(event.getNewValue()), taskPlan.getTaskPlanId());
-            List<TaskPlanEntity> taskPlanEntityList = taskPlanRepository.findByTaskId(taskPlan.getTaskId());
-            List<TaskPlanEntity> sortedCurrentExecutorList = taskPlanEntityList.stream().filter(v -> v.getIsCurrentExecutor() != null && v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
-            currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));
-            plan_intensity_total.setText(String.valueOf(taskPlanEntityList.stream().map(TaskPlanEntity::getPlanIntensity).reduce(0.0, Double::sum)));
-            taskRepository.updateTaskPaIntensityByTaskNumber(Double.valueOf(plan_intensity_total.getText()), exemp);
+            Optional<TaskEntity> task = taskRepository.findByTaskNumber(exemp);
+            if (task.isPresent()) {
+                TaskPlanEntity taskPlan = event.getRowValue();
+                if (!taskPlan.getUserId().getUserFullname().equals("Аутсорс")) {
+                    taskPlanRepository.updatePlanIntensityByTaskPlanId(Double.valueOf(event.getNewValue()), taskPlan.getTaskPlanId());
+                    List<TaskPlanEntity> taskPlanEntityList = taskPlanRepository.findByTaskId(taskPlan.getTaskId());
+                    List<TaskPlanEntity> sortedCurrentExecutorList = taskPlanEntityList.stream().filter(v -> v.getIsCurrentExecutor() != null && v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
+                    if (task.get().getTaskOut() != null && task.get().getTaskOut()) {
+                        u.setUserFullname("Аутсорс");
+                        taskPlanEntity.setUserId(u);
+                        taskPlanEntity.setPlanIntensity(task.get().getTaskPaIntensity());
+                        taskPlanEntity.setPlanIntensityOut(task.get().getTaskTzIntensity());
+                        taskPlanEntity.setFactIntensity(count_execute);
+                        taskPlanEntity.setUserId(u);
+                        sortedCurrentExecutorList.add(taskPlanEntity);
+                        currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));
+
+                    } else {
+                        currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));
+                        plan_intensity_total.setText(String.valueOf(taskPlanEntityList.stream().map(TaskPlanEntity::getPlanIntensity).reduce(0.0, Double::sum)));
+                        taskRepository.updateTaskPaIntensityByTaskNumber(Double.parseDouble(plan_intensity_total.getText()), exemp);
+
+                    }
+                } else {
+                    plan_intensity_total.setText(String.valueOf(Double.valueOf(event.getNewValue())));
+                    taskRepository.updateTaskPaIntensityByTaskNumber(Double.valueOf(event.getNewValue()), exemp);
+                }
+            }
         });
         plan_intensity_out_curEx.setOnEditCommit(event -> {
-            TaskPlanEntity taskPlan = event.getRowValue();
-            taskPlanRepository.updatePlanIntensityOutByTaskPlanId(Double.valueOf(event.getNewValue()), taskPlan.getTaskPlanId());
-            List<TaskPlanEntity> taskPlanEntityList = taskPlanRepository.findByTaskId(taskPlan.getTaskId());
-            List<TaskPlanEntity> sortedCurrentExecutorList = taskPlanEntityList.stream().filter(v -> v.getIsCurrentExecutor() != null && v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
-            currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));
-            plan_intensity_out_total.setText(String.valueOf(taskPlanEntityList.stream().map(TaskPlanEntity::getPlanIntensityOut).reduce(0.0, Double::sum)));
-            taskRepository.updateTaskTzIntensityByTaskNumber(Double.valueOf(plan_intensity_out_total.getText()), exemp);
+            Optional<TaskEntity> task = taskRepository.findByTaskNumber(exemp);
+            if (task.isPresent()) {
+                TaskPlanEntity taskPlan = event.getRowValue();
+                if (!taskPlan.getUserId().getUserFullname().equals("Аутсорс")) {
+                    taskPlanRepository.updatePlanIntensityOutByTaskPlanId(Double.valueOf(event.getNewValue()), taskPlan.getTaskPlanId());
+                    List<TaskPlanEntity> taskPlanEntityList = taskPlanRepository.findByTaskId(taskPlan.getTaskId());
+                    List<TaskPlanEntity> sortedCurrentExecutorList = taskPlanEntityList.stream().filter(v -> v.getIsCurrentExecutor() != null && v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
+                    if (task.get().getTaskOut() != null && task.get().getTaskOut()) {
+                        u.setUserFullname("Аутсорс");
+                        taskPlanEntity.setUserId(u);
+                        taskPlanEntity.setPlanIntensity(task.get().getTaskPaIntensity());
+                        taskPlanEntity.setPlanIntensityOut(task.get().getTaskTzIntensity());
+                        taskPlanEntity.setFactIntensity(count_execute);
+                        taskPlanEntity.setUserId(u);
+                        sortedCurrentExecutorList.add(taskPlanEntity);
+                        currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));
+                    } else {
+                        currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));
+                        plan_intensity_out_total.setText(String.valueOf(taskPlanEntityList.stream().map(TaskPlanEntity::getPlanIntensityOut).reduce(0.0, Double::sum)));
+                        taskRepository.updateTaskTzIntensityByTaskNumber(Double.parseDouble(plan_intensity_out_total.getText()), exemp);
+                    }
+
+                } else {
+                    plan_intensity_out_total.setText(String.valueOf(Double.valueOf(event.getNewValue())));
+                    taskRepository.updateTaskTzIntensityByTaskNumber(Double.valueOf(event.getNewValue()), exemp);
+
+                }
+            }
         });
 
         List<DailyWorkEntity> dailyWorkEntityList = new ArrayList<>();
@@ -197,13 +243,21 @@ public class TaskPlanController implements Controller {
             }
 
             //   if (task.get().getMigrated() == null || !task.get().getMigrated() || isRemoved) {
+
             List<StageEntity> stageEntityList = stageRepository.findByTaskId(task.get());
             for (StageEntity se :
                     stageEntityList) {
+
                 List<StageDailyEntity> stageDailyEntityList = stageDailyRepository.findByStageId(se);
                 for (StageDailyEntity sde :
                         stageDailyEntityList) {
+
                     Optional<DailyWorkEntity> dailyWorkEntity = dailyWorkRepository.findByDailyWorkId(sde.getDailyWorkId().getDailyWorkId());
+                    if (dailyWorkEntity.isPresent()) {
+                        if (se.getStageTypeId().getStageTypeName().equals("Подготовка")) {
+                            count_execute += dailyWorkEntity.get().getDailyIntensity();
+                        }
+                    }
                     dailyWorkEntity.ifPresent(dailyWorkEntityList::add);
                 }
             }
@@ -257,7 +311,19 @@ public class TaskPlanController implements Controller {
                     .filter(v -> v.getIsCurrentExecutor() == null || !v.getIsCurrentExecutor())
                     .sorted(Comparator.comparing(v -> v.getUserId().getUserFullname()))
                     .collect(toList());
+
             List<TaskPlanEntity> sortedCurrentExecutorList = taskPlanRepository.findByTaskId(task.get()).stream().filter(v -> v.getIsCurrentExecutor() != null && v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
+            if (task.get().getTaskOut() != null && task.get().getTaskOut()) {
+                plan_intensity_total.setText(String.valueOf(task.get().getTaskPaIntensity()));
+                plan_intensity_out_total.setText(String.valueOf(task.get().getTaskTzIntensity()));
+                u.setUserFullname("Аутсорс");
+                taskPlanEntity.setUserId(u);
+                taskPlanEntity.setPlanIntensity(task.get().getTaskPaIntensity());
+                taskPlanEntity.setPlanIntensityOut(task.get().getTaskTzIntensity());
+                taskPlanEntity.setFactIntensity(count_execute);
+                taskPlanEntity.setUserId(u);
+                sortedCurrentExecutorList.add(taskPlanEntity);
+            }
             executorView.setItems(FXCollections.observableArrayList(sortedExecutorList));
             currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));
 
@@ -265,7 +331,8 @@ public class TaskPlanController implements Controller {
         }
     }
 
-    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
+    private void setDialogStage(String title, String header, String content, DialogController.DialogType
+            dialogType) {
 
         dialogController.show(title, header, content, dialogType);
 

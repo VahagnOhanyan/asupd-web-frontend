@@ -16,11 +16,10 @@ import javafx.util.StringConverter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
-import motyrev.domain.TaskEntity;
-import motyrev.domain.YearsRangeEntity;
+import motyrev.domain.*;
 import motyrev.interfaces.impls.CollectionUserState;
 import motyrev.interfaces.impls.CollectionWorksBook;
-import motyrev.repo.YearsRangeRepository;
+import motyrev.repo.*;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.apache.poi.hpsf.Decimal;
 import org.apache.poi.hssf.usermodel.HSSFCellStyle;
@@ -47,6 +46,12 @@ import java.util.*;
 @FxmlView("timeSheetExportToExcel.fxml")
 public class TimeSheetReportController implements Controller {
 
+    private final TaskRepository taskRepository;
+    private final UserRepository userRepository;
+    private final TaskPlanRepository taskPlanRepository;
+    private final StageRepository stageRepository;
+    private final StageDailyRepository stageDailyRepository;
+    private final DailyWorkRepository dailyWorkRepository;
     @FXML
     private ComboBox<String> yearBox;
     @FXML
@@ -137,11 +142,13 @@ public class TimeSheetReportController implements Controller {
     public AnchorPane anchorPane;
     private String filePath = "";
     private String fileName = "";
-
+    ArrayList<java.sql.Date> dailyWork = new ArrayList<>();
     private final YearsRangeRepository yearsRangeRepository;
     private int startYear = 2018;
     private int curYear = LocalDate.now().getYear();
     private HSSFCellStyle cellStyle2;
+    private boolean applicable = false;
+    private int sum_intensity;
 
     @FXML
     private void initialize() {
@@ -574,12 +581,13 @@ public class TimeSheetReportController implements Controller {
 
     private void fillTotal(Sheet sheet) {
         String effectivity = "";
+        String effectivityInd = "";
         ArrayList<String> tasks = new ArrayList<>();
         data.clear();
         dBconnection.openDB();
 
         dBconnection.query(
-                "select r.request_number, t.task_number, '?', sum(dw.daily_intensity), sts.status_name, " +
+                "select r.request_number, t.task_number, '?', '?', sum(dw.daily_intensity), sts.status_name, " +
                         "concat(cus.customer_name, ', ', t.task_number,', ',r.request_number,', ',sts.status_name) " +
                         "from public.task t join public.stage s on s.task_id = t.task_id " +
                         "left join public.request r on r.request_id = t.request_id  " +
@@ -601,7 +609,9 @@ public class TimeSheetReportController implements Controller {
                     if (i == 2) {
                         tasks.add(dBconnection.getRs().getString(i));
                     }
-
+                    if (i == 5) {
+                        sum_intensity = (int) Double.parseDouble(dBconnection.getRs().getString(i));
+                    }
                     System.out.println(dBconnection.getRs().getString(i));
                     row.add(dBconnection.getRs().getString(i));
                 }
@@ -615,6 +625,54 @@ public class TimeSheetReportController implements Controller {
         }
         int k = 0;
         for (String t : tasks) {
+            double plan_out = 0.0;
+            dailyWork.clear();
+            Optional<TaskEntity> taskOpt = taskRepository.findByTaskNumber(t);
+            if (taskOpt.isPresent()) {
+                if (taskOpt.get().getHasIndPlan() != null && taskOpt.get().getHasIndPlan()) {
+                    Optional<UserEntity> userOpt = userRepository.findByUserIdNumber(user.substring(0, user.indexOf(",")));
+                    if (userOpt.isPresent()) {
+                        Optional<TaskPlanEntity> taskPlanOpt = taskPlanRepository.findByTaskIdAndUserId(taskOpt.get(), userOpt.get());
+                        if (taskPlanOpt.isPresent()) {
+                            plan_out = taskPlanOpt.get().getPlanIntensityOut();
+                        }
+                    }
+                }
+
+                List<StageEntity> stageList = stageRepository.findByTaskId(taskOpt.get());
+                for (StageEntity stageEntity : stageList) {
+                    List<StageDailyEntity> stageDailyEntities = stageDailyRepository.findByStageId(stageEntity);
+                    for (StageDailyEntity stageDailyEntity : stageDailyEntities) {
+                        Optional<DailyWorkEntity> dw = dailyWorkRepository.findByDailyWorkId(stageDailyEntity.getDailyWorkId().getDailyWorkId());
+                        if (dw.isPresent() && dw.get().getDailyIntensity() != 0) {
+                            dailyWork.add(dw.get().getDailyWorkDate());
+                        }
+
+                    }
+
+                }
+                System.out.println("startDate.getValue()");
+                System.out.println(startDate.getValue());
+                System.out.println("endDate.getValue()");
+                System.out.println(endDate.getValue());
+                System.out.println("dailyWork.get(0).toLocalDate()");
+                System.out.println(dailyWork.get(0).toLocalDate());
+                applicable = (dailyWork.isEmpty() || !startDate.getValue().isAfter(dailyWork.get(0).toLocalDate())) &&
+                        !endDate.getValue().isBefore(dailyWork.get(dailyWork.size() - 1).toLocalDate());
+                System.out.println("applicable");
+                System.out.println(applicable);
+                if (applicable && taskOpt.get().getHasIndPlan() != null && taskOpt.get().getHasIndPlan()) {
+                    if (sum_intensity != 0) {
+                        effectivityInd = String.valueOf(plan_out / sum_intensity);
+                    } else {
+                        effectivityInd = String.valueOf(0);
+                    }
+                } else {
+                    effectivityInd = "N/A";
+                }
+
+            }
+
             dBconnection.query("SELECT round(t.task_tz_intensity/(" +
                     "CASE " +
                     "WHEN t.task_out = false " +
@@ -639,7 +697,8 @@ public class TimeSheetReportController implements Controller {
                 log.error(e.getMessage());
                 e.printStackTrace();
             }
-            data.get(k).set(2, effectivity.replace(".", ","));
+            data.get(k).set(2, effectivityInd.replace(".", ","));
+            data.get(k).set(3, effectivity.replace(".", ","));
 
             k++;
         }
@@ -656,24 +715,29 @@ public class TimeSheetReportController implements Controller {
         }
 
         for (int i = 0; i < data.size(); i++) {
-            row = sheet.createRow(i + 4);
+            row = sheet.createRow(i + 5);
             row.createCell(0).setCellValue(i + 1);
             ObservableList rowData = data.get(i);
             for (int j = 0; j < rowData.size(); j++) {
 
-                if (j > 1 && j < 4) {
+                if (j > 1 && j < 5) {
                     double v = 0.00;
                     String o = (String) rowData.get(j);
                     if (o != null && !o.isEmpty()) {
                         if (o.contains(",")) {
                             String modified = o.replace(',', '.');
                             v = Double.parseDouble(modified);
+                            row.createCell(j + 1).setCellValue(v);
                         } else {
-                            v = Double.parseDouble(o);
+                            if(!o.equals("N/A")) {
+                                v = Double.parseDouble(o);
+                                row.createCell(j + 1).setCellValue(v);
+                            }else {
+                                row.createCell(j + 1).setCellValue(o);
+                            }
                         }
 
                     }
-                    row.createCell(j + 1).setCellValue(v);
                     row.getCell(j + 1).setCellStyle(cellStyle2);
                 } else {
                     row.createCell(j + 1).setCellValue((String) rowData.get(j));

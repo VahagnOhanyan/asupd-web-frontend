@@ -1398,7 +1398,7 @@ public class ResourceReportController implements Controller {
 
                     rowTask.getCell(9).setCellStyle(cellStyle2);
                     System.out.println("cell 8");
-                    rowTask.createCell(9).setCellValue(Double.parseDouble(work.getStage_approve()));
+                    rowTask.createCell(10).setCellValue(Double.parseDouble(work.getStage_approve()));
 
                     rowTask.getCell(10).setCellStyle(cellStyle2);
                     System.out.println("cell 9");
@@ -1673,10 +1673,10 @@ public class ResourceReportController implements Controller {
                                     Double.parseDouble(work.getStage_approve());
                             count_spent += sum_intensity;
                         } else {
-                            sum_intensity = Double.parseDouble(work.getStage_recieve()) + Double.parseDouble(work.getPa_intensity()) +
+                            sum_intensity = Double.parseDouble(work.getStage_recieve()) +
                                     Double.parseDouble(work.getStage_escort()) + Double.parseDouble(work.getStage_check()) +
                                     Double.parseDouble(work.getStage_approve());
-                            count_spent += sum_intensity - Double.parseDouble(work.getPa_intensity());
+                            count_spent += sum_intensity;
                         }
 
                         row.createCell(19).setCellValue(sum_intensity);

@@ -165,6 +165,7 @@ public class MainController {
     private String searchNode = "";
     private String sql = "";
     private String tableColName = "";
+    private String tableColNameRus = "";
     private String workNumber;
     private ArrayList<String> workNumberArray;
     private String workName;
@@ -792,7 +793,7 @@ public class MainController {
             TableColumnController c = null;
             String taskId = "";
 
-
+            boolean hasIndPlan = false;
             for (int i = 1; i <= columnSize; i++) {
 
                 String value = dBconnection.getRs().getString(i);
@@ -1572,7 +1573,7 @@ public class MainController {
 
     private void setTaskPlanStage(String title) {
         fxWeaver.loadController(TaskPlanController.class).show(history, backCount, title, workNumber);
-        clearSelectedItemAndUpdateView();
+        //clearSelectedItemAndUpdateView();
     }
 
     private void setProjectStage(String title) {
@@ -2324,15 +2325,14 @@ public class MainController {
             }
             TableColumn<TableColumnController, String>[] tableColumns = new TableColumn[columnList.size()];
             for (int i = 1; i <= columnList.size(); i++) {
-                System.out.println("columnList.size(): " + columnList.size());
                 tableColName = columnList.get(i - 1);
-                tableColName = tcc.generateColName(tableColName);
-                tableColType = cc.defineColumnType(prevNode, tableColName);
-                if (tableColName.startsWith("Дата") || tableColName.startsWith("Тр-ть") || tableColName.startsWith("Ед.") ||
-                        tableColName.contains("затраты")) {
-                    tableColName = tableColName.replaceAll(" ", " \n");
+                tableColNameRus = tcc.generateColName(tableColName);
+                tableColType = cc.defineColumnType(prevNode, tableColNameRus);
+                if (tableColNameRus.startsWith("Дата") || tableColNameRus.startsWith("Тр-ть") || tableColNameRus.startsWith("Ед.") ||
+                        tableColNameRus.contains("затраты")) {
+                    tableColNameRus = tableColNameRus.replaceAll(" ", " \n");
                 }
-                tableColumns[i - 1] = new TableColumn<>(tableColName);
+                tableColumns[i - 1] = new TableColumn<>(tableColNameRus);
                 tableColumns[i - 1].setCellValueFactory(new PropertyValueFactory<>(columnList.get(i - 1)));
                 if (tableColType.equals("ComboBox")) {
                     System.out.println("ComboBox 1");
@@ -2343,13 +2343,13 @@ public class MainController {
                 } else if (tableColType.equals("CheckBox")) {
                     tableColumns[i - 1].setCellFactory(c -> new CheckBoxCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode));
                 } else if (tableColType.equals("TextField")) {
-                    tableColumns[i - 1].setCellFactory(c -> new TextFieldCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode));
+                    tableColumns[i - 1].setCellFactory(c -> new TextFieldCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode, taskRepository));
                 } else {
                     tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
                 }
 
                 if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
-                    if (tableColName.equals("Площадка") || tableColName.equals("Роль")) {
+                    if (tableColNameRus.equals("Площадка") || tableColNameRus.equals("Роль")) {
                         tableColumns[i - 1].setVisible(false);
                     }
                     if (i > columnSize - 3) {

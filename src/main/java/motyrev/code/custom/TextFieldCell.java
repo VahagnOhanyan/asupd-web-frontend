@@ -98,11 +98,14 @@ public class TextFieldCell extends TableCell<TableColumnController, String> {
                 } else {
                     rowColumns = changesMap.get(index);
                 }
-                rowColumns.put(tableCol.getText(), textField.getText());
+                rowColumns.put(tableCol.getText().replace("\n", ""), textField.getText());
                 System.out.println("changesMap: " + changesMap);
+                System.out.println("rowColumns: " + rowColumns);
                 ArrayList<String> removeList = new ArrayList<>();
                 for (Map.Entry<String, String> column :
                         rowColumns.entrySet()) {
+
+                    System.out.println("column: " + column.getKey());
                     boolean contains = false;
                     if (column.getKey().equals("Номер задачи")) {
                         contains = getTableRow().getItem().toString().contains("task_number='" + column.getValue() + "'");
@@ -121,7 +124,9 @@ public class TextFieldCell extends TableCell<TableColumnController, String> {
                         continue;
                     }
                     if (column.getKey().equals("Тр-ть план. внешн.")) {
+                        System.out.println("contains");
                         contains = getTableRow().getItem().toString().contains("task_tz_intensity='" + column.getValue() + "'");
+                        System.out.println("contains");
                     }
                     if (contains) {
                         System.out.println("remove task_tz_intensity");
@@ -152,9 +157,11 @@ public class TextFieldCell extends TableCell<TableColumnController, String> {
                         removeList.add("Ед. план");
                         continue;
                     }
+                    System.out.println("end");
                 }
                 for (String column :
                         removeList) {
+                    System.out.println(column);
                     rowColumns.remove(column);
                 }
                 removeList.clear();

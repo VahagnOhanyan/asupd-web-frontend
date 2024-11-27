@@ -119,7 +119,7 @@ public class CheckBoxCell extends TableCell<TableColumnController, String> {
             } else {
                 rowColumns = changesMap.get(index);
             }
-            rowColumns.put(tableCol.getText(), getValue(checkBox.isSelected()));
+            rowColumns.put(tableCol.getText().replace("\n", ""), getValue(checkBox.isSelected()));
             System.out.println("changesMap: " + changesMap);
             ArrayList<String> removeList = new ArrayList<>();
             for (Map.Entry<String, String> column :

@@ -273,7 +273,7 @@ public class ComboBoxCell extends TableCell<TableColumnController, String> {
                         } else {
                             rowColumns = changesMap.get(index);
                         }
-                        rowColumns.put(tableCol.getText(), comboBox.getValue());
+                        rowColumns.put(tableCol.getText().replace("\n", ""), comboBox.getValue());
                         System.out.println("changesMap: " + changesMap);
                         ArrayList<String> removeList = new ArrayList<>();
                         for (Map.Entry<String, String> column :

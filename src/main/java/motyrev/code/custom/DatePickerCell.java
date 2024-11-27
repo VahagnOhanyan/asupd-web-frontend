@@ -76,7 +76,7 @@ public class DatePickerCell extends TableCell<TableColumnController, String> {
                 } else {
                     rowColumns = changesMap.get(index);
                 }
-                rowColumns.put(tableCol.getText(), String.valueOf(datePicker.getValue()));
+                rowColumns.put(tableCol.getText().replace("\n", ""), String.valueOf(datePicker.getValue()));
                 System.out.println("changesMap: " + changesMap);
 
                 ArrayList<String> removeList = new ArrayList<>();

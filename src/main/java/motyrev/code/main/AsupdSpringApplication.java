@@ -14,6 +14,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 @SpringBootApplication
 @ComponentScan(basePackages = "motyrev")
@@ -28,7 +29,9 @@ public class AsupdSpringApplication {
         if (os.contains("mac")) {
             System.setProperty("logging.file.name", userProfileMac + "/logs/" + LocalDateTime.now() + ".log");
         } else if (os.contains("win")) {
-            System.setProperty("logging.file.name", userprofile + "/logs/" + LocalDateTime.now() + ".log");
+            System.out.println("userprofile : " + userprofile);
+            String formattedDateTime = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
+            System.setProperty("logging.file.name", userprofile + "/logs/" + formattedDateTime + ".log");
         }
 
         Application.launch(Main.class, args);

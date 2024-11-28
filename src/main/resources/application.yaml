@@ -32,7 +32,7 @@ spring:
     #sql: TRACE
 logging:
   level:
-    root: info
+    root: error
   logback:
     rolling policy:
       max-file-size: 100MB

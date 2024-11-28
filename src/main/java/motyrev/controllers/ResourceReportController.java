@@ -1613,11 +1613,12 @@ public class ResourceReportController implements Controller {
                         row.createCell(7).setCellValue(Double.parseDouble(work.getStage_recieve()));
                         row.getCell(7).setCellStyle(cellStyle2);
                         row.createCell(8).setCellValue(Double.parseDouble(work.getStage_execute()));
-                        if (Double.parseDouble(work.getPa_intensity()) - Double.parseDouble(work.getStage_execute()) >= 0) {
+                        row.getCell(8).setCellStyle(cellStyle2);
+                        /*if (Double.parseDouble(work.getPa_intensity()) - Double.parseDouble(work.getStage_execute()) >= 0) {
                             row.getCell(8).setCellStyle(cellStyle2);
                         } else {
                             row.getCell(8).setCellStyle(cellStyle13);
-                        }
+                        }*/
                         if (work.getOutsource().equals("f")) {
                             row.createCell(9).setCellValue("-");
                             row.getCell(9).setCellStyle(cellStyle3);

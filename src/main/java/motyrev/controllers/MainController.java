@@ -847,12 +847,15 @@ public class MainController {
                 }
                 if (count == 0) {
                     columnList.add(column);
+
                     if (prevNode.contains("Заявки")) {
-                        if (requestDetailsSwitch.isSelected() && !added) {
-                            columnList.add("intensity");
-                            columnList.add("task_tz_intensity");
-                            columnList.add("effect");
-                            added = true;
+                        if (column.equals("request_description")) {
+                            if (requestDetailsSwitch.isSelected() && !added) {
+                                columnList.add("intensity");
+                                columnList.add("task_tz_intensity");
+                                columnList.add("effect");
+                                added = true;
+                            }
                         }
                     }
                 }

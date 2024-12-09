@@ -1262,54 +1262,57 @@ public class TimeSheetController implements Controller {
 
                         LocalDate ds = LocalDate.parse(sdf2.format(date.getTime()) + "-01");
                         LocalDate de = LocalDate.parse(sdf2.format(date.getTime()) + "-" + checkMaximux());
-                        List<ViewTimesheetTaskIntensityEntity> dataList = viewTimesheetTaskIntensityRepository.findByUserIdNumberIgnoreCaseAndTaskNumberIgnoreCaseAndDailyWorkDateBetween(u, prevTask, ds, de).stream().filter(v -> v.getStageTypeId() == pst).collect(Collectors.toList());
-                        for (ViewTimesheetTaskIntensityEntity v : dataList) {
-                            Optional<StageEntity> stageEntityOpt = stageRepository.findById(v.getStageId());
-                            if (stageEntityOpt.isPresent()) {
-                                System.out.println("exists");
-                                Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskBox.getValue().toString());
-                                if (task.isPresent()) {
-                                    StageTypeEntity st = stageTypeRepository.findByStageTypeName(stageBox.getValue().toString().replace("[", "").replace("]", ""));
-                                    StageEntity stageNew = new StageEntity();
-                                    stageNew.setStageNote(noteTxt.getText());
-                                    stageNew.setStageTypeId(st);
-                                    stageNew.setTaskId(task.get());
-                                    stageRepository.save(stageNew);
-                                    System.out.println("stage saved: " + stageNew.getStageId());
-                                    Optional<StageEntity> stageOpt = stageRepository.findById(v.getStageId());
-                                    if (stageOpt.isPresent()) {
-                                        System.out.println("stage replaced: " + v.getStageId());
-                                        List<Integer> stageNoteToRemove = stageNoteRepository.findByUserIdAndStageId(userEntity.get(), stageOpt.get()).stream().map(StageNoteEntity::getStageNoteId).collect(Collectors.toList());
-                                        for (Integer stn : stageNoteToRemove) {
-                                            stageNoteRepository.deleteById(stn);
-                                            System.out.println("deleted stage note: " + stn);
-                                        }
-                                        StageNoteEntity stageNoteEntity = new StageNoteEntity();
-                                        stageNoteEntity.setStageNoteText(noteTxt.getText());
-                                        Timestamp timestamp = Timestamp.valueOf(LocalDateTime.now());
-                                        stageNoteEntity.setStageNoteDate(timestamp);
-                                        stageNoteEntity.setStageId(stageNew);
-                                        stageNoteEntity.setUserId(userEntity.get());
-                                        stageNoteRepository.save(stageNoteEntity);
-                                        System.out.println("new stage note: " + stageNoteEntity.getStageNoteId());
-                                        List<StageDailyEntity> stdList = stageDailyRepository.findByStageId(stageEntityOpt.get());
-                                        stdList = stdList.stream()
-                                                .filter(s -> (s.getDailyWorkId().getDailyWorkDate().toLocalDate().isAfter(ds) || s.getDailyWorkId().getDailyWorkDate().toLocalDate().isEqual(ds))
-                                                        && (s.getDailyWorkId().getDailyWorkDate().toLocalDate().isBefore(de) || s.getDailyWorkId().getDailyWorkDate().toLocalDate().isEqual(de))
-                                                        && s.getDailyWorkId().getUserId().getUserIdNumber().equals(u)).collect(Collectors.toList());
-                                        for (StageDailyEntity stageDailyEntity : stdList) {
-                                            stageDailyRepository.updateStageIdByStageDailyId(stageNew, stageDailyEntity.getStageDailyId());
-                                            System.out.println("updated stage daily: " + stageNew.getStageId());
+                        if (!taskBox.getValue().toString().equals("Не проектная")) {
+                            List<ViewTimesheetTaskIntensityEntity> dataList = viewTimesheetTaskIntensityRepository.findByUserIdNumberIgnoreCaseAndTaskNumberIgnoreCaseAndDailyWorkDateBetween(u, prevTask, ds, de).stream().filter(v -> v.getStageTypeId() == pst).collect(Collectors.toList());
+                            for (ViewTimesheetTaskIntensityEntity v : dataList) {
+                                Optional<StageEntity> stageEntityOpt = stageRepository.findById(v.getStageId());
+                                if (stageEntityOpt.isPresent()) {
+                                    System.out.println("exists");
+                                    Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskBox.getValue().toString());
+                                    if (task.isPresent()) {
+                                        StageTypeEntity st = stageTypeRepository.findByStageTypeName(stageBox.getValue().toString().replace("[", "").replace("]", ""));
+                                        StageEntity stageNew = new StageEntity();
+                                        stageNew.setStageNote(noteTxt.getText());
+                                        stageNew.setStageTypeId(st);
+                                        stageNew.setTaskId(task.get());
+                                        stageRepository.save(stageNew);
+                                        System.out.println("stage saved: " + stageNew.getStageId());
+                                        Optional<StageEntity> stageOpt = stageRepository.findById(v.getStageId());
+                                        if (stageOpt.isPresent()) {
+                                            System.out.println("stage replaced: " + v.getStageId());
+                                            List<Integer> stageNoteToRemove = stageNoteRepository.findByUserIdAndStageId(userEntity.get(), stageOpt.get()).stream().map(StageNoteEntity::getStageNoteId).collect(Collectors.toList());
+                                            for (Integer stn : stageNoteToRemove) {
+                                                stageNoteRepository.deleteById(stn);
+                                                System.out.println("deleted stage note: " + stn);
+                                            }
+                                            StageNoteEntity stageNoteEntity = new StageNoteEntity();
+                                            stageNoteEntity.setStageNoteText(noteTxt.getText());
+                                            Timestamp timestamp = Timestamp.valueOf(LocalDateTime.now());
+                                            stageNoteEntity.setStageNoteDate(timestamp);
+                                            stageNoteEntity.setStageId(stageNew);
+                                            stageNoteEntity.setUserId(userEntity.get());
+                                            stageNoteRepository.save(stageNoteEntity);
+                                            System.out.println("new stage note: " + stageNoteEntity.getStageNoteId());
+                                            List<StageDailyEntity> stdList = stageDailyRepository.findByStageId(stageEntityOpt.get());
+                                            stdList = stdList.stream()
+                                                    .filter(s -> (s.getDailyWorkId().getDailyWorkDate().toLocalDate().isAfter(ds) || s.getDailyWorkId().getDailyWorkDate().toLocalDate().isEqual(ds))
+                                                            && (s.getDailyWorkId().getDailyWorkDate().toLocalDate().isBefore(de) || s.getDailyWorkId().getDailyWorkDate().toLocalDate().isEqual(de))
+                                                            && s.getDailyWorkId().getUserId().getUserIdNumber().equals(u)).collect(Collectors.toList());
+                                            for (StageDailyEntity stageDailyEntity : stdList) {
+                                                stageDailyRepository.updateStageIdByStageDailyId(stageNew, stageDailyEntity.getStageDailyId());
+                                                System.out.println("updated stage daily: " + stageNew.getStageId());
+                                            }
+
+
                                         }
 
 
                                     }
 
-
                                 }
-
-
                             }
+
+                        }else{
 
                         }
                     }
@@ -1444,7 +1447,7 @@ public class TimeSheetController implements Controller {
 
                 sumTimeSheet();
             }
-        }catch (RuntimeException re){
+        } catch (RuntimeException re) {
             log.error(Arrays.toString(re.getStackTrace()));
             re.printStackTrace();
         }
@@ -1615,71 +1618,71 @@ public class TimeSheetController implements Controller {
         tableCol1.widthProperty().addListener((observable, oldValue, newValue) -> {
             taskColWidth = newValue.toString();
         });
-        if (MainController.role.equalsIgnoreCase("Super_user") || MainController.role.equalsIgnoreCase("Admin")) {
+        //    if (MainController.role.equalsIgnoreCase("Super_user") || MainController.role.equalsIgnoreCase("Admin")) {
            /* tableCol1.setCellFactory(c ->
                     new TableComboBoxCell(timeSheetView, (TableColumn) c, editTimeSheet, "Табель", taskRepository, timesheetTaskViewRepository, viewTimesheetTaskIntensityRepository, dialogController, stageTypeRepository, stageRepository, user.substring(0, user.indexOf(",")), sdf2.format(date.getTime()) + "-01", sdf2.format(date.getTime()) + "-" + checkMaximux()));
         */
 
-            tableCol1.setCellFactory(new Callback<TableColumn, TableCell>() {
+        tableCol1.setCellFactory(new Callback<TableColumn, TableCell>() {
 
-                public TableCell call(TableColumn param) {
+            public TableCell call(TableColumn param) {
 
-                    return new TableCell<ObservableList, String>() {
+                return new TableCell<ObservableList, String>() {
 
-                        private final Text newText;
+                    private final Text newText;
 
-                        {
-                            newText = new Text();
-                            newText.wrappingWidthProperty().bind(tableCol1.widthProperty());
+                    {
+                        newText = new Text();
+                        newText.wrappingWidthProperty().bind(tableCol1.widthProperty());
+                    }
+
+                    @Override
+                    public void updateItem(String item, boolean empty) {
+                        super.updateItem(item, empty);
+
+                        setPrefHeight(Control.USE_COMPUTED_SIZE);
+
+                        if (empty || item == null) {
+                            newText.setText("");
+                            setGraphic(newText);
+                            setStyle("");
+                        } else {
+                            newText.setText(item);
+                            setGraphic(newText);
                         }
+                    }
 
-                        @Override
-                        public void updateItem(String item, boolean empty) {
-                            super.updateItem(item, empty);
+                    @Override
+                    public void updateSelected(boolean selected) {
+                        super.updateSelected(selected);
+                        int index;
+                        if (getTableRow() != null && getTableRow().getIndex() >= 0) {
+                            index = getTableRow().getIndex();
+                            System.out.println(((TimeSheet) timeSheetView.getItems().get(index)).getWork_stage());
+                            prevStage = ((TimeSheet) timeSheetView.getItems().get(index)).getWork_stage();
+                            prevTask = ((TimeSheet) timeSheetView.getItems().get(index)).getWork_num();
 
-                            setPrefHeight(Control.USE_COMPUTED_SIZE);
-
-                            if (empty || item == null) {
-                                newText.setText("");
-                                setGraphic(newText);
-                                setStyle("");
-                            } else {
-                                newText.setText(item);
-                                setGraphic(newText);
-                            }
                         }
+                        if (selected && !prevTask.isEmpty()) {
+                            newText.setFill(Color.WHITE);
+                            setGraphic(newText);
 
-                        @Override
-                        public void updateSelected(boolean selected) {
-                            super.updateSelected(selected);
-                            int index;
-                            if (getTableRow() != null && getTableRow().getIndex() >= 0) {
-                                index = getTableRow().getIndex();
-                                System.out.println(((TimeSheet) timeSheetView.getItems().get(index)).getWork_stage());
-                                prevStage = ((TimeSheet) timeSheetView.getItems().get(index)).getWork_stage();
-                                prevTask = ((TimeSheet) timeSheetView.getItems().get(index)).getWork_num();
-
+                            if (editTimeSheet.getText().equals("Готово")) {
+                                replaceBtn.setDisable(false);
                             }
-                            if (selected && !prevTask.isEmpty()) {
-                                newText.setFill(Color.WHITE);
-                                setGraphic(newText);
-
-                                if (editTimeSheet.getText().equals("Готово")) {
-                                    replaceBtn.setDisable(false);
-                                }
-                            } else {
-                                if (timeSheetView.getFocusModel().getFocusedCell().getColumn() != 0) {
-                                    replaceBtn.setDisable(true);
-                                }
-                                newText.setFill(Color.BLACK);
-                                setGraphic(newText);
-
+                        } else {
+                            if (timeSheetView.getFocusModel().getFocusedCell().getColumn() != 0) {
+                                replaceBtn.setDisable(true);
                             }
+                            newText.setFill(Color.BLACK);
+                            setGraphic(newText);
+
                         }
-                    };
-                }
-            });
-        }
+                    }
+                };
+            }
+        });
+        //      }
         TableColumn tableCol2 = new TableColumn("Этап");
         if (stageColWidth.equals("")) {
             tableCol2.setPrefWidth(160);

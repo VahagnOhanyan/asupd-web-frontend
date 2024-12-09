@@ -45,7 +45,7 @@ public class ControlController {
                     type = "";
             }
         }
-        if (prevNode.equals("Табель")) {
+ /*       if (prevNode.equals("Табель")) {
             System.out.println("FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF");
             switch (columnName) {
                 case "В":
@@ -57,7 +57,7 @@ public class ControlController {
                     type = "";
             }
 
-        }
+        }*/
         System.out.println("type");
         System.out.println(columnName);
         System.out.println(type);

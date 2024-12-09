@@ -243,7 +243,10 @@ public class UserController implements Controller {
                         userInfoRepository.save(userInfoEntity);
                         UserEntity userEntity = new UserEntity();
                         userEntity.setUserIdNumber(txtTabel.getText());
-                        userEntity.setUserFullname(txtName.getText() + " " +
+                        userEntity.setUserFullname(txtSurname.getText() + " " +
+                                txtName.getText() + " " +
+                                txtMidname.getText());
+                        System.out.println(txtName.getText() + " " +
                                 txtMidname.getText() + " " +
                                 txtSurname.getText());
                         userEntity.setUserName(txtName.getText());

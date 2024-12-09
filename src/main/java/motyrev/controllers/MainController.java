@@ -851,8 +851,8 @@ public class MainController {
                     if (prevNode.contains("Заявки")) {
                         if (column.equals("request_description")) {
                             if (requestDetailsSwitch.isSelected() && !added) {
-                                columnList.add("intensity");
                                 columnList.add("task_tz_intensity");
+                                columnList.add("intensity");
                                 columnList.add("effect");
                                 added = true;
                             }

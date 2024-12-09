@@ -34,6 +34,7 @@ import motyrev.repo.*;
 import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
+import org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
@@ -61,12 +62,17 @@ import static motyrev.controllers.AlertController.AlertType.INFO;
 public class TimeSheetController implements Controller {
     private final TimesheetTaskViewRepository timesheetTaskViewRepository;
     private final ViewTimesheetTaskIntensityRepository viewTimesheetTaskIntensityRepository;
+    private final ViewTimesheetNonProjectIntensityRepository viewTimesheetNonProjectIntensityRepository;
     private final StageTypeRepository stageTypeRepository;
     private final StageRepository stageRepository;
     private final StageNoteRepository stageNoteRepository;
     private final StageDailyRepository stageDailyRepository;
     private final UserRepository userRepository;
     private final DailyWorkRepository dailyWorkRepository;
+    private final UserStageDailyRepository userStageDailyRepository;
+    private final UserStageTypeRepository userStageTypeRepository;
+    private final UserStageRepository userStageRepository;
+    private final DataSourceTransactionManagerAutoConfiguration dataSourceTransactionManagerAutoConfiguration;
     @FXML
     public Group diffBox;
 
@@ -1262,7 +1268,8 @@ public class TimeSheetController implements Controller {
 
                         LocalDate ds = LocalDate.parse(sdf2.format(date.getTime()) + "-01");
                         LocalDate de = LocalDate.parse(sdf2.format(date.getTime()) + "-" + checkMaximux());
-                        if (!taskBox.getValue().toString().equals("Не проектная")) {
+                        System.out.println();
+                        if (!taskBox.getValue().toString().contains("Не проектная")) {
                             List<ViewTimesheetTaskIntensityEntity> dataList = viewTimesheetTaskIntensityRepository.findByUserIdNumberIgnoreCaseAndTaskNumberIgnoreCaseAndDailyWorkDateBetween(u, prevTask, ds, de).stream().filter(v -> v.getStageTypeId() == pst).collect(Collectors.toList());
                             for (ViewTimesheetTaskIntensityEntity v : dataList) {
                                 Optional<StageEntity> stageEntityOpt = stageRepository.findById(v.getStageId());
@@ -1312,7 +1319,37 @@ public class TimeSheetController implements Controller {
                                 }
                             }
 
-                        }else{
+                        } else {
+                            List<ViewTimesheetTaskIntensityEntity> dataList = viewTimesheetTaskIntensityRepository.findByUserIdNumberIgnoreCaseAndTaskNumberIgnoreCaseAndDailyWorkDateBetween(u, prevTask, ds, de).stream().filter(v -> v.getStageTypeId() == pst).collect(Collectors.toList());
+                            UserStageTypeEntity userStageType = userStageTypeRepository.findByUserStageTypeName(stageBox.getValue().toString().replace("[", "").replace("]", ""));
+                            UserStageEntity userStageEntity = new UserStageEntity();
+                            userStageEntity.setUserId(userEntity.get());
+                            userStageEntity.setUserStageTypeId(userStageType);
+                            userStageRepository.save(userStageEntity);
+                            for (ViewTimesheetTaskIntensityEntity v : dataList) {
+                                System.out.println("Не проектная");
+                                System.out.println("userStageEntity.getUserStageId(): " + userStageEntity.getUserStageId());
+                                Optional<TaskEntity> taskOpt = taskRepository.findByTaskNumber(v.getTaskNumber());
+                                if (taskOpt.isPresent()) {
+                                    Optional<StageEntity> stageOpt = stageRepository.findById(v.getStageId());
+                                    if (stageOpt.isPresent()) {
+                                        Optional<StageDailyEntity> stageDailyOpt = stageDailyRepository.findById(v.getStageDailyId());
+                                        if (stageDailyOpt.isPresent()) {
+                                            UserStageDailyEntity userStageDailyEntity = new UserStageDailyEntity();
+                                            userStageDailyEntity.setUserStageId(userStageEntity);
+                                            userStageDailyEntity.setDailyWorkId(stageDailyOpt.get().getDailyWorkId());
+                                            userStageDailyRepository.save(userStageDailyEntity);
+                                            System.out.println("userStageDailyEntity.getUserStageDaily(): " + userStageDailyEntity.getUserStageDaily());
+                                            stageDailyRepository.delete(stageDailyOpt.get());
+                                            System.out.println("end");
+                                        }
+
+
+                                    }
+                                }
+
+
+                            }
 
                         }
                     }

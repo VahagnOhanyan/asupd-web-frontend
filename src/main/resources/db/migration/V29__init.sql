@@ -3,6 +3,7 @@ SELECT row_number() over (order by t.task_number) as id,
        t.task_number,
        u.user_id_number,
        s.stage_id,
+       sd.stage_daily_id,
        s.stage_type_id,
        dw.daily_work_date,
        sum(dw.daily_intensity)
@@ -15,6 +16,7 @@ FROM public.stage s
 group by t.task_number,
          u.user_id_number,
          s.stage_id,
+         sd.stage_daily_id,
          s.stage_type_id,
          dw.daily_work_date
 ORDER BY t.task_number

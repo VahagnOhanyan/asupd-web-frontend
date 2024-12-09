@@ -33,4 +33,6 @@ public interface StageDailyRepository extends JpaRepository<StageDailyEntity, In
     @Modifying
     @Query("update StageDailyEntity s set s.stageId = ?1 where s.stageDailyId = ?2")
     int updateStageIdByStageDailyId(StageEntity stageId, int stageDailyId);
+
+    long deleteByStageId(StageEntity stageId);
 }

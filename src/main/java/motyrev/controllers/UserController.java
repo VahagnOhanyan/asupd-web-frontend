@@ -246,9 +246,6 @@ public class UserController implements Controller {
                         userEntity.setUserFullname(txtSurname.getText() + " " +
                                 txtName.getText() + " " +
                                 txtMidname.getText());
-                        System.out.println(txtName.getText() + " " +
-                                txtMidname.getText() + " " +
-                                txtSurname.getText());
                         userEntity.setUserName(txtName.getText());
                         userEntity.setUserMidname(txtMidname.getText());
                         userEntity.setUserSurname(txtSurname.getText());
@@ -289,7 +286,8 @@ public class UserController implements Controller {
                 return;
             }
 
-        } else {
+        }
+        else {
             dataSelect.clear();
             data("SELECT user_info_id FROM public.user WHERE user_id_number = '" + idNumber + "'");
 
@@ -473,8 +471,8 @@ public class UserController implements Controller {
             fxWeaver.loadController(AccessController.class).show(history, backCount, idNumber, type);
             System.out.println("accessController.roleBox.getValue(): " + accessController.roleBox.getValue());
             role.setText(accessController.roleBox.getValue());
-           /* roleBox.setValue("[" + role.getText() + "]");
-            roleBox.getSelectionModel().select("[" + role.getText() + "]");*/
+            roleBox.setValue("[" + role.getText() + "]");
+            roleBox.getSelectionModel().select("[" + role.getText() + "]");
         }
 
 

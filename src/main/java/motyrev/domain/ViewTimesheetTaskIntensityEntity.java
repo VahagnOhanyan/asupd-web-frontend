@@ -43,4 +43,7 @@ public class ViewTimesheetTaskIntensityEntity {
     @Column(name = "sum")
     private BigDecimal sum;
 
+    @Column(name = "stage_daily_id")
+    private Integer stageDailyId;
+
 }

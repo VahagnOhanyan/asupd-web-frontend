@@ -1,0 +1,7 @@
+package motyrev.repo;
+
+import motyrev.domain.ResourceReportCustomerContractProjectActivityReqL;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface ResourceReportCustomerContractProjectActivityReqLRepository extends JpaRepository<ResourceReportCustomerContractProjectActivityReqL, Long> {
+}

@@ -3,6 +3,7 @@ package motyrev.interfaces.impls;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.control.Alert;
+import lombok.Getter;
 import motyrev.code.DBconnection;
 import motyrev.interfaces.TimeSheetInterface;
 import motyrev.objects.TimeSheet;
@@ -53,23 +54,14 @@ public class CollectionTimeSheet implements TimeSheetInterface, Serializable {
 
     private String end_perc;
 
+    @Getter
     private ObservableList<TimeSheet> timesheetlist = FXCollections.observableArrayList();
-
-    // Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);
 
     SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy");
     SimpleDateFormat sdf2 = new SimpleDateFormat("dd.MM.yyyy'_'HH-mm-ss");
 
-    private PrintWriter writer;
-
-    DBconnection dBconnection = new DBconnection();
-
     public void getUserTimeSheet(String year, String month) throws SQLException {
 
-    }
-
-    public ObservableList<TimeSheet> getTimesheetlist() {
-        return timesheetlist;
     }
 
     public void clear() {

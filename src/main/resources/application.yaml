@@ -4,12 +4,12 @@ spring:
     #url: jdbc:postgresql://10.230.5.243:5432/pm_db_alpha
     #password: M6k4V@9$rXuih~!Fer
     #for test
-    url: jdbc:postgresql://10.230.5.104:5432/pm_db_alpha
-    password: M6k4V@9$rXuih~!Fer
+    #url: jdbc:postgresql://10.230.5.104:5432/pm_db_alpha
+    #password: M6k4V@9$rXuih~!Fer
     #for local
 
-    #url: jdbc:postgresql://localhost:5432/db_25_10_24
-    #password: root
+    url: jdbc:postgresql://localhost:5432/db_25_10_24
+    password: root
     username: postgres
     driver-class-name: org.postgresql.Driver
       #jpa:
@@ -22,6 +22,7 @@ spring:
   flyway:
     baseline-on-migrate: true
     out-of-order: true
+    validateOnMigrate: false
       #org:
       #hibernate:
       #stat: DEBUG

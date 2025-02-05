@@ -13,7 +13,7 @@
 <?import motyrev.code.custom.ToggleSwitchCustom?>
 <AnchorPane fx:id="anchorPane" prefHeight="314.0" prefWidth="343.0" xmlns="http://javafx.com/javafx/8.0.171"
             xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="motyrev.controllers.ResourceReportController">
+            fx:controller="motyrev.controllers.ResourceReportControllerModified">
     <children>
         <Button fx:id="btnGenerate" disable="true" layoutX="182.0" layoutY="218.0" mnemonicParsing="false"
                 onAction="#generateResourceReport" prefHeight="28.0"

@@ -630,7 +630,7 @@ public class MainController {
         });
 
         fldSearch.textProperty().addListener((observable, oldValue, newValue) -> {
-            if (newValue.equals("")) {
+            if (newValue.isEmpty()) {
                 dataView.getItems().clear();
                 searchNode = prevNode;
                 prevNode = "";
@@ -1516,7 +1516,7 @@ public class MainController {
     }
 
     private void setResourceReportStage(String title) {
-        fxWeaver.loadController(ResourceReportController.class).show(history, backCount, title);
+        fxWeaver.loadController(ResourceReportControllerModified.class).show(history, backCount, title);
     }
 
     private void setSheetStage() {
@@ -1571,7 +1571,7 @@ public class MainController {
 
     private void setTaskStage(String title) {
         fxWeaver.loadController(TaskController.class).show(history, backCount, title, exemp);
-
+        updateTableView();
     }
 
     private void setTaskPlanStage(String title) {
@@ -2013,7 +2013,8 @@ public class MainController {
                                             "ORDER BY u.user_fullname";
                         } else if (role.equalsIgnoreCase("Менеджер проекта")) {
                             sql =
-                                    "SELECT u.user_id_number, u.user_fullname, u.user_tel, u.user_adress, u.user_email, s.site_name, ur.user_role_name, ua.user_activity_name FROM public.user u " +
+                                    "SELECT u.user_id_number, u.user_fullname, u.user_tel, u.user_adress, u.user_email, s.site_name, ur.user_role_name, ua.user_activity_name " +
+                                            "FROM public.user u " +
                                             "left join public.user_subordination us on us.user_sub_id = u.user_id " +
                                             "left join public.user_activity ua on ua.user_activity_id = u.user_activity_id " +
                                             "join public.user_info ui on ui.user_info_id = u.user_info_id " +
@@ -2276,7 +2277,7 @@ public class MainController {
                             "ELSE t.task_pa_intensity " +
                             "END) outsource, " +
                             "min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, " +
-                            "tu.task_uom_name, t.task_unit_plan, t.task_income_date, " +
+                            "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_income_date, " +
                             "s.status_name, t.has_ind_plan FROM public.task t " +
                             "join public.project p on p.project_id = t.project_id " +
                             "left join public.request r on r.request_id = t.request_id " +

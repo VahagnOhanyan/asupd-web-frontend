@@ -1,3 +1,4 @@
+/*
 package motyrev.controllers;
 
 import javafx.application.Platform;
@@ -444,66 +445,70 @@ public class ResourceReportController implements Controller {
                 if (MainController.role.equalsIgnoreCase(SUPER_USER) || MainController.role.equalsIgnoreCase(ADMIN) ||
                         MainController.role.equalsIgnoreCase("АУП")) {
 
-                    dataSelect("SELECT c.contract_number, cr.customer_name FROM public.contract c " +
-                            "join public.customer cr on cr.customer_id = c.customer_id " +
-                            "join public.contract_project cp on cp.contract_id = c.contract_id " +
-                            "join public.project p on p.project_id = cp.project_id " +
-                            "join public.task t on t.project_id = p.project_id " +
-                            "join public.stage s on s.task_id = t.task_id " +
-                            "join public.stage_daily sd on sd.stage_id = s.stage_id " +
-                            "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
-                            "join public.user u on u.user_id = dw.user_id " +
-                            "WHERE " + generatePeriod() + " AND " +
-                            "u.user_id IN (SELECT user_id FROM public.user) " +
-                            "GROUP BY c.contract_number, cr.customer_name HAVING count(c.contract_id)>=1 " +
+                    dataSelect("SELECT c.contract_number, cr.customer_name " +
+                            "FROM public.contract c " +
+                            "JOIN public.customer cr ON cr.customer_id = c.customer_id " +
+                            "JOIN public.contract_project cp ON cp.contract_id = c.contract_id " +
+                            "JOIN public.project p ON p.project_id = cp.project_id " +
+                            "JOIN public.task t ON t.project_id = p.project_id " +
+                            "JOIN public.stage s ON s.task_id = t.task_id " +
+                            "JOIN public.stage_daily sd ON sd.stage_id = s.stage_id " +
+                            "JOIN public.daily_work dw ON dw.daily_work_id = sd.daily_work_id " +
+                            "JOIN public.user u ON u.user_id = dw.user_id " +
+                            "WHERE " + generatePeriod() + " " +
+                            "AND u.user_id IS NOT NULL " +
+                            "GROUP BY c.contract_number, cr.customer_name " +
                             "ORDER BY cr.customer_name, c.contract_number");
 
-                    dataProjects("SELECT cr.customer_name, c.contract_number, p.project_name, p.project_id  FROM public.contract c " +
-                            "join public.customer cr on cr.customer_id = c.customer_id " +
-                            "join public.contract_project cp on cp.contract_id = c.contract_id " +
-                            "join public.project p on p.project_id = cp.project_id " +
-                            "join public.task t on t.project_id = p.project_id " +
-                            "join public.stage s on s.task_id = t.task_id " +
-                            "join public.stage_daily sd on sd.stage_id = s.stage_id " +
-                            "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
-                            "join public.user u on u.user_id = dw.user_id " +
-                            "WHERE " + generatePeriod() + " AND " +
-                            "u.user_id IN (SELECT user_id FROM public.user) " +
-                            "GROUP BY c.contract_number, cr.customer_name, p.project_name, p.project_id HAVING count(p.project_id)>=1 " +
+                    dataProjects("SELECT cr.customer_name, c.contract_number, p.project_name, p.project_id " +
+                            "FROM public.contract c " +
+                            "JOIN public.customer cr ON cr.customer_id = c.customer_id " +
+                            "JOIN public.contract_project cp ON cp.contract_id = c.contract_id " +
+                            "JOIN public.project p ON p.project_id = cp.project_id " +
+                            "JOIN public.task t ON t.project_id = p.project_id " +
+                            "JOIN public.stage s ON s.task_id = t.task_id " +
+                            "JOIN public.stage_daily sd ON sd.stage_id = s.stage_id " +
+                            "JOIN public.daily_work dw ON dw.daily_work_id = sd.daily_work_id " +
+                            "JOIN public.user u ON u.user_id = dw.user_id " +
+                            "WHERE " + generatePeriod() + " " +
+                            "AND u.user_id IS NOT NULL " +
+                            "GROUP BY cr.customer_name, c.contract_number, p.project_name, p.project_id " +
                             "ORDER BY cr.customer_name, c.contract_number");
 
                     dataRequests("SELECT cr.customer_name, c.contract_number, r.request_number, r.request_id, " +
-                            "CASE WHEN r.request_number ~ E'^\\\\d+$' THEN CAST (r.request_number AS INTEGER) " +
-                            "ELSE " +
-                            "0 " +
-                            "END as sort FROM public.request r " +
-                            "join public.contract c on c.contract_id = r.contract_id " +
-                            "join public.customer cr on cr.customer_id = c.customer_id " +
-                            "join public.task t on t.request_id = r.request_id " +
-                            "join public.stage s on s.task_id = t.task_id " +
-                            "join public.stage_daily sd on sd.stage_id = s.stage_id " +
-                            "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
-                            "join public.user u on u.user_id = dw.user_id " +
-                            "WHERE " + generatePeriod() + " AND " +
-                            "u.user_id IN (SELECT user_id FROM public.user) " +
-                            "GROUP BY c.contract_number, cr.customer_name, r.request_number, r.request_id HAVING count(r.request_id)>=1 " +
+                            "CASE " +
+                            "WHEN r.request_number ~ E'^\\\\d+$' THEN CAST(r.request_number AS INTEGER) " +
+                            "ELSE 0 " +
+                            "END AS sort " +
+                            "FROM public.request r " +
+                            "JOIN public.contract c ON c.contract_id = r.contract_id " +
+                            "JOIN public.customer cr ON cr.customer_id = c.customer_id " +
+                            "JOIN public.task t ON t.request_id = r.request_id " +
+                            "JOIN public.stage s ON s.task_id = t.task_id " +
+                            "JOIN public.stage_daily sd ON sd.stage_id = s.stage_id " +
+                            "JOIN public.daily_work dw ON dw.daily_work_id = sd.daily_work_id " +
+                            "JOIN public.user u ON u.user_id = dw.user_id " +
+                            "WHERE " + generatePeriod() + " " +
+                            "AND u.user_id IS NOT NULL " +
+                            "GROUP BY cr.customer_name, c.contract_number, r.request_number, r.request_id " +
                             "ORDER BY cr.customer_name, c.contract_number, sort, r.request_number");
                 } else if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
 
-                    dataSelect("SELECT c.contract_number, cr.customer_name FROM public.contract c " +
-                            "join public.customer cr on cr.customer_id = c.customer_id " +
-                            "join public.contract_project cp on cp.contract_id = c.contract_id " +
-                            "join public.project p on p.project_id = cp.project_id " +
-                            "join public.task t on t.project_id = p.project_id " +
-                            "join public.project_manager pm on pm.project_id = p.project_id " +
-                            "join public.stage s on s.task_id = t.task_id " +
-                            "join public.stage_daily sd on sd.stage_id = s.stage_id " +
-                            "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
-                            "join public.user u on u.user_id = dw.user_id " +
-                            "WHERE " + generatePeriod() + " AND " +
-                            "u.user_id IN (SELECT user_id FROM public.user) AND pm.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" +
-                            MainController.who + "') " +
-                            "GROUP BY c.contract_number, cr.customer_name HAVING count(c.contract_id)>=1 " +
+                    dataSelect("SELECT c.contract_number, cr.customer_name " +
+                            "FROM public.contract c " +
+                            "JOIN public.customer cr ON cr.customer_id = c.customer_id " +
+                            "JOIN public.contract_project cp ON cp.contract_id = c.contract_id " +
+                            "JOIN public.project p ON p.project_id = cp.project_id " +
+                            "JOIN public.task t ON t.project_id = p.project_id " +
+                            "JOIN public.project_manager pm ON pm.project_id = p.project_id " +
+                            "JOIN public.stage s ON s.task_id = t.task_id " +
+                            "JOIN public.stage_daily sd ON sd.stage_id = s.stage_id " +
+                            "JOIN public.daily_work dw ON dw.daily_work_id = sd.daily_work_id " +
+                            "JOIN public.user u ON u.user_id = dw.user_id " +
+                            "WHERE " + generatePeriod() + " " +
+                            "AND pm.user_id = (SELECT user_id FROM public.user " +
+                            "WHERE user_fullname = '" + MainController.who + "') " +
+                            "GROUP BY c.contract_number, cr.customer_name " +
                             "ORDER BY cr.customer_name, c.contract_number");
 
                     dataProjects("SELECT cr.customer_name, c.contract_number, p.project_name, p.project_id  FROM public.contract c " +
@@ -517,9 +522,9 @@ public class ResourceReportController implements Controller {
                             "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
                             "join public.user u on u.user_id = dw.user_id " +
                             "WHERE " + generatePeriod() + " AND " +
-                            "u.user_id IN (SELECT user_id FROM public.user) AND pm.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" +
-                            MainController.who + "') " +
-                            "GROUP BY c.contract_number, cr.customer_name, p.project_name, p.project_id HAVING count(p.project_id)>=1 " +
+                            "pm.user_id = (SELECT user_id FROM public.user " +
+                            "WHERE user_fullname = '" + MainController.who + "') " +
+                            "GROUP BY c.contract_number, cr.customer_name, p.project_name, p.project_id " +
                             "ORDER BY cr.customer_name, c.contract_number");
 
                     dataRequests("SELECT cr.customer_name, c.contract_number, r.request_number, r.request_id, " +
@@ -538,9 +543,9 @@ public class ResourceReportController implements Controller {
                             "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
                             "join public.user u on u.user_id = dw.user_id " +
                             "WHERE " + generatePeriod() + " AND " +
-                            "u.user_id IN (SELECT user_id FROM public.user) AND pm.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" +
-                            MainController.who + "') " +
-                            "GROUP BY c.contract_number, cr.customer_name, r.request_number, r.request_id HAVING count(r.request_id)>=1 " +
+                            "pm.user_id = (SELECT user_id FROM public.user " +
+                            "WHERE user_fullname = '" + MainController.who + "') " +
+                            "GROUP BY c.contract_number, cr.customer_name, r.request_number, r.request_id " +
                             "ORDER BY cr.customer_name, c.contract_number, sort, r.request_number");
                 } else if (MainController.role.equalsIgnoreCase(DEPARTMENT_HEAD) || MainController.role.equalsIgnoreCase(LEAD_SPECIALIST)) {
 
@@ -557,7 +562,7 @@ public class ResourceReportController implements Controller {
                             "WHERE " + generatePeriod() + " AND " +
                             "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +
                             "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
-                            "GROUP BY c.contract_number, cr.customer_name HAVING count(c.contract_id)>=1 " +
+                            "GROUP BY c.contract_number, cr.customer_name " +
                             "ORDER BY cr.customer_name, c.contract_number");
 
                     dataProjects("SELECT cr.customer_name, c.contract_number, p.project_name, p.project_id FROM public.contract c " +
@@ -573,7 +578,7 @@ public class ResourceReportController implements Controller {
                             "WHERE " + generatePeriod() + " AND " +
                             "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +
                             "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
-                            "GROUP BY c.contract_number, cr.customer_name, p.project_name, p.project_id HAVING count(p.project_id)>=1 " +
+                            "GROUP BY c.contract_number, cr.customer_name, p.project_name, p.project_id " +
                             "ORDER BY cr.customer_name, c.contract_number");
 
                     dataRequests("SELECT cr.customer_name, c.contract_number, r.request_number, r.request_id, " +
@@ -592,7 +597,7 @@ public class ResourceReportController implements Controller {
                             "WHERE " + generatePeriod() + " AND " +
                             "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +
                             "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
-                            "GROUP BY c.contract_number, cr.customer_name, r.request_number, r.request_id HAVING count(r.request_id)>=1 " +
+                            "GROUP BY c.contract_number, cr.customer_name, r.request_number, r.request_id " +
                             "ORDER BY cr.customer_name, c.contract_number, sort, r.request_number");
                 } else {
                     dataSelect("SELECT c.contract_number, cr.customer_name FROM public.contract c " +
@@ -605,10 +610,10 @@ public class ResourceReportController implements Controller {
                             "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
                             "join public.user u on u.user_id = dw.user_id " +
                             "WHERE " + generatePeriod() + " AND u.user_fullname = '" + MainController.who + "' " +
-                            "GROUP BY c.contract_number, cr.customer_name HAVING count(c.contract_id)>=1 " +
+                            "GROUP BY c.contract_number, cr.customer_name " +
                             "ORDER BY cr.customer_name, c.contract_number");
 
-                    dataProjects("SELECT cr.customer_name, c.contract_number, p.project_name, p.project_id  FROM public.contract c " +
+                    dataProjects("SELECT cr.customer_name, c.contract_number, p.project_name, p.project_id FROM public.contract c " +
                             "join public.customer cr on cr.customer_id = c.customer_id " +
                             "join public.contract_project cp on cp.contract_id = c.contract_id " +
                             "join public.project p on p.project_id = cp.project_id " +
@@ -618,7 +623,7 @@ public class ResourceReportController implements Controller {
                             "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
                             "join public.user u on u.user_id = dw.user_id " +
                             "WHERE " + generatePeriod() + " AND u.user_fullname = '" + MainController.who + "' " +
-                            "GROUP BY c.contract_number, cr.customer_name, p.project_name, p.project_id HAVING count(p.project_id)>=1 " +
+                            "GROUP BY c.contract_number, cr.customer_name, p.project_name, p.project_id " +
                             "ORDER BY cr.customer_name, c.contract_number");
 
                     dataRequests("SELECT cr.customer_name, c.contract_number, r.request_number, r.request_id, " +
@@ -634,7 +639,7 @@ public class ResourceReportController implements Controller {
                             "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
                             "join public.user u on u.user_id = dw.user_id " +
                             "WHERE " + generatePeriod() + " AND u.user_fullname = '" + MainController.who + "' " +
-                            "GROUP BY c.contract_number, cr.customer_name, r.request_number, r.request_id HAVING count(r.request_id)>=1 " +
+                            "GROUP BY c.contract_number, cr.customer_name, r.request_number, r.request_id " +
                             "ORDER BY cr.customer_name, c.contract_number, sort, r.request_number");
                 }
                 System.out.println("dataSelect.size(): " + dataSelect.size());
@@ -918,12 +923,14 @@ public class ResourceReportController implements Controller {
                 String currentUserId = "";
                 previousUserId = "";
                 Optional<TaskEntity> task = Optional.empty();
-                try {
-                    worksBook.fillTaskActivityByUsersReportCollectionDB(generatePeriod().replaceAll("dw\\.", ""));
+               */
+/* try {
+                   // worksBook.fillTaskActivityByUsersReportCollectionDB(generatePeriod().replaceAll("dw\\.", ""));
                 } catch (SQLException e) {
                     log.error(e.getMessage());
                     e.printStackTrace();
-                }
+                }*//*
+
                 System.out.println("fillTaskActivityByUsersReportCollectionDB end");
                 Sheet nextSheet = wb.getSheetAt(4);
                 System.out.println(nextSheet.getSheetName());
@@ -940,7 +947,7 @@ public class ResourceReportController implements Controller {
                     }
 
                     if (!currentUserId.equalsIgnoreCase(previousUserId) && !previousUserId.isEmpty()) {
-                        userState.fillNonProjectActivitiesForUserReportCollectionDB(previousUserId, generatePeriod());
+                        userState.fillNonProjectActivitiesForUserReportCollectionDB(previousUserId, startDate.getValue(), endDate.getValue(), generatePeriod());
                         for (UserState userState : userState.getUserstatelist()) {
                             System.out.println("currentUserId: " + currentUserId);
                             System.out.println("previousUserId: " + previousUserId);
@@ -1123,7 +1130,7 @@ public class ResourceReportController implements Controller {
                                 Double.parseDouble(work.getStage_approve());
                         count_spent += sum_intensity;
                     } else {
-                        sum_intensity = Double.parseDouble(work.getStage_recieve()) +
+                        sum_intensity = Double.parseDouble(work.getStage_recieve()) + Double.parseDouble(work.getPa_intensity()) +
                                 Double.parseDouble(work.getStage_escort()) + Double.parseDouble(work.getStage_check()) +
                                 Double.parseDouble(work.getStage_approve());
                         count_spent += sum_intensity;
@@ -1225,7 +1232,7 @@ public class ResourceReportController implements Controller {
                 }
 
                 if (!worksBook.getWorkslist().isEmpty()) {
-                    userState.fillNonProjectActivitiesForUserReportCollectionDB(currentUserId, generatePeriod());
+                    userState.fillNonProjectActivitiesForUserReportCollectionDB(currentUserId, startDate.getValue(), endDate.getValue(), generatePeriod());
                     System.out.println("fillNonProjectActivitiesForUserReportCollectionDB");
                     for (UserState userState : userState.getUserstatelist()) {
                         Row rowTask = nextSheet.createRow(ui);
@@ -1291,7 +1298,7 @@ public class ResourceReportController implements Controller {
 
                 try {
 
-                    worksBook.fillUserTaskActivityReportCollectionDB(generatePeriod());
+                 //   worksBook.fillTaskActivityByUsersReportCollectionDB(generatePeriod());
                 } catch (Exception e) {
                     log.error(e.getMessage());
                     e.printStackTrace();
@@ -1453,7 +1460,7 @@ public class ResourceReportController implements Controller {
                                 Double.parseDouble(work.getStage_approve());
                         count_spent += sum_intensity;
                     } else {
-                        sum_intensity = Double.parseDouble(work.getStage_recieve()) +
+                        sum_intensity = Double.parseDouble(work.getStage_recieve()) + +Double.parseDouble(work.getPa_intensity()) +
                                 Double.parseDouble(work.getStage_escort()) + Double.parseDouble(work.getStage_check()) +
                                 Double.parseDouble(work.getStage_approve());
                         count_spent += sum_intensity;
@@ -1614,11 +1621,12 @@ public class ResourceReportController implements Controller {
                         row.getCell(7).setCellStyle(cellStyle2);
                         row.createCell(8).setCellValue(Double.parseDouble(work.getStage_execute()));
                         row.getCell(8).setCellStyle(cellStyle2);
-                        /*if (Double.parseDouble(work.getPa_intensity()) - Double.parseDouble(work.getStage_execute()) >= 0) {
+                        if (Double.parseDouble(work.getPa_intensity()) - Double.parseDouble(work.getStage_execute()) >= 0) {
                             row.getCell(8).setCellStyle(cellStyle2);
                         } else {
                             row.getCell(8).setCellStyle(cellStyle13);
-                        }*/
+                        }
+
                         if (work.getOutsource().equals("f")) {
                             row.createCell(9).setCellValue("-");
                             row.getCell(9).setCellStyle(cellStyle3);
@@ -1714,7 +1722,8 @@ public class ResourceReportController implements Controller {
                         count_escort += Double.parseDouble(work.getStage_escort());
                         count_check += Double.parseDouble(work.getStage_check());
                         count_approve += Double.parseDouble(work.getStage_approve());
-                        /*count_spent += sum_intensity;*/
+                        count_spent += sum_intensity;
+
                         count_delta += delta;
 
                         i++;
@@ -2089,21 +2098,20 @@ public class ResourceReportController implements Controller {
                             "ORDER BY c.customer_name, ct.contract_number, sort");
                 } else if (MainController.role.equalsIgnoreCase(DEPARTMENT_HEAD) || MainController.role.equalsIgnoreCase(LEAD_SPECIALIST)) {
                     dataActivity(
-                            "SELECT c.customer_name, ct.contract_number, p.project_name, p.project_id, sum(daily_intensity) FROM public.daily_work dw " +
-                                    "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
-                                    "join public.stage s on s.stage_id = sd.stage_id " +
-                                    "join public.task t on t.task_id = s.task_id " +
-                                    "join public.project p on p.project_id = t.project_id " +
-                                    "join public.customer c on c.customer_id = p.customer_id " +
-                                    "join public.contract_project cp on cp.project_id = p.project_id " +
-                                    "join public.contract ct on ct.contract_id = cp.contract_id " +
-                                    "join public.user u on u.user_id = dw.user_id " +
-                                    "WHERE " + period + " AND " +
-                                    "u.user_id IN (SELECT ur.user_id FROM public.user ur " +
-                                    "left join public.user_subordination us on us.user_sub_id = ur.user_id " +
-                                    "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +
-                                    "') OR ur.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
-                                    "GROUP BY ur.user_id HAVING count(ur.user_id) >= 1) " +
+                            "SELECT c.customer_name, ct.contract_number, p.project_name, p.project_id, SUM(dw.daily_intensity) AS total_intensity " +
+                                    "FROM public.daily_work dw " +
+                                    "JOIN public.stage_daily sd ON sd.daily_work_id = dw.daily_work_id " +
+                                    "JOIN public.stage s ON s.stage_id = sd.stage_id " +
+                                    "JOIN public.task t ON t.task_id = s.task_id " +
+                                    "JOIN public.project p ON p.project_id = t.project_id " +
+                                    "JOIN public.customer c ON c.customer_id = p.customer_id " +
+                                    "JOIN public.contract_project cp ON cp.project_id = p.project_id " +
+                                    "JOIN public.contract ct ON ct.contract_id = cp.contract_id " +
+                                    "JOIN public.user u ON u.user_id = dw.user_id " +
+                                    "LEFT JOIN public.user_subordination us ON us.user_sub_id = u.user_id " +
+                                    "WHERE " + period + " " +
+                                    "AND (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') " +
+                                    "OR u.user_id = ( SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
                                     "GROUP BY c.customer_name, ct.contract_number, p.project_name, p.project_id " +
                                     "ORDER BY c.customer_name, ct.contract_number");
 
@@ -2116,12 +2124,10 @@ public class ResourceReportController implements Controller {
                                     "join public.contract ct on ct.contract_id = r.contract_id " +
                                     "join public.customer c on c.customer_id = ct.customer_id " +
                                     "join public.user u on u.user_id = dw.user_id " +
-                                    "WHERE " + period + " AND " +
-                                    "u.user_id IN (SELECT ur.user_id FROM public.user ur " +
-                                    "left join public.user_subordination us on us.user_sub_id = ur.user_id " +
-                                    "WHERE (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +
-                                    "') OR ur.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
-                                    "GROUP BY ur.user_id HAVING count(ur.user_id) >= 1) " +
+                                    "LEFT JOIN public.user_subordination us ON us.user_sub_id = u.user_id " +
+                                    "WHERE " + period + " " +
+                                    "AND (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') " +
+                                    "OR u.user_id = ( SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
                                     "GROUP BY c.customer_name, ct.contract_number, r.request_number, r.request_id " +
                                     "ORDER BY c.customer_name, ct.contract_number");
                 } else {
@@ -2967,7 +2973,7 @@ public class ResourceReportController implements Controller {
 
     private String generatePeriod() {
         if (!reportSwitch.isSelected()) {
-            period = "dw.daily_work_date >= '" + startDate.getValue() + "' AND dw.daily_work_date <= '" + endDate.getValue() + "'";
+            period = "dw.daily_work_date between '" + startDate.getValue() + "' AND '" + endDate.getValue() + "'";
         } else {
             period = "dw.daily_work_date = '" + endDate.getValue() + "'";
         }
@@ -3013,3 +3019,4 @@ public class ResourceReportController implements Controller {
         formClear();
     }
 }
+*/

@@ -33,7 +33,7 @@ import static java.util.stream.Collectors.*;
 @Component
 @FxmlView("taskPlan.fxml")
 public class TaskPlanController implements Controller {
-    private final ResourceReportController resourceReportController;
+    private final ResourceReportControllerModified resourceReportController;
     @FXML
     public TableView<TaskPlanEntity> executorView;
     @FXML

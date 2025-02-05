@@ -8,11 +8,9 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
-import javafx.stage.Popup;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -204,12 +202,12 @@ public class PeriodReportController implements Controller {
         BigDecimal count_sum_profit = new BigDecimal("0.00");
         BigDecimal count_sum_prem = new BigDecimal("0.00");
 
-        try {
-            worksBook.fillPeriodReportCollectionDB(contractNumber, period);
+      /*  try {
+           // worksBook.fillPeriodReportCollectionDB(contractNumber, period, startDate.getValue(), endDate.getValue());
         } catch (SQLException e) {
             log.error(e.getMessage());
             e.printStackTrace();
-        }
+        }*/
 
         try {
             InputStream inp;
@@ -503,12 +501,12 @@ public class PeriodReportController implements Controller {
         double delta;
         double count_delta = 0;
 
-        try {
-            worksBook.fillPeriodReportCollectionDB(contractNumber, period);
+       /* try {
+            worksBook.fillPeriodReportCollectionDB(contractNumber, period, startDate.getValue(), endDate.getValue());
         } catch (SQLException e) {
             log.error(e.getMessage());
             e.printStackTrace();
-        }
+        }*/
 
         try {
             InputStream inp;

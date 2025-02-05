@@ -1,5 +1,10 @@
-CREATE VIEW sum_by_user_task_stage_period AS
-SELECT sum(daily_intensity), task_number, stage_type_name, user_fullname, daily_work_date
+CREATE MATERIALIZED VIEW sum_by_user_task_stage_period AS
+SELECT row_number() over () as id,
+       sum(daily_intensity),
+       task_number,
+       stage_type_name,
+       user_fullname,
+       daily_work_date
 FROM public.daily_work dw
          join public.user u on u.user_id = dw.user_id
          join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id

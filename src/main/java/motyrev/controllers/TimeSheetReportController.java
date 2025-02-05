@@ -441,6 +441,7 @@ public class TimeSheetReportController implements Controller {
     }
 
     public void exportToExcel() {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         InputStream inp = null;
         Workbook wb = null;
         try {
@@ -545,6 +546,7 @@ public class TimeSheetReportController implements Controller {
     }
 
     private void fillReportSheet(Sheet sheet, String period) {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         Row row;
         row = sheet.createRow(1);
         row.createCell(1).setCellValue(user.substring(6, user.indexOf(",", 6)));
@@ -580,6 +582,7 @@ public class TimeSheetReportController implements Controller {
     }
 
     private void fillTotal(Sheet sheet) {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         String effectivity = "";
         String effectivityInd = "";
         ArrayList<String> tasks = new ArrayList<>();
@@ -748,6 +751,7 @@ public class TimeSheetReportController implements Controller {
     }
 
     private void fillCrossTab() {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         try {
             Double h = 0.0;
 
@@ -906,6 +910,7 @@ public class TimeSheetReportController implements Controller {
     }
 
     private Integer checkMaximux() {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         int max_date = 0;
         Calendar myCal = date;
 

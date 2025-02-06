@@ -1578,8 +1578,8 @@ public class ResourceReportControllerModified implements Controller {
             System.out.println(s);
             double uomPlan = Double.parseDouble(handleNull(work.getUom_plan(), "0.0"));
             System.out.println("uomPlan 2");
-          /*  String uomValue = work.getUom() + ": " + uomPlan;
-            setCellValueAndStyle(rowTask, 12, uomValue, cellStyle2);*/
+            String uomValue = work.getUom() + ": " + uomPlan;
+            setCellValueAndStyle(rowTask, 12, uomValue, cellStyle2);
 
             // Column 13: UOM Fact
             double uomFact = Double.parseDouble(handleNull(work.getUom_fact(), "0.0"));

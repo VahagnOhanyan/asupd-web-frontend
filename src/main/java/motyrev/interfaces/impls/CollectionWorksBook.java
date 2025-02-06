@@ -284,6 +284,10 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             collection = collection.stream()
                     .sorted(Comparator.comparing(CollectionWorkBookUserTaskDto::getTaskNumber))
                     .collect(Collectors.toList());
+        }else if(sortBy.equals("user_fullname")){
+            collection = collection.stream()
+                    .sorted(Comparator.comparing(CollectionWorkBookUserTaskDto::getUserFullname))
+                    .collect(Collectors.toList());
         }
 
         int number = 0;
@@ -295,10 +299,12 @@ public class CollectionWorksBook implements WorksBook, Serializable {
         Collection<String> stageTypes = Arrays.asList("ПА", "КЭМ", "Расчет", "Оформление");
         // assuming number starts at 0
         for (CollectionWorkBookUserTaskDto c : collection) {
+
             number++;
             String num = String.valueOf(number);
             String userId = String.valueOf(c.getUserIdNumber());
             String userFullName = c.getUserFullname();
+            System.out.println("userFullName: " + userFullName);
             String customer = c.getCustomerName();
             String request = c.getRequestNumber();
             String designation = c.getTaskNumber();

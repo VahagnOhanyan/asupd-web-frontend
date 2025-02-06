@@ -2,7 +2,6 @@ package motyrev.repo;
 
 import motyrev.code.dto.CollectionWorkBookUserTaskDto;
 import motyrev.domain.CollectionWorkBookUserTask;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 

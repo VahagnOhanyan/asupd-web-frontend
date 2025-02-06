@@ -173,8 +173,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             infoAlert.setHeaderText(null);
             infoAlert.setContentText("В директории с программой не найден excel файл с показаниями, попробуйте указать путь к файлу или заполнить показания вручную");
             infoAlert.showAndWait();*/
-        } catch (IOException e) {
-        } catch (NullPointerException e) {
+        } catch (IOException | NullPointerException e) {
             log.error(e.getMessage());
         }
     }
@@ -279,7 +278,6 @@ public class CollectionWorksBook implements WorksBook, Serializable {
     }
 
     public void fillTaskActivityByUsersReportCollectionDB(LocalDate start, LocalDate end, String period, String sortBy) throws SQLException {
-        System.out.println("fillTaskActivityByUsersReportCollectionDB start");
         workslist.clear();
         List<CollectionWorkBookUserTaskDto> collection = collectionWorkBookUserTaskRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUsUserIdAndDailyWorkDateBetween(ContextController.who_id, start, end, ContextController.who_id, start, end);
         if (sortBy.equals("task_number")) {
@@ -287,8 +285,6 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     .sorted(Comparator.comparing(CollectionWorkBookUserTaskDto::getTaskNumber))
                     .collect(Collectors.toList());
         }
-        System.out.println("collection.size()");
-        System.out.println(collection.size());
 
         int number = 0;
         // Caches to avoid duplicate lookups
@@ -296,7 +292,6 @@ public class CollectionWorksBook implements WorksBook, Serializable {
         Map<String, UserEntity> userCache = new HashMap<>();
         // Composite key: taskId + ":" + userId
         Map<String, TaskPlanEntity> taskPlanCache = new HashMap<>();
-        System.out.println("collect");
         Collection<String> stageTypes = Arrays.asList("ПА", "КЭМ", "Расчет", "Оформление");
         // assuming number starts at 0
         for (CollectionWorkBookUserTaskDto c : collection) {
@@ -314,7 +309,6 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             String planIntensity = "0.0";
             String planIntensityOut = "0.0";
             String intensity = "0.0";
-            System.out.println("1");
             // Retrieve TaskEntity (with caching)
             TaskEntity taskEntity = taskCache.computeIfAbsent(designation, key ->
                     taskRepository.findByTaskNumber(key).orElse(null)
@@ -323,40 +317,32 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             UserEntity userEntity = userCache.computeIfAbsent(userId, key ->
                     userRepository.findByUserIdNumber(key).orElse(null)
             );
-            System.out.println("taskEntity");
             // If both task and user exist, try to fetch TaskPlanEntity using a composite key.
             if (taskEntity != null && userEntity != null) {
                 String planKey = taskEntity.getTaskId() + ":" + userEntity.getUserId();
                 TaskPlanEntity taskPlanEntity = taskPlanCache.computeIfAbsent(planKey, key ->
                         taskPlanRepository.findByTaskIdAndUserId(taskEntity, userEntity).orElse(null)
                 );
-                System.out.println("taskPlanEntity");
                 if (taskPlanEntity != null) {
                     planIntensity = String.valueOf(taskPlanEntity.getPlanIntensity());
                     planIntensityOut = String.valueOf(taskPlanEntity.getPlanIntensityOut());
                     intensity = String.valueOf(taskPlanEntity.getFactIntensity());
                 }
             }
-            System.out.println("uom");
             // Use handleNull to set default values when needed
             String uom = handleNull(c.getTaskUomName(), "N/A");
             String uomPlan = handleNull(String.valueOf(c.getTaskUnitPlan()), "0.0");
             String uomFact = handleNull(String.valueOf(c.getTaskUnitFact()), "0.0");
             String statusId = c.getStatusName();
             String outsource = String.valueOf(c.getTaskOut());
-            System.out.println("getTaskOut");
             String project = c.getProjectName();
             String contract = c.getContractNumber();
             // Get stage sums using the prepared statements.
             String stageReceive = getStageSum(designation, Collections.singleton("Подготовка"), start, end);
             String stageExecute = getStageSum(designation, stageTypes, start, end);
-            System.out.println("stageExecute");
             String stageEscort = getStageSum(designation, Collections.singleton("Сопровождение"), start, end);
-            System.out.println("stageEscort");
             String stageCheck = getStageSum(designation, Collections.singleton("Проверка"), start, end);
-            System.out.println("stageCheck");
             String stageApprove = getStageSum(designation, Collections.singleton("Утверждение"), start, end);
-            System.out.println("5");
             // Create and add a new Works object to the works list
             workslist.add(new Works(num, userId, userFullName, customer, contract, request, designation,
                     paIntensity, tzIntensity, planIntensity, planIntensityOut, intensity, uom, uomPlan, uomFact,
@@ -367,16 +353,12 @@ public class CollectionWorksBook implements WorksBook, Serializable {
 
 
     public void fillPeriodReportCollectionDB(String contractNumber, String period, LocalDate start, LocalDate end) throws SQLException {
-        System.out.println("3 period: " + period);
-        System.out.println("3 contractNumber: " + contractNumber);
         workslist.clear();
         int number = 1;
         List<CollectionWorkBookTaskSuperDto> collection = new ArrayList<>();
 
         if (isUserInAllowedRoles(MainController.role)) {
             collection = collectionWorkBookTaskSuperRepository.findDistinctByContractNumberAndDailyWorkDateBetween(contractNumber, start, end);
-            System.out.println("collection.size()");
-            System.out.println(collection.size());
         }
 
         for (CollectionWorkBookTaskSuperDto c : collection) {

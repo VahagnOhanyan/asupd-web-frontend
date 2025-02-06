@@ -43,7 +43,7 @@ public class CollectionUserState implements UserStateInterface, Serializable {
     private String stage_request;
 
     @Getter
-    private ObservableList<UserState> userstatelist = FXCollections.observableArrayList();
+    private final ObservableList<UserState> userstatelist = FXCollections.observableArrayList();
 
     /* Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);*/
 
@@ -54,17 +54,11 @@ public class CollectionUserState implements UserStateInterface, Serializable {
 
     public void fillNonProjectActivitiesForUserReportCollectionDB(String user_id, LocalDate start, LocalDate end, String period) throws SQLException {
         userstatelist.clear();
-        System.out.println("fillNonProjectActivitiesForUserReportCollectionDB start");
         stage_adm = getStageSum(user_id, "Работы по бэк-офису", start, end);
-        System.out.println("stage_adm");
         stage_otpusk = getStageSum(user_id, "Отпуск", start, end);
-        System.out.println("stage_otpusk");
         stage_boln = getStageSum(user_id, "Больничный", start, end);
-        System.out.println("stage_boln");
         stage_study = getStageSum(user_id, "Обучение", start, end);
-        System.out.println("stage_study");
         stage_idle = getStageSum(user_id, "IDLE", start, end);
-        System.out.println("stage_idle");
         if (stage_project == null) {
             stage_project = "0";
         }
@@ -72,14 +66,9 @@ public class CollectionUserState implements UserStateInterface, Serializable {
             stage_request = "0";
         }
         userstatelist.add(new UserState(user_id, user_fio, stage_adm, stage_idle, stage_otpusk, stage_boln, stage_study, stage_project, stage_request));
-        System.out.println("fillNonProjectActivitiesForUserReportCollectionDB end");
     }
 
     private String getStageSum(String userId, String stageType, LocalDate start, LocalDate end) {
-        System.out.println(userId);
-        System.out.println(stageType);
-        System.out.println(start);
-        System.out.println(end);
         return String.valueOf(nonProjectIntensityRepository
                 .findDistinctByUserIdNumberAndUserStageTypeNameInAndDailyWorkDateBetween(userId, Collections.singleton(stageType), start, end).stream()
                 .map(NonProjectIntensityDto::getSum).filter(Objects::nonNull)             // ignore null values if any
@@ -87,7 +76,6 @@ public class CollectionUserState implements UserStateInterface, Serializable {
     }
 
     public void fillUserResourceReportCollectionDB(String period, LocalDate start, LocalDate end) throws SQLException {
-        System.out.println("fillUserResourceReportCollectionDB start");
         userstatelist.clear();
         // Retrieve the collection
         // Retrieve the collection once
@@ -95,7 +83,6 @@ public class CollectionUserState implements UserStateInterface, Serializable {
                 .findDistinctByUserIdAndDailyWorkDateBetweenOrUsUserIdAndDailyWorkDateBetween(
                         ContextController.who_id, start, end,
                         ContextController.who_id, start, end);
-        System.out.println("s");
         // Create the constant list of stage type names for project/request intensity
         List<String> stageTypeNames = Arrays.asList(
                 "Подготовка", "ПА", "КЭМ", "Расчет",
@@ -109,31 +96,22 @@ public class CollectionUserState implements UserStateInterface, Serializable {
             // Retrieve basic user information
             user_id = c.getUserIdNumber();
             user_fio = c.getUserFullname();
-            System.out.println("s1");
             // Get stage intensities for individual stage types
             stage_adm = getStageIntensity(user_id, Collections.singleton("Работы по бэк-офису"), start, end);
-            System.out.println("s2");
             stage_otpusk = getStageIntensity(user_id, Collections.singleton("Отпуск"), start, end);
-            System.out.println("s3");
             stage_boln = getStageIntensity(user_id, Collections.singleton("Больничный"), start, end);
-            System.out.println("s4");
             stage_study = getStageIntensity(user_id, Collections.singleton("Обучение"), start, end);
-            System.out.println("s5");
             stage_idle = getStageIntensity(user_id, Collections.singleton("IDLE"), start, end);
-            System.out.println("s6");
             // For Менеджер проекта, retrieve project and request intensities
             if (isManager) {
-                System.out.println(user_id);
                 List<CollectionUserStatePmUsersPmDto> projectIntensity =
                         collectionUserStatePmUsersPmRepository.findDistinctByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetweenAndUserId(
                                 user_id, stageTypeNames, start, end, ContextController.who_id);
                 stage_project = String.valueOf(projectIntensity.stream().map(CollectionUserStatePmUsersPmDto::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
                         .reduce(BigDecimal.ZERO, BigDecimal::add));
-                System.out.println("s7");
                 List<CollectionUserStatePmUsersRequestPmDto> requestIntensity =
                         collectionUserStatePmUsersRequestPmRepository.findDistinctByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetweenAndUserId(
                                 user_id, stageTypeNames, start, end, ContextController.who_id);
-                System.out.println("s8");
                 stage_request = String.valueOf(requestIntensity.stream().map(CollectionUserStatePmUsersRequestPmDto::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
                         .reduce(BigDecimal.ZERO, BigDecimal::add));
             }
@@ -146,7 +124,6 @@ public class CollectionUserState implements UserStateInterface, Serializable {
             if (stage_idle == null) stage_idle = "0";
             if (stage_project == null) stage_project = "0";
             if (stage_request == null) stage_request = "0";
-            System.out.println("s9");
             userstatelist.add(new UserState(user_id, user_fio, stage_adm, stage_idle, stage_otpusk, stage_boln, stage_study, stage_project, stage_request));
         }
     }
@@ -158,9 +135,7 @@ public class CollectionUserState implements UserStateInterface, Serializable {
                 .reduce(BigDecimal.ZERO, BigDecimal::add));
     }
 
-    private String handleNull(String value, String defaultValue) {
-        return (value == null || value.trim().isEmpty()) ? defaultValue : value;
-    }
+
 
     public void clear() {
         userstatelist.clear();

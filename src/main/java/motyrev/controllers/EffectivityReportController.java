@@ -191,7 +191,7 @@ public class EffectivityReportController implements Controller {
 
     public void generateEffectivityReport(ActionEvent actionEvent) {
 
-        if (MainController.role.equalsIgnoreCase("ауп") || MainController.role.equalsIgnoreCase("admin") || MainController.role.equalsIgnoreCase("super_user")) {
+        if (ContextController.role.equalsIgnoreCase("ауп") || ContextController.role.equalsIgnoreCase("admin") || ContextController.role.equalsIgnoreCase("super_user")) {
             dataSelect("WITH Intens AS " +
                     "(SELECT SUM(dwk.daily_intensity) AS sumIntens, SUM(dwk.daily_intensity) AS sumUserIntens, min(dwk.daily_work_date) AS minDate, max(dwk.daily_work_date) AS maxDate, ur.user_id AS user1, tk.task_id AS task1 FROM public.daily_work dwk " +
                     "join public.user ur on ur.user_id = dwk.user_id " +
@@ -270,7 +270,7 @@ public class EffectivityReportController implements Controller {
                     "AND ur.user_id IN " +
                     "(SELECT us.user_sub_id FROM public.user_subordination us " +
                     "join public.user ur1 on ur1.user_id = us.user_id " +
-                    "WHERE ur1.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') " +
+                    "WHERE ur1.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who + "') " +
                     "GROUP BY us.user_sub_id HAVING count(us.user_sub_id) >= 1) " +
                     "GROUP BY user1, task1), " +
                     "ALLINTENS AS " +

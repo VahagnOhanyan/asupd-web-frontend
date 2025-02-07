@@ -53,6 +53,8 @@ import java.util.stream.Collectors;
 
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 import static motyrev.controllers.AlertController.AlertType.*;
+import static motyrev.controllers.ContextController.role;
+import static motyrev.controllers.ContextController.who;
 import static motyrev.controllers.FxmlViewAccessController.getTranslatedValue;
 
 @Slf4j
@@ -171,9 +173,6 @@ public class MainController {
     private String workName;
     private String workId;
     private String exemp;
-
-    public static String role;
-    public static String who;
     private String root;
 
     private Integer count;

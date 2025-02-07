@@ -339,7 +339,7 @@ public class TaskController implements Controller {
         customers.clear();
         contracts.clear();
         projects.clear();
-        if (MainController.role.equalsIgnoreCase("Super_user") || MainController.role.equalsIgnoreCase("Admin") || MainController.role.equalsIgnoreCase("АУП")) {
+        if (ContextController.role.equalsIgnoreCase("Super_user") || ContextController.role.equalsIgnoreCase("Admin") || ContextController.role.equalsIgnoreCase("АУП")) {
             customers.addAll(data("SELECT cr.customer_id, cr.customer_name FROM public.customer cr ORDER BY cr.customer_name"));
             contracts.addAll(data("SELECT c.contract_id, c.contract_number, c.customer_id FROM public.contract c ORDER BY c.contract_number"));
             projects.addAll(data("SELECT p.project_id, cr.customer_name, c.contract_number, p.project_name FROM public.project p " +
@@ -354,7 +354,7 @@ public class TaskController implements Controller {
                     "join public.contract c on c.contract_id = cp.contract_id " +
                     "join public.project_manager pm on pm.project_id = p.project_id " +
                     "join public.user u on u.user_id = pm.user_id " +
-                    "WHERE u.user_fullname = '" + MainController.who + "' " +
+                    "WHERE u.user_fullname = '" + ContextController.who + "' " +
                     "ORDER BY cr.customer_name, c.contract_number, p.project_name"));
 
             for (ObservableList<String> project : projects) {

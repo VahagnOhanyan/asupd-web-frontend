@@ -88,7 +88,7 @@ public class ComboBoxCell extends TableCell<TableColumnController, String> {
             boolean hasConfirmTimeSheetDH = ContextController.authorities.containsKey("confirmTimeSheetDH") && ContextController.authorities.get("confirmTimeSheetDH") == 1;
             boolean hasConfirmTimeSheetPM = ContextController.authorities.containsKey("confirmTimeSheetPM") && ContextController.authorities.get("confirmTimeSheetPM") == 1;
             boolean hasConfirmSuperUser = ContextController.authorities.containsKey("confirmTimeSheetSuper_user") && ContextController.authorities.get("confirmTimeSheetSuper_user") == 1;
-            boolean isAUP = MainController.role.equalsIgnoreCase("АУП");
+            boolean isAUP = ContextController.role.equalsIgnoreCase("АУП");
             System.out.println("dh: " + dh + ", l: " + l + ", pm: " + pm);
             System.out.println("hasConfirmTimeSheetLE: " + hasConfirmTimeSheetLE + ", hasConfirmTimeSheetDH: " + hasConfirmTimeSheetDH + ", hasConfirmTimeSheetPM: " + hasConfirmTimeSheetPM + ", confirmTimeSheetSuper_user: " + hasConfirmSuperUser);
             if ((hasConfirmTimeSheetLE || (hasConfirmTimeSheetDH && l.equals("Нет")) || (hasConfirmTimeSheetPM || isAUP)) && l.equals("Нет")) {

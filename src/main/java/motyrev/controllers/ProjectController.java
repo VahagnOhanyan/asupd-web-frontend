@@ -183,7 +183,7 @@ public class ProjectController implements Controller {
                     dBconnection.getStmt().executeUpdate("INSERT INTO public.project_manager (project_id, user_id) VALUES " +
                             "((SELECT max(project_id) FROM public.project), " +
                             "(SELECT user_id FROM public.user " +
-                            "WHERE user_fullname = '" + MainController.who + "'))");
+                            "WHERE user_fullname = '" + ContextController.who + "'))");
 
                     dBconnection.getC().commit();
                 } catch (SQLException e) {

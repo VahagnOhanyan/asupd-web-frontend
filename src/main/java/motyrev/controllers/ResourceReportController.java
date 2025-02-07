@@ -442,8 +442,8 @@ public class ResourceReportController implements Controller {
                 double size = 6;
                 double counter = 0;
 
-                if (MainController.role.equalsIgnoreCase(SUPER_USER) || MainController.role.equalsIgnoreCase(ADMIN) ||
-                        MainController.role.equalsIgnoreCase("АУП")) {
+                if (ContextController.role.equalsIgnoreCase(SUPER_USER) || ContextController.role.equalsIgnoreCase(ADMIN) ||
+                        ContextController.role.equalsIgnoreCase("АУП")) {
 
                     dataSelect("SELECT c.contract_number, cr.customer_name " +
                             "FROM public.contract c " +
@@ -492,7 +492,7 @@ public class ResourceReportController implements Controller {
                             "AND u.user_id IS NOT NULL " +
                             "GROUP BY cr.customer_name, c.contract_number, r.request_number, r.request_id " +
                             "ORDER BY cr.customer_name, c.contract_number, sort, r.request_number");
-                } else if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
+                } else if (ContextController.role.equalsIgnoreCase("Менеджер проекта")) {
 
                     dataSelect("SELECT c.contract_number, cr.customer_name " +
                             "FROM public.contract c " +
@@ -507,7 +507,7 @@ public class ResourceReportController implements Controller {
                             "JOIN public.user u ON u.user_id = dw.user_id " +
                             "WHERE " + generatePeriod() + " " +
                             "AND pm.user_id = (SELECT user_id FROM public.user " +
-                            "WHERE user_fullname = '" + MainController.who + "') " +
+                            "WHERE user_fullname = '" + ContextController.who + "') " +
                             "GROUP BY c.contract_number, cr.customer_name " +
                             "ORDER BY cr.customer_name, c.contract_number");
 
@@ -523,7 +523,7 @@ public class ResourceReportController implements Controller {
                             "join public.user u on u.user_id = dw.user_id " +
                             "WHERE " + generatePeriod() + " AND " +
                             "pm.user_id = (SELECT user_id FROM public.user " +
-                            "WHERE user_fullname = '" + MainController.who + "') " +
+                            "WHERE user_fullname = '" + ContextController.who + "') " +
                             "GROUP BY c.contract_number, cr.customer_name, p.project_name, p.project_id " +
                             "ORDER BY cr.customer_name, c.contract_number");
 
@@ -544,10 +544,10 @@ public class ResourceReportController implements Controller {
                             "join public.user u on u.user_id = dw.user_id " +
                             "WHERE " + generatePeriod() + " AND " +
                             "pm.user_id = (SELECT user_id FROM public.user " +
-                            "WHERE user_fullname = '" + MainController.who + "') " +
+                            "WHERE user_fullname = '" + ContextController.who + "') " +
                             "GROUP BY c.contract_number, cr.customer_name, r.request_number, r.request_id " +
                             "ORDER BY cr.customer_name, c.contract_number, sort, r.request_number");
-                } else if (MainController.role.equalsIgnoreCase(DEPARTMENT_HEAD) || MainController.role.equalsIgnoreCase(LEAD_SPECIALIST)) {
+                } else if (ContextController.role.equalsIgnoreCase(DEPARTMENT_HEAD) || ContextController.role.equalsIgnoreCase(LEAD_SPECIALIST)) {
 
                     dataSelect("SELECT c.contract_number, cr.customer_name FROM public.contract c " +
                             "join public.customer cr on cr.customer_id = c.customer_id " +
@@ -560,8 +560,8 @@ public class ResourceReportController implements Controller {
                             "join public.user u on u.user_id = dw.user_id " +
                             "left join public.user_subordination us on us.user_sub_id = u.user_id " +
                             "WHERE " + generatePeriod() + " AND " +
-                            "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +
-                            "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
+                            "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who +
+                            "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who + "')) " +
                             "GROUP BY c.contract_number, cr.customer_name " +
                             "ORDER BY cr.customer_name, c.contract_number");
 
@@ -576,8 +576,8 @@ public class ResourceReportController implements Controller {
                             "join public.user u on u.user_id = dw.user_id " +
                             "left join public.user_subordination us on us.user_sub_id = u.user_id " +
                             "WHERE " + generatePeriod() + " AND " +
-                            "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +
-                            "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
+                            "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who +
+                            "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who + "')) " +
                             "GROUP BY c.contract_number, cr.customer_name, p.project_name, p.project_id " +
                             "ORDER BY cr.customer_name, c.contract_number");
 
@@ -595,8 +595,8 @@ public class ResourceReportController implements Controller {
                             "join public.user u on u.user_id = dw.user_id " +
                             "left join public.user_subordination us on us.user_sub_id = u.user_id " +
                             "WHERE " + generatePeriod() + " AND " +
-                            "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +
-                            "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
+                            "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who +
+                            "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who + "')) " +
                             "GROUP BY c.contract_number, cr.customer_name, r.request_number, r.request_id " +
                             "ORDER BY cr.customer_name, c.contract_number, sort, r.request_number");
                 } else {
@@ -609,7 +609,7 @@ public class ResourceReportController implements Controller {
                             "join public.stage_daily sd on sd.stage_id = s.stage_id " +
                             "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
                             "join public.user u on u.user_id = dw.user_id " +
-                            "WHERE " + generatePeriod() + " AND u.user_fullname = '" + MainController.who + "' " +
+                            "WHERE " + generatePeriod() + " AND u.user_fullname = '" + ContextController.who + "' " +
                             "GROUP BY c.contract_number, cr.customer_name " +
                             "ORDER BY cr.customer_name, c.contract_number");
 
@@ -622,7 +622,7 @@ public class ResourceReportController implements Controller {
                             "join public.stage_daily sd on sd.stage_id = s.stage_id " +
                             "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
                             "join public.user u on u.user_id = dw.user_id " +
-                            "WHERE " + generatePeriod() + " AND u.user_fullname = '" + MainController.who + "' " +
+                            "WHERE " + generatePeriod() + " AND u.user_fullname = '" + ContextController.who + "' " +
                             "GROUP BY c.contract_number, cr.customer_name, p.project_name, p.project_id " +
                             "ORDER BY cr.customer_name, c.contract_number");
 
@@ -638,7 +638,7 @@ public class ResourceReportController implements Controller {
                             "join public.stage_daily sd on sd.stage_id = s.stage_id " +
                             "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
                             "join public.user u on u.user_id = dw.user_id " +
-                            "WHERE " + generatePeriod() + " AND u.user_fullname = '" + MainController.who + "' " +
+                            "WHERE " + generatePeriod() + " AND u.user_fullname = '" + ContextController.who + "' " +
                             "GROUP BY c.contract_number, cr.customer_name, r.request_number, r.request_id " +
                             "ORDER BY cr.customer_name, c.contract_number, sort, r.request_number");
                 }
@@ -1890,7 +1890,7 @@ public class ResourceReportController implements Controller {
                     rowReqHead.getCell(r + 4).setCellStyle(cellStyle15);
                 }
 
-                if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
+                if (ContextController.role.equalsIgnoreCase("Менеджер проекта")) {
 
                     dataActivity("SELECT  u.user_id_number, p.project_id, sum(daily_intensity)  from user_subordination us " +
                             "join daily_work dw  on dw.user_id = us.user_sub_id " +
@@ -2035,8 +2035,8 @@ public class ResourceReportController implements Controller {
                 dataActivity.clear();
                 dataActivityReq.clear();
 
-                if (MainController.role.equalsIgnoreCase(SUPER_USER) || MainController.role.equalsIgnoreCase(ADMIN) ||
-                        MainController.role.equalsIgnoreCase("АУП")) {
+                if (ContextController.role.equalsIgnoreCase(SUPER_USER) || ContextController.role.equalsIgnoreCase(ADMIN) ||
+                        ContextController.role.equalsIgnoreCase("АУП")) {
                     dataActivity(
                             "SELECT c.customer_name, ct.contract_number, p.project_name, p.project_id, sum(daily_intensity) FROM public.daily_work dw " +
                                     "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
@@ -2064,7 +2064,7 @@ public class ResourceReportController implements Controller {
                             "WHERE " + period + " " +
                             "GROUP BY c.customer_name, ct.contract_number, r.request_number, r.request_id " +
                             "ORDER BY c.customer_name, ct.contract_number, sort");
-                } else if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
+                } else if (ContextController.role.equalsIgnoreCase("Менеджер проекта")) {
                     dataActivity(
                             "SELECT c.customer_name, ct.contract_number, p.project_name, p.project_id, sum(daily_intensity) FROM public.daily_work dw " +
                                     "join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id " +
@@ -2075,7 +2075,7 @@ public class ResourceReportController implements Controller {
                                     "join public.customer c on c.customer_id = p.customer_id " +
                                     "join public.contract_project cp on cp.project_id = p.project_id " +
                                     "join public.contract ct on ct.contract_id = cp.contract_id " +
-                                    "WHERE " + period + " AND pm.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +
+                                    "WHERE " + period + " AND pm.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who +
                                     "') " +
                                     "GROUP BY c.customer_name, ct.contract_number, p.project_name, p.project_id " +
                                     "ORDER BY c.customer_name, ct.contract_number");
@@ -2093,10 +2093,10 @@ public class ResourceReportController implements Controller {
                             "join public.request r on r.request_id = t.request_id " +
                             "join public.contract ct on ct.contract_id = r.contract_id " +
                             "join public.customer c on c.customer_id = ct.customer_id " +
-                            "WHERE " + period + " AND pm.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') " +
+                            "WHERE " + period + " AND pm.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who + "') " +
                             "GROUP BY c.customer_name, ct.contract_number, r.request_number, r.request_id " +
                             "ORDER BY c.customer_name, ct.contract_number, sort");
-                } else if (MainController.role.equalsIgnoreCase(DEPARTMENT_HEAD) || MainController.role.equalsIgnoreCase(LEAD_SPECIALIST)) {
+                } else if (ContextController.role.equalsIgnoreCase(DEPARTMENT_HEAD) || ContextController.role.equalsIgnoreCase(LEAD_SPECIALIST)) {
                     dataActivity(
                             "SELECT c.customer_name, ct.contract_number, p.project_name, p.project_id, SUM(dw.daily_intensity) AS total_intensity " +
                                     "FROM public.daily_work dw " +
@@ -2110,8 +2110,8 @@ public class ResourceReportController implements Controller {
                                     "JOIN public.user u ON u.user_id = dw.user_id " +
                                     "LEFT JOIN public.user_subordination us ON us.user_sub_id = u.user_id " +
                                     "WHERE " + period + " " +
-                                    "AND (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') " +
-                                    "OR u.user_id = ( SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
+                                    "AND (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who + "') " +
+                                    "OR u.user_id = ( SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who + "')) " +
                                     "GROUP BY c.customer_name, ct.contract_number, p.project_name, p.project_id " +
                                     "ORDER BY c.customer_name, ct.contract_number");
 
@@ -2126,8 +2126,8 @@ public class ResourceReportController implements Controller {
                                     "join public.user u on u.user_id = dw.user_id " +
                                     "LEFT JOIN public.user_subordination us ON us.user_sub_id = u.user_id " +
                                     "WHERE " + period + " " +
-                                    "AND (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "') " +
-                                    "OR u.user_id = ( SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
+                                    "AND (us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who + "') " +
+                                    "OR u.user_id = ( SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who + "')) " +
                                     "GROUP BY c.customer_name, ct.contract_number, r.request_number, r.request_id " +
                                     "ORDER BY c.customer_name, ct.contract_number");
                 } else {
@@ -2141,7 +2141,7 @@ public class ResourceReportController implements Controller {
                                     "join public.customer c on c.customer_id = p.customer_id " +
                                     "join public.contract_project cp on cp.project_id = p.project_id " +
                                     "join public.contract ct on ct.contract_id = cp.contract_id " +
-                                    "WHERE " + period + " AND u.user_fullname = '" + MainController.who + "' " +
+                                    "WHERE " + period + " AND u.user_fullname = '" + ContextController.who + "' " +
                                     "GROUP BY c.customer_name, ct.contract_number, p.project_name, p.project_id " +
                                     "ORDER BY c.customer_name, ct.contract_number");
 
@@ -2157,7 +2157,7 @@ public class ResourceReportController implements Controller {
                             "join public.request r on r.request_id = t.request_id " +
                             "join public.contract ct on ct.contract_id = r.contract_id " +
                             "join public.customer c on c.customer_id = ct.customer_id " +
-                            "WHERE " + period + " AND u.user_fullname = '" + MainController.who + "' " +
+                            "WHERE " + period + " AND u.user_fullname = '" + ContextController.who + "' " +
                             "GROUP BY c.customer_name, ct.contract_number, r.request_number, r.request_id " +
                             "ORDER BY c.customer_name, ct.contract_number, sort");
                 }
@@ -2358,8 +2358,8 @@ public class ResourceReportController implements Controller {
 
                     if (approveSwitch.isSelected()) {
 
-                        if (MainController.role.equalsIgnoreCase(SUPER_USER) || MainController.role.equalsIgnoreCase(ADMIN) ||
-                                MainController.role.equalsIgnoreCase("АУП")) {
+                        if (ContextController.role.equalsIgnoreCase(SUPER_USER) || ContextController.role.equalsIgnoreCase(ADMIN) ||
+                                ContextController.role.equalsIgnoreCase("АУП")) {
                             dataApproved(
                                     "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve FROM public.user u " +
                                             "join public.daily_work dw on dw.user_id = u.user_id " +
@@ -2367,7 +2367,7 @@ public class ResourceReportController implements Controller {
                                             "WHERE " + generatePeriod() + " " +
                                             "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve " +
                                             "ORDER BY u.user_fullname");
-                        } else if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
+                        } else if (ContextController.role.equalsIgnoreCase("Менеджер проекта")) {
                             dataApproved(
                                     "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve FROM public.user u " +
                                             "join public.daily_work dw on dw.user_id = u.user_id " +
@@ -2378,18 +2378,18 @@ public class ResourceReportController implements Controller {
                                             "join public.project_manager pm on pm.project_id = p.project_id " +
                                             "left join public.current_approve ca on ca.user_id = u.user_id AND ca.sheet_month = to_char(dw.daily_work_date, 'MM') AND ca.sheet_year = to_char(dw.daily_work_date, 'YYYY') " +
                                             "WHERE " + generatePeriod() + " AND pm.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" +
-                                            MainController.who + "') " +
+                                            ContextController.who + "') " +
                                             "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve " +
                                             "ORDER BY u.user_fullname");
-                        } else if (MainController.role.equalsIgnoreCase(DEPARTMENT_HEAD) || MainController.role.equalsIgnoreCase(LEAD_SPECIALIST)) {
+                        } else if (ContextController.role.equalsIgnoreCase(DEPARTMENT_HEAD) || ContextController.role.equalsIgnoreCase(LEAD_SPECIALIST)) {
                             dataApproved(
                                     "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve FROM public.user u " +
                                             "join public.daily_work dw on dw.user_id = u.user_id " +
                                             "left join public.user_subordination us on us.user_sub_id = u.user_id " +
                                             "left join public.current_approve ca on ca.user_id = u.user_id AND ca.sheet_month = to_char(dw.daily_work_date, 'MM') AND ca.sheet_year = to_char(dw.daily_work_date, 'YYYY') " +
                                             "WHERE " + generatePeriod() + " AND " +
-                                            "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +
-                                            "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
+                                            "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who +
+                                            "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who + "')) " +
                                             "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM-YYYY'), ca.sheet_month, ca.sheet_year, ca.lead_approve, ca.dep_head_approve, ca.manager_approve " +
                                             "ORDER BY u.user_fullname");
                         } else {
@@ -2420,8 +2420,8 @@ public class ResourceReportController implements Controller {
                         notApproved = "";
                         textArea.setText("");
 
-                        if (MainController.role.equalsIgnoreCase(SUPER_USER) || MainController.role.equalsIgnoreCase(ADMIN) ||
-                                MainController.role.equalsIgnoreCase("АУП")) {
+                        if (ContextController.role.equalsIgnoreCase(SUPER_USER) || ContextController.role.equalsIgnoreCase(ADMIN) ||
+                                ContextController.role.equalsIgnoreCase("АУП")) {
                             dataApproved(
                                     "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') FROM public.user u " +
                                             "join public.daily_work dw on dw.user_id = u.user_id " +
@@ -2429,7 +2429,7 @@ public class ResourceReportController implements Controller {
                                             "WHERE " + generatePeriod() + " AND ua.user_activity_name = 'Активен' " +
                                             "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') " +
                                             "ORDER BY u.user_fullname, to_char(dw.daily_work_date, 'YYYY'), to_char(dw.daily_work_date, 'MM')");
-                        } else if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
+                        } else if (ContextController.role.equalsIgnoreCase("Менеджер проекта")) {
                             dataApproved(
                                     "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') FROM public.user u " +
                                             "join public.daily_work dw on dw.user_id = u.user_id " +
@@ -2441,10 +2441,10 @@ public class ResourceReportController implements Controller {
                                             "join public.user_activity ua on ua.user_activity_id = u.user_Activity_id " +
                                             "WHERE " + generatePeriod() +
                                             " AND ua.user_activity_name = 'Активен' AND pm.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" +
-                                            MainController.who + "') " +
+                                            ContextController.who + "') " +
                                             "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') " +
                                             "ORDER BY u.user_fullname, to_char(dw.daily_work_date, 'YYYY'), to_char(dw.daily_work_date, 'MM')");
-                        } else if (MainController.role.equalsIgnoreCase(DEPARTMENT_HEAD) || MainController.role.equalsIgnoreCase(LEAD_SPECIALIST)) {
+                        } else if (ContextController.role.equalsIgnoreCase(DEPARTMENT_HEAD) || ContextController.role.equalsIgnoreCase(LEAD_SPECIALIST)) {
                             dataApproved(
                                     "SELECT u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') FROM public.user u " +
                                             "join public.daily_work dw on dw.user_id = u.user_id " +
@@ -2452,8 +2452,8 @@ public class ResourceReportController implements Controller {
                                             "left join public.user_subordination us on us.user_sub_id = u.user_id " +
                                             "left join public.current_approve ca on ca.user_id = u.user_id AND ca.sheet_month = to_char(dw.daily_work_date, 'MM') AND ca.sheet_year = to_char(dw.daily_work_date, 'YYYY') " +
                                             "WHERE " + generatePeriod() + " AND ua.user_activity_name = 'Активен' AND " +
-                                            "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who +
-                                            "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + MainController.who + "')) " +
+                                            "(us.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who +
+                                            "') OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + ContextController.who + "')) " +
                                             "GROUP BY u.user_fullname, to_char(dw.daily_work_date, 'MM'), to_char(dw.daily_work_date, 'YYYY') " +
                                             "ORDER BY u.user_fullname, to_char(dw.daily_work_date, 'YYYY'), to_char(dw.daily_work_date, 'MM')");
                         } else {

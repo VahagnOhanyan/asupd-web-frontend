@@ -1,6 +1,6 @@
 package motyrev.repo;
 
-import motyrev.code.dto.SumByUserTaskStagePeriodDto;
+import motyrev.code.dto.workbook.SumByUserTaskStagePeriodDto;
 import motyrev.domain.SumByUserTaskStagePeriod;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -8,7 +8,6 @@ import org.springframework.data.jpa.repository.Query;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 
 public interface SumByUserTaskStagePeriodRepository extends JpaRepository<SumByUserTaskStagePeriod, Long> {
 

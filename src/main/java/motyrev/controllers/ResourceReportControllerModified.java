@@ -19,8 +19,19 @@ import javafx.util.StringConverter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import motyrev.code.custom.ToggleSwitchCustom;
-import motyrev.code.dto.*;
-import motyrev.domain.*;
+import motyrev.code.dto.TaskWorkDateDto;
+import motyrev.code.dto.rra.ResourceReportApproved;
+import motyrev.code.dto.rraa.ResourceReportApprovedActive;
+import motyrev.code.dto.rract.ResourceReportActivityAbstract;
+import motyrev.code.dto.rractr.ResourceReportActivityReqAbstract;
+import motyrev.code.dto.rrcc.ResourceReportContractCustomer;
+import motyrev.code.dto.rrccpa.ResourceReportCustomerContractProjectActivity;
+import motyrev.code.dto.rrccpar.ResourceReportCustomerContractProjectActivityReq;
+import motyrev.code.dto.rrp.ResourceReportProject;
+import motyrev.code.dto.rrr.ResourceReportRequest;
+import motyrev.domain.ResourceReportActivityReq;
+import motyrev.domain.TaskEntity;
+import motyrev.domain.YearsRangeEntity;
 import motyrev.interfaces.impls.CollectionUserState;
 import motyrev.interfaces.impls.CollectionWorksBook;
 import motyrev.objects.UserState;
@@ -45,15 +56,20 @@ import java.util.List;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static motyrev.controllers.ContextController.*;
+
 @Slf4j
 @RequiredArgsConstructor
 @Component
 @FxmlView("resourceReport.fxml")
 public class ResourceReportControllerModified implements Controller {
+    private final ResourceReportApprovedActiveSuperRepository resourceReportApprovedActiveSuperRepository;
+
 
     // =========================================================================
     // Dependencies (Repositories, Controllers, etc.)
     // =========================================================================
+    private final ResourceReportApprovedSuperRepository resourceReportApprovedSuperRepository;
     private final ResourceReportActivityPmRepository resourceReportActivityPmRepository;
     private final ResourceReportActivityReqPmRepository resourceReportActivityReqPmRepository;
     private final ResourceReportProjectPmRepository resourceReportProjectPmRepository;
@@ -73,6 +89,25 @@ public class ResourceReportControllerModified implements Controller {
     private final StageDailyRepository stageDailyRepository;
     private final ResourceReportContractCustomerPmRepository resourceReportContractCustomerPmRepository;
     private final TaskWorkDateRepository taskWorkDateRepository;
+    private final ResourceReportContractCustomerSuperRepository resourceReportContractCustomerSuperRepository;
+    private final ResourceReportProjectSuperRepository resourceReportProjectSuperRepository;
+    private final ResourceReportRequestSuperRepository resourceReportRequestSuperRepository;
+    private final ResourceReportContractCustomerLRepository resourceReportContractCustomerLRepository;
+    private final ResourceReportProjectLRepository resourceReportProjectLRepository;
+    private final ResourceReportRequestLRepository resourceReportRequestLRepository;
+    private final ResourceReportContractCustomerUserRepository resourceReportContractCustomerUserRepository;
+    private final ResourceReportProjectUserRepository resourceReportProjectUserRepository;
+    private final ResourceReportRequestUserRepository resourceReportRequestUserRepository;
+    private final ResourceReportApprovedLRepository resourceReportApprovedLRepository;
+    private final ResourceReportApprovedActiveLRepository resourceReportApprovedActiveLRepository;
+    private final ResourceReportCustomerContractProjectActivitySuperRepository resourceReportCustomerContractProjectActivitySuperRepository;
+    private final ResourceReportCustomerContractProjectActivityLRepository resourceReportCustomerContractProjectActivityLRepository;
+    private final ResourceReportCustomerContractProjectActivityReqSuperRepository resourceReportCustomerContractProjectActivityReqSuperRepository;
+    private final ResourceReportCustomerContractProjectActivityReqLRepository resourceReportCustomerContractProjectActivityReqLRepository;
+    private final ResourceReportCustomerContractProjectActivityUserRepository resourceReportCustomerContractProjectActivityUserRepository;
+    private final ResourceReportCustomerContractProjectActivityReqUserRepository resourceReportCustomerContractProjectActivityReqUserRepository;
+    private final ResourceReportActivityRepository resourceReportActivityRepository;
+    private final ResourceReportActivityReqRepository resourceReportActivityReqRepository;
 
     // =========================================================================
     // FXML UI Controls
@@ -120,12 +155,11 @@ public class ResourceReportControllerModified implements Controller {
     // =========================================================================
     // Constants
     // =========================================================================
-    private static final String SUPER_USER = "Super_user";
-    private static final String ADMIN = "Admin";
-    private static final String DEPARTMENT_HEAD = "Начальник отдела";
-    private static final String LEAD_SPECIALIST = "Ведущий специалист";
+
+    private static final String AUP = "АУП";
     private static final String DATA_ERROR = "Ошибка data";
     private static final String TOTAL = "Итого";
+    private static final String TEMPLATE = "/templates/actualResReport_template.xls";
     private static final String BASE_PATH = System.getProperty("user.home")
             + File.separator + "Documents" + File.separator;
     private static final String PATTERN = "yyyy-MM-dd";
@@ -170,15 +204,15 @@ public class ResourceReportControllerModified implements Controller {
     // =========================================================================
     // Data Lists (for report data, etc.)
     // =========================================================================
-    private List<ResourceReportContractCustomerPmDto> dataSelect = new ArrayList<>();
-    private List<ResourceReportProjectPmDto> dataProjects = new ArrayList<>();
-    private List<ResourceReportRequestPmDto> dataRequests = new ArrayList<>();
-    private List<ResourceReportActivityPmDto> dataActivity = new ArrayList<>();
-    private List<ResourceReportActivityReqPmDto> dataActivityReq = new ArrayList<>();
-    private List<ResourceReportApprovedPmDto> dataApproved = new ArrayList<>();
-    private List<ResourceReportApprovedActivePmDto> dataApprovedActive = new ArrayList<>();
-    private List<ResourceReportCustomerContractProjectActivityPmDto> dataActivityCCP = new ArrayList<>();
-    private List<ResourceReportCustomerContractProjectActivityReqPmDto> dataActivityCCPReq = new ArrayList<>();
+    private List<ResourceReportContractCustomer> dataSelect = new ArrayList<>();
+    private List<ResourceReportProject> dataProjects = new ArrayList<>();
+    private List<ResourceReportRequest> dataRequests = new ArrayList<>();
+    private List<ResourceReportActivityAbstract> dataActivity = new ArrayList<>();
+    private List<ResourceReportActivityReqAbstract> dataActivityReq = new ArrayList<>();
+    private List<ResourceReportApproved> dataApproved = new ArrayList<>();
+    private List<ResourceReportApprovedActive> dataApprovedActive = new ArrayList<>();
+    private List<ResourceReportCustomerContractProjectActivity> dataActivityCCP = new ArrayList<>();
+    private List<ResourceReportCustomerContractProjectActivityReq> dataActivityCCPReq = new ArrayList<>();
 
     int j = 2;
     double count_full_fact = 0;
@@ -200,7 +234,6 @@ public class ResourceReportControllerModified implements Controller {
         stage.setMinWidth(200);
         stage.setResizable(false);
         stage.initModality(Modality.WINDOW_MODAL);
-
         // Initialize year box from repository data.
         List<YearsRangeEntity> yearsRange = yearsRangeRepository.findAll();
         curYear = Integer.parseInt(yearsRange.get(0).getYear());
@@ -228,7 +261,9 @@ public class ResourceReportControllerModified implements Controller {
         approveSwitch.setOnMouseClicked(e -> approveSwitch.switchButton());
         setupReportSwitchListeners(months);
         setupDateConverters();
+        // =========================================================================
     }
+
 
     // Helper to set up report switch listeners.
     private void setupReportSwitchListeners(String[] months) {
@@ -442,9 +477,10 @@ public class ResourceReportControllerModified implements Controller {
         }
     }
 
+    @SuppressWarnings("MagicConstant")
     private void defineMaxDayOfMonth(String value) {
         Calendar cal = Calendar.getInstance();
-        cal.set(Integer.parseInt(yearBox.getValue()), timeSheetController.returnMonth(value), 1);
+        cal.set(Integer.parseInt(yearBox.getValue()), returnMonth(value), 1);
         int res = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
         endDate.setValue(LocalDate.of(Integer.parseInt(yearBox.getValue()), timeSheetController.returnMonth(value) + 1, res));
     }
@@ -470,27 +506,35 @@ public class ResourceReportControllerModified implements Controller {
                 btnGenerate.setDisable(true);
                 double size = 6 + dataSelect.size();
                 double counter = 0;
+                LocalDate start = startDate.getValue();
+                LocalDate end = endDate.getValue();
+                int userId = ContextController.who_id;
+                if (isSuperUser || isAdmin || isAUP) {
+                    dataSelect = resourceReportContractCustomerSuperRepository.findDistinctByDailyWorkDateBetween(start, end).stream().distinct().collect(Collectors.toList());
+                    dataProjects = resourceReportProjectSuperRepository.findDistinctByDailyWorkDateBetween(start, end).stream().distinct().collect(Collectors.toList());
+                    dataRequests = resourceReportRequestSuperRepository.findDistinctByDailyWorkDateBetween(start, end).stream().distinct().collect(Collectors.toList());
+                } else if (isManager) {
+                    dataSelect = resourceReportContractCustomerPmRepository.findDistinctByDailyWorkDateBetweenAndUserId(start, end, userId).stream().distinct().collect(Collectors.toList());
+                    dataProjects = resourceReportProjectPmRepository.findDistinctByDailyWorkDateBetweenAndUserId(start, end, userId).stream().distinct().collect(Collectors.toList());
+                    dataRequests = resourceReportRequestPmRepository.findDistinctByDailyWorkDateBetweenAndUserId(start, end, userId).stream().distinct().collect(Collectors.toList());
+                } else if (isDepartmentHead || isLeadSpecialist) {
+                    dataSelect = resourceReportContractCustomerLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUserIdUsAndDailyWorkDateBetween(userId, start, end, userId, start, end).stream().distinct().collect(Collectors.toList());
+                    dataProjects = resourceReportProjectLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUserIdUsAndDailyWorkDateBetween(userId, start, end, userId, start, end).stream().distinct().collect(Collectors.toList());
+                    dataRequests = resourceReportRequestLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUserIdUsAndDailyWorkDateBetween(userId, start, end, userId, start, end).stream().distinct().collect(Collectors.toList());
+                } else {
+                    dataSelect = resourceReportContractCustomerUserRepository.findDistinctByUserIdAndDailyWorkDateBetween(userId, start, end).stream().distinct().collect(Collectors.toList());
+                    dataProjects = resourceReportProjectUserRepository.findDistinctByUserIdAndDailyWorkDateBetween(userId, start, end).stream().distinct().collect(Collectors.toList());
+                    dataRequests = resourceReportRequestUserRepository.findDistinctByUserIdAndDailyWorkDateBetween(userId, start, end).stream().distinct().collect(Collectors.toList());
 
-                if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
-                    LocalDate start = startDate.getValue();
-                    LocalDate end = endDate.getValue();
-                    int userId = ContextController.who_id;
-                    dataSelect = resourceReportContractCustomerPmRepository.findDistinctByDailyWorkDateBetweenAndUserIdOrderByCustomerNameAscContractNumberAsc(start, end, userId);
-                    dataProjects = resourceReportProjectPmRepository.findDistinctByDailyWorkDateBetweenAndUserIdOrderByContractNumberAscCustomerNameAscProjectNameAscProjectIdAsc(start, end, userId);
-                    dataRequests = resourceReportRequestPmRepository.findDistinctByDailyWorkDateBetweenAndUserIdOrderByCustomerNameAscContractNumberAscRequestNumberAscRequestIdAsc(start, end, userId).stream().distinct().collect(Collectors.toList());
                 }
-                counter++;
-                updateProgress(counter, size);
-                Thread.sleep(20);
+                counter = getCounter(counter, size);
 
-                try (InputStream inp = getClass().getResourceAsStream("/templates/actualResReport_template.xls")) {
+                try (InputStream inp = getClass().getResourceAsStream(TEMPLATE)) {
                     Workbook wb = WorkbookFactory.create(Objects.requireNonNull(inp));
                     // Remove unnecessary sheets (keeping the first 5)
                     removeExtraSheets(wb);
-
                     // Clear data rows in each sheet
                     clearDataRows(wb);
-
                     // Process only sheets at index 1 and 2
                     cleanHeaderRows(wb, new int[]{1, 2});
 
@@ -500,25 +544,18 @@ public class ResourceReportControllerModified implements Controller {
 
                     // Set the sheet name based on the selected report type
                     wb.setSheetName(0, generateSheetName());
-                    counter++;
-                    updateProgress(counter, size);
-                    Thread.sleep(20);
 
-                    generateUserTaskActivityReport(wb);
-                    System.out.println("generateUserTaskActivityReport");
+                    // Report generating
+                    generateUserActivityReport(wb);
+                    counter = getCounter(counter, size);
                     generateTaskActivityReport(wb);
-                    System.out.println("generateTaskActivityReport");
+                    counter = getCounter(counter, size);
                     generatePeriodReport(wb, sheet);
-                    System.out.println("generatePeriodReport");
+                    counter = getCounter(counter, size);
                     wb.removeSheetAt(wb.getSheetIndex(originalSheet));
-                    counter += 1;
-                    updateProgress(counter, size);
-                    Thread.sleep(20);
                     generateUserReport(wb, sheet);
-                    System.out.println("generateUserReport");
-                    counter += 1;
-                    updateProgress(counter, size);
-                    Thread.sleep(20);
+                    counter = getCounter(counter, size);
+
                     String filePath = BASE_PATH + generateFileName();
 
                     // Save the report
@@ -528,9 +565,6 @@ public class ResourceReportControllerModified implements Controller {
                         log.error("Error saving file: {}", filePath, e);
 
                     }
-                    counter += 1;
-                    updateProgress(counter, size);
-                    Thread.sleep(20);
 
                     Platform.runLater(() -> {
                         txtLabel.setText("");
@@ -545,9 +579,16 @@ public class ResourceReportControllerModified implements Controller {
                         txtLabel.setText("");
                         formClear();
                     });
-
+                    counter = getCounter(counter, size);
                     return 0;
                 }
+            }
+
+            private double getCounter(double counter, double size) throws InterruptedException {
+                counter++;
+                updateProgress(counter, size);
+                Thread.sleep(20);
+                return counter;
             }
         };
 
@@ -557,12 +598,17 @@ public class ResourceReportControllerModified implements Controller {
     }
 
     private void getDataApproved() {
-        if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
+        if (isSuperUser || isAdmin || isAUP) {
+            dataApproved = resourceReportApprovedSuperRepository.findDistinctByDailyWorkDateBetween(startDate.getValue(), endDate.getValue());
+        } else if (isManager) {
             dataApproved = resourceReportApprovedPmRepository.findDistinctByDailyWorkDateBetweenAndUserId(startDate.getValue(), endDate.getValue(), ContextController.who_id);
+        } else if (isDepartmentHead || isLeadSpecialist) {
+            dataApproved = resourceReportApprovedLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUsUserIdAndDailyWorkDateBetween(ContextController.who_id, startDate.getValue(), endDate.getValue(), ContextController.who_id, startDate.getValue(), endDate.getValue());
         }
+
         StringBuilder notApprovedBuilder = new StringBuilder();
 
-        for (ResourceReportApprovedPmDto data : dataApproved) {
+        for (ResourceReportApproved data : dataApproved) {
             if (data.getSheetMonth() == null
                     || !data.getLeadApprove()
                     || !data.getDepHeadApprove()
@@ -592,10 +638,13 @@ public class ResourceReportControllerModified implements Controller {
         notApproved = "";
         textArea.setText("");
 
-        if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
+        if (isSuperUser || isAdmin || isAUP) {
+            dataApprovedActive = resourceReportApprovedActiveSuperRepository.findDistinctByDailyWorkDateBetween(startDate.getValue(), endDate.getValue());
+        } else if (isManager) {
             dataApprovedActive = resourceReportApprovedActivePmRepository.findDistinctByDailyWorkDateBetweenAndUserId(startDate.getValue(), endDate.getValue(), ContextController.who_id);
+        } else if (isDepartmentHead || isLeadSpecialist) {
+            dataApprovedActive = resourceReportApprovedActiveLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUsUserIdAndDailyWorkDateBetween(ContextController.who_id, startDate.getValue(), endDate.getValue(), ContextController.who_id, startDate.getValue(), endDate.getValue());
         }
-
 
         String userTabels = "";
 
@@ -715,7 +764,7 @@ public class ResourceReportControllerModified implements Controller {
             }
         }
 
-        for (ResourceReportApprovedActivePmDto data : dataApprovedActive) {
+        for (ResourceReportApprovedActive data : dataApprovedActive) {
             if (notApproved.contains(data.getUserFullname() + "." + sdf.format(startDate.getValue()))) {
                 notApproved = notApproved.replace(data.getUserFullname() + "." + sdf.format(startDate.getValue()) + "\n", "");
             }
@@ -733,11 +782,20 @@ public class ResourceReportControllerModified implements Controller {
     }
 
     private void getDataActivityCCP(Sheet userSheet, Sheet reqSheet, Sheet sheet, int o, int r, int p) {
-        if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
+
+        if (isSuperUser || isAdmin || isAUP) {
+            dataActivityCCP = resourceReportCustomerContractProjectActivitySuperRepository.findDistinctByDailyWorkDateBetween(startDate.getValue(), endDate.getValue());
+            dataActivityCCPReq = resourceReportCustomerContractProjectActivityReqSuperRepository.findDistinctByDailyWorkDateBetween(startDate.getValue(), endDate.getValue());
+        } else if (isManager) {
             dataActivityCCP = resourceReportCustomerContractProjectActivityPmRepository.findDistinctByDailyWorkDateBetweenAndUserId(startDate.getValue(), endDate.getValue(), ContextController.who_id);
             dataActivityCCPReq = resourceReportCustomerContractProjectActivityReqPmRepository.findDistinctByDailyWorkDateBetweenAndUserId(startDate.getValue(), endDate.getValue(), ContextController.who_id);
+        } else if (isDepartmentHead || isLeadSpecialist) {
+            dataActivityCCP = resourceReportCustomerContractProjectActivityLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUserIdUsAndDailyWorkDateBetween(ContextController.who_id, startDate.getValue(), endDate.getValue(), ContextController.who_id, startDate.getValue(), endDate.getValue());
+            dataActivityCCPReq = resourceReportCustomerContractProjectActivityReqLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUserIdUsAndDailyWorkDateBetween(ContextController.who_id, startDate.getValue(), endDate.getValue(), ContextController.who_id, startDate.getValue(), endDate.getValue());
+        } else {
+            dataActivityCCP = resourceReportCustomerContractProjectActivityUserRepository.findDistinctByUserIdAndDailyWorkDateBetween(ContextController.who_id, startDate.getValue(), endDate.getValue());
+            dataActivityCCPReq = resourceReportCustomerContractProjectActivityReqUserRepository.findDistinctByUserIdAndDailyWorkDateBetween(ContextController.who_id, startDate.getValue(), endDate.getValue());
         }
-
         Row project = userSheet.createRow(p + 1);
         Row request = reqSheet.createRow(p + 1);
 
@@ -745,7 +803,7 @@ public class ResourceReportControllerModified implements Controller {
         for (int k = 0; k < dataProjects.size(); k++) {
             // Set a default value
             setCell(project, k + 4, "-", cellStyle2);
-            for (ResourceReportCustomerContractProjectActivityPmDto data : dataActivityCCP) {
+            for (ResourceReportCustomerContractProjectActivity data : dataActivityCCP) {
                 if (data.getProjectId().equals(dataProjects.get(k).getProjectId())) {
                     double intensity = Double.parseDouble(handleNull(data.getTotalIntensity().toString(), "0.0"));
                     setCell(project, k + 4, intensity, cellStyle2);
@@ -760,7 +818,7 @@ public class ResourceReportControllerModified implements Controller {
             // Set a default value
             setCell(request, k + 4, "-", cellStyle2);
 
-            for (ResourceReportCustomerContractProjectActivityReqPmDto data : dataActivityCCPReq) {
+            for (ResourceReportCustomerContractProjectActivityReq data : dataActivityCCPReq) {
                 if (data.getRequestId().equals(dataRequests.get(k).getRequestId())) {
                     double intensity = Double.parseDouble(handleNull(data.getTotalIntensity().toString(), "0.0"));
                     setCell(request, k + 4, intensity, cellStyle2);
@@ -838,11 +896,14 @@ public class ResourceReportControllerModified implements Controller {
     }
 
     private void getDataActivity(Sheet userSheet, Sheet reqSheet, Sheet sheet, int o, int r, int p, int i) {
-        if (MainController.role.equalsIgnoreCase("Менеджер проекта")) {
+
+        if (isManager) {
             dataActivity = resourceReportActivityPmRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrPmUserIdAndDailyWorkDateBetween(ContextController.who_id, startDate.getValue(), endDate.getValue(), ContextController.who_id, startDate.getValue(), endDate.getValue());
             dataActivityReq = resourceReportActivityReqPmRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrPmUserIdAndDailyWorkDateBetween(ContextController.who_id, startDate.getValue(), endDate.getValue(), ContextController.who_id, startDate.getValue(), endDate.getValue());
+        } else {
+            dataActivity = resourceReportActivityRepository.findDistinctByDailyWorkDateBetween(startDate.getValue(), endDate.getValue());
+            dataActivityReq = resourceReportActivityReqRepository.findDistinctByDailyWorkDateBetween(startDate.getValue(), endDate.getValue());
         }
-
         for (UserState userState : userState.getUserstatelist()) {
             Row row = userSheet.createRow(p);
             Row rowReq = reqSheet.createRow(p);
@@ -852,7 +913,7 @@ public class ResourceReportControllerModified implements Controller {
                 for (int f = 0; f < dataActivity.size(); f++) {
                     if (dataActivity.get(f).getUserIdNumber().equals(userState.getUser_id()) &
                             dataActivity.get(f).getProjectId().toString().equals(dataProjects.get(l).getProjectId().toString())) {
-                        row.createCell(l + 4).setCellValue(Double.parseDouble(handleNull(dataActivity.get(f).getTotalIntensity().toString(),"0.0")));
+                        row.createCell(l + 4).setCellValue(Double.parseDouble(handleNull(dataActivity.get(f).getTotalIntensity().toString(), "0.0")));
                         row.getCell(l + 4).setCellStyle(cellStyle16);
                         break;
                     } else if (f == dataActivity.size() - 1) {
@@ -865,12 +926,12 @@ public class ResourceReportControllerModified implements Controller {
             for (int l = 0; l < dataRequests.size(); l++) {
                 boolean found = false;
                 // Search through dataActivityReq for a matching user and request
-                for (ResourceReportActivityReqPmDto resourceReportActivityReqPm : dataActivityReq) {
-                    boolean isUserMatch = resourceReportActivityReqPm.getUserIdNumber().equals(userState.getUser_id());
-                    boolean isRequestMatch = resourceReportActivityReqPm.getRequestId().toString().equals(
+                for (ResourceReportActivityReqAbstract resourceReportActivityReq : dataActivityReq) {
+                    boolean isUserMatch = resourceReportActivityReq.getUserIdNumber().equals(userState.getUser_id());
+                    boolean isRequestMatch = resourceReportActivityReq.getRequestId().toString().equals(
                             dataRequests.get(l).getRequestId().toString());
                     if (isUserMatch && isRequestMatch) {
-                        double dailyWork = Double.parseDouble(handleNull(resourceReportActivityReqPm.getTotalIntensity().toString(), "0.0"));
+                        double dailyWork = Double.parseDouble(handleNull(resourceReportActivityReq.getTotalIntensity().toString(), "0.0"));
                         setCellValueAndStyle(rowReq, l + 4, dailyWork, cellStyle16);
                         found = true;
                         break;
@@ -993,9 +1054,9 @@ public class ResourceReportControllerModified implements Controller {
     }
 
     private void generatePeriodReport(Workbook wb, Sheet sheet) {
-        for (ResourceReportContractCustomerPmDto resourceReportContractCustomerPm : dataSelect) {
-            contractNumber = resourceReportContractCustomerPm.getContractNumber();
-            customer = resourceReportContractCustomerPm.getCustomerName();
+        for (ResourceReportContractCustomer resourceReportContractCustomer : dataSelect) {
+            contractNumber = resourceReportContractCustomer.getContractNumber();
+            customer = resourceReportContractCustomer.getCustomerName();
             Sheet nextSheet = wb.cloneSheet(wb.getSheetIndex(originalSheet));
             wb.setSheetName(wb.getSheetIndex(nextSheet), contractNumber.replace("/", "-"));
 
@@ -1179,7 +1240,7 @@ public class ResourceReportControllerModified implements Controller {
 
     private void generateTaskActivityReport(Workbook wb) {
         try {
-            worksBook.fillTaskActivityByUsersReportCollectionDB(startDate.getValue(), endDate.getValue(), generatePeriod().replaceAll("dw\\.", ""), "task_number");
+            worksBook.fillActivityReportCollectionDB(startDate.getValue(), endDate.getValue(), generatePeriod().replaceAll("dw\\.", ""), "task_number");
         } catch (Exception e) {
             log.error(e.getMessage());
         }
@@ -1197,8 +1258,7 @@ public class ResourceReportControllerModified implements Controller {
         double delta;
         boolean applicable = false;
         boolean hasIndPlan;
-        String currentUserId = "";
-        //  count_outsource = 0;
+        double count_outsource = 0;
         String status = "";
         String uom = "";
         String uomFact = "";
@@ -1228,7 +1288,7 @@ public class ResourceReportControllerModified implements Controller {
                 count_check = 0;
                 count_approve = 0;
                 count_spent = 0;
-                //  count_outsource = 0;
+                count_outsource = 0;
                 applicable = false;
                 hasIndPlan = false;
                 task = Optional.empty();
@@ -1268,7 +1328,7 @@ public class ResourceReportControllerModified implements Controller {
                 setCellValueAndStyle(rowTask, 7, "-", cellStyle3);
             } else {
                 setCellValueAndStyle(rowTask, 7, work.getPa_intensity(), cellStyle3);
-                //  count_outsource += paIntensity;
+                count_outsource += paIntensity;
             }
 
             // Column 8: Stage Escort
@@ -1324,7 +1384,7 @@ public class ResourceReportControllerModified implements Controller {
             try {
                 dUomFact = Double.parseDouble(handleNull(uomFactStr, "0.0"));
             } catch (NumberFormatException e) {
-               log.error(e.getMessage());
+                log.error(e.getMessage());
             }
             setCellValueAndStyle(rowTask, 13, dUomFact, cellStyle2);
 
@@ -1430,7 +1490,7 @@ public class ResourceReportControllerModified implements Controller {
         }
     }
 
-    private void generateUserTaskActivityReport(Workbook wb) {
+    private void generateUserActivityReport(Workbook wb) {
         int ui = 3;
         double sum_intensity;
         double count_pa_intensity = 0;
@@ -1444,11 +1504,12 @@ public class ResourceReportControllerModified implements Controller {
         double delta;
         boolean applicable = false;
         boolean hasIndPlan;
+        double count_outsource = 0;
         String currentUserId = "";
         previousUserId = "";
         Optional<TaskEntity> task;
         try {
-            worksBook.fillTaskActivityByUsersReportCollectionDB(startDate.getValue(), endDate.getValue(), generatePeriod().replaceAll("dw\\.", ""), "user_fullname");
+            worksBook.fillActivityReportCollectionDB(startDate.getValue(), endDate.getValue(), generatePeriod().replaceAll("dw\\.", ""), "user_fullname");
         } catch (SQLException e) {
             log.error(e.getMessage());
         }
@@ -1532,7 +1593,7 @@ public class ResourceReportControllerModified implements Controller {
                 setCellValueAndStyle(rowTask, 7, "-", cellStyle3);
             } else {
                 setCellValueAndStyle(rowTask, 7, work.getPa_intensity(), cellStyle3);
-                //  double count_outsource = paIntensity;
+                count_outsource = paIntensity;
             }
 
             // Column 8: Stage Escort
@@ -1719,19 +1780,19 @@ public class ResourceReportControllerModified implements Controller {
         setCellValueAndStyle(taskRow, 4, "TOTAL", cellStyle);
         setCellValueAndStyle(taskRow, 5, count_recieve, cellStyle2);
         setCellValueAndStyle(taskRow, 6, count_execute, cellStyle2);
-        setCellValueAndStyle(taskRow, 7, count_escort, cellStyle2);
-        setCellValueAndStyle(taskRow, 8, count_check, cellStyle2);
-        setCellValueAndStyle(taskRow, 9, count_approve, cellStyle2);
+        setCellValueAndStyle(taskRow, 8, count_escort, cellStyle2);
+        setCellValueAndStyle(taskRow, 9, count_check, cellStyle2);
+        setCellValueAndStyle(taskRow, 10, count_approve, cellStyle2);
 
         // Placeholder Cells ("-") for columns 10-13
-        for (int col = 10; col <= 13; col++) {
+        for (int col = 11; col <= 14; col++) {
             setCellValueAndStyle(taskRow, col, "-", cellStyle);
         }
 
         // PA & TZ Intensity
-        setCellValueAndStyle(taskRow, 14, Double.parseDouble(handleNull(pa, "0.0")), cellStyle4);
-        setCellValueAndStyle(taskRow, 15, Double.parseDouble(handleNull(tz, "0.0")), cellStyle4);
-        setCellValueAndStyle(taskRow, 16, count_spent + adm + boln + otpusk + idle + study, cellStyle4);
+        setCellValueAndStyle(taskRow, 15, Double.parseDouble(handleNull(pa, "0.0")), cellStyle4);
+        setCellValueAndStyle(taskRow, 16, Double.parseDouble(handleNull(tz, "0.0")), cellStyle4);
+        setCellValueAndStyle(taskRow, 17, count_spent + adm + boln + otpusk + idle + study, cellStyle4);
 
         if (applicable) {
             double tzValue = Double.parseDouble(handleNull(tz, "0.0"));
@@ -1739,12 +1800,12 @@ public class ResourceReportControllerModified implements Controller {
             double delta = tzValue - count_spent;
 
             // Set Intensity Ratio and Delta
-            setCellValueAndStyle(taskRow, 17, intensityRatio, getIntensityCellStyle(intensityRatio, count_spent, cellStyle16, cellStyle13, cellStyle2));
-            setCellValueAndStyle(taskRow, 18, delta, cellStyle4);
+            setCellValueAndStyle(taskRow, 18, intensityRatio, getIntensityCellStyle(intensityRatio, count_spent, cellStyle16, cellStyle13, cellStyle2));
+            setCellValueAndStyle(taskRow, 19, delta, cellStyle4);
         } else {
             // Not Applicable (N/A)
-            setCellValueAndStyle(taskRow, 17, "N/A", cellStyle5);
             setCellValueAndStyle(taskRow, 18, "N/A", cellStyle5);
+            setCellValueAndStyle(taskRow, 19, "N/A", cellStyle5);
         }
     }
 
@@ -1765,12 +1826,12 @@ public class ResourceReportControllerModified implements Controller {
         setCellValueAndStyle(taskRow, 4, "TOTAL", cellStyle);
         setCellValueAndStyle(taskRow, 5, count_recieve, cellStyle2);
         setCellValueAndStyle(taskRow, 6, count_execute, cellStyle2);
-        setCellValueAndStyle(taskRow, 7, count_escort, cellStyle2);
-        setCellValueAndStyle(taskRow, 8, count_check, cellStyle2);
-        setCellValueAndStyle(taskRow, 9, count_approve, cellStyle2);
+        setCellValueAndStyle(taskRow, 8, count_escort, cellStyle2);
+        setCellValueAndStyle(taskRow, 9, count_check, cellStyle2);
+        setCellValueAndStyle(taskRow, 10, count_approve, cellStyle2);
 
         // Status
-        setCellValueAndStyle(taskRow, 10, status, getStatusCellStyle(status, cellStyle8, cellStyle9, cellStyle11, cellStyle10, cellStyle12));
+        setCellValueAndStyle(taskRow, 11, status, getStatusCellStyle(status, cellStyle8, cellStyle9, cellStyle11, cellStyle10, cellStyle12));
 
         // UOM Calculations
         double uomPlanValue;
@@ -1779,14 +1840,14 @@ public class ResourceReportControllerModified implements Controller {
             uomPlanValue = Double.parseDouble(handleNull(uomPlan, "0.0"));
             uomFactValue = Double.parseDouble(handleNull(uomFact, "0.0"));
             double uomRatio = (uomPlanValue > 0) ? uomFactValue / uomPlanValue : 0;
-            setCellValueAndStyle(taskRow, 11, uom + ": " + uomPlanValue, cellStyle2);
-            setCellValueAndStyle(taskRow, 12, uomFactValue, cellStyle2);
-            setCellValueAndStyle(taskRow, 13, uomRatio, cellStyle17);
+            setCellValueAndStyle(taskRow, 12, uom + ": " + uomPlanValue, cellStyle2);
+            setCellValueAndStyle(taskRow, 13, uomFactValue, cellStyle2);
+            setCellValueAndStyle(taskRow, 14, uomRatio, cellStyle17);
 
             // PA & TZ Intensity
-            setCellValueAndStyle(taskRow, 14, Double.parseDouble(handleNull(pa, "0.0")), cellStyle4);
-            setCellValueAndStyle(taskRow, 15, Double.parseDouble(handleNull(tz, "0.0")), cellStyle4);
-            setCellValueAndStyle(taskRow, 16, count_spent + adm + boln + otpusk + idle + study, cellStyle4);
+            setCellValueAndStyle(taskRow, 15, Double.parseDouble(handleNull(pa, "0.0")), cellStyle4);
+            setCellValueAndStyle(taskRow, 16, Double.parseDouble(handleNull(tz, "0.0")), cellStyle4);
+            setCellValueAndStyle(taskRow, 17, count_spent + adm + boln + otpusk + idle + study, cellStyle4);
         } catch (NumberFormatException e) {
             log.error(e.getMessage());
 
@@ -1797,19 +1858,19 @@ public class ResourceReportControllerModified implements Controller {
             double delta = tzValue - count_spent;
 
             // Set Intensity Ratio and Delta
-            setCellValueAndStyle(taskRow, 17, intensityRatio, getIntensityCellStyle(intensityRatio, count_spent, cellStyle16, cellStyle13, cellStyle2));
-            setCellValueAndStyle(taskRow, 18, delta, cellStyle4);
+            setCellValueAndStyle(taskRow, 18, intensityRatio, getIntensityCellStyle(intensityRatio, count_spent, cellStyle16, cellStyle13, cellStyle2));
+            setCellValueAndStyle(taskRow, 19, delta, cellStyle4);
         } else {
             // Not Applicable (N/A)
-            setNACellValue(taskRow, 17, cellStyle5);
             setNACellValue(taskRow, 18, cellStyle5);
+            setNACellValue(taskRow, 19, cellStyle5);
         }
 
         // Customer, Contract, Request, and Project Values
-        setCellValueAndStyle(taskRow, 19, customerValue, cellStyle5);
-        setCellValueAndStyle(taskRow, 20, contractValue, cellStyle5);
-        setCellValueAndStyle(taskRow, 21, requestValue, cellStyle5);
-        setCellValueAndStyle(taskRow, 22, projectValue, cellStyle5);
+        setCellValueAndStyle(taskRow, 20, customerValue, cellStyle5);
+        setCellValueAndStyle(taskRow, 21, contractValue, cellStyle5);
+        setCellValueAndStyle(taskRow, 22, requestValue, cellStyle5);
+        setCellValueAndStyle(taskRow, 23, projectValue, cellStyle5);
     }
 
 
@@ -1832,14 +1893,10 @@ public class ResourceReportControllerModified implements Controller {
         }
     }
 
-
     /* Sets a cell value to "N/A"  and applies a style.*/
-
-
     private void setNACellValue(Row row, int cellIndex, CellStyle style) {
         setCellValueAndStyle(row, cellIndex, "N/A", style);
     }
-
 
     private String generatePeriod() {
         if (!reportSwitch.isSelected()) {
@@ -1901,8 +1958,16 @@ public class ResourceReportControllerModified implements Controller {
     public HSSFCellStyle createCellStyle(Workbook wb, short format, HorizontalAlignment alignment,
                                          VerticalAlignment verticalAlignment, BorderStyle borderStyle,
                                          IndexedColors fillColor, boolean wrapText) {
+        String f = "";
+        if (format == 49) {
+            f = "@";
+        } else if (format == 2) {
+            f = "0.00";
+        } else if (format == 9) {
+            f = "0.0%";
+        }
         HSSFCellStyle cellStyle = (HSSFCellStyle) wb.createCellStyle();
-        //  cellStyle.setDataFormat(Short.parseShort(wb.createDataFormat().getFormat(format)));
+        cellStyle.setDataFormat(wb.createDataFormat().getFormat(f));
         cellStyle.setAlignment(alignment);
         cellStyle.setVerticalAlignment(verticalAlignment);
         cellStyle.setBorderBottom(borderStyle);
@@ -2099,4 +2164,36 @@ public class ResourceReportControllerModified implements Controller {
         System.out.println(value);
         return (value == null || value.equals("null") || value.trim().isEmpty()) ? defaultValue : value;
     }
+
+    public int returnMonth(String month) {
+        switch (month) {
+            case "Январь":
+                return Calendar.JANUARY;     // Calendar.JANUARY == 0
+            case "Февраль":
+                return Calendar.FEBRUARY;    // Calendar.FEBRUARY == 1
+            case "Март":
+                return Calendar.MARCH;       // Calendar.MARCH == 2
+            case "Апрель":
+                return Calendar.APRIL;       // Calendar.APRIL == 3
+            case "Май":
+                return Calendar.MAY;         // Calendar.MAY == 4
+            case "Июнь":
+                return Calendar.JUNE;        // Calendar.JUNE == 5
+            case "Июль":
+                return Calendar.JULY;        // Calendar.JULY == 6
+            case "Август":
+                return Calendar.AUGUST;      // Calendar.AUGUST == 7
+            case "Сентябрь":
+                return Calendar.SEPTEMBER;   // Calendar.SEPTEMBER == 8
+            case "Октябрь":
+                return Calendar.OCTOBER;     // Calendar.OCTOBER == 9
+            case "Ноябрь":
+                return Calendar.NOVEMBER;    // Calendar.NOVEMBER == 10
+            case "Декабрь":
+                return Calendar.DECEMBER;    // Calendar.DECEMBER == 11
+            default:
+                throw new IllegalArgumentException("Invalid month: " + month);
+        }
+    }
+
 }

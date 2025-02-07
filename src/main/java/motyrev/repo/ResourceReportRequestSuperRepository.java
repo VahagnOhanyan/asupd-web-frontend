@@ -1,7 +1,14 @@
 package motyrev.repo;
 
+import motyrev.code.dto.rrr.ResourceReportRequest;
 import motyrev.domain.ResourceReportRequestSuper;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+import java.time.LocalDate;
+import java.util.List;
 
 public interface ResourceReportRequestSuperRepository extends JpaRepository<ResourceReportRequestSuper, Long> {
+    @Query("select distinct new motyrev.code.dto.rrr.ResourceReportRequestSuperDto(r.customerName, r.contractNumber, r.requestNumber, r.requestId) from ResourceReportRequestSuper r where r.dailyWorkDate between ?1 and ?2")
+    List<ResourceReportRequest> findDistinctByDailyWorkDateBetween(LocalDate dailyWorkDateStart, LocalDate dailyWorkDateEnd);
 }

@@ -5,11 +5,12 @@ import javafx.collections.ObservableList;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import motyrev.code.DBconnection;
 import motyrev.code.dto.*;
+import motyrev.code.dto.userstate.CollectionUserStatePmUsersPmDto;
+import motyrev.code.dto.userstate.CollectionUserStatePmUsersRequestPmDto;
+import motyrev.code.dto.userstate.CollectionUserStateSumIntensitySuperDto;
+import motyrev.code.dto.userstate.CollectionUserStateUsersPmDto;
 import motyrev.controllers.ContextController;
-import motyrev.controllers.MainController;
-import motyrev.domain.*;
 import motyrev.interfaces.UserStateInterface;
 import motyrev.objects.UserState;
 import motyrev.repo.*;
@@ -22,6 +23,8 @@ import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.util.*;
 
+import static motyrev.controllers.ContextController.isManager;
+
 @Component
 @Slf4j
 @RequiredArgsConstructor
@@ -32,6 +35,7 @@ public class CollectionUserState implements UserStateInterface, Serializable {
     private final CollectionUserStateUsersPmRepository collectionUserStateUsersPmRepository;
     private final CollectionUserStateSumIntensitySuperRepository collectionUserStateSumIntensitySuperRepository;
     private final CollectionUserStatePmUsersRequestPmRepository collectionUserStatePmUsersRequestPmRepository;
+
     private String user_id;
     private String user_fio;
     private String stage_adm;
@@ -90,7 +94,6 @@ public class CollectionUserState implements UserStateInterface, Serializable {
         );
 
         // Determine once if the current role is "Менеджер проекта"
-        boolean isManager = MainController.role.equalsIgnoreCase("Менеджер проекта");
 
         for (CollectionUserStateUsersPmDto c : collection) {
             // Retrieve basic user information
@@ -104,14 +107,11 @@ public class CollectionUserState implements UserStateInterface, Serializable {
             stage_idle = getStageIntensity(user_id, Collections.singleton("IDLE"), start, end);
             // For Менеджер проекта, retrieve project and request intensities
             if (isManager) {
-                List<CollectionUserStatePmUsersPmDto> projectIntensity =
-                        collectionUserStatePmUsersPmRepository.findDistinctByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetweenAndUserId(
-                                user_id, stageTypeNames, start, end, ContextController.who_id);
+                List<CollectionUserStatePmUsersPmDto> projectIntensity = collectionUserStatePmUsersPmRepository.findDistinctByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetweenAndUserId(user_id, stageTypeNames, start, end, ContextController.who_id);
                 stage_project = String.valueOf(projectIntensity.stream().map(CollectionUserStatePmUsersPmDto::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
                         .reduce(BigDecimal.ZERO, BigDecimal::add));
-                List<CollectionUserStatePmUsersRequestPmDto> requestIntensity =
-                        collectionUserStatePmUsersRequestPmRepository.findDistinctByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetweenAndUserId(
-                                user_id, stageTypeNames, start, end, ContextController.who_id);
+                List<CollectionUserStatePmUsersRequestPmDto> requestIntensity = collectionUserStatePmUsersRequestPmRepository.findDistinctByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetweenAndUserId(
+                        user_id, stageTypeNames, start, end, ContextController.who_id);
                 stage_request = String.valueOf(requestIntensity.stream().map(CollectionUserStatePmUsersRequestPmDto::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
                         .reduce(BigDecimal.ZERO, BigDecimal::add));
             }
@@ -134,8 +134,6 @@ public class CollectionUserState implements UserStateInterface, Serializable {
         return String.valueOf(optIntensity.stream().map(CollectionUserStateSumIntensitySuperDto::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
                 .reduce(BigDecimal.ZERO, BigDecimal::add));
     }
-
-
 
     public void clear() {
         userstatelist.clear();

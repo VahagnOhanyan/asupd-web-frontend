@@ -1,6 +1,6 @@
 package motyrev.repo;
 
-import motyrev.code.dto.CollectionWorkBookUserTaskDto;
+import motyrev.code.dto.workbook.CollectionWorkBookUserTaskDto;
 import motyrev.domain.CollectionWorkBookUserTask;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -10,7 +10,7 @@ import java.util.List;
 
 public interface CollectionWorkBookUserTaskRepository extends JpaRepository<CollectionWorkBookUserTask, Long> {
 
-     @Query("select distinct new motyrev.code.dto.CollectionWorkBookUserTaskDto(c.userIdNumber," +
+     @Query("select distinct new motyrev.code.dto.workbook.CollectionWorkBookUserTaskDto(c.userIdNumber," +
              "c.userFullname, c.customerName,c.requestNumber,c.taskNumber,c.taskPaIntensity,c.taskTzIntensity,c.taskUomName,c.taskUnitPlan,c.taskUnitFact,c.statusName,c.taskOut,c.projectName, c.contractNumber) from CollectionWorkBookUserTask c " +
              "where c.userId = ?1 and c.dailyWorkDate between ?2 and ?3 or c.usUserId = ?4 and c.dailyWorkDate between ?5 and ?6")
     List<CollectionWorkBookUserTaskDto> findDistinctByUserIdAndDailyWorkDateBetweenOrUsUserIdAndDailyWorkDateBetween(Integer userId, LocalDate dailyWorkDateStart, LocalDate dailyWorkDateEnd, Integer usUserId, LocalDate dailyWorkDateStart1, LocalDate dailyWorkDateEnd1);

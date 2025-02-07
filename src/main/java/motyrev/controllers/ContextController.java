@@ -20,9 +20,18 @@ import java.util.Map;
  * todo Document type ContextController
  */
 public class ContextController {
+
+    // ROLES
+    public static boolean isManager;
+    public static boolean isSuperUser;
+    public static boolean isAdmin;
+    public static boolean isDepartmentHead;
+    public static boolean isLeadSpecialist;
+    public static boolean isAUP;
     public static Map<String, Integer> authorities;
     public static String who;
     public static String userIdNumber;
     public static int who_id;
     public static String who_id_number;
+    public static String role;
 }

@@ -1,0 +1,22 @@
+package motyrev.code.dto.rrp;
+
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * Mapping for DB view
+ */
+@Getter
+@Setter
+@AllArgsConstructor
+@EqualsAndHashCode(callSuper = true)
+public class ResourceReportProjectSuperDto extends ResourceReportProject {
+    private String customerName;
+    private String contractNumber;
+    private String projectName;
+    private Integer projectId;
+
+
+}

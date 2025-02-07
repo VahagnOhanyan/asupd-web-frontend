@@ -1134,17 +1134,17 @@ e.printStackTrace();
         try {
             if (specData.size() == 0) {
                 dBconnection.getStmt().execute("INSERT INTO public.request_approve (request_id, mp_create, mp_fullname) VALUES " +
-                        "((SELECT request_id FROM public.request WHERE request_number = '" + requestField.getText() + "'), 'true', '" + MainController.who + "')");
+                        "((SELECT request_id FROM public.request WHERE request_number = '" + requestField.getText() + "'), 'true', '" + ContextController.who + "')");
             } else {
                 dBconnection.getStmt().execute("UPDATE public.request_approve SET mp_create = 'true' " +
                         "WHERE request_id = (SELECT request_id FROM public.request WHERE request_number = '" + requestField.getText() + "')");
-                dBconnection.getStmt().execute("UPDATE public.request_approve SET mp_fullname = '" + MainController.who + "' " +
+                dBconnection.getStmt().execute("UPDATE public.request_approve SET mp_fullname = '" + ContextController.who + "' " +
                         "WHERE request_id = (SELECT request_id FROM public.request WHERE request_number = '" + requestField.getText() + "')");
             }
             dBconnection.getC().commit();
             dBconnection.getStmt().execute("INSERT INTO public.request_approve_history (edit_user, user_role_id, decision, approver_role, approve_date, request_approve_id) VALUES " +
-                    "('" + MainController.who + "', " +
-                    "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + MainController.role + "'), 'Создано', " +
+                    "('" + ContextController.who + "', " +
+                    "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + ContextController.role + "'), 'Создано', " +
                     "'Менеджер проекта', current_timestamp, " +
                     "(SELECT ra.request_approve_id FROM public.request_approve ra " +
                     "join public.request r on r.request_id = ra.request_id " +
@@ -1163,8 +1163,8 @@ e.printStackTrace();
             dBconnection.getStmt().execute("UPDATE public.request_approve SET mp_create = 'false' " +
                     "WHERE request_id = (SELECT request_id FROM public.request WHERE request_number = '" + requestField.getText() + "')");
             dBconnection.getStmt().execute("INSERT INTO public.request_approve_history (edit_user, user_role_id, decision, approver_role, approve_date, request_approve_id) VALUES " +
-                    "('" + MainController.who + "', " +
-                    "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + MainController.role + "'), 'Отмена создания', " +
+                    "('" + ContextController.who + "', " +
+                    "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + ContextController.role + "'), 'Отмена создания', " +
                     "'Менеджер проекта', current_timestamp, " +
                     "(SELECT ra.request_approve_id FROM public.request_approve ra " +
                     "join public.request r on r.request_id = ra.request_id " +
@@ -1187,17 +1187,17 @@ e.printStackTrace();
         try {
             if (specData.size() == 0) {
                 dBconnection.getStmt().execute("INSERT INTO public.request_approve (request_id, aup_approve, aup_fullname) VALUES " +
-                        "((SELECT request_id FROM public.request WHERE request_number = '" + requestField.getText() + "'), 'true', '" + MainController.who + "')");
+                        "((SELECT request_id FROM public.request WHERE request_number = '" + requestField.getText() + "'), 'true', '" + ContextController.who + "')");
             } else {
                 dBconnection.getStmt().execute("UPDATE public.request_approve SET aup_approve = 'true' " +
                         "WHERE request_id = (SELECT request_id FROM public.request WHERE request_number = '" + requestField.getText() + "')");
-                dBconnection.getStmt().execute("UPDATE public.request_approve SET aup_fullname = '" + MainController.who + "' " +
+                dBconnection.getStmt().execute("UPDATE public.request_approve SET aup_fullname = '" + ContextController.who + "' " +
                         "WHERE request_id = (SELECT request_id FROM public.request WHERE request_number = '" + requestField.getText() + "')");
             }
             dBconnection.getC().commit();
             dBconnection.getStmt().execute("INSERT INTO public.request_approve_history (edit_user, user_role_id, decision, approver_role, approve_date, request_approve_id) VALUES " +
-                    "('" + MainController.who + "', " +
-                    "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + MainController.role + "'), 'Согласовано ЦТП', " +
+                    "('" + ContextController.who + "', " +
+                    "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + ContextController.role + "'), 'Согласовано ЦТП', " +
                     "'АУП', current_timestamp, " +
                     "(SELECT ra.request_approve_id FROM public.request_approve ra " +
                     "join public.request r on r.request_id = ra.request_id " +
@@ -1216,8 +1216,8 @@ e.printStackTrace();
             dBconnection.getStmt().execute("UPDATE public.request_approve SET aup_approve = 'false' " +
                     "WHERE request_id = (SELECT request_id FROM public.request WHERE request_number = '" + requestField.getText() + "')");
             dBconnection.getStmt().execute("INSERT INTO public.request_approve_history (edit_user, user_role_id, decision, approver_role, approve_date, request_approve_id) VALUES " +
-                    "('" + MainController.who + "', " +
-                    "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + MainController.role + "'), 'Отмена согласования ЦТП', " +
+                    "('" + ContextController.who + "', " +
+                    "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + ContextController.role + "'), 'Отмена согласования ЦТП', " +
                     "'АУП', current_timestamp, " +
                     "(SELECT ra.request_approve_id FROM public.request_approve ra " +
                     "join public.request r on r.request_id = ra.request_id " +
@@ -1240,17 +1240,17 @@ e.printStackTrace();
         try {
             if (specData.size() == 0) {
                 dBconnection.getStmt().execute("INSERT INTO public.request_approve (request_id, customer_approve, employee_fullname) VALUES " +
-                        "((SELECT request_id FROM public.request WHERE request_number = '" + requestField.getText() + "'), 'true', '" + MainController.who + "')");
+                        "((SELECT request_id FROM public.request WHERE request_number = '" + requestField.getText() + "'), 'true', '" + ContextController.who + "')");
             } else {
                 dBconnection.getStmt().execute("UPDATE public.request_approve SET customer_approve = 'true' " +
                         "WHERE request_id = (SELECT request_id FROM public.request WHERE request_number = '" + requestField.getText() + "')");
-                dBconnection.getStmt().execute("UPDATE public.request_approve SET employee_fullname = '" + MainController.who + "' " +
+                dBconnection.getStmt().execute("UPDATE public.request_approve SET employee_fullname = '" + ContextController.who + "' " +
                         "WHERE request_id = (SELECT request_id FROM public.request WHERE request_number = '" + requestField.getText() + "')");
             }
             dBconnection.getC().commit();
             dBconnection.getStmt().execute("INSERT INTO public.request_approve_history (edit_user, user_role_id, decision, approver_role, approve_date, request_approve_id) VALUES " +
-                    "('" + MainController.who + "', " +
-                    "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + MainController.role + "'), 'Утверждено заказчиком', " +
+                    "('" + ContextController.who + "', " +
+                    "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + ContextController.role + "'), 'Утверждено заказчиком', " +
                     "'МП/АУП', current_timestamp, " +
                     "(SELECT ra.request_approve_id FROM public.request_approve ra " +
                     "join public.request r on r.request_id = ra.request_id " +
@@ -1269,8 +1269,8 @@ e.printStackTrace();
             dBconnection.getStmt().execute("UPDATE public.request_approve SET customer_approve = 'false' " +
                     "WHERE request_id = (SELECT request_id FROM public.request WHERE request_number = '" + requestField.getText() + "')");
             dBconnection.getStmt().execute("INSERT INTO public.request_approve_history (edit_user, user_role_id, decision, approver_role, approve_date, request_approve_id) VALUES " +
-                    "('" + MainController.who + "', " +
-                    "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + MainController.role + "'), 'Отмена утверждения заказчиком', " +
+                    "('" + ContextController.who + "', " +
+                    "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + ContextController.role + "'), 'Отмена утверждения заказчиком', " +
                     "'МП/АУП', current_timestamp, " +
                     "(SELECT ra.request_approve_id FROM public.request_approve ra " +
                     "join public.request r on r.request_id = ra.request_id " +

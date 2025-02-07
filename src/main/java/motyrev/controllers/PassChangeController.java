@@ -109,7 +109,7 @@ public class PassChangeController implements Controller {
             if (fldPassOld.getText().equals("") || fldPassNew.getText().equals("") || fldPassCheck.getText().equals("")) {
                 setAlertStage("Ошибка", "", "Введите данные для смены пароля", AlertController.AlertType.INFO, null);
             } else if (fldPassNew.getText().equals(fldPassCheck.getText())) {
-                passCheck.setString(1, MainController.who);
+                passCheck.setString(1, ContextController.who);
                 passCheck.setString(2, fldPassOld.getText());
                 ResultSet rs = passCheck.executeQuery();
                 if (rs.next()) {

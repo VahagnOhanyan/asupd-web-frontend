@@ -5,10 +5,10 @@ import javafx.collections.ObservableList;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import motyrev.code.dto.CollectionWorkBookSumIntensitySuperDto;
-import motyrev.code.dto.CollectionWorkBookTaskSuperDto;
-import motyrev.code.dto.CollectionWorkBookUserTaskDto;
-import motyrev.code.dto.SumByUserTaskStagePeriodDto;
+import motyrev.code.dto.workbook.CollectionWorkBookSumIntensitySuperDto;
+import motyrev.code.dto.workbook.CollectionWorkBookTaskSuperDto;
+import motyrev.code.dto.workbook.CollectionWorkBookUserTaskDto;
+import motyrev.code.dto.workbook.SumByUserTaskStagePeriodDto;
 import motyrev.controllers.ContextController;
 import motyrev.domain.*;
 import motyrev.repo.*;
@@ -20,7 +20,6 @@ import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import motyrev.code.DBconnection;
-import motyrev.controllers.MainController;
 import motyrev.interfaces.WorksBook;
 import motyrev.objects.Works;
 import org.springframework.stereotype.Component;
@@ -36,6 +35,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static java.util.stream.Collectors.groupingBy;
+import static motyrev.controllers.ContextController.*;
 
 
 @Slf4j
@@ -277,14 +277,14 @@ public class CollectionWorksBook implements WorksBook, Serializable {
         dBconnection.closeDB();
     }
 
-    public void fillTaskActivityByUsersReportCollectionDB(LocalDate start, LocalDate end, String period, String sortBy) throws SQLException {
+    public void fillActivityReportCollectionDB(LocalDate start, LocalDate end, String period, String sortBy) throws SQLException {
         workslist.clear();
         List<CollectionWorkBookUserTaskDto> collection = collectionWorkBookUserTaskRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUsUserIdAndDailyWorkDateBetween(ContextController.who_id, start, end, ContextController.who_id, start, end);
         if (sortBy.equals("task_number")) {
             collection = collection.stream()
                     .sorted(Comparator.comparing(CollectionWorkBookUserTaskDto::getTaskNumber))
                     .collect(Collectors.toList());
-        }else if(sortBy.equals("user_fullname")){
+        } else if (sortBy.equals("user_fullname")) {
             collection = collection.stream()
                     .sorted(Comparator.comparing(CollectionWorkBookUserTaskDto::getUserFullname))
                     .collect(Collectors.toList());
@@ -344,11 +344,11 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             String project = c.getProjectName();
             String contract = c.getContractNumber();
             // Get stage sums using the prepared statements.
-            String stageReceive = getStageSum(designation, Collections.singleton("Подготовка"), start, end);
-            String stageExecute = getStageSum(designation, stageTypes, start, end);
-            String stageEscort = getStageSum(designation, Collections.singleton("Сопровождение"), start, end);
-            String stageCheck = getStageSum(designation, Collections.singleton("Проверка"), start, end);
-            String stageApprove = getStageSum(designation, Collections.singleton("Утверждение"), start, end);
+            String stageReceive = getStageSum(designation, userFullName, Collections.singleton("Подготовка"), start, end);
+            String stageExecute = getStageSum(designation, userFullName, stageTypes, start, end);
+            String stageEscort = getStageSum(designation, userFullName, Collections.singleton("Сопровождение"), start, end);
+            String stageCheck = getStageSum(designation, userFullName, Collections.singleton("Проверка"), start, end);
+            String stageApprove = getStageSum(designation, userFullName, Collections.singleton("Утверждение"), start, end);
             // Create and add a new Works object to the works list
             workslist.add(new Works(num, userId, userFullName, customer, contract, request, designation,
                     paIntensity, tzIntensity, planIntensity, planIntensityOut, intensity, uom, uomPlan, uomFact,
@@ -363,7 +363,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
         int number = 1;
         List<CollectionWorkBookTaskSuperDto> collection = new ArrayList<>();
 
-        if (isUserInAllowedRoles(MainController.role)) {
+        if (isSuperUser || isAdmin || isAUP || isManager) {
             collection = collectionWorkBookTaskSuperRepository.findDistinctByContractNumberAndDailyWorkDateBetween(contractNumber, start, end);
         }
 
@@ -387,7 +387,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
 
             // Retrieve stage intensities for various stage types, if allowed
             String stage_recieve = "0", stage_execute = "0", stage_escort = "0", stage_check = "0", stage_approve = "0";
-            if (isUserInAllowedRoles(MainController.role)) {
+            if (isUserInAllowedRoles(ContextController.role)) {
                 stage_recieve = getStageIntensity(designation, Collections.singleton("Подготовка"), start, end);
                 // Create a collection for multiple stage types using Arrays.asList
                 Collection<String> stageTypes = Arrays.asList("ПА", "КЭМ", "Расчет", "Оформление");
@@ -458,8 +458,8 @@ public class CollectionWorksBook implements WorksBook, Serializable {
     /**
      * Executes a SQL query to retrieve the sum for a specific stage type.
      */
-    private String getStageSum(String taskNumber, Collection<String> stageTypes, LocalDate start, LocalDate end) {
-        List<SumByUserTaskStagePeriodDto> sum = sumByUserTaskStagePeriodRepository.findDistinctByUserFullnameAndTaskNumberAndStageTypeNameInAndDailyWorkDateBetween(MainController.who, taskNumber, stageTypes, start, end);
+    private String getStageSum(String taskNumber, String userFullName, Collection<String> stageTypes, LocalDate start, LocalDate end) {
+        List<SumByUserTaskStagePeriodDto> sum = sumByUserTaskStagePeriodRepository.findDistinctByUserFullnameAndTaskNumberAndStageTypeNameInAndDailyWorkDateBetween(userFullName, taskNumber, stageTypes, start, end);
         return String.valueOf(sum.stream().map(SumByUserTaskStagePeriodDto::getSum).filter(Objects::nonNull)             // ignore null values if any
                 .reduce(BigDecimal.ZERO, BigDecimal::add));
     }

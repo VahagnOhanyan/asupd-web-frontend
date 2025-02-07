@@ -10,20 +10,15 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import lombok.extern.slf4j.Slf4j;
 import motyrev.code.main.Main;
 import motyrev.code.custom.ToggleSwitchCustom;
 import motyrev.code.auth.UserAuthDetails;
-import motyrev.code.auth.UserAuthDetailsService;
 import motyrev.domain.UserEntity;
 import motyrev.domain.UserInfoEntity;
 import motyrev.repo.*;
-import net.rgielen.fxweaver.core.FxControllerAndView;
-import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -40,7 +35,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static motyrev.controllers.AlertController.AlertType.ERROR;
-import static motyrev.controllers.AlertController.AlertType.INFO;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -51,6 +45,13 @@ public class AuthController {
     private final UserRepository userRepository;
     private final UserInfoRepository userInfoRepository;
     private final AlertController alertController;
+
+    // Roles
+    private static final String SUPER_USER = "Super_user";
+    private static final String PROJECT_MANAGER = "Менеджер проекта";
+    private static final String ADMIN = "Admin";
+    private static final String DEPARTMENT_HEAD = "Начальник отдела";
+    private static final String LEAD_SPECIALIST = "Ведущий специалист";
 
     @FXML
     private TextField fldLogin;
@@ -157,16 +158,13 @@ public class AuthController {
 
     private void authentication() {
 
-        if (!systemBuildService.getSystemBuildVersion().equals("") || !systemBuildService.getSystemBuildVersion().equals(version.substring(2))) {
-            if (!fldLogin.getText().equals("") && !fldPass.getText().equals("")) {
+        if (!systemBuildService.getSystemBuildVersion().isEmpty() || !systemBuildService.getSystemBuildVersion().equals(version.substring(2))) {
+            if (!fldLogin.getText().isEmpty() && !fldPass.getText().isEmpty()) {
                 Optional<UserInfoEntity> userInfoEntity = userInfoRepository.findByUserLoginAndUserPass(fldLogin.getText(), fldPass.getText());
                 if (userInfoEntity.isPresent()) {
                     Optional<UserEntity> userEntity = userRepository.findByUserInfoId(userInfoEntity.get());
                     if (userEntity.isPresent()) {
                         initRoles(fldLogin.getText());
-                        MainController.role = userInfoEntity.get().getUserRoleId().getUserRoleName();
-                        MainController.authorities = ContextController.authorities;
-                        MainController.who = ContextController.who;
                         Main.authStage.close();
                     } else {
                         setAlertStage("Ошибка аутентификации", null, "Проверьте правильность ввода данных для аутентификации", ERROR, null);
@@ -229,17 +227,16 @@ public class AuthController {
 
         UserAuthDetails userAuthDetails = (UserAuthDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         Optional<UserInfoEntity> userInfo = userInfoRepository.findByUserLogin(userAuthDetails.getUsername());
-        ////System.out.println("--0---"+userAuthDetails.getUsername()); 
         if (userInfo.isPresent()) {
             Optional<UserEntity> user = userRepository.findByUserInfoId(userInfo.get());
             user.ifPresent(userEntity -> {
                 ContextController.who = userEntity.getUserFullname();
+                ContextController.role = userEntity.getUserInfoId().getUserRoleId().getUserRoleName();
+                defineUserRole(ContextController.role);
                 ContextController.who_id = userEntity.getUserId();
                 ContextController.who_id_number = userEntity.getUserIdNumber();
             });
             user.ifPresent(userEntity -> ContextController.userIdNumber = userEntity.getUserIdNumber());
-
-            ////   System.out.println("--1---"+ContextController.who_id);
         }
     }
 
@@ -268,4 +265,13 @@ public class AuthController {
         alertController.show(title, header, content, type, expContent);
     }
 
+    private void defineUserRole(String role) {
+
+        ContextController.isManager = role.equalsIgnoreCase(PROJECT_MANAGER);
+        ContextController.isSuperUser = role.equalsIgnoreCase(SUPER_USER);
+        ContextController.isAdmin = role.equalsIgnoreCase(ADMIN);
+        ContextController.isDepartmentHead = role.equalsIgnoreCase(DEPARTMENT_HEAD);
+        ContextController.isLeadSpecialist = role.equalsIgnoreCase(LEAD_SPECIALIST);
+        ContextController.isAUP = role.equalsIgnoreCase(LEAD_SPECIALIST);
+    }
 }

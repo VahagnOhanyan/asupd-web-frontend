@@ -63,7 +63,7 @@ public class RequestController implements Controller {
         customerBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             if (!customerBox.getSelectionModel().isEmpty()) {
                 contractBox.getItems().clear();
-                if (MainController.role.equalsIgnoreCase("Super_user") || MainController.role.equalsIgnoreCase("Admin") || MainController.role.equalsIgnoreCase("АУП")) {
+                if (ContextController.role.equalsIgnoreCase("Super_user") || ContextController.role.equalsIgnoreCase("Admin") || ContextController.role.equalsIgnoreCase("АУП")) {
                     contractBox.getItems().addAll(data("SELECT ct.contract_id, ct.contract_number FROM public.contract ct " +
                             "join public.customer cr on cr.customer_id = ct.customer_id AND cr.customer_id = " +
                             "'" + customerBox.getSelectionModel().getSelectedItem().toString().substring(1, customerBox.getSelectionModel().getSelectedItem().toString().indexOf(",")) + "' " +
@@ -76,7 +76,7 @@ public class RequestController implements Controller {
                             "join public.project p on p.project_id = cp.project_id " +
                             "join public.project_manager pm on pm.project_id = p.project_id " +
                             "join public.user u on u.user_id = pm.user_id " +
-                            "WHERE u.user_fullname = '" + MainController.who + "' " +
+                            "WHERE u.user_fullname = '" + ContextController.who + "' " +
                             "GROUP BY ct.contract_id, ct.contract_number " +
                             "ORDER BY ct.contract_id"));
                 }

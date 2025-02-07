@@ -1,7 +1,14 @@
 package motyrev.repo;
 
-import motyrev.domain.ResourceReportActivity;
+import motyrev.code.dto.rract.ResourceReportActivityAbstract;
+import motyrev.domain.ResourceReportActivityEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
-public interface ResourceReportActivityRepository extends JpaRepository<ResourceReportActivity, Long> {
+import java.time.LocalDate;
+import java.util.List;
+
+public interface ResourceReportActivityRepository extends JpaRepository<ResourceReportActivityEntity, Long> {
+    @Query("select distinct new motyrev.code.dto.rract.ResourceReportActivityDto(r.userIdNumber, r.projectId, r.totalIntensity) from ResourceReportActivityEntity r where r.dailyWorkDate between ?1 and ?2")
+    List<ResourceReportActivityAbstract> findDistinctByDailyWorkDateBetween(LocalDate dailyWorkDateStart, LocalDate dailyWorkDateEnd);
 }

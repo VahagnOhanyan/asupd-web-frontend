@@ -630,7 +630,7 @@ public class TimeSheetController implements Controller {
 
     private void addData(GregorianCalendar date) {
 
-        if (!MainController.role.equals("Сотрудник")) {
+        if (!ContextController.role.equals("Сотрудник")) {
             monthBox.setDisable(false);
             yearBox.setDisable(false);
             btnShow.setDisable(false);
@@ -821,15 +821,15 @@ public class TimeSheetController implements Controller {
         } else if ((ContextController.authorities.containsKey("confirmTimeSheetDH") && ContextController.authorities.get("confirmTimeSheetDH") == 1) & confirmTimeSheetLE.isSelected() & !confirmTimeSheetDH.isSelected()) {
             confirmTimeSheetLE.setDisable(false);
             confirmTimeSheetDH.setDisable(false);
-        } else if (((ContextController.authorities.containsKey("confirmTimeSheetPM") && ContextController.authorities.get("confirmTimeSheetPM") == 1) | MainController.role.equalsIgnoreCase("АУП")) & !confirmTimeSheetLE.isSelected()) {
+        } else if (((ContextController.authorities.containsKey("confirmTimeSheetPM") && ContextController.authorities.get("confirmTimeSheetPM") == 1) | ContextController.role.equalsIgnoreCase("АУП")) & !confirmTimeSheetLE.isSelected()) {
             confirmTimeSheetLE.setDisable(false);
-        } else if (((ContextController.authorities.containsKey("confirmTimeSheetPM") && ContextController.authorities.get("confirmTimeSheetPM") == 1) | MainController.role.equalsIgnoreCase("АУП")) & confirmTimeSheetLE.isSelected() &
+        } else if (((ContextController.authorities.containsKey("confirmTimeSheetPM") && ContextController.authorities.get("confirmTimeSheetPM") == 1) | ContextController.role.equalsIgnoreCase("АУП")) & confirmTimeSheetLE.isSelected() &
                 !confirmTimeSheetDH.isSelected()) {
             confirmTimeSheetLE.setDisable(false);
             confirmTimeSheetDH.setDisable(false);
         } else if (((ContextController.authorities.containsKey("confirmTimeSheetPM") &&
                 ContextController.authorities.get("confirmTimeSheetPM") == 1) |
-                MainController.role.equalsIgnoreCase("АУП")) & confirmTimeSheetLE.isSelected() &
+                ContextController.role.equalsIgnoreCase("АУП")) & confirmTimeSheetLE.isSelected() &
                 confirmTimeSheetDH.isSelected() & !confirmTimeSheetPM.isSelected()) {
             confirmTimeSheetDH.setDisable(false);
             confirmTimeSheetPM.setDisable(false);
@@ -894,20 +894,20 @@ public class TimeSheetController implements Controller {
                 dBconnection.getStmt().execute("INSERT INTO public.current_approve (user_id, sheet_month, sheet_year, lead_approve, lead_fullname) VALUES " +
                         "((SELECT user_id FROM public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "'), '" +
                         sdf5.format(date.getTime()) + "', " +
-                        "'" + sdf4.format(date.getTime()) + "', 'true', '" + MainController.who + "')");
+                        "'" + sdf4.format(date.getTime()) + "', 'true', '" + ContextController.who + "')");
             } else {
                 dBconnection.getStmt().execute("UPDATE public.current_approve SET lead_approve = 'true' " +
                         "WHERE sheet_month = '" + sdf5.format(date.getTime()) + "' AND sheet_year = '" + sdf4.format(date.getTime()) + "' AND " +
                         "user_id = (SELECT user_id FROM public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "')");
-                dBconnection.getStmt().execute("UPDATE public.current_approve SET lead_fullname = '" + MainController.who + "' " +
+                dBconnection.getStmt().execute("UPDATE public.current_approve SET lead_fullname = '" + ContextController.who + "' " +
                         "WHERE sheet_month = '" + sdf5.format(date.getTime()) + "' AND sheet_year = '" + sdf4.format(date.getTime()) + "' AND " +
                         "user_id = (SELECT user_id FROM public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "')");
             }
             dBconnection.getC().commit();
             dBconnection.getStmt()
                     .execute("INSERT INTO public.approve_history (edit_user, user_role_id, decision, approver_role, approve_date, current_approve_id) VALUES " +
-                            "('" + MainController.who + "', " +
-                            "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + MainController.role + "'), 'Согласовано', " +
+                            "('" + ContextController.who + "', " +
+                            "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + ContextController.role + "'), 'Согласовано', " +
                             "'Ведущий специалист', current_timestamp, " +
                             "(SELECT ca.current_approve_id FROM public.current_approve ca " +
                             "join public.user u on u.user_id = ca.user_id " +
@@ -935,8 +935,8 @@ public class TimeSheetController implements Controller {
                     "user_id = (SELECT user_id FROM public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "')");
             dBconnection.getStmt()
                     .execute("INSERT INTO public.approve_history (edit_user, user_role_id, decision, approver_role, approve_date, current_approve_id) VALUES " +
-                            "('" + MainController.who + "', " +
-                            "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + MainController.role + "'), 'Отмена согласования', " +
+                            "('" + ContextController.who + "', " +
+                            "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + ContextController.role + "'), 'Отмена согласования', " +
                             "'Ведущий специалист', current_timestamp, " +
                             "(SELECT ca.current_approve_id FROM public.current_approve ca " +
                             "join public.user u on u.user_id = ca.user_id " +
@@ -964,20 +964,20 @@ public class TimeSheetController implements Controller {
                         .execute("INSERT INTO public.current_approve (user_id, sheet_month, sheet_year, dep_head_approve, dep_head_fullname) VALUES " +
                                 "((SELECT user_id FROM public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "'), '" +
                                 sdf5.format(date.getTime()) + "', " +
-                                "'" + sdf4.format(date.getTime()) + "', 'true', '" + MainController.who + "')");
+                                "'" + sdf4.format(date.getTime()) + "', 'true', '" + ContextController.who + "')");
             } else {
                 dBconnection.getStmt().execute("UPDATE public.current_approve SET dep_head_approve = 'true' " +
                         "WHERE sheet_month = '" + sdf5.format(date.getTime()) + "' AND sheet_year = '" + sdf4.format(date.getTime()) + "' AND " +
                         "user_id = (SELECT user_id FROM public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "')");
-                dBconnection.getStmt().execute("UPDATE public.current_approve SET dep_head_fullname = '" + MainController.who + "' " +
+                dBconnection.getStmt().execute("UPDATE public.current_approve SET dep_head_fullname = '" + ContextController.who + "' " +
                         "WHERE sheet_month = '" + sdf5.format(date.getTime()) + "' AND sheet_year = '" + sdf4.format(date.getTime()) + "' AND " +
                         "user_id = (SELECT user_id FROM public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "')");
             }
             dBconnection.getC().commit();
             dBconnection.getStmt()
                     .execute("INSERT INTO public.approve_history (edit_user, user_role_id, decision, approver_role, approve_date, current_approve_id) VALUES " +
-                            "('" + MainController.who + "', " +
-                            "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + MainController.role + "'), 'Согласовано', " +
+                            "('" + ContextController.who + "', " +
+                            "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + ContextController.role + "'), 'Согласовано', " +
                             "'Начальник отдела', current_timestamp, " +
                             "(SELECT ca.current_approve_id FROM public.current_approve ca " +
                             "join public.user u on u.user_id = ca.user_id " +
@@ -1005,8 +1005,8 @@ public class TimeSheetController implements Controller {
                     "user_id = (SELECT user_id FROM public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "')");
             dBconnection.getStmt()
                     .execute("INSERT INTO public.approve_history (edit_user, user_role_id, decision, approver_role, approve_date, current_approve_id) VALUES " +
-                            "('" + MainController.who + "', " +
-                            "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + MainController.role + "'), 'Отмена согласования', " +
+                            "('" + ContextController.who + "', " +
+                            "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + ContextController.role + "'), 'Отмена согласования', " +
                             "'Начальник отдела', current_timestamp, " +
                             "(SELECT ca.current_approve_id FROM public.current_approve ca " +
                             "join public.user u on u.user_id = ca.user_id " +
@@ -1034,20 +1034,20 @@ public class TimeSheetController implements Controller {
                         .execute("INSERT INTO public.current_approve (user_id, sheet_month, sheet_year, manager_approve, manager_fullname) VALUES " +
                                 "((SELECT user_id FROM public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "'), '" +
                                 sdf5.format(date.getTime()) + "', " +
-                                "'" + sdf4.format(date.getTime()) + "', 'true', '" + MainController.who + "')");
+                                "'" + sdf4.format(date.getTime()) + "', 'true', '" + ContextController.who + "')");
             } else {
                 dBconnection.getStmt().execute("UPDATE public.current_approve SET manager_approve = 'true' " +
                         "WHERE sheet_month = '" + sdf5.format(date.getTime()) + "' AND sheet_year = '" + sdf4.format(date.getTime()) + "' AND " +
                         "user_id = (SELECT user_id FROM public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "')");
-                dBconnection.getStmt().execute("UPDATE public.current_approve SET manager_fullname = '" + MainController.who + "' " +
+                dBconnection.getStmt().execute("UPDATE public.current_approve SET manager_fullname = '" + ContextController.who + "' " +
                         "WHERE sheet_month = '" + sdf5.format(date.getTime()) + "' AND sheet_year = '" + sdf4.format(date.getTime()) + "' AND " +
                         "user_id = (SELECT user_id FROM public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "')");
             }
             dBconnection.getC().commit();
             dBconnection.getStmt()
                     .execute("INSERT INTO public.approve_history (edit_user, user_role_id, decision, approver_role, approve_date, current_approve_id) VALUES " +
-                            "('" + MainController.who + "', " +
-                            "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + MainController.role + "'), 'Согласовано', " +
+                            "('" + ContextController.who + "', " +
+                            "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + ContextController.role + "'), 'Согласовано', " +
                             "'Менеджер проекта', current_timestamp, " +
                             "(SELECT ca.current_approve_id FROM public.current_approve ca " +
                             "join public.user u on u.user_id = ca.user_id " +
@@ -1075,8 +1075,8 @@ public class TimeSheetController implements Controller {
                     "user_id = (SELECT user_id FROM public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "')");
             dBconnection.getStmt()
                     .execute("INSERT INTO public.approve_history (edit_user, user_role_id, decision, approver_role, approve_date, current_approve_id) VALUES " +
-                            "('" + MainController.who + "', " +
-                            "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + MainController.role + "'), 'Отмена согласования', " +
+                            "('" + ContextController.who + "', " +
+                            "(SELECT user_role_id FROM public.user_role WHERE user_role_name = '" + ContextController.role + "'), 'Отмена согласования', " +
                             "'Менеджер проекта', current_timestamp, " +
                             "(SELECT ca.current_approve_id FROM public.current_approve ca " +
                             "join public.user u on u.user_id = ca.user_id " +
@@ -1183,12 +1183,12 @@ public class TimeSheetController implements Controller {
             }
             dBconnection.queryClose();
             dBconnection.closeDB();
-            if (data3.size() == 0 || data3.get(0).get(1).toString().equals(MainController.who)) {
+            if (data3.size() == 0 || data3.get(0).get(1).toString().equals(ContextController.who)) {
 
                 dBconnection.openDB();
                 dBconnection.getStmt().execute("INSERT INTO public.timesheet_view (user_id, edit_user, edit_start, edit_end) VALUES " +
                         "((SELECT user_id FROM public.user WHERE user_id_number = '" + user.substring(0, user.indexOf(",")) + "'), " +
-                        "'" + MainController.who + "', current_timestamp, current_timestamp + interval '3 hours')");
+                        "'" + ContextController.who + "', current_timestamp, current_timestamp + interval '3 hours')");
                 dBconnection.getC().commit();
                 dBconnection.closeDB();
 
@@ -1216,7 +1216,7 @@ public class TimeSheetController implements Controller {
         } else {
 
             dBconnection.openDB();
-            dBconnection.getStmt().executeUpdate("DELETE FROM public.timesheet_view WHERE edit_user = '" + MainController.who + "'");
+            dBconnection.getStmt().executeUpdate("DELETE FROM public.timesheet_view WHERE edit_user = '" + ContextController.who + "'");
             dBconnection.getC().commit();
             dBconnection.closeDB();
             replaceBtn.setDisable(true);
@@ -1418,7 +1418,7 @@ public class TimeSheetController implements Controller {
                                         "st.user_stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") +
                                         "'), " +
                                         "(SELECT user_id FROM public.user " +
-                                        "WHERE user_fullname = '" + MainController.who + "'))");
+                                        "WHERE user_fullname = '" + ContextController.who + "'))");
 
                         System.out.println("Во второй заход");
 
@@ -1464,7 +1464,7 @@ public class TimeSheetController implements Controller {
                                 "WHERE t.task_number = '" + task + "' AND " +
                                 "st.stage_type_name = '" + stageBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", "") + "'), " +
                                 "(SELECT user_id FROM public.user " +
-                                "WHERE user_fullname = '" + MainController.who + "'))");
+                                "WHERE user_fullname = '" + ContextController.who + "'))");
 
                         dBconnection.getC().commit();
                     } catch (SQLException e) {
@@ -1655,7 +1655,7 @@ public class TimeSheetController implements Controller {
         tableCol1.widthProperty().addListener((observable, oldValue, newValue) -> {
             taskColWidth = newValue.toString();
         });
-        //    if (MainController.role.equalsIgnoreCase("Super_user") || MainController.role.equalsIgnoreCase("Admin")) {
+        //    if (ContextController.role.equalsIgnoreCase("Super_user") || ContextController.role.equalsIgnoreCase("Admin")) {
            /* tableCol1.setCellFactory(c ->
                     new TableComboBoxCell(timeSheetView, (TableColumn) c, editTimeSheet, "Табель", taskRepository, timesheetTaskViewRepository, viewTimesheetTaskIntensityRepository, dialogController, stageTypeRepository, stageRepository, user.substring(0, user.indexOf(",")), sdf2.format(date.getTime()) + "-01", sdf2.format(date.getTime()) + "-" + checkMaximux()));
         */
@@ -2063,7 +2063,7 @@ public class TimeSheetController implements Controller {
                             "WHERE t.task_number = '" + workNum + "' AND " +
                             "st.stage_type_name = '" + workStage + "'), " +
                             "(SELECT user_id FROM public.user " +
-                            "WHERE user_fullname = '" + MainController.who + "'))");
+                            "WHERE user_fullname = '" + ContextController.who + "'))");
                 } else {
                     dBconnection.getStmt().execute("UPDATE public.user_stage SET user_stage_note = '" + noteTxt2.getText() + "' " +
                             "WHERE user_stage_id = (SELECT s.user_stage_id FROM public.user_stage s " +
@@ -2079,7 +2079,7 @@ public class TimeSheetController implements Controller {
                                     "WHERE u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "' AND " +
                                     "st.user_stage_type_name = '" + workStage + "'), " +
                                     "(SELECT user_id FROM public.user " +
-                                    "WHERE user_fullname = '" + MainController.who + "'))");
+                                    "WHERE user_fullname = '" + ContextController.who + "'))");
                 }
                 dBconnection.getC().commit();
                 dBconnection.closeDB();
@@ -2770,7 +2770,7 @@ public class TimeSheetController implements Controller {
             }
         }
         if (!Я_ASUPD.getText().equals("")) {
-            if (!MainController.role.equals("Сотрудник")) {
+            if (!ContextController.role.equals("Сотрудник")) {
                 Итог_ASUPD.setText(
                         String.valueOf(Double.parseDouble(Я_ASUPD.getText()) + Double.parseDouble(Б_ASUPD.getText()) + Double.parseDouble(О_ASUPD.getText())));
             } else {
@@ -2827,7 +2827,7 @@ public class TimeSheetController implements Controller {
 
         dBconnection.openDB();
         try {
-            dBconnection.getStmt().executeUpdate("DELETE FROM public.timesheet_view WHERE edit_user = '" + MainController.who + "'");
+            dBconnection.getStmt().executeUpdate("DELETE FROM public.timesheet_view WHERE edit_user = '" + ContextController.who + "'");
             dBconnection.getC().commit();
         } catch (SQLException e) {
             log.error(e.getMessage());

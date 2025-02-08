@@ -1,4 +1,4 @@
-CREATE VIEW task_work_dates AS
+CREATE MATERIALIZED VIEW task_work_dates AS
 SELECT row_number() over () as id,
        dw.daily_work_date,
        t.task_id

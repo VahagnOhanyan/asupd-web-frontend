@@ -1,4 +1,4 @@
-CREATE VIEW resource_report_activity AS
+CREATE MATERIALIZED VIEW resource_report_activity AS
 SELECT row_number() over () as id,
     u.user_id_number,
     p.project_id,
@@ -27,7 +27,7 @@ GROUP BY
     dw.daily_work_date;
 
 
-CREATE VIEW resource_report_activity_req AS
+CREATE MATERIALIZED VIEW resource_report_activity_req AS
 SELECT row_number() over () as id,
     u.user_id_number,
     r.request_id,

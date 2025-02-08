@@ -1,4 +1,4 @@
-CREATE VIEW resource_report_contract_customer_user AS
+CREATE MATERIALIZED VIEW resource_report_contract_customer_user AS
 SELECT row_number() over () as id,
        c.contract_number,
        cr.customer_name,
@@ -37,7 +37,7 @@ ORDER BY cr.customer_name,
          c.contract_number;
 
 
-CREATE VIEW resource_report_project_user AS
+CREATE MATERIALIZED VIEW resource_report_project_user AS
 SELECT row_number() over () as id,
        cr.customer_name,
        c.contract_number,
@@ -79,7 +79,7 @@ GROUP BY cr.customer_name,
 ORDER BY cr.customer_name,
          c.contract_number;
 
-CREATE VIEW resource_report_request_user AS
+CREATE MATERIALIZED VIEW resource_report_request_user AS
 SELECT row_number() over () as id,
        cr.customer_name,
        c.contract_number,

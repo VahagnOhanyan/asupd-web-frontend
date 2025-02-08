@@ -1,4 +1,4 @@
-CREATE MATERIALIZED VIEW  collection_work_book_sum_intensity_super AS
+CREATE MATERIALIZED VIEW collection_work_book_sum_intensity_super AS
 SELECT row_number() over ()    as id,
        SUM(dw.daily_intensity) AS total_intensity,
        t.task_number,
@@ -232,6 +232,7 @@ CREATE MATERIALIZED VIEW collection_work_book_task_user AS
 SELECT row_number() over () as id,
        cr.customer_name,
        r.request_number,
+       ta.tech_act_number,
        t.task_number,
        t.task_pa_intensity,
        t.task_tz_intensity,
@@ -248,6 +249,8 @@ FROM public.task t
          JOIN
      public.stage s
      ON s.task_id = t.task_id
+         LEFT JOIN
+     public.tech_act ta ON ta.tech_act_id = t.tech_act_id
          LEFT JOIN
      public.task_uom tu
      ON tu.task_uom_id = t.task_uom_id
@@ -280,6 +283,7 @@ FROM public.task t
      ON cr.customer_id = ct.customer_id
 GROUP BY cr.customer_name,
          r.request_number,
+         ta.tech_act_number,
          t.task_number,
          t.task_pa_intensity,
          t.task_tz_intensity,

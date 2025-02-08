@@ -33,10 +33,10 @@ public class CollectionUserStateUsersPm {
     @Column(name = "user_id")
     private Integer userId;
 
-    @Column(name = "us_user_id")
-    private Integer usUserId;
-
     @Column(name = "daily_work_date")
     private LocalDate dailyWorkDate;
+
+    @Column(name = "pm_user_id")
+    private Integer pmUserId;
 
 }

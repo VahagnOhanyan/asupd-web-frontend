@@ -13,7 +13,33 @@ group by u.user_id_number,
          ust.user_stage_type_name,
          dw.daily_work_date;
 
+CREATE MATERIALIZED VIEW collection_user_state_users_super AS
+SELECT DISTINCT row_number() over () as id,
+                u.user_id_number,
+                u.user_fullname,
+                dw.daily_work_date
+FROM public.user u
+         JOIN daily_work dw ON dw.user_id = u.user_id
+ORDER BY u.user_fullname;
+
 CREATE MATERIALIZED VIEW collection_user_state_users_pm AS
+SELECT DISTINCT row_number() over () as id,
+                u.user_id_number,
+                u.user_fullname,
+                dw.daily_work_date,
+                u.user_id,
+                pm.user_id           as pm_user_id
+FROM public.user u
+         JOIN public.daily_work dw ON dw.user_id = u.user_id
+         JOIN public.stage_daily sd ON sd.daily_work_id = dw.daily_work_id
+         JOIN public.stage s ON s.stage_id = sd.stage_id
+         JOIN public.task t ON t.task_id = s.task_id
+         JOIN public.project p ON p.project_id = t.project_id
+         JOIN public.project_manager pm ON pm.project_id = p.project_id
+         JOIN public.user pmu ON pmu.user_id = pm.user_id
+ORDER BY u.user_fullname;
+
+CREATE MATERIALIZED VIEW collection_user_state_users_ls AS
 SELECT DISTINCT row_number() over () as id,
                 u.user_id_number,
                 u.user_fullname,
@@ -25,7 +51,17 @@ FROM public.user u
          JOIN daily_work dw ON dw.user_id = u.user_id
 ORDER BY u.user_fullname;
 
-CREATE MATERIALIZED VIEW collection_user_state_pm_users_pm AS
+CREATE MATERIALIZED VIEW collection_user_state_users_user AS
+SELECT DISTINCT row_number() over () as id,
+                u.user_id_number,
+                u.user_fullname,
+                dw.daily_work_date,
+                u.user_id
+FROM public.user u
+         JOIN daily_work dw ON dw.user_id = u.user_id
+ORDER BY u.user_fullname;
+
+CREATE MATERIALIZED VIEW collection_user_state_sum_project_pm AS
 SELECT row_number() over ()    as id,
        SUM(dw.daily_intensity) AS total_intensity,
        u.user_id_number,
@@ -45,7 +81,7 @@ group by u.user_id_number,
          dw.daily_work_date,
          pm.user_id;
 
-CREATE MATERIALIZED VIEW collection_user_state_pm_users_request_pm AS
+CREATE MATERIALIZED VIEW collection_user_state_sum_request_pm AS
 SELECT row_number() over ()    as id,
        SUM(dw.daily_intensity) AS total_intensity,
        u.user_id_number,
@@ -64,4 +100,41 @@ FROM public.daily_work dw
 group by u.user_id_number,
          st.stage_type_name,
          dw.daily_work_date,
-         pm.user_id
+         pm.user_id;
+
+CREATE MATERIALIZED VIEW collection_user_state_sum_project_user AS
+SELECT row_number() over ()    as id,
+       SUM(dw.daily_intensity) AS total_intensity,
+       u.user_id_number,
+       st.stage_type_name,
+       dw.daily_work_date,
+       pm.user_id
+FROM public.daily_work dw
+         JOIN public.stage_daily sd ON sd.daily_work_id = dw.daily_work_id
+         JOIN public.user u ON u.user_id = dw.user_id
+         JOIN public.stage s ON s.stage_id = sd.stage_id
+         JOIN public.task t ON t.task_id = s.task_id
+         JOIN public.project p ON p.project_id = t.project_id
+         JOIN public.project_manager pm ON pm.project_id = p.project_id
+         JOIN public.stage_type st ON st.stage_type_id = s.stage_type_id
+group by u.user_id_number,
+         st.stage_type_name,
+         dw.daily_work_date,
+         pm.user_id;
+
+CREATE MATERIALIZED VIEW collection_user_state_sum_request_user AS
+SELECT row_number() over ()    as id,
+       SUM(dw.daily_intensity) AS total_intensity,
+       u.user_id_number,
+       st.stage_type_name,
+       dw.daily_work_date
+FROM public.daily_work dw
+         JOIN public.stage_daily sd ON sd.daily_work_id = dw.daily_work_id
+         JOIN public.user u ON u.user_id = dw.user_id
+         JOIN public.stage s ON s.stage_id = sd.stage_id
+         JOIN public.stage_type st ON st.stage_type_id = s.stage_type_id
+         JOIN public.task t ON t.task_id = s.task_id
+         JOIN public.request r ON r.request_id = t.request_id
+group by u.user_id_number,
+         st.stage_type_name,
+         dw.daily_work_date;

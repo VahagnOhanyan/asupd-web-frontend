@@ -19,17 +19,16 @@ import javafx.util.StringConverter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import motyrev.code.custom.ToggleSwitchCustom;
-import motyrev.code.dto.TaskWorkDateDto;
-import motyrev.code.dto.rra.ResourceReportApproved;
-import motyrev.code.dto.rraa.ResourceReportApprovedActive;
-import motyrev.code.dto.rract.ResourceReportActivityAbstract;
-import motyrev.code.dto.rractr.ResourceReportActivityReqAbstract;
-import motyrev.code.dto.rrcc.ResourceReportContractCustomer;
-import motyrev.code.dto.rrccpa.ResourceReportCustomerContractProjectActivity;
-import motyrev.code.dto.rrccpar.ResourceReportCustomerContractProjectActivityReq;
-import motyrev.code.dto.rrp.ResourceReportProject;
-import motyrev.code.dto.rrr.ResourceReportRequest;
-import motyrev.domain.ResourceReportActivityReq;
+import motyrev.code.dto.resource_report.TaskWorkDateDto;
+import motyrev.code.dto.resource_report.rra.ResourceReportApproved;
+import motyrev.code.dto.resource_report.rraa.ResourceReportApprovedActive;
+import motyrev.code.dto.resource_report.rract.ResourceReportActivityAbstract;
+import motyrev.code.dto.resource_report.rractr.ResourceReportActivityReqAbstract;
+import motyrev.code.dto.resource_report.rrcc.ResourceReportContractCustomer;
+import motyrev.code.dto.resource_report.rrccpa.ResourceReportCustomerContractProjectActivity;
+import motyrev.code.dto.resource_report.rrccpar.ResourceReportCustomerContractProjectActivityReq;
+import motyrev.code.dto.resource_report.rrp.ResourceReportProject;
+import motyrev.code.dto.resource_report.rrr.ResourceReportRequest;
 import motyrev.domain.TaskEntity;
 import motyrev.domain.YearsRangeEntity;
 import motyrev.interfaces.impls.CollectionUserState;
@@ -547,13 +546,17 @@ public class ResourceReportControllerModified implements Controller {
 
                     // Report generating
                     generateUserActivityReport(wb);
+                    System.out.println("generateUserActivityReport");
                     counter = getCounter(counter, size);
                     generateTaskActivityReport(wb);
+                    System.out.println("generateTaskActivityReport");
                     counter = getCounter(counter, size);
                     generatePeriodReport(wb, sheet);
+                    System.out.println("generatePeriodReport");
                     counter = getCounter(counter, size);
                     wb.removeSheetAt(wb.getSheetIndex(originalSheet));
                     generateUserReport(wb, sheet);
+                    System.out.println("generateUserReport");
                     counter = getCounter(counter, size);
 
                     String filePath = BASE_PATH + generateFileName();
@@ -999,8 +1002,9 @@ public class ResourceReportControllerModified implements Controller {
     }
 
     private void generateUserReport(Workbook wb, Sheet sheet) {
+        System.out.println("fillUserResourceReportCollectionDB");
         try {
-            userState.fillUserResourceReportCollectionDB(generatePeriod(), startDate.getValue(), endDate.getValue());
+            userState.fillUserResourceReportCollectionDB(startDate.getValue(), endDate.getValue());
         } catch (SQLException e) {
             log.error(e.getMessage());
         }
@@ -1054,7 +1058,9 @@ public class ResourceReportControllerModified implements Controller {
     }
 
     private void generatePeriodReport(Workbook wb, Sheet sheet) {
+        System.out.println("generatePeriodReport start");
         for (ResourceReportContractCustomer resourceReportContractCustomer : dataSelect) {
+            System.out.println("collection");
             contractNumber = resourceReportContractCustomer.getContractNumber();
             customer = resourceReportContractCustomer.getCustomerName();
             Sheet nextSheet = wb.cloneSheet(wb.getSheetIndex(originalSheet));
@@ -1075,7 +1081,8 @@ public class ResourceReportControllerModified implements Controller {
             double count_delta = 0;
 
             try {
-                worksBook.fillPeriodReportCollectionDB(contractNumber, generatePeriod(), startDate.getValue(), endDate.getValue());
+                System.out.println("fillPeriodReportCollectionDB");
+                worksBook.fillPeriodReportCollectionDB(contractNumber, startDate.getValue(), endDate.getValue());
             } catch (SQLException e) {
                 log.error(e.getMessage());
             }
@@ -1240,7 +1247,7 @@ public class ResourceReportControllerModified implements Controller {
 
     private void generateTaskActivityReport(Workbook wb) {
         try {
-            worksBook.fillActivityReportCollectionDB(startDate.getValue(), endDate.getValue(), generatePeriod().replaceAll("dw\\.", ""), "task_number");
+            worksBook.fillActivityReportCollectionDB(startDate.getValue(), endDate.getValue(), "task_number");
         } catch (Exception e) {
             log.error(e.getMessage());
         }
@@ -1509,7 +1516,7 @@ public class ResourceReportControllerModified implements Controller {
         previousUserId = "";
         Optional<TaskEntity> task;
         try {
-            worksBook.fillActivityReportCollectionDB(startDate.getValue(), endDate.getValue(), generatePeriod().replaceAll("dw\\.", ""), "user_fullname");
+            worksBook.fillActivityReportCollectionDB(startDate.getValue(), endDate.getValue(), "user_fullname");
         } catch (SQLException e) {
             log.error(e.getMessage());
         }
@@ -1525,7 +1532,7 @@ public class ResourceReportControllerModified implements Controller {
             }
             if (!currentUserId.equalsIgnoreCase(previousUserId) && !previousUserId.isEmpty()) {
                 try {
-                    userState.fillNonProjectActivitiesForUserReportCollectionDB(previousUserId, startDate.getValue(), endDate.getValue(), generatePeriod());
+                    userState.fillNonProjectActivitiesForUserReportCollectionDB(previousUserId, startDate.getValue(), endDate.getValue());
                 } catch (SQLException e) {
                     throw new RuntimeException(e);
                 }
@@ -1736,7 +1743,7 @@ public class ResourceReportControllerModified implements Controller {
 
         if (!worksBook.getWorkslist().isEmpty()) {
             try {
-                userState.fillNonProjectActivitiesForUserReportCollectionDB(currentUserId, startDate.getValue(), endDate.getValue(), generatePeriod());
+                userState.fillNonProjectActivitiesForUserReportCollectionDB(currentUserId, startDate.getValue(), endDate.getValue());
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             }
@@ -1898,15 +1905,6 @@ public class ResourceReportControllerModified implements Controller {
         setCellValueAndStyle(row, cellIndex, "N/A", style);
     }
 
-    private String generatePeriod() {
-        if (!reportSwitch.isSelected()) {
-            period = "dw.daily_work_date between '" + startDate.getValue() + "' AND '" + endDate.getValue() + "'";
-        } else {
-            period = "dw.daily_work_date = '" + endDate.getValue() + "'";
-        }
-        return period;
-    }
-
     private void formClear() {
         dataProjects.clear();
         dataSelect.clear();
@@ -2057,7 +2055,7 @@ public class ResourceReportControllerModified implements Controller {
             cell.setCellValue("");
         }
         cell.setCellStyle(style);
-        System.out.println("cellIndex: " + cellIndex + ", " + value + ", " + style);
+        System.out.println("cellIndex: " + cellIndex + ", " + value + ", " + style.toString());
     }
 
     /*   Determines the appropriate cell style based on intensity ratio conditions*/

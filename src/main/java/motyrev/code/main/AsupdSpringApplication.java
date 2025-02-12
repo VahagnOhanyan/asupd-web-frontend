@@ -11,6 +11,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -20,6 +21,7 @@ import java.time.format.DateTimeFormatter;
 @ComponentScan(basePackages = "motyrev")
 @EnableJpaRepositories(basePackages = "motyrev.repo")
 @EntityScan(basePackages = "motyrev.domain")
+@EnableScheduling
 public class AsupdSpringApplication {
     static String os = System.getProperty("os.name").toLowerCase();
     static String userprofile = System.getenv("USERPROFILE");

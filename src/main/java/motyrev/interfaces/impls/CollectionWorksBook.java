@@ -5,12 +5,18 @@ import javafx.collections.ObservableList;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import motyrev.code.dto.resource_report.workbook.sum.CollectionWorkBookSumIntensity;
-import motyrev.code.dto.resource_report.workbook.task.CollectionWorkBookTask;
+import motyrev.code.DBconnection;
 import motyrev.code.dto.resource_report.workbook.CollectionWorkBookUserTaskDto;
+import motyrev.code.dto.resource_report.workbook.sum.CollectionWorkBookSumIntensity;
 import motyrev.code.dto.resource_report.workbook.sum.SumByUserTaskStagePeriodDto;
+import motyrev.code.dto.resource_report.workbook.task.CollectionWorkBookTask;
 import motyrev.controllers.ContextController;
-import motyrev.domain.*;
+import motyrev.domain.TaskEntity;
+import motyrev.domain.TaskIntensity;
+import motyrev.domain.TaskPlanEntity;
+import motyrev.domain.UserEntity;
+import motyrev.interfaces.WorksBook;
+import motyrev.objects.Works;
 import motyrev.repo.*;
 import org.apache.poi.hssf.usermodel.HSSFCell;
 import org.apache.poi.hssf.usermodel.HSSFRow;
@@ -19,22 +25,18 @@ import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
-import motyrev.code.DBconnection;
-import motyrev.interfaces.WorksBook;
-import motyrev.objects.Works;
 import org.springframework.stereotype.Component;
 
 import java.io.*;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static java.util.stream.Collectors.groupingBy;
+import static motyrev.controllers.CommonController.handleNull;
 import static motyrev.controllers.ContextController.*;
 
 
@@ -50,70 +52,35 @@ public class CollectionWorksBook implements WorksBook, Serializable {
     private final CollectionWorkBookTaskUserRepository collectionWorkBookTaskUserRepository;
     private final CollectionWorkBookSumIntensityLRepository collectionWorkBookSumIntensityLRepository;
     private final CollectionWorkBookSumIntensityUserRepository collectionWorkBookSumIntensityUserRepository;
-    private String id;
-    private String user_id;
-    private String year;
-    private String month;
-    private String num;
-
-    private String userFullName;
-    private String plan_intensity;
-    private String plan_intensity_out;
+    private final TaskIntensityRepository taskIntensityRepository;
 
     private String customer;
     private String contract;
     private String request;
-    private String techAct;
     private String designation;
     private String workName;
-    private String intensity;
-    private String overtime;
-    private String sum_intensity;
-    private String workStartDate;
-    private String workEndDatePA;
-    private String workEndDate;
     private String stage;
-    private String note;
     private String project;
-    private String incomingDate;
-    private String sheet_id;
     private String status_id;
     private String pa_intensity;
     private String tz_intensity;
-    private String uom;
-    private String uom_plan;
-    private String uom_fact;
-    private String stage_recieve;
-    private String stage_execute;
-    private String stage_escort;
-    private String stage_check;
-    private String stage_approve;
     private String outsource;
 
     @Getter
-    private ObservableList<Works> workslist = FXCollections.observableArrayList();
+    private final ObservableList<Works> workslist = FXCollections.observableArrayList();
     SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy");
     SimpleDateFormat sdf2 = new SimpleDateFormat("dd.MM.yyyy'_'HH-mm-ss");
 
-    private PrintWriter writer;
-
     private final DBconnection dBconnection;
     private final TaskRepository taskRepository;
-    private final StageRepository stageRepository;
-    private final StageDailyRepository stageDailyRepository;
-    private final DailyWorkRepository dailyWorkRepository;
-    private final StageTypeRepository stageTypeRepository;
     private final UserRepository userRepository;
     private final TaskPlanRepository taskPlanRepository;
-    private final TechActRepository techActRepository;
-    private final ContractRepository contractRepository;
-    private ResultSet rs;
 
 
     //deprecated since 07.04.2018 in order to import modifying
     public void sheetParsingCollection(File file) {
         try {
-            writer = new PrintWriter(file.getAbsolutePath() + sdf2.format(new Date()) + "_" + "parsing.log", String.valueOf(StandardCharsets.UTF_8));
+            PrintWriter writer = new PrintWriter(file.getAbsolutePath() + sdf2.format(new Date()) + "_" + "parsing.log", String.valueOf(StandardCharsets.UTF_8));
             writer.println("[" + new Date(System.currentTimeMillis()) + "] файл " + file.getName() + ". Инициализация чтения.");
             FileInputStream fis = new FileInputStream(file);
             /*XSSFWorkbook wb = new XSSFWorkbook(fis);
@@ -137,15 +104,15 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     request = getCellStringValue(row.getCell(4));
                     designation = getCellStringValue(row.getCell(5));
                     workName = getCellStringValue(row.getCell(6));
-                    intensity = getCellStringValue(row.getCell(7));
-                    overtime = getCellStringValue(row.getCell(8));
+                    String intensity = getCellStringValue(row.getCell(7));
+                    String overtime = getCellStringValue(row.getCell(8));
                     if (Objects.equals(overtime, "") || Objects.equals(overtime, "N") || Objects.equals(overtime, "N/A")) {
                         overtime = "0";
                     }
-                    sum_intensity = getCellStringValue(row.getCell(9));
-                    workStartDate = getCellStringValue(row.getCell(10));
-                    workEndDatePA = getCellStringValue(row.getCell(11));
-                    workEndDate = getCellStringValue(row.getCell(12));
+                    String sum_intensity = getCellStringValue(row.getCell(9));
+                    String workStartDate = getCellStringValue(row.getCell(10));
+                    String workEndDatePA = getCellStringValue(row.getCell(11));
+                    String workEndDate = getCellStringValue(row.getCell(12));
                     stage = getCellStringValue(row.getCell(13));
                     if (designation.isEmpty() || designation.length() < 4) {
                         if (Objects.equals(stage, "") && customer.isEmpty() && contract.isEmpty() && request.isEmpty()) {
@@ -155,10 +122,10 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                             designation = "ОШИБКА";
                         }
                     }
-                    if (intensity.isEmpty() || intensity.equals("N") || intensity.equals("N/A")) {
+                    if (Objects.requireNonNull(intensity).isEmpty() || intensity.equals("N") || intensity.equals("N/A")) {
                         intensity = "0";
                     }
-                    note = getCellStringValue(row.getCell(14));
+                    String note = getCellStringValue(row.getCell(14));
 
                     workslist.add(new Works(customer, contract, request, designation, workName, intensity, overtime, sum_intensity, workStartDate, workEndDatePA, workEndDate, stage, note));
                     writer.println("[" + new Date(System.currentTimeMillis()) + "] чтение строки " + row.getRowNum() + " файла " + file.getName() + " завершено");
@@ -199,7 +166,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                         contract = getCellStringValue(row.getCell(2));
                         project = getCellStringValue(row.getCell(3));
                         request = getCellStringValue(row.getCell(4));
-                        incomingDate = getCellStringValue(row.getCell(6));
+                        String incomingDate = getCellStringValue(row.getCell(6));
                         designation = Objects.requireNonNull(getCellStringValue(row.getCell(7))).replace("Т", "T");
 
                         if (customer.isEmpty() & contract.isEmpty() & designation.isEmpty()) {
@@ -217,7 +184,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
 
                         pa_intensity = getCellStringValue(row.getCell(14));
 
-                        if (incomingDate.equalsIgnoreCase("N/A") || incomingDate.isEmpty()) {
+                        if (Objects.requireNonNull(incomingDate).equalsIgnoreCase("N/A") || incomingDate.isEmpty()) {
                             incomingDate = "";
                         }
                         if (Objects.equals(pa_intensity, "") || Objects.equals(pa_intensity, "N") || Objects.equals(pa_intensity, "N/A")) {
@@ -249,7 +216,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                 infoAlert.setHeaderText(null);
                 infoAlert.setContentText("В директории с программой не найден excel файл с показаниями, попробуйте указать путь к файлу или заполнить показания вручную");
                 infoAlert.showAndWait();*/
-            return;
+            //return;
         } catch (IOException | NullPointerException e) {
             log.error(e.getMessage());
         }
@@ -266,13 +233,13 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                 "join public.status_type st on st.status_type_id = s.status_type " +
                 "WHERE s.status_name = 'approved' AND st.status_type_name = 'incoming_works')");
         while (dBconnection.getRs().next()) {
-            id = dBconnection.getRs().getString(1);
-            user_id = dBconnection.getRs().getString(2);
-            year = dBconnection.getRs().getString(3);
-            month = dBconnection.getRs().getString(4);
+            String id = dBconnection.getRs().getString(1);
+            String user_id = dBconnection.getRs().getString(2);
+            String year = dBconnection.getRs().getString(3);
+            String month = dBconnection.getRs().getString(4);
             designation = dBconnection.getRs().getString(5);
             stage = dBconnection.getRs().getString(6);
-            sheet_id = dBconnection.getRs().getString(18);
+            String sheet_id = dBconnection.getRs().getString(18);
             status_id = dBconnection.getRs().getString(17);
 
             workslist.add(new Works(id, user_id, year, month, designation, stage, sheet_id, status_id));
@@ -298,8 +265,11 @@ public class CollectionWorksBook implements WorksBook, Serializable {
         // Caches to avoid duplicate lookups
         Map<String, TaskEntity> taskCache = new HashMap<>();
         Map<String, UserEntity> userCache = new HashMap<>();
-        // Composite key: taskId + ":" + userId
         Map<String, TaskPlanEntity> taskPlanCache = new HashMap<>();
+        Map<String, String> allTimeIntensityCache = new HashMap<>();
+        Map<String, String> allTimeIntensityForPeriodCache = new HashMap<>();
+        Map<String, String> allTimeWOExecuteIntensityCache = new HashMap<>();
+        Map<String, String> allTimeWOExecuteIntensityForPeriodCache = new HashMap<>();
         Collection<String> stageTypes = Arrays.asList("ПА", "КЭМ", "Расчет", "Оформление");
         // assuming number starts at 0
         for (CollectionWorkBookUserTaskDto c : collection) {
@@ -319,6 +289,13 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             String planIntensity = "0.0";
             String planIntensityOut = "0.0";
             String intensity = "0.0";
+            String hasIndPlan = "f";
+
+            String allTimeIntensity = "0.0";
+            String allTimeIntensityForPeriod = "0.0";
+            String allTimeWOExecuteIntensity = "0.0";
+            String allTimeWOExecuteIntensityForPeriod = "0.0";
+
             // Retrieve TaskEntity (with caching)
             TaskEntity taskEntity = taskCache.computeIfAbsent(designation, key ->
                     taskRepository.findByTaskNumber(key).orElse(null)
@@ -334,10 +311,32 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                         taskPlanRepository.findByTaskIdAndUserId(taskEntity, userEntity).orElse(null)
                 );
                 if (taskPlanEntity != null) {
-                    planIntensity = String.valueOf(taskPlanEntity.getPlanIntensity());
-                    planIntensityOut = String.valueOf(taskPlanEntity.getPlanIntensityOut());
-                    intensity = String.valueOf(taskPlanEntity.getFactIntensity());
+                    hasIndPlan = "t";
+                    planIntensity = handleNull(String.valueOf(taskPlanEntity.getPlanIntensity()), "0.0");
+                    planIntensityOut = handleNull(String.valueOf(taskPlanEntity.getPlanIntensityOut()), "0.0");
+                    intensity = handleNull(String.valueOf(taskPlanEntity.getFactIntensity()), "0.0");
                 }
+                final List<String> stageTypesName = Arrays.asList("Подготовка", "ПА", "КЭМ", "Расчет", "Оформление", "Сопровождение", "Проверка", "Утверждение");
+                allTimeIntensity = allTimeIntensityCache.computeIfAbsent(designation, key ->
+                        String.valueOf(taskIntensityRepository.findByTaskIdAndStageTypeNameIn(taskEntity.getTaskId(), stageTypesName).stream().map(TaskIntensity::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
+                                .reduce(BigDecimal.ZERO, BigDecimal::add))
+                );
+                allTimeIntensityForPeriod = allTimeIntensityForPeriodCache.computeIfAbsent(designation, key ->
+                        String.valueOf(taskIntensityRepository.findByTaskIdAndStageTypeNameInAndDailyWorkDateBetween(taskEntity.getTaskId(), stageTypesName, start, end).stream().map(TaskIntensity::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
+                                .reduce(BigDecimal.ZERO, BigDecimal::add))
+                );
+
+                final List<String> stageTypesNameWOExecute = Arrays.asList("Подготовка", "Сопровождение", "Проверка", "Утверждение");
+                allTimeWOExecuteIntensity = allTimeWOExecuteIntensityCache.computeIfAbsent(designation, key ->
+                        String.valueOf(taskIntensityRepository.findByTaskIdAndStageTypeNameIn(taskEntity.getTaskId(), stageTypesNameWOExecute).stream().map(TaskIntensity::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
+                                .reduce(BigDecimal.ZERO, BigDecimal::add))
+                );
+                allTimeWOExecuteIntensityForPeriod = allTimeWOExecuteIntensityForPeriodCache.computeIfAbsent(designation, key ->
+                        String.valueOf(taskIntensityRepository.findByTaskIdAndStageTypeNameIn(taskEntity.getTaskId(), stageTypesNameWOExecute).stream().map(TaskIntensity::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
+                                .reduce(BigDecimal.ZERO, BigDecimal::add))
+                );
+
+
             }
             // Use handleNull to set default values when needed
             String uom = handleNull(c.getTaskUomName(), "N/A");
@@ -354,9 +353,9 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             String stageCheck = getStageSum(designation, userFullName, Collections.singleton("Проверка"), start, end);
             String stageApprove = getStageSum(designation, userFullName, Collections.singleton("Утверждение"), start, end);
             // Create and add a new Works object to the works list
-            workslist.add(new Works(num, userId, userFullName, customer, contract, request, designation,
+            workslist.add(new Works(num, userId, userFullName, customer, contract, request, designation, hasIndPlan,
                     paIntensity, tzIntensity, planIntensity, planIntensityOut, intensity, uom, uomPlan, uomFact,
-                    stageReceive, stageExecute, stageEscort, stageCheck, stageApprove, statusId, outsource, project));
+                    stageReceive, stageExecute, stageEscort, stageCheck, stageApprove, statusId, outsource, project, allTimeIntensity, allTimeIntensityForPeriod, allTimeWOExecuteIntensity, allTimeWOExecuteIntensityForPeriod));
         }
 
     }
@@ -378,7 +377,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
 
         for (CollectionWorkBookTask c : collection) {
             // Increment the row number
-            num = String.valueOf(number);
+            String num = String.valueOf(number);
             number++;
 
             // Retrieve base fields from the current record
@@ -388,14 +387,14 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             designation = c.getTaskNumber();
             pa_intensity = String.valueOf(c.getTaskPaIntensity());
             tz_intensity = String.valueOf(c.getTaskTzIntensity());
-            techAct = c.getTechActNumber();
+            String techAct = c.getTechActNumber();
             // Use handleNull() to set defaults if values are null
             String uom = handleNull(c.getTaskUomName(), "N/A");
             String uom_plan = handleNull(String.valueOf(c.getTaskUnitPlan()), "0.0");
             String uom_fact = handleNull(String.valueOf(c.getTaskUnitFact()), "0.0");
 
             // Retrieve stage intensities for various stage types, if allowed
-            String stage_recieve = "0", stage_execute = "0", stage_escort = "0", stage_check = "0", stage_approve = "0";
+            String stage_recieve, stage_execute, stage_escort, stage_check, stage_approve;
             stage_recieve = getStageIntensity(designation, Collections.singleton("Подготовка"), start, end);
             // Create a collection for multiple stage types using Arrays.asList
             Collection<String> stageTypes = Arrays.asList("ПА", "КЭМ", "Расчет", "Оформление");
@@ -446,21 +445,6 @@ public class CollectionWorksBook implements WorksBook, Serializable {
         }
     }
 
-
-    @Override
-    public void add(Works work) {
-        workslist.add(work);
-    }
-
-    @Override
-    public void delete(Works work) {
-        workslist.remove(work);
-    }
-
-    public void clear() {
-        workslist.clear();
-    }
-
     /**
      * Executes a SQL query to retrieve the sum for a specific stage type.
      */
@@ -470,27 +454,9 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                 .reduce(BigDecimal.ZERO, BigDecimal::add));
     }
 
-    /**
-     * Handles null values by returning a default replacement.
-     */
-    private String handleNull(String value, String defaultValue) {
-        return (value == null || value.trim().isEmpty()) ? defaultValue : value;
-    }
-
-    // Checks if the current role is one of the allowed roles.
-    private boolean isUserInAllowedRoles(String role) {
-        return role.equalsIgnoreCase("Super_user") ||
-                role.equalsIgnoreCase("Admin") ||
-                role.equalsIgnoreCase("АУП") ||
-                role.equalsIgnoreCase("Менеджер проекта");
-    }
-
-
-    // Queries the repository for the total intensity and returns it as a String,
-    // or "0" if no record is found.
     private String getStageIntensity(String taskNumber, Collection<String> stageTypes, LocalDate start, LocalDate end) {
         System.out.println("getStageIntensity");
-        List<CollectionWorkBookSumIntensity> optIntensity = new ArrayList<>();
+        List<CollectionWorkBookSumIntensity> optIntensity;
         if (isSuperUser || isAdmin || isAUP || isManager) {
             optIntensity =
                     collectionWorkBookSumIntensitySuperRepository
@@ -510,6 +476,20 @@ public class CollectionWorksBook implements WorksBook, Serializable {
         }
 
 
+    }
+
+    @Override
+    public void add(Works work) {
+        workslist.add(work);
+    }
+
+    @Override
+    public void delete(Works work) {
+        workslist.remove(work);
+    }
+
+    public void clear() {
+        workslist.clear();
     }
 
 }

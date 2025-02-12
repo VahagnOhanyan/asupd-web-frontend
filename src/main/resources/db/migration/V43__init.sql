@@ -124,7 +124,7 @@ FROM public.user u
          JOIN
      public.user_activity ua
      ON ua.user_activity_id = u.user_activity_id
-WHERE ua.user_activity_name = 'Активен'
+  AND ua.user_activity_name = 'Активен'
 GROUP BY u.user_fullname,
          TO_CHAR(dw.daily_work_date, 'MM'),
          TO_CHAR(dw.daily_work_date, 'YYYY'),

@@ -7,21 +7,20 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import motyrev.code.dto.resource_report.userstate.*;
 import motyrev.controllers.ContextController;
+import motyrev.domain.UserEntity;
 import motyrev.interfaces.UserStateInterface;
 import motyrev.objects.UserState;
 import motyrev.repo.*;
 import org.springframework.stereotype.Component;
 
-import java.io.*;
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.sql.SQLException;
-import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
 import static motyrev.controllers.ContextController.*;
-import static motyrev.controllers.ContextController.isLeadSpecialist;
 
 @Component
 @Slf4j
@@ -50,13 +49,6 @@ public class CollectionUserState implements UserStateInterface, Serializable {
 
     @Getter
     private final ObservableList<UserState> userstatelist = FXCollections.observableArrayList();
-
-    /* Alert infoAlert = new Alert(Alert.AlertType.INFORMATION);*/
-
-    SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy");
-    SimpleDateFormat sdf2 = new SimpleDateFormat("dd.MM.yyyy'_'HH-mm-ss");
-
-    private PrintWriter writer;
 
     public void fillNonProjectActivitiesForUserReportCollectionDB(String user_id, LocalDate start, LocalDate end) throws SQLException {
         userstatelist.clear();
@@ -89,8 +81,7 @@ public class CollectionUserState implements UserStateInterface, Serializable {
             collection = collectionUserStateUsersSuperRepository.findDistinctByDailyWorkDateBetween(start, end).stream().distinct().collect(Collectors.toList());
         } else if (isManager) {
             System.out.println("findDistinctByPmUserIdAndDailyWorkDateBetween");
-            collection = collectionUserStateUsersPmRepository.findDistinctByPmUserIdAndDailyWorkDateBetween(ContextController.who_id, start, end).stream().distinct().collect(Collectors.toList());
-            System.out.println("findDistinctByPmUserIdAndDailyWorkDateBetween end");
+            collection = collectionUserStateUsersPmRepository.findDistinctByPmUserIdAndDailyWorkDateBetween(ContextController.who_id, start, end).stream().distinct().sorted(Comparator.comparing(CollectionUserStateUsers::getUserFullname)).collect(Collectors.toList());
         } else if (isDepartmentHead || isLeadSpecialist) {
             collection = collectionUserStateUsersLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUsUserIdAndDailyWorkDateBetween(ContextController.who_id, start, end, ContextController.who_id, start, end).stream().distinct().collect(Collectors.toList());
         } else {
@@ -121,22 +112,19 @@ public class CollectionUserState implements UserStateInterface, Serializable {
             // For Менеджер проекта, retrieve project and request intensities
             List<CollectionUserStateSumProject> projectIntensity;
             List<CollectionUserStateSumRequest> requestIntensity;
+            // ignore null values if any
             if (isManager) {
                 System.out.println("collectionUserStateSumProjectPmRepository");
                 projectIntensity = collectionUserStateSumProjectPmRepository.findDistinctByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetweenAndUserId(user_id, stageTypeNames, start, end, ContextController.who_id);
-                stage_project = String.valueOf(projectIntensity.stream().map(CollectionUserStateSumProject::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
-                        .reduce(BigDecimal.ZERO, BigDecimal::add));
                 requestIntensity = collectionUserStateSumRequestPmRepository.findDistinctByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetweenAndUserId(user_id, stageTypeNames, start, end, ContextController.who_id);
-                stage_request = String.valueOf(requestIntensity.stream().map(CollectionUserStateSumRequest::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
-                        .reduce(BigDecimal.ZERO, BigDecimal::add));
             } else {
                 projectIntensity = collectionUserStateSumProjectUserRepository.findDistinctByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetween(user_id, stageTypeNames, start, end);
-                stage_project = String.valueOf(projectIntensity.stream().map(CollectionUserStateSumProject::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
-                        .reduce(BigDecimal.ZERO, BigDecimal::add));
                 requestIntensity = collectionUserStateSumRequestUserRepository.findDistinctByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetween(user_id, stageTypeNames, start, end);
-                stage_request = String.valueOf(requestIntensity.stream().map(CollectionUserStateSumRequest::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
-                        .reduce(BigDecimal.ZERO, BigDecimal::add));
-            }
+                   }
+            stage_project = String.valueOf(projectIntensity.stream().map(CollectionUserStateSumProject::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
+                    .reduce(BigDecimal.ZERO, BigDecimal::add));
+            stage_request = String.valueOf(requestIntensity.stream().map(CollectionUserStateSumRequest::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
+                    .reduce(BigDecimal.ZERO, BigDecimal::add));
 
             // Set default values if any intensity is null
             if (stage_adm == null) stage_adm = "0";

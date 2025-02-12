@@ -39,7 +39,4 @@ public class ResourceReportActivityReqPm {
     @Column(name = "user_id")
     private Integer userId;
 
-    @Column(name = "pm_user_id")
-    private Integer pmUserId;
-
 }

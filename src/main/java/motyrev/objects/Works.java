@@ -36,9 +36,8 @@ public class Works {
     private SimpleStringProperty pa_intensity = new SimpleStringProperty("");
     private SimpleStringProperty tz_intensity = new SimpleStringProperty("");
 
-
+    private SimpleStringProperty has_ind_plan = new SimpleStringProperty("");
     private SimpleStringProperty plan_intensity = new SimpleStringProperty("");
-
     private SimpleStringProperty plan_intensity_out = new SimpleStringProperty("");
     private SimpleStringProperty outsource = new SimpleStringProperty("");
 
@@ -47,6 +46,11 @@ public class Works {
     private SimpleStringProperty stage_escort = new SimpleStringProperty("");
     private SimpleStringProperty stage_check = new SimpleStringProperty("");
     private SimpleStringProperty stage_approve = new SimpleStringProperty("");
+
+    private SimpleStringProperty all_time_intensity = new SimpleStringProperty("");
+    private SimpleStringProperty all_time_wo_execute_intensity = new SimpleStringProperty("");
+    private SimpleStringProperty all_time_intensity_for_period = new SimpleStringProperty("");
+    private SimpleStringProperty all_time_wo_execute_intensity_for_period = new SimpleStringProperty("");
 
 
     public Works(String customer, String contract, String request, String designation, String workName, String intensity, String overtime, String sum_intensity, String workStartDate,
@@ -93,8 +97,8 @@ public class Works {
 
     }
 
-    public Works(String num, String userId, String userFullName, String customer, String contract, String request, String designation, String pa_intensity, String tz_intensity, String plan_intensity, String plan_intensity_out, String intensity, String uom, String uom_plan, String uom_fact, String stage_recieve, String stage_execute, String stage_escort,
-                 String stage_check, String stage_approve, String status_id, String outsource, String project) {
+    public Works(String num, String userId, String userFullName, String customer, String contract, String request, String designation, String has_ind_plan, String pa_intensity, String tz_intensity, String plan_intensity, String plan_intensity_out, String intensity, String uom, String uom_plan, String uom_fact, String stage_recieve, String stage_execute, String stage_escort,
+                 String stage_check, String stage_approve, String status_id, String outsource, String project, String all_time_intensity, String all_time_intensity_for_period, String all_time_wo_execute_intensity, String all_time_wo_execute_intensity_for_period) {
         this.num = new SimpleStringProperty(num);
         this.user_id = new SimpleStringProperty(userId);
         this.user_fullname = new SimpleStringProperty(userFullName);
@@ -104,6 +108,7 @@ public class Works {
         this.designation = new SimpleStringProperty(designation);
         this.pa_intensity = new SimpleStringProperty(pa_intensity);
         this.tz_intensity = new SimpleStringProperty(tz_intensity);
+        this.has_ind_plan = new SimpleStringProperty(has_ind_plan);
         this.plan_intensity = new SimpleStringProperty(plan_intensity);
         this.plan_intensity_out = new SimpleStringProperty(plan_intensity_out);
         this.intensity = new SimpleStringProperty(intensity);
@@ -118,6 +123,10 @@ public class Works {
         this.status_id = new SimpleStringProperty(status_id);
         this.outsource = new SimpleStringProperty(outsource);
         this.project = new SimpleStringProperty(project);
+        this.all_time_intensity = new SimpleStringProperty(all_time_intensity);
+        this.all_time_intensity_for_period = new SimpleStringProperty(all_time_intensity_for_period);
+        this.all_time_wo_execute_intensity_for_period = new SimpleStringProperty(all_time_wo_execute_intensity);
+        this.all_time_wo_execute_intensity = new SimpleStringProperty(all_time_wo_execute_intensity_for_period);
     }
 
     public Works(String num, String customer, String contract, String request, String techAct, String designation, String pa_intensity, String tz_intensity, String uom, String uom_plan, String uom_fact, String stage_recieve, String stage_execute, String stage_escort,
@@ -572,6 +581,18 @@ public class Works {
         return user_fullname.get();
     }
 
+    public String getHas_ind_plan() {
+        return has_ind_plan.get();
+    }
+
+    public SimpleStringProperty has_ind_planProperty() {
+        return has_ind_plan;
+    }
+
+    public void setHas_ind_plan(String has_ind_plan) {
+        this.has_ind_plan.set(has_ind_plan);
+    }
+
     public String getPlan_intensity() {
         return plan_intensity.get();
     }
@@ -591,4 +612,54 @@ public class Works {
     public SimpleStringProperty plan_intensityProperty() {
         return plan_intensity;
     }
+
+    public String getAll_time_wo_execute_intensity() {
+        return all_time_wo_execute_intensity.get();
+    }
+
+    public SimpleStringProperty all_time_wo_execute_intensityProperty() {
+        return all_time_wo_execute_intensity;
+    }
+
+    public void setAll_time_wo_execute_intensity(String all_time_wo_execute_intensity) {
+        this.all_time_wo_execute_intensity.set(all_time_wo_execute_intensity);
+    }
+
+
+    public String getAll_time_intensity() {
+        return all_time_intensity.get();
+    }
+
+    public SimpleStringProperty all_time_intensityProperty() {
+        return all_time_intensity;
+    }
+
+    public void setAll_time_intensity(String all_time_intensity) {
+        this.all_time_intensity.set(all_time_intensity);
+    }
+
+    public String getAll_time_intensity_for_period() {
+        return all_time_intensity_for_period.get();
+    }
+
+    public SimpleStringProperty all_time_intensity_for_periodProperty() {
+        return all_time_intensity_for_period;
+    }
+
+    public void setAll_time_intensity_for_period(String all_time_intensity_for_period) {
+        this.all_time_intensity_for_period.set(all_time_intensity_for_period);
+    }
+
+    public String getAll_time_wo_execute_intensity_for_period() {
+        return all_time_wo_execute_intensity_for_period.get();
+    }
+
+    public SimpleStringProperty all_time_wo_execute_intensity_for_periodProperty() {
+        return all_time_wo_execute_intensity_for_period;
+    }
+
+    public void setAll_time_wo_execute_intensity_for_period(String all_time_wo_execute_intensity_for_period) {
+        this.all_time_wo_execute_intensity_for_period.set(all_time_wo_execute_intensity_for_period);
+    }
+
 }

@@ -53,8 +53,7 @@ import java.util.stream.Collectors;
 
 import static javafx.scene.control.TableView.UNCONSTRAINED_RESIZE_POLICY;
 import static motyrev.controllers.AlertController.AlertType.*;
-import static motyrev.controllers.ContextController.role;
-import static motyrev.controllers.ContextController.who;
+import static motyrev.controllers.ContextController.*;
 import static motyrev.controllers.FxmlViewAccessController.getTranslatedValue;
 
 @Slf4j
@@ -267,7 +266,6 @@ public class MainController {
     ArrayList<Integer> holidays = new ArrayList();
     ArrayList<Integer> workdays = new ArrayList();
     private static final DecimalFormat df = new DecimalFormat("0.0");
-    public static Map<String, Integer> authorities;
     private Stage stage;
     private final TimeSheetController timeSheetController2;
     private final UserInfoRepository userInfoRepository;
@@ -602,9 +600,9 @@ public class MainController {
                 if (prevNode.equals("Мои проекты") || prevNode.equals("Сотрудники") || prevNode.equals("Мои задачи") || prevNode.equals("В работе") ||
                         prevNode.equals("Выполнено") || prevNode.equals("Проверено") || prevNode.equals("Утверждено") || prevNode.equals("В ожидании") ||
                         prevNode.equals("Заявки") || prevNode.equals("ТехАкты")) {
-                    for (String key : ContextController.authorities.keySet()) {
+                    for (String key : authorities.keySet()) {
                         if (getTranslatedValue(prevNode) != null && key.contains(getTranslatedValue(prevNode)) && key.startsWith("assign")) {
-                            int accessType = ContextController.authorities.get(key);
+                            int accessType = authorities.get(key);
                             if (accessType == 1) {
                                 editObjectLinks();
                                 break;
@@ -612,9 +610,9 @@ public class MainController {
                         }
                     }
                 } else if (prevNode.equals("Табель")) {
-                    for (String key : ContextController.authorities.keySet()) {
+                    for (String key : authorities.keySet()) {
                         if (getTranslatedValue(prevNode) != null && key.contains(getTranslatedValue(prevNode)) && key.startsWith("view")) {
-                            int accessType = ContextController.authorities.get(key);
+                            int accessType = authorities.get(key);
                             if (accessType == 1) {
                                 editObjectLinks();
                                 break;

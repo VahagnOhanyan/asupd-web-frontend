@@ -26,7 +26,7 @@ import java.util.Objects;
 @Setter
 @Entity
 @Table(name = "user_stage", schema = "public", catalog = "pm_db_alpha")
-public class UserStageEntity {
+public class UserStageEntity{
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "user_stage_id")

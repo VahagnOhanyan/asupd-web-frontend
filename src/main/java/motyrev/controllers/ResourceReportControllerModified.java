@@ -189,7 +189,7 @@ public class ResourceReportControllerModified implements Controller {
     private List<ResourceReportContractCustomer> dataSelect = new ArrayList<>();
     private List<ResourceReportProject> dataProjects = new ArrayList<>();
     private List<ResourceReportRequest> dataRequests = new ArrayList<>();
-    private List<ResourceReportActivityAbstract> dataActivity = new ArrayList<>();
+
     private List<ResourceReportApproved> dataApproved = new ArrayList<>();
     private List<ResourceReportApprovedActive> dataApprovedActive = new ArrayList<>();
 
@@ -1100,63 +1100,61 @@ public class ResourceReportControllerModified implements Controller {
     }
 
     private void generateUserReport(Workbook wb) {
-        System.out.println("fillUserResourceReportCollectionDB");
-        try {
-            userState.fillUserResourceReportCollectionDB(startDate.getValue(), endDate.getValue());
-        } catch (SQLException e) {
-            log.error(e.getMessage());
-        }
 
+        // Активность по проектам --- заголовки проектов
 
         Sheet userSheet = wb.getSheetAt(1);
-        Sheet reqSheet = wb.getSheetAt(2);
-
         Row rowHead = userSheet.getRow(1);
-        Row rowReqHead = reqSheet.getRow(1);
+
         int i = 1;
         int p = 2;
         int o = 0;
         int r = 0;
+
         // Process dataProjects header cells on rowHead.
         for (int z = 0; z < dataProjects.size(); z++) {
             String headerValue = dataProjects.get(z).getCustomerName() + " " +
                     dataProjects.get(z).getContractNumber() + " " +
                     dataProjects.get(z).getProjectName();
             setCellValueAndStyle(rowHead, z + 4, headerValue, cellStyle15);
-            o = z; // 'o' will be the index of the last processed project.
+            o = z + 4; // 'o' will be the index of the last processed project.
         }
+
+        // Set additional header cells for rowHead.
+        setCellValueAndStyle(rowHead, o + 1, "Проектная\nработа", cellStyle15);
+        setCellValueAndStyle(rowHead, o + 2, "Работы по бек-\nофису", cellStyle15);
+        setCellValueAndStyle(rowHead, o + 3, "Больничный", cellStyle15);
+        setCellValueAndStyle(rowHead, o + 4, "Обучение", cellStyle15);
+        setCellValueAndStyle(rowHead, o + 5, "Отпуск", cellStyle15);
+        setCellValueAndStyle(rowHead, o + 6, "IDLE", cellStyle15);
+        setCellValueAndStyle(rowHead, o + 7, TOTAL, cellStyle15);
+
+        // Активность по заявкам --- заголовки заявок
+
+        Sheet reqSheet = wb.getSheetAt(2);
+        Row rowReqHead = reqSheet.getRow(1);
         // Process dataRequests header cells on rowReqHead.
         for (int y = 0; y < dataRequests.size(); y++) {
             String headerValue = dataRequests.get(y).getCustomerName() + " " +
                     dataRequests.get(y).getContractNumber() + " " +
                     dataRequests.get(y).getRequestNumber();
             setCellValueAndStyle(rowReqHead, y + 4, headerValue, cellStyle15);
-            r = y; // 'r' will be the index of the last processed request.
+            r = y + 4; // 'r' will be the index of the last processed request.
         }
+        setCellValueAndStyle(rowReqHead, r + 1, TOTAL, cellStyle15);
 
-        // Set additional header cells for rowHead.
-        setCellValueAndStyle(rowHead, o + 5, "Проектная\nработа", cellStyle15);
-        setCellValueAndStyle(rowHead, o + 6, "Работы по бек-\nофису", cellStyle15);
-        setCellValueAndStyle(rowHead, o + 7, "Больничный", cellStyle15);
-        setCellValueAndStyle(rowHead, o + 8, "Обучение", cellStyle15);
-        setCellValueAndStyle(rowHead, o + 9, "Отпуск", cellStyle15);
-        setCellValueAndStyle(rowHead, o + 10, "IDLE", cellStyle15);
-        setCellValueAndStyle(rowHead, o + 11, TOTAL, cellStyle15);
-
-        // Set additional header cell for rowReqHead based on whether dataRequests is empty.
-        if (!dataRequests.isEmpty()) {
-            setCellValueAndStyle(rowReqHead, r + 5, TOTAL, cellStyle15);
-        } else {
-            setCellValueAndStyle(rowReqHead, r + 4, TOTAL, cellStyle15);
-        }
-
-
-          getDataActivity(userSheet, reqSheet, o, r, p, i);
+        getDataActivity(userSheet, reqSheet, o, r, p, i);
 
     }
 
     private void getDataActivity(Sheet userSheet, Sheet reqSheet, int o, int r, int p, int i) {
-
+        System.out.println("fillUserResourceReportCollectionDB");
+        try {
+            userState.fillUserResourceReportCollectionDB(startDate.getValue(), endDate.getValue());
+        } catch (SQLException e) {
+            log.error(e.getMessage());
+        }
+        List<ResourceReportActivityAbstract> dataActivity;
         List<ResourceReportActivityReqAbstract> dataActivityReq;
         if (isManager) {
             dataActivity = resourceReportActivityPmRepository.findDistinctByUserIdAndDailyWorkDateBetween(ContextController.who_id, startDate.getValue(), endDate.getValue());
@@ -1166,25 +1164,53 @@ public class ResourceReportControllerModified implements Controller {
             dataActivityReq = resourceReportActivityReqRepository.findDistinctByDailyWorkDateBetween(startDate.getValue(), endDate.getValue());
         }
         for (UserState userState : userState.getUserstatelist()) {
+
+            // Активность по проектам
             Row row = userSheet.createRow(p);
-            Row rowReq = reqSheet.createRow(p);
-
             for (int l = 0; l < dataProjects.size(); l++) {
-
-                for (int f = 0; f < dataActivity.size(); f++) {
-                    if (dataActivity.get(f).getUserIdNumber().equals(userState.getUser_id()) &
-                            dataActivity.get(f).getProjectId().toString().equals(dataProjects.get(l).getProjectId().toString())) {
-                        row.createCell(l + 4).setCellValue(Double.parseDouble(handleNull(dataActivity.get(f).getTotalIntensity().toString(), "0.0")));
-                        row.getCell(l + 4).setCellStyle(cellStyle16);
+                boolean found = false;
+                for (ResourceReportActivityAbstract resourceReportActivity : dataActivity) {
+                    boolean isUserMatch = resourceReportActivity.getUserIdNumber().equals(userState.getUser_id());
+                    boolean isProjectMatch = resourceReportActivity.getProjectId().equals(dataProjects.get(l).getProjectId());
+                    if (isUserMatch && isProjectMatch) {
+                        double dailyWork = Double.parseDouble(handleNull(resourceReportActivity.getTotalIntensity().toString(), "0.0"));
+                        setCellValueAndStyle(row, 1, i, cellStyle);
+                        setCellValueAndStyle(row, 2, userState.getUser_id(), cellStyle4);
+                        setCellValueAndStyle(row, 3, userState.getUser_fio(), cellStyle5);
+                        setCellValueAndStyle(row, l + 4, dailyWork, cellStyle16);
+                        found = true;
                         break;
-                    } else if (f == dataActivity.size() - 1) {
-                        row.createCell(l + 4).setCellValue("-");
-                        row.getCell(l + 4).setCellStyle(cellStyle2);
                     }
+
                 }
+                // If no matching dataActivity was found, set a default value
+                if (!found) {
+                    setCellValueAndStyle(row, l + 4, "-", cellStyle2);
+                }
+
+                // project stage sum
             }
-            // Process each request for the row 'rowReq'
+            setCellValueAndStyle(row, o + 1, Double.parseDouble(handleNull(userState.getStage_project(), "0.0")), cellStyle2);
+
+            // non project stage sum
+            setCellValueAndStyle(row, o + 2, Double.parseDouble(handleNull(userState.getStage_adm(), "0.0")), cellStyle2);
+            setCellValueAndStyle(row, o + 3, Double.parseDouble(handleNull(userState.getStage_boln(), "0.0")), cellStyle2);
+            setCellValueAndStyle(row, o + 4, Double.parseDouble(handleNull(userState.getStage_study(), "0.0")), cellStyle2);
+            setCellValueAndStyle(row, o + 5, Double.parseDouble(handleNull(userState.getStage_otpusk(), "0.0")), cellStyle2);
+            setCellValueAndStyle(row, o + 6, Double.parseDouble(handleNull(userState.getStage_idle(), "0.0")), cellStyle2);
+
+            // Calculate the total of all stages for the project row and set its cell
+            double totalStages = Double.parseDouble(handleNull(userState.getStage_project(), "0.0"))
+                    + Double.parseDouble(handleNull(userState.getStage_adm(), "0.0"))
+                    + Double.parseDouble(handleNull(userState.getStage_boln(), "0.0"))
+                    + Double.parseDouble(handleNull(userState.getStage_study(), "0.0"))
+                    + Double.parseDouble(handleNull(userState.getStage_otpusk(), "0.0"))
+                    + Double.parseDouble(handleNull(userState.getStage_idle(), "0.0"));
+            setCellValueAndStyle(row, o + 7, totalStages, cellStyle2);
+            // Активность по заявкам
+
             for (int l = 0; l < dataRequests.size(); l++) {
+                Row rowReq = reqSheet.createRow(p);
                 boolean found = false;
                 // Search through dataActivityReq for a matching user and request
                 for (ResourceReportActivityReqAbstract resourceReportActivityReq : dataActivityReq) {
@@ -1193,6 +1219,9 @@ public class ResourceReportControllerModified implements Controller {
                             dataRequests.get(l).getRequestId().toString());
                     if (isUserMatch && isRequestMatch) {
                         double dailyWork = Double.parseDouble(handleNull(resourceReportActivityReq.getTotalIntensity().toString(), "0.0"));
+                        setCellValueAndStyle(rowReq, 1, i, cellStyle);
+                        setCellValueAndStyle(rowReq, 2, userState.getUser_id(), cellStyle4);
+                        setCellValueAndStyle(rowReq, 3, userState.getUser_fio(), cellStyle5);
                         setCellValueAndStyle(rowReq, l + 4, dailyWork, cellStyle16);
                         found = true;
                         break;
@@ -1202,42 +1231,10 @@ public class ResourceReportControllerModified implements Controller {
                 if (!found) {
                     setCellValueAndStyle(rowReq, l + 4, "-", cellStyle2);
                 }
+                // request stage sum and total
+                setCellValueAndStyle(rowReq, r + 1, Double.parseDouble(handleNull(userState.getStage_request(), "0.0")), cellStyle2);
+
             }
-
-            // Set values for the 'row'
-            setCellValueAndStyle(row, 1, i, cellStyle);
-            setCellValueAndStyle(row, 2, userState.getUser_id(), cellStyle4);
-            setCellValueAndStyle(row, 3, userState.getUser_fio(), cellStyle5);
-
-            // Set values for the 'rowReq'
-            setCellValueAndStyle(rowReq, 1, i, cellStyle);
-            setCellValueAndStyle(rowReq, 2, userState.getUser_id(), cellStyle4);
-            setCellValueAndStyle(rowReq, 3, userState.getUser_fio(), cellStyle5);
-
-            // Set stage values for project/request columns
-            setCellValueAndStyle(row, o + 5, Double.parseDouble(handleNull(userState.getStage_project(), "0.0")), cellStyle2);
-            if (!dataRequests.isEmpty()) {
-                setCellValueAndStyle(rowReq, r + 5, Double.parseDouble(handleNull(userState.getStage_request(), "0.0")), cellStyle2);
-            } else {
-                setCellValueAndStyle(rowReq, r + 4, Double.parseDouble(handleNull(userState.getStage_request(), "0.0")), cellStyle2);
-            }
-
-            // Set additional stage values for the 'row'
-            setCellValueAndStyle(row, o + 6, Double.parseDouble(handleNull(userState.getStage_adm(), "0.0")), cellStyle2);
-            setCellValueAndStyle(row, o + 7, Double.parseDouble(handleNull(userState.getStage_boln(), "0.0")), cellStyle2);
-            setCellValueAndStyle(row, o + 8, Double.parseDouble(handleNull(userState.getStage_study(), "0.0")), cellStyle2);
-            setCellValueAndStyle(row, o + 9, Double.parseDouble(handleNull(userState.getStage_otpusk(), "0.0")), cellStyle2);
-            setCellValueAndStyle(row, o + 10, Double.parseDouble(handleNull(userState.getStage_idle(), "0.0")), cellStyle2);
-
-            // Calculate the total of all stages for the project row and set its cell
-            double totalStages = Double.parseDouble(handleNull(userState.getStage_project(), "0.0"))
-                    + Double.parseDouble(handleNull(userState.getStage_adm(), "0.0"))
-                    + Double.parseDouble(handleNull(userState.getStage_boln(), "0.0"))
-                    + Double.parseDouble(handleNull(userState.getStage_study(), "0.0"))
-                    + Double.parseDouble(handleNull(userState.getStage_otpusk(), "0.0"))
-                    + Double.parseDouble(handleNull(userState.getStage_idle(), "0.0"));
-            setCellValueAndStyle(row, o + 11, totalStages, cellStyle2);
-
 
             p++;
 
@@ -2166,7 +2163,6 @@ public class ResourceReportControllerModified implements Controller {
     private void formClear() {
         dataProjects.clear();
         dataSelect.clear();
-        dataActivity.clear();
         dataApproved.clear();
         btnGenerate.setDisable(true);
         reportSwitch.setSelected(true);

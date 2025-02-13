@@ -80,7 +80,6 @@ public class CollectionUserState implements UserStateInterface, Serializable {
         if (isSuperUser || isAdmin || isAUP) {
             collection = collectionUserStateUsersSuperRepository.findDistinctByDailyWorkDateBetween(start, end).stream().distinct().collect(Collectors.toList());
         } else if (isManager) {
-            System.out.println("findDistinctByPmUserIdAndDailyWorkDateBetween");
             collection = collectionUserStateUsersPmRepository.findDistinctByPmUserIdAndDailyWorkDateBetween(ContextController.who_id, start, end).stream().distinct().sorted(Comparator.comparing(CollectionUserStateUsers::getUserFullname)).collect(Collectors.toList());
         } else if (isDepartmentHead || isLeadSpecialist) {
             collection = collectionUserStateUsersLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUsUserIdAndDailyWorkDateBetween(ContextController.who_id, start, end, ContextController.who_id, start, end).stream().distinct().collect(Collectors.toList());

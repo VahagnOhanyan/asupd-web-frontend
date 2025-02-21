@@ -1,14 +1,15 @@
 package motyrev.code.custom;
 
 import javafx.collections.FXCollections;
-import javafx.event.Event;
 import javafx.scene.control.*;
 import motyrev.controllers.DialogController;
-import motyrev.controllers.TableColumnController;
 import motyrev.domain.*;
+import motyrev.domain.view.TimesheetTaskViewEntity;
+import motyrev.domain.view.ViewTimesheetTaskIntensityEntity;
 import motyrev.objects.TimeSheet;
 import motyrev.repo.*;
-import org.w3c.dom.ls.LSOutput;
+import motyrev.repo.view.TimesheetTaskViewRepository;
+import motyrev.repo.view.ViewTimesheetTaskIntensityRepository;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -31,7 +32,7 @@ public class TableComboBoxCell extends TableCell<String, String> {
     private int index;
 
 
-    public TableComboBoxCell(TableView tableView, TableColumn c, Button editTimeSheet, String prevNode, TaskRepository taskRepository, TimesheetTaskViewRepository timesheetTaskViewRepository, ViewTimesheetTaskIntensityRepository viewTimesheetTaskIntensityRepository, DialogController dialogController, StageTypeRepository stageTypeRepository, StageRepository stageRepository,String user, String dailyStart, String dailyEnd) {
+    public TableComboBoxCell(TableView tableView, TableColumn c, Button editTimeSheet, String prevNode, TaskRepository taskRepository, TimesheetTaskViewRepository timesheetTaskViewRepository, ViewTimesheetTaskIntensityRepository viewTimesheetTaskIntensityRepository, DialogController dialogController, StageTypeRepository stageTypeRepository, StageRepository stageRepository, String user, String dailyStart, String dailyEnd) {
         this.timesheetTaskViewRepository = timesheetTaskViewRepository;
         this.viewTimesheetTaskIntensityRepository = viewTimesheetTaskIntensityRepository;
         this.taskRepository = taskRepository;
@@ -70,27 +71,31 @@ public class TableComboBoxCell extends TableCell<String, String> {
         comboBox.setOnAction(event -> {
             System.out.println(((TimeSheet) tableView.getItems().get(index)).getWork_stage());
             String stage = ((TimeSheet) tableView.getItems().get(index)).getWork_stage();
-            int stageType = stageTypeRepository.findByStageTypeName(stage).getStageTypeId();
-            if (comboBox.getSelectionModel().getSelectedItem() != null) {
-                System.out.println("set on action");
-                Optional<TaskEntity> taskPrevious = taskRepository.findByTaskNumber(getItem());
-                Optional<TaskEntity> task = taskRepository.findByTaskNumber(comboBox.getValue());
-                if (task.isPresent() && taskPrevious.isPresent()) {
-                    setDialogStage("", "", "Вы действительно хотите заменить задачу?", DialogController.DialogType.QUESTION);
-                    if (DialogController.result.equals("confirm")) {
-                        LocalDate ds = LocalDate.parse(dailyStart);
-                        LocalDate de = LocalDate.parse(dailyEnd);
-                        List<Integer> stageList = viewTimesheetTaskIntensityRepository.findByUserIdNumberIgnoreCaseAndTaskNumberIgnoreCaseAndDailyWorkDateBetween(user, taskPrevious.get().getTaskNumber(), ds, de).stream().filter(v -> v.getStageTypeId() == stageType).map(ViewTimesheetTaskIntensityEntity::getStageId).collect(Collectors.toList());
-                        for (int i : stageList) {
-                             Optional<StageEntity> stageEntityOpt = stageRepository.findById(i);
-                             if (stageEntityOpt.isPresent()) {
-                                 System.out.println("exists");
-                                 stageRepository.updateTaskIdByStageId(task.get(), stageEntityOpt.get().getStageId());
-                             }
+            Optional<StageTypeEntity> byStageTypeName = stageTypeRepository.findByStageTypeName(stage);
 
+            if (byStageTypeName.isPresent()) {
+               int stageType = byStageTypeName.get().getStageTypeId();
+                if (comboBox.getSelectionModel().getSelectedItem() != null) {
+                    System.out.println("set on action");
+                    Optional<TaskEntity> taskPrevious = taskRepository.findByTaskNumber(getItem());
+                    Optional<TaskEntity> task = taskRepository.findByTaskNumber(comboBox.getValue());
+                    if (task.isPresent() && taskPrevious.isPresent()) {
+                        setDialogStage("", "", "Вы действительно хотите заменить задачу?", DialogController.DialogType.QUESTION);
+                        if (DialogController.result.equals("confirm")) {
+                            LocalDate ds = LocalDate.parse(dailyStart);
+                            LocalDate de = LocalDate.parse(dailyEnd);
+                            List<Integer> stageList = viewTimesheetTaskIntensityRepository.findByUserIdNumberIgnoreCaseAndTaskNumberIgnoreCaseAndDailyWorkDateBetween(user, taskPrevious.get().getTaskNumber(), ds, de).stream().filter(v -> v.getStageTypeId() == stageType).map(ViewTimesheetTaskIntensityEntity::getStageId).collect(Collectors.toList());
+                            for (int i : stageList) {
+                                Optional<StageEntity> stageEntityOpt = stageRepository.findById(i);
+                                if (stageEntityOpt.isPresent()) {
+                                    System.out.println("exists");
+                                    stageRepository.updateTaskIdByStageId(task.get(), stageEntityOpt.get().getStageId());
+                                }
+
+                            }
+                        } else {
+                            cancelEdit();
                         }
-                    } else {
-                        cancelEdit();
                     }
                 }
             }

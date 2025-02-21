@@ -1,44 +1,48 @@
 package motyrev.controllers;
 
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
+import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
 import javafx.scene.control.*;
 import javafx.scene.layout.AnchorPane;
-import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import motyrev.code.DBconnection;
+import motyrev.code.dto.time_sheet_report.CrossTabTimeSheetNonProjectExportDto;
+import motyrev.code.dto.time_sheet_report.CrossTabTimeSheetProjectExportDto;
+import motyrev.code.dto.time_sheet_report.TimeSheetExportFullInfoDto;
 import motyrev.domain.*;
-import motyrev.interfaces.impls.CollectionUserState;
-import motyrev.interfaces.impls.CollectionWorksBook;
+import motyrev.domain.view.IntensityRatio;
 import motyrev.repo.*;
+import motyrev.repo.view.CrossTabTimeSheetNonProjectExportRepository;
+import motyrev.repo.view.CrossTabTimeSheetProjectExportRepository;
+import motyrev.repo.view.IntensityRatioRepository;
+import motyrev.repo.view.TimeSheetExportFullInfoRepository;
 import net.rgielen.fxweaver.core.FxmlView;
-import org.apache.poi.hpsf.Decimal;
 import org.apache.poi.hssf.usermodel.HSSFCellStyle;
+import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.*;
 import org.springframework.stereotype.Component;
 
-import java.awt.*;
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.IOException;
 import java.io.InputStream;
-import java.sql.SQLException;
-import java.text.DecimalFormat;
+import java.lang.reflect.InvocationTargetException;
+import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.Month;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
+
+import static motyrev.controllers.CommonController.openFile;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -49,13 +53,16 @@ public class TimeSheetReportController implements Controller {
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
     private final TaskPlanRepository taskPlanRepository;
-    private final StageRepository stageRepository;
-    private final StageDailyRepository stageDailyRepository;
-    private final DailyWorkRepository dailyWorkRepository;
+    private final CrossTabTimeSheetProjectExportRepository crossTabTimeSheetProjectExportRepository;
+    private final CrossTabTimeSheetNonProjectExportRepository crossTabTimeSheetNonProjectExportRepository;
+    private final TimeSheetExportFullInfoRepository timeSheetExportFullInfoRepository;
+    private final IntensityRatioRepository intensityRatioRepository;
+    @FXML
+    public ProgressBar genProgress;
     @FXML
     private ComboBox<String> yearBox;
     @FXML
-    private ComboBox<String> halfyearBox;
+    private ComboBox<String> halfYearBox;
     @FXML
     private ComboBox<String> quarterBox;
     @FXML
@@ -63,11 +70,7 @@ public class TimeSheetReportController implements Controller {
     @FXML
     private Button btnGenerate;
     @FXML
-    private ComboBox periodBox;
-    @FXML
     private RadioButton reportSwitch;
-    /*@FXML
-    private RadioButton reportSwitchForPeriod;*/
     @FXML
     private RadioButton reportSwitchForQuarter;
     @FXML
@@ -76,41 +79,17 @@ public class TimeSheetReportController implements Controller {
     private RadioButton reportSwitchForYear;
     @FXML
     private RadioButton reportSwitchForHalfYear;
-    /* @FXML
-     private ToggleSwitch approveSwitch;*/
     @FXML
     private DatePicker startDate;
     @FXML
     private DatePicker endDate;
-
-    private String period = null;
-    private String contractNumber;
-    private String customer;
-    private String notApproved = "";
-
-    private static final String SUPER_USER = "Super_user";
-    private static final String ADMIN = "Admin";
-    private static final String DEPARTMENT_HEAD = "Начальник отдела";
-    private static final String LEAD_SPECIALIST = "Ведущий специалист";
-
-    private static final String DATA_ERROR = "Ошибка data";
-    private static final String TOTAL = "Итого";
-
-    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
-    SimpleDateFormat sdf2 = new SimpleDateFormat("yyyy-MM");
-    SimpleDateFormat sdf3 = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss");
+    @FXML
+    private Label txtLabel;
 
     private final AlertController alertController;
-    private final DialogController dialogController;
-
     private final TimeSheetController timeSheetController;
+    private HSSFCellStyle cellStyle2, cellStyle3, cellStyle5;
 
-    private ObservableList<ObservableList> dataSelect = FXCollections.observableArrayList();
-    private ObservableList<ObservableList> dataProjects = FXCollections.observableArrayList();
-    private ObservableList<ObservableList> dataRequests = FXCollections.observableArrayList();
-    private ObservableList<ObservableList> dataActivity = FXCollections.observableArrayList();
-    private ObservableList<ObservableList> dataActivityReq = FXCollections.observableArrayList();
-    private ObservableList<ObservableList> dataApproved = FXCollections.observableArrayList();
 
     LocalDate firstQuarterStart = LocalDate.of(LocalDate.now().getYear(), Month.of(1), 1);
     LocalDate firstQuarterEnd = LocalDate.of(LocalDate.now().getYear(), Month.of(3), 31);
@@ -120,252 +99,570 @@ public class TimeSheetReportController implements Controller {
     LocalDate thirdQuarterEnd = LocalDate.of(LocalDate.now().getYear(), Month.of(9), 30);
     LocalDate fourthQuarterStart = LocalDate.of(LocalDate.now().getYear(), Month.of(10), 1);
     LocalDate fourthQuarterEnd = LocalDate.of(LocalDate.now().getYear(), Month.of(12), 31);
-    Calendar myCalForDiff = new GregorianCalendar();
     String[] months = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
-    FileOutputStream fileOut = null;
     String path = System.getProperty("user.home") + File.separator + "Documents" + File.separator;
-    private final DBconnection dBconnection;
     private String user;
-    GregorianCalendar startDateCalendar = new GregorianCalendar();
-    GregorianCalendar endDateCalendar = new GregorianCalendar();
-    GregorianCalendar date = new GregorianCalendar();
-    ObservableList<ObservableList> data = FXCollections.observableArrayList();
-    @FXML
-    public ProgressBar genProgress;
-
-    private final CollectionWorksBook worksBook;
-    private final CollectionUserState userState;
-
     private static final String pattern = "yyyy-MM-dd";
+    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM");
+    SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd_HHmmss");
     private Stage stage;
     @FXML
     public AnchorPane anchorPane;
-    private String filePath = "";
-    private String fileName = "";
-    ArrayList<java.sql.Date> dailyWork = new ArrayList<>();
     private final YearsRangeRepository yearsRangeRepository;
-    private int startYear = 2018;
-    private int curYear = LocalDate.now().getYear();
-    private HSSFCellStyle cellStyle2;
-    private boolean applicable = false;
-    private int sum_intensity;
+    private int lastAvailableYear = LocalDate.now().getYear();
+    LocalDate monthStart = LocalDate.now();
+    LocalDate monthEnd = LocalDate.now();
+
+    public void exportToExcel() {
+        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
+        long monthsBetween = ChronoUnit.MONTHS.between(startDate.getValue(), endDate.getValue());
+        final String resourcePath = "/templates/timeSheetReport.xls";
+        txtLabel.setText("Ожидайте!");
+        Task<Integer> taskResourceCalculate = new Task<Integer>() {
+            @Override
+            protected Integer call() throws Exception {
+                double counter = 0;
+                // Use try-with-resources to manage InputStream and Workbook cleanup
+                try (InputStream inp = Objects.requireNonNull(getClass().getResourceAsStream(resourcePath)); Workbook wb = WorkbookFactory.create(inp)) {
+                    initializeCellStyles(wb);
+                    // Initialize cell style
+                    cellStyle2 = (HSSFCellStyle) wb.createCellStyle();
+                    cellStyle2.setDataFormat(wb.createDataFormat().getFormat("0.00"));
+                    cellStyle2.setAlignment(HorizontalAlignment.CENTER);
+                    cellStyle2.setBorderBottom(BorderStyle.THIN);
+                    cellStyle2.setBorderTop(BorderStyle.THIN);
+                    cellStyle2.setBorderLeft(BorderStyle.THIN);
+                    cellStyle2.setBorderRight(BorderStyle.THIN);
+
+                    LocalDate start = startDate.getValue();
+                    LocalDate end = endDate.getValue();
+                    int sheetNum = 0;
+                    Sheet sheet;
+                    while (start.isBefore(end)) {
+                        counter = getCounter(counter, monthsBetween);
+                        String sheetName = months[start.getMonthValue() - 1] + " " + start.getYear();
+                        if (sheetNum == 0) {
+                            // Use the existing first sheet
+                            wb.setSheetName(0, sheetName);
+                            sheet = wb.getSheetAt(0);
+                        } else {
+                            // Clone the first sheet for subsequent months
+                            Sheet sheetCloned = wb.cloneSheet(0);
+                            int sheetClonedIndex = wb.getSheetIndex(sheetCloned);
+                            wb.setSheetName(sheetClonedIndex, sheetName);
+                            wb.setSheetOrder(sheetName, sheetNum);
+                            sheet = sheetCloned;
+                            // Clean up extra rows (adjust indices as needed)
+                            int lastRow = sheet.getLastRowNum();
+                            sheet.removeRow(sheet.getRow(2));
+                            for (int i = 4; i <= lastRow; i++) {
+                                sheet.removeRow(sheet.getRow(i));
+                            }
+                        }
+                        System.out.println("monthStart: " + monthStart);
+                        System.out.println("monthEnd: " + monthEnd);
+                        YearMonth yearMonth = YearMonth.from(start);
+                        monthStart = yearMonth.atDay(1);
+                        monthEnd = yearMonth.atEndOfMonth();
+                        sheetNum++;
+                        fillReportSheet(sheet, sheetName);
+                        start = start.plusMonths(1);
+
+                    }
+
+                    // Add total summary sheet (assuming sheet at index sheetNum exists/was created)
+                    fillTotal(wb.getSheetAt(sheetNum));
+
+                    // Build the file name (extracting the username and date range)
+                    String userName = user.substring(6, user.indexOf(",", 6));
+                    String dateRange = startDate.getValue().format(formatter).equals(endDate.getValue().format(formatter)) ? startDate.getValue().format(formatter) : startDate.getValue().format(formatter) + " - " + endDate.getValue().format(formatter);
+
+                    // Get the current timestamp in the format "yyyyMMdd_HHmmss"
+                    String timestamp = sdf.format(new Date());
+                    String fileName = String.format("Табель_%s_за_%s_%s.xls", userName, dateRange, timestamp).replaceAll(" ", "_");
+                    String filePath = path + fileName;
+
+                    // Write the workbook to file using try-with-resources
+                    try (FileOutputStream fileOut = new FileOutputStream(filePath)) {
+                        wb.write(fileOut);
+                    }
+                    Platform.runLater(() -> {
+                        alertController.show(null, null, "Отчёт сохранён в каталоге 'Документы'", AlertController.AlertType.INFO, null);
+                        openFile(filePath);
+                        txtLabel.setText("");
+                        formClear();
+                    });
+
+                }
+
+                //counter = getCounter(counter, monthsBetween);
+                return 0;
+            }
+
+            private double getCounter(double counter, double size) throws InterruptedException {
+                counter++;
+                updateProgress(counter, size);
+                Thread.sleep(20);
+                return counter;
+            }
+
+        };
+        genProgress.progressProperty().bind(taskResourceCalculate.progressProperty());
+        new Thread(taskResourceCalculate).start();
+    }
+
+
+    private void fillReportSheet(Sheet sheet, String period) throws RuntimeException {
+        // Set header rows
+        String userName = user.substring(6, user.indexOf(",", 6));
+        Row headerRow = sheet.createRow(1);
+        headerRow.createCell(1).setCellValue(userName);
+
+        headerRow = sheet.createRow(2);
+        headerRow.createCell(1).setCellValue(period);
+        String userId = user.substring(0, user.indexOf(","));
+
+        System.out.println(monthStart + ": " + monthEnd);
+        List<CrossTabTimeSheetProjectExportDto> dataProject = crossTabTimeSheetProjectExportRepository.findByUserIdNumberAndDailyWorkDateBetween(userId, monthStart, monthEnd);
+        List<CrossTabTimeSheetNonProjectExportDto> dataNonProject = crossTabTimeSheetNonProjectExportRepository.findByUserIdNumberAndDailyWorkDateBetween(userId, monthStart, monthEnd);
+       /* Map<CrossTabTimeSheetProjectExportDto, CrossTabTimeSheetProjectExportDto> dataProjectMap = new HashMap<>();
+        for (CrossTabTimeSheetProjectExportDto crossTabTimeSheetProjectExport : dataProject) {
+            dataProjectMap.computeIfPresent(crossTabTimeSheetProjectExport, (key, oldValue) -> {
+                for (int j = 1; j <= 31; j++) {
+                    try {
+                        BigDecimal value = (BigDecimal) crossTabTimeSheetProjectExport.getClass().getMethod("getDay" + j).invoke(crossTabTimeSheetProjectExport);
+                        double val = (value != null) ? value.doubleValue() : 0.0;
+                        if (val != 0.0) {
+                            oldValue.getClass().getMethod("setDay" + j, BigDecimal.class).invoke(oldValue, new BigDecimal(val));
+                        }
+
+                    } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+                return oldValue;
+            });
+            dataProjectMap.putIfAbsent(crossTabTimeSheetProjectExport, crossTabTimeSheetProjectExport);
+        }
+        int i = 1;
+        for (Map.Entry<CrossTabTimeSheetProjectExportDto, CrossTabTimeSheetProjectExportDto> e : dataProjectMap.entrySet()) {
+            Row row = sheet.createRow(3 + i);
+            row.createCell(0).setCellValue(i++);
+            setCellValueAndStyle(row, 1, e.getValue().getTaskNumber(), cellStyle5);
+            setCellValueAndStyle(row, 2, e.getValue().getStageTypeName(), cellStyle5);
+            for (int j = 1; j <= 31; j++) {
+                try {
+                    BigDecimal value = (BigDecimal) e.getValue().getClass().getMethod("getDay" + j).invoke(e.getValue());
+                    double val = (value != null) ? value.doubleValue() : 0.0;
+                    setCellValueAndStyle(row, 2 + j, val, cellStyle2);
+                } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException re) {
+                    throw new RuntimeException(re);
+                }
+            }
+            setCellValueAndStyle(row, row.getLastCellNum(), e.getValue().sumAllDays(), cellStyle2);
+
+        }
+        Map<CrossTabTimeSheetNonProjectExportDto, CrossTabTimeSheetNonProjectExportDto> dataNonProjectMap = new HashMap<>();
+        for (CrossTabTimeSheetNonProjectExportDto crossTabTimeSheetNonProjectExportDto : dataNonProject) {
+            dataNonProjectMap.computeIfPresent(crossTabTimeSheetNonProjectExportDto, (key, oldValue) -> {
+                for (int j = 1; j <= 31; j++) {
+                    try {
+                        BigDecimal value = (BigDecimal) crossTabTimeSheetNonProjectExportDto.getClass().getMethod("getDay" + j).invoke(crossTabTimeSheetNonProjectExportDto);
+                        double val = (value != null) ? value.doubleValue() : 0.0;
+                        if (val != 0.0) {
+                            oldValue.getClass().getMethod("setDay" + j, BigDecimal.class).invoke(oldValue, new BigDecimal(val));
+                        }
+
+                    } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException re) {
+                        throw new RuntimeException(re);
+                    }
+                }
+                return oldValue;
+            });
+            dataNonProjectMap.putIfAbsent(crossTabTimeSheetNonProjectExportDto, crossTabTimeSheetNonProjectExportDto);
+        }
+
+        for (Map.Entry<CrossTabTimeSheetProjectExportDto, CrossTabTimeSheetProjectExportDto> e : dataProjectMap.entrySet()) {
+            Row row = sheet.createRow(sheet.getLastRowNum() + 1);
+            row.createCell(0).setCellValue(i++);
+            setCellValueAndStyle(row, 1, e.getValue().getTaskNumber(), cellStyle5);
+            setCellValueAndStyle(row, 2, e.getValue().getStageTypeName(), cellStyle5);
+            for (int j = 1; j <= 31; j++) {
+                try {
+                    BigDecimal value = (BigDecimal) e.getValue().getClass().getMethod("getDay" + j).invoke(e.getValue());
+                    double val = (value != null) ? value.doubleValue() : 0.0;
+                    setCellValueAndStyle(row, 2 + j, val, cellStyle2);
+                } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException re) {
+                    throw new RuntimeException(re);
+                }
+            }
+            setCellValueAndStyle(row, row.getLastCellNum(), e.getValue().sumAllDays(), cellStyle2);
+
+        }
+*/
+        int i = 1;
+        double total = 0.0;
+        Row row = null;
+        Set<String> taskAndStage = new TreeSet<>();
+        for (CrossTabTimeSheetProjectExportDto crossTabTimeSheetProjectExport : dataProject) {
+            if (!taskAndStage.contains(crossTabTimeSheetProjectExport.getTaskNumber() + ":" + crossTabTimeSheetProjectExport.getStageTypeName())) {
+                if (row != null) {
+                    setCellValueAndStyle(row, row.getLastCellNum(), total, cellStyle2);
+                }
+                row = sheet.createRow(3 + i);
+                row.createCell(0).setCellValue(i++);
+                setCellValueAndStyle(row, 1, crossTabTimeSheetProjectExport.getTaskNumber(), cellStyle5);
+                setCellValueAndStyle(row, 2, crossTabTimeSheetProjectExport.getStageTypeName(), cellStyle5);
+                taskAndStage.add(crossTabTimeSheetProjectExport.getTaskNumber() + ":" + crossTabTimeSheetProjectExport.getStageTypeName());
+                total = 0.0;
+            }
+
+            for (int j = 1; j <= 31; j++) {
+                try {
+                    BigDecimal value = (BigDecimal) crossTabTimeSheetProjectExport.getClass().getMethod("getDay" + j).invoke(crossTabTimeSheetProjectExport);
+                    double val = (value != null) ? value.doubleValue() : 0.0;
+                    total += val;
+                    if (val != 0.0) {
+                        setCellValueAndStyle(row, 2 + j, value, cellStyle2);
+                    } else {
+                        if (row.getCell(2 + j) == null) {
+                            setCellValueAndStyle(row, 2 + j, 0.0, cellStyle2);
+                        }
+                    }
+                } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+
+
+        }
+        if (row != null) {
+            setCellValueAndStyle(row, row.getLastCellNum(), total, cellStyle2);
+        }
+        taskAndStage.clear();
+        row = null;
+        Set<String> type = new TreeSet<>();
+        for (CrossTabTimeSheetNonProjectExportDto crossTabTimeSheetNonProjectExport : dataNonProject) {
+            if (!type.contains(crossTabTimeSheetNonProjectExport.getStageTypeName())) {
+                if (row != null) {
+                    setCellValueAndStyle(row, row.getLastCellNum(), total, cellStyle2);
+                }
+                row = sheet.createRow(sheet.getLastRowNum() + 1);
+                row.createCell(0).setCellValue(i++);
+                setCellValueAndStyle(row, 1, crossTabTimeSheetNonProjectExport.getUserTask(), cellStyle5);
+                setCellValueAndStyle(row, 2, crossTabTimeSheetNonProjectExport.getStageTypeName(), cellStyle5);
+                type.add(crossTabTimeSheetNonProjectExport.getStageTypeName());
+                total = 0.0;
+            }
+            for (int j = 1; j <= 31; j++) {
+                try {
+                    BigDecimal value = (BigDecimal) crossTabTimeSheetNonProjectExport.getClass().getMethod("getDay" + j).invoke(crossTabTimeSheetNonProjectExport);
+                    double val = (value != null) ? value.doubleValue() : 0.0;
+                    total += val;
+                    if (val != 0.0) {
+                        setCellValueAndStyle(row, 2 + j, value, cellStyle2);
+                    } else {
+                        if (row.getCell(2 + j) == null) {
+                            setCellValueAndStyle(row, 2 + j, 0.0, cellStyle2);
+                        }
+                    }
+                } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        }
+        if (row != null) {
+            setCellValueAndStyle(row, row.getLastCellNum(), total, cellStyle2);
+        }
+        type.clear();
+
+    }
+
+    /*    private <T> double fillRowWithValues(Row row, T record, CellStyle cellStyle2) {
+            double total = 0.0;
+            for (int j = 1; j <= 31; j++) {
+                try {
+                    BigDecimal value = (BigDecimal) record.getClass().getMethod("getDay" + j).invoke(record);
+                    double val = (value != null) ? value.doubleValue() : 0.0;
+                    total += val;
+                    if (val != 0.0) {
+                        setCellValueAndStyle(row, 2 + j, value, cellStyle2);
+                    } else {
+                        if (row.getCell(2 + j) == null) {
+                            setCellValueAndStyle(row, 2 + j, 0.0, cellStyle2);
+                        }
+                    }
+                } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
+                    throw new RuntimeException("Error processing day values", e);
+                }
+            }
+            return total;
+        }*/
+    private void fillTotal(Sheet sheet) {
+        System.out.println("fillTotal");
+        Row headerRow = sheet.createRow(1);
+        headerRow.createCell(1).setCellValue(user.substring(6, user.indexOf(",", 6)));
+
+        headerRow = sheet.createRow(2);
+        headerRow.createCell(1).setCellValue(startDate.getValue().format(formatter).equals(endDate.getValue().format(formatter)) ? endDate.getValue().format(formatter) : startDate.getValue().format(formatter) + " - " + endDate.getValue().format(formatter));
+
+        String userId = user.substring(0, user.indexOf(","));
+        Map<TimeSheetExportFullInfoDto, Double> groupedDataTotal = new TreeMap<>();
+        List<TimeSheetExportFullInfoDto> dataTotal = timeSheetExportFullInfoRepository.findByUserIdNumberAndDailyWorkDateBetween(userId, startDate.getValue(), endDate.getValue());
+        for (TimeSheetExportFullInfoDto timeSheetExportFullInfoDto : dataTotal) {
+            groupedDataTotal.computeIfPresent(timeSheetExportFullInfoDto, (key, oldValue) -> oldValue + timeSheetExportFullInfoDto.getTotalIntensity().doubleValue());
+            groupedDataTotal.putIfAbsent(timeSheetExportFullInfoDto, timeSheetExportFullInfoDto.getTotalIntensity().doubleValue());
+        }
+
+
+        System.out.println(groupedDataTotal);
+        int i = 1;
+        for (Map.Entry<TimeSheetExportFullInfoDto, Double> e : groupedDataTotal.entrySet()) {
+
+            Row row = sheet.createRow(3 + i);
+            row.createCell(0).setCellValue(i++);
+            setCellValueAndStyle(row, 1, e.getKey().getRequestNumber(), cellStyle5);
+
+            String taskNumber = e.getKey().getTaskNumber();
+            setCellValueAndStyle(row, 2, taskNumber, cellStyle5);
+
+            double planOut = getPlannedIntensity(taskNumber);
+            //  boolean applicable = isTaskApplicable(taskNumber);
+            boolean applicable = isTaskInApplicableStatus(e.getKey().getStatusName());
+            double sum_intensity = e.getValue();
+            if (applicable && planOut > 0 && sum_intensity > 0) {
+                setCellValueAndStyle(row, 3, planOut / sum_intensity, cellStyle2);
+            } else {
+                setCellValueAndStyle(row, 3, "-", cellStyle3);
+            }
+            if (applicable) {
+                setCellValueAndStyle(row, 4, fetchEffectivity(taskNumber), cellStyle2);
+            } else {
+                setCellValueAndStyle(row, 4, "-", cellStyle3);
+            }
+
+            setCellValueAndStyle(row, 5, sum_intensity, cellStyle2);
+            setCellValueAndStyle(row, 6, e.getKey().getStatusName(), cellStyle5);
+            setCellValueAndStyle(row, 7, e.getKey().getFullInfo(), cellStyle5);
+        }
+
+    }
+
+    private double getPlannedIntensity(String taskNumber) {
+        return taskRepository.findByTaskNumber(taskNumber).filter(task -> Boolean.TRUE.equals(task.getHasIndPlan())).flatMap(task -> userRepository.findByUserIdNumber(user.substring(0, user.indexOf(","))).flatMap(user -> taskPlanRepository.findByTaskIdAndUserId(task, user))).map(TaskPlanEntity::getPlanIntensityOut).orElse(0.0);
+    }
+
+    private boolean isTaskInApplicableStatus(String status) {
+        return status.equalsIgnoreCase("утверждено");
+    }
+
+    private double fetchEffectivity(String taskNumber) {
+        System.out.println("fetchEffectivity");
+        Optional<IntensityRatio> ratio = intensityRatioRepository.findByTaskNumber(taskNumber);
+        return ratio.map(intensityRatio -> intensityRatio.getIntensityRatio().doubleValue()).orElse(0.0);
+    }
+
+
+    private void formClear() {
+        btnGenerate.setDisable(true);
+        reportSwitch.setSelected(true);
+        startDate.setVisible(true);
+        startDate.setDisable(true);
+        startDate.setValue(null);
+        endDate.setValue(null);
+        txtLabel.setText("");
+    }
+
+    public void actionClose(ActionEvent actionEvent) {
+        Node source = (Node) actionEvent.getSource();
+        Stage stage = (Stage) source.getScene().getWindow();
+        stage.hide();
+        formClear();
+    }
 
     @FXML
     private void initialize() {
+        setupStage();
+        initializeYearData();
+        initializeQuarterDates();
+        setupComboBoxes();
+        setupReportSwitchListeners();
+        setupDateListeners();
+        setupConverters();
+    }
+
+    private void setupStage() {
         stage = new Stage();
         stage.setScene(new Scene(anchorPane));
         stage.setMinHeight(100);
         stage.setMinWidth(200);
         stage.setResizable(false);
         stage.initModality(Modality.WINDOW_MODAL);
-
-        List<YearsRangeEntity> yearsRange = yearsRangeRepository.findAll();
-        curYear = Integer.parseInt(yearsRange.get(0).getYear());
-        startYear = Integer.parseInt(yearsRange.get(0).getStartYear());
-        for (int i = startYear; i <= curYear; i++) {
-            yearBox.getItems().add(String.valueOf(i));
-        }
-        firstQuarterStart = firstQuarterStart.withYear(curYear);
-        firstQuarterEnd = firstQuarterEnd.withYear(curYear);
-        secondQuarterStart = secondQuarterStart.withYear(curYear);
-        secondQuarterEnd = secondQuarterEnd.withYear(curYear);
-        thirdQuarterStart = thirdQuarterStart.withYear(curYear);
-        thirdQuarterEnd = thirdQuarterEnd.withYear(curYear);
-        fourthQuarterStart = fourthQuarterStart.withYear(curYear);
-        fourthQuarterEnd = fourthQuarterEnd.withYear(curYear);
-        halfyearBox.getItems().addAll("I", "II");
-        quarterBox.getItems().addAll("I", "II", "III", "IV");
-        String[] months = {"Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"};
-        monthBox.getItems().addAll(months);
-        reportSwitch.setSelected(true);
-
-        reportSwitch.selectedProperty().addListener(observable -> {
-            if (reportSwitch.isSelected()) {
-                startDate.setVisible(true);
-                startDate.setDisable(true);
-                monthBox.setVisible(false);
-                quarterBox.setVisible(false);
-                halfyearBox.setVisible(false);
-                yearBox.setVisible(false);
-                endDate.setVisible(true);
-                startDate.setValue(LocalDate.of(2018, 1, 1));
-                endDate.setValue(LocalDate.now().withYear(curYear));
-            }
-        });
-
-     /*   reportSwitchForPeriod.selectedProperty().addListener(observable -> {
-            if (reportSwitchForPeriod.isSelected()) {
-                monthBox.setVisible(false);
-                quarterBox.setVisible(false);
-                halfyearBox.setVisible(false);
-                yearBox.setVisible(false);
-                startDate.setVisible(true);
-                startDate.setDisable(false);
-                endDate.setVisible(true);
-                endDate.setPromptText("по");
-                startDate.setValue(LocalDate.now().withYear(curYear));
-                endDate.setValue(LocalDate.now().withYear(curYear));
-            }
-        });*/
-
-        reportSwitchForYear.selectedProperty().addListener(observable -> {
-            if (reportSwitchForYear.isSelected()) {
-                startDate.setVisible(true);
-                startDate.setDisable(true);
-                endDate.setVisible(false);
-                monthBox.setVisible(false);
-                quarterBox.setVisible(false);
-                halfyearBox.setVisible(false);
-                startDate.setValue(LocalDate.of(LocalDate.now().withYear(curYear).getYear(), Month.of(1), 1));
-                yearBox.setVisible(true);
-                yearBox.setLayoutX(182.0);
-                yearBox.setValue(String.valueOf(LocalDate.now().withYear(curYear).getYear()));
-                endDate.setValue(LocalDate.now().withYear(curYear));
-            }
-        });
-        reportSwitchForHalfYear.selectedProperty().addListener(observable -> {
-            if (reportSwitchForHalfYear.isSelected()) {
-                startDate.setVisible(false);
-                endDate.setVisible(false);
-                monthBox.setVisible(false);
-                quarterBox.setVisible(false);
-                halfyearBox.setVisible(true);
-                if (LocalDate.now().withYear(curYear).isBefore(LocalDate.of(LocalDate.now().withYear(curYear).getYear(), Month.of(6), 30))) {
-                    halfyearBox.setValue("I");
-                    startDate.setValue(LocalDate.of(LocalDate.now().withYear(curYear).getYear(), Month.of(1), 1));
-                } else {
-                    halfyearBox.setValue("II");
-                    startDate.setValue(LocalDate.of(LocalDate.now().withYear(curYear).getYear(), Month.of(7), 1));
-                }
-                yearBox.setVisible(true);
-                yearBox.setLayoutX(182.0);
-                yearBox.setValue(String.valueOf(LocalDate.now().withYear(curYear).getYear()));
-                endDate.setValue(LocalDate.now().withYear(curYear));
-            }
-        });
-
-        reportSwitchForQuarter.selectedProperty().addListener(observable -> {
-            if (reportSwitchForQuarter.isSelected()) {
-                startDate.setVisible(false);
-                endDate.setVisible(false);
-                monthBox.setVisible(false);
-                halfyearBox.setVisible(false);
-                quarterBox.setVisible(true);
-                if (LocalDate.now().withYear(curYear).isBefore(secondQuarterStart)) {
-                    quarterBox.setValue("I");
-                    startDate.setValue(firstQuarterStart);
-                } else if (LocalDate.now().withYear(curYear).isBefore(thirdQuarterStart)) {
-                    quarterBox.setValue("II");
-                    startDate.setValue(secondQuarterStart);
-                } else if (LocalDate.now().withYear(curYear).isBefore(fourthQuarterStart)) {
-                    quarterBox.setValue("III");
-                    startDate.setValue(thirdQuarterStart);
-                } else {
-                    quarterBox.setValue("IV");
-                    startDate.setValue(fourthQuarterStart);
-                }
-                endDate.setValue(LocalDate.now().withYear(curYear));
-                yearBox.setVisible(true);
-                yearBox.setLayoutX(182.0);
-                yearBox.setValue(String.valueOf(LocalDate.now().withYear(curYear).getYear()));
-            }
-        });
-
-        reportSwitchForMonth.selectedProperty().addListener(observable -> {
-            if (reportSwitchForMonth.isSelected()) {
-                startDate.setVisible(false);
-                endDate.setVisible(false);
-                quarterBox.setVisible(false);
-                halfyearBox.setVisible(false);
-                monthBox.setVisible(true);
-                monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
-                yearBox.setVisible(true);
-                yearBox.setLayoutX(182.0);
-                yearBox.setValue(String.valueOf(LocalDate.now().withYear(curYear).getYear()));
-                startDate.setValue(LocalDate.of(LocalDate.now().withYear(curYear).getYear(), LocalDate.now().withYear(curYear).getMonth(), 1));
-                endDate.setValue(LocalDate.now().withYear(curYear));
-            }
-        });
-
-        monthBox.valueProperty().addListener((observable, oldValue, newValue) -> {
-            if (oldValue != null) {
-                LocalDate oldLdstart = startDate.getValue();
-                LocalDate newLdstart = oldLdstart.withMonth(timeSheetController.returnMonth(newValue) + 1);
-                startDate.setValue(newLdstart);
-                defineMaxDayOfMonth(newValue);
-                checkIfNowIsWithinRange();
-            }
-        });
-
-        yearBox.valueProperty().addListener((observable, oldValue, newValue) -> {
-            if (oldValue != null) {
-                LocalDate oldLdstart = startDate.getValue();
-                LocalDate newLdstart = oldLdstart.withYear(Integer.parseInt(newValue));
-                startDate.setValue(newLdstart);
-                if (monthBox.isVisible()) {
-                    defineMaxDayOfMonth(monthBox.getValue());
-                } else if (halfyearBox.isVisible()) {
-                    defineHalfYearRange(halfyearBox.getValue());
-                } else if (quarterBox.isVisible()) {
-                    defineQuarterRange(quarterBox.getValue());
-                } else {
-
-                    LocalDate oldLdend = endDate.getValue();
-                    LocalDate newLdend = oldLdend.withYear(Integer.parseInt(newValue)).withMonth(12).withDayOfMonth(31);
-                    endDate.setValue(newLdend);
-                }
-
-                checkIfNowIsWithinRange();
-            }
-        });
-        halfyearBox.valueProperty().addListener((observable, oldValue, newValue) -> {
-            if (oldValue != null) {
-                defineHalfYearRange(newValue);
-                checkIfNowIsWithinRange();
-            }
-        });
-
-        quarterBox.valueProperty().addListener((observable, oldValue, newValue) -> {
-            if (oldValue != null) {
-                defineQuarterRange(newValue);
-                checkIfNowIsWithinRange();
-            }
-        });
-
-        endDate.valueProperty().addListener((observable) -> {
-            System.out.println("startDate: " + startDate.getValue() + " endDate: " + endDate.getValue());
-            btnGenerate.setDisable(
-                    endDate.getValue() == null || (endDate.getValue() != null && endDate.getValue().isAfter(LocalDate.now().withYear(curYear))));
-        });
-        /**/
-        StringConverter converter = new StringConverter<LocalDate>() {
-            final DateTimeFormatter dateFormatter =
-                    DateTimeFormatter.ofPattern(pattern);
-
-            @Override
-            public String toString(LocalDate date) {
-                if (date != null) {
-                    return dateFormatter.format(date);
-                } else {
-                    return "";
-                }
-            }
-
-            @Override
-            public LocalDate fromString(String string) {
-                if (string != null && !string.isEmpty()) {
-                    return LocalDate.parse(string, dateFormatter);
-                } else {
-                    return null;
-                }
-            }
-        };
-
-        startDate.setConverter(converter);
-        endDate.setConverter(converter);
     }
 
+    private void initializeYearData() {
+        List<YearsRangeEntity> yearsRange = yearsRangeRepository.findAll();
+        lastAvailableYear = Integer.parseInt(yearsRange.get(0).getYear());
+        int startYear = Integer.parseInt(yearsRange.get(0).getStartYear());
+
+        for (int i = startYear; i <= lastAvailableYear; i++) {
+            yearBox.getItems().add(String.valueOf(i));
+        }
+    }
+
+    private void initializeQuarterDates() {
+        firstQuarterStart = firstQuarterStart.withYear(lastAvailableYear);
+        firstQuarterEnd = firstQuarterEnd.withYear(lastAvailableYear);
+        secondQuarterStart = secondQuarterStart.withYear(lastAvailableYear);
+        secondQuarterEnd = secondQuarterEnd.withYear(lastAvailableYear);
+        thirdQuarterStart = thirdQuarterStart.withYear(lastAvailableYear);
+        thirdQuarterEnd = thirdQuarterEnd.withYear(lastAvailableYear);
+        fourthQuarterStart = fourthQuarterStart.withYear(lastAvailableYear);
+        fourthQuarterEnd = fourthQuarterEnd.withYear(lastAvailableYear);
+    }
+
+    private void setupComboBoxes() {
+        halfYearBox.getItems().addAll("I", "II");
+        quarterBox.getItems().addAll("I", "II", "III", "IV");
+        monthBox.getItems().addAll("Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь");
+    }
+
+    private void setupReportSwitchListeners() {
+        reportSwitch.selectedProperty().addListener(observable -> configureReportSwitch());
+        reportSwitchForYear.selectedProperty().addListener(observable -> configureYearSwitch());
+        reportSwitchForHalfYear.selectedProperty().addListener(observable -> configureHalfYearSwitch());
+        reportSwitchForQuarter.selectedProperty().addListener(observable -> configureQuarterSwitch());
+        reportSwitchForMonth.selectedProperty().addListener(observable -> configureMonthSwitch());
+    }
+
+    private void configureReportSwitch() {
+        System.out.println("configureReportSwitch");
+        boolean selected = reportSwitch.isSelected();
+        startDate.setVisible(selected);
+        startDate.setDisable(selected);
+        monthBox.setVisible(false);
+        quarterBox.setVisible(false);
+        halfYearBox.setVisible(false);
+        yearBox.setVisible(false);
+        endDate.setVisible(selected);
+
+        if (selected) {
+            startDate.setValue(LocalDate.of(2018, 1, 1));
+            endDate.setValue(LocalDate.now().withYear(lastAvailableYear));
+        }
+        System.out.println("startDate: " + startDate.getValue());
+        System.out.println("endDate: " + endDate.getValue());
+    }
+
+    private void configureYearSwitch() {
+        System.out.println("configureYearSwitch");
+        boolean selected = reportSwitchForYear.isSelected();
+        startDate.setVisible(selected);
+        startDate.setDisable(selected);
+        endDate.setVisible(false);
+        monthBox.setVisible(false);
+        quarterBox.setVisible(false);
+        halfYearBox.setVisible(false);
+
+        if (selected) {
+            startDate.setValue(LocalDate.of(lastAvailableYear, 1, 1));
+            yearBox.setVisible(true);
+            yearBox.setLayoutX(182.0);
+            yearBox.setValue(String.valueOf(lastAvailableYear));
+            endDate.setValue(LocalDate.now().withYear(lastAvailableYear));
+        }
+        System.out.println("startDate: " + startDate.getValue());
+        System.out.println("endDate: " + endDate.getValue());
+    }
+
+    private void configureHalfYearSwitch() {
+        System.out.println("configureHalfYearSwitch");
+        boolean selected = reportSwitchForHalfYear.isSelected();
+        startDate.setVisible(false);
+        endDate.setVisible(false);
+        monthBox.setVisible(false);
+        quarterBox.setVisible(false);
+        halfYearBox.setVisible(selected);
+        yearBox.setVisible(selected);
+        yearBox.setLayoutX(182.0);
+        yearBox.setValue(String.valueOf(endDate.getValue().getYear()));
+
+        if (selected) {
+            halfYearBox.setValue(LocalDate.now().getMonthValue() <= 6 ? "I" : "II");
+        }
+        System.out.println("startDate: " + startDate.getValue());
+        System.out.println("endDate: " + endDate.getValue());
+    }
+
+    private void configureQuarterSwitch() {
+        System.out.println("configureQuarterSwitch");
+        boolean selected = reportSwitchForQuarter.isSelected();
+        startDate.setVisible(false);
+        endDate.setVisible(false);
+        monthBox.setVisible(false);
+        halfYearBox.setVisible(false);
+        quarterBox.setVisible(selected);
+        yearBox.setVisible(selected);
+        yearBox.setLayoutX(182.0);
+        yearBox.setValue(String.valueOf(endDate.getValue().getYear()));
+
+        if (selected) {
+            quarterBox.setValue(LocalDate.now().getMonthValue() <= 3 ? "I" : LocalDate.now().getMonthValue() <= 6 ? "II" : LocalDate.now().getMonthValue() <= 9 ? "III" : "IV");
+        }
+        System.out.println("startDate: " + startDate.getValue());
+        System.out.println("endDate: " + endDate.getValue());
+    }
+
+    private void configureMonthSwitch() {
+        System.out.println("configureMonthSwitch");
+        boolean selected = reportSwitchForMonth.isSelected();
+        startDate.setVisible(false);
+        endDate.setVisible(false);
+        quarterBox.setVisible(false);
+        halfYearBox.setVisible(false);
+        monthBox.setVisible(selected);
+        yearBox.setVisible(selected);
+        yearBox.setLayoutX(182.0);
+        yearBox.setValue(String.valueOf(endDate.getValue().getYear()));
+
+        if (selected) {
+            monthBox.setValue(monthBox.getItems().get(LocalDate.now().getMonthValue() - 1));
+        }
+        System.out.println("startDate: " + startDate.getValue());
+        System.out.println("endDate: " + endDate.getValue());
+    }
+
+    private void setupDateListeners() {
+        monthBox.valueProperty().addListener((observable, oldValue, newValue) -> defineMonthRange(newValue));
+        yearBox.valueProperty().addListener((observable, oldValue, newValue) -> defineYearRange(newValue));
+        halfYearBox.valueProperty().addListener((observable, oldValue, newValue) -> defineHalfYearRange(newValue));
+        quarterBox.valueProperty().addListener((observable, oldValue, newValue) -> defineQuarterRange(newValue));
+        endDate.valueProperty().addListener(observable -> validateGenerateButton());
+    }
+
+    private void defineMonthRange(String newValue) {
+        System.out.println("defineMonthRange");
+        startDate.setValue(startDate.getValue().withMonth(timeSheetController.returnMonth(newValue) + 1));
+        defineMaxDayOfMonth(newValue);
+        checkIfNowIsWithinRange();
+        System.out.println("startDate: " + startDate.getValue());
+        System.out.println("endDate: " + endDate.getValue());
+    }
+
+    private void defineYearRange(String newValue) {
+        System.out.println("defineYearRange");
+        startDate.setValue(startDate.getValue().withYear(Integer.parseInt(newValue)));
+        if (reportSwitchForYear.isSelected()) {
+            endDate.setValue(endDate.getValue().withYear(Integer.parseInt(newValue)).withMonth(12).withDayOfMonth(31));
+        }
+        checkIfNowIsWithinRange();
+        System.out.println("startDate: " + startDate.getValue());
+        System.out.println("endDate: " + endDate.getValue());
+    }
+
+
     private void defineQuarterRange(String value) {
+        System.out.println("defineQuarterRange");
         if (value.equals("I")) {
             startDate.setValue(firstQuarterStart.withYear(Integer.parseInt(yearBox.getValue())));
             endDate.setValue(firstQuarterEnd.withYear(Integer.parseInt(yearBox.getValue())));
@@ -382,9 +679,12 @@ public class TimeSheetReportController implements Controller {
             startDate.setValue(fourthQuarterStart.withYear(Integer.parseInt(yearBox.getValue())));
             endDate.setValue(fourthQuarterEnd.withYear(Integer.parseInt(yearBox.getValue())));
         }
+        System.out.println("startDate: " + startDate.getValue());
+        System.out.println("endDate: " + endDate.getValue());
     }
 
     private void defineHalfYearRange(String value) {
+        System.out.println("defineHalfYearRange");
         if (value.equals("I")) {
             startDate.setValue(firstQuarterStart.withYear(Integer.parseInt(yearBox.getValue())));
             endDate.setValue(secondQuarterEnd.withYear(Integer.parseInt(yearBox.getValue())));
@@ -393,46 +693,71 @@ public class TimeSheetReportController implements Controller {
             startDate.setValue(thirdQuarterStart.withYear(Integer.parseInt(yearBox.getValue())));
             endDate.setValue(fourthQuarterEnd.withYear(Integer.parseInt(yearBox.getValue())));
         }
+        System.out.println("startDate: " + startDate.getValue());
+        System.out.println("endDate: " + endDate.getValue());
     }
 
+    @SuppressWarnings("MagicConstant")
     private void defineMaxDayOfMonth(String value) {
+        System.out.println("defineMaxDayOfMonth");
         Calendar cal = Calendar.getInstance();
         cal.set(Integer.parseInt(yearBox.getValue()), timeSheetController.returnMonth(value), 1);
         int res = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
         endDate.setValue(LocalDate.of(Integer.parseInt(yearBox.getValue()), timeSheetController.returnMonth(value) + 1, res));
+        System.out.println("startDate: " + startDate.getValue());
+        System.out.println("endDate: " + endDate.getValue());
     }
 
     private void checkIfNowIsWithinRange() {
-        if (LocalDate.now().withYear(curYear).isAfter(startDate.getValue()) && LocalDate.now().withYear(curYear).isBefore(endDate.getValue())) {
-            endDate.setValue(LocalDate.now().withYear(curYear));
+        System.out.println("checkIfNowIsWithinRange");
+        if (LocalDate.now().withYear(lastAvailableYear).isAfter(startDate.getValue()) && LocalDate.now().withYear(lastAvailableYear).isBefore(endDate.getValue())) {
+            endDate.setValue(LocalDate.now().withYear(lastAvailableYear));
         }
+        System.out.println("startDate: " + startDate.getValue());
+        System.out.println("endDate: " + endDate.getValue());
+    }
+
+    private void validateGenerateButton() {
+        btnGenerate.setDisable(endDate.getValue() == null || endDate.getValue().isAfter(LocalDate.now().withYear(lastAvailableYear)));
+    }
+
+    private void setupConverters() {
+        StringConverter<LocalDate> converter = new StringConverter<LocalDate>() {
+            final DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern(pattern);
+
+            @Override
+            public String toString(LocalDate date) {
+                return date != null ? dateFormatter.format(date) : "";
+            }
+
+
+            @Override
+            public LocalDate fromString(String string) {
+                return (string != null && !string.isEmpty()) ? LocalDate.parse(string, dateFormatter) : null;
+            }
+        };
+
+        startDate.setConverter(converter);
+        endDate.setConverter(converter);
+    }
+
+
+    public void show(ArrayList<Object> history, int backCount, String user) {
+        formClear();
+        if (history != null) {
+            history.add(history.size() - backCount + 1, this);
+        }
+        addData();
+        this.user = user;
+        System.out.println("user: " + user);
+        stage.show();
+
     }
 
     public void addData() {
         formClear();
         startDate.setValue(LocalDate.of(2018, 1, 1));
-        endDate.setValue(LocalDate.now().withYear(curYear));
-    }
-
-    public void show(ArrayList<Object> history, int backCount, String user, GregorianCalendar date) {
-        formClear();
-        if (history != null) {
-            history.add(history.size() - backCount + 1, this);
-        }
-        System.out.println("-------------");
-        System.out.println("history: " + history);
-        System.out.println("backCount: " + backCount);
-        System.out.println("-------------");
-        addData();
-        // stage.setTitle(title);
-        this.startDateCalendar = date;
-        this.user = user;
-        System.out.println("user: " + user);
-        //  this.data = data;
-        date.set(date.get(GregorianCalendar.YEAR), date.get(GregorianCalendar.MONTH), date.get(GregorianCalendar.DAY_OF_MONTH));
-        stage.show();
-        // addData(date);
-
+        endDate.setValue(LocalDate.now().withYear(lastAvailableYear));
     }
 
     @Override
@@ -440,694 +765,55 @@ public class TimeSheetReportController implements Controller {
         stage.showAndWait();
     }
 
-    public void exportToExcel() {
-        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
-        InputStream inp = null;
-        Workbook wb = null;
-        try {
-            inp = Objects.requireNonNull(this.getClass().getResource("/templates/timeSheetReport.xls")).openStream();
-            wb = WorkbookFactory.create(inp);
-            cellStyle2 = (HSSFCellStyle) wb.createCellStyle();
-            // cellStyle2.setDataFormat(wb.createDataFormat().getFormat("0.00"));
-            cellStyle2.setAlignment(HorizontalAlignment.CENTER);
-            cellStyle2.setBorderBottom(BorderStyle.THIN);
-            cellStyle2.setBorderTop(BorderStyle.THIN);
-            cellStyle2.setBorderLeft(BorderStyle.THIN);
-            cellStyle2.setBorderRight(BorderStyle.THIN);
-        } catch (IOException e) {
-            log.error(e.getMessage());
-            e.printStackTrace();
+    private void initializeCellStyles(Workbook wb) {
+        cellStyle2 = createCellStyle(wb, (short) 2, HorizontalAlignment.CENTER, VerticalAlignment.CENTER, BorderStyle.THIN, null, false);
+        cellStyle3 = createCellStyle(wb, (short) 49, HorizontalAlignment.CENTER, VerticalAlignment.CENTER, BorderStyle.THIN, IndexedColors.LIGHT_YELLOW, false);
+        cellStyle5 = createCellStyle(wb, (short) 49, HorizontalAlignment.LEFT, VerticalAlignment.CENTER, BorderStyle.THIN, null, false);
+
+    }
+
+    public HSSFCellStyle createCellStyle(Workbook wb, short format, HorizontalAlignment alignment, VerticalAlignment verticalAlignment, BorderStyle borderStyle, IndexedColors fillColor, boolean wrapText) {
+        String f = "";
+        if (format == 49) {
+            f = "@";
+        } else if (format == 2) {
+            f = "0.00";
+        } else if (format == 9) {
+            f = "0.0%";
         }
-        System.out.println("startDate: " + startDate.getValue() + " endDate: " + endDate.getValue());
-        startDateCalendar.set(startDate.getValue().getYear(), startDate.getValue().getMonthValue() - 1, startDate.getValue().getDayOfMonth());
+        HSSFCellStyle cellStyle = (HSSFCellStyle) wb.createCellStyle();
+        cellStyle.setDataFormat(wb.createDataFormat().getFormat(f));
+        cellStyle.setAlignment(alignment);
+        cellStyle.setVerticalAlignment(verticalAlignment);
+        cellStyle.setBorderBottom(borderStyle);
+        cellStyle.setBorderTop(borderStyle);
+        cellStyle.setBorderLeft(borderStyle);
+        cellStyle.setBorderRight(borderStyle);
+        cellStyle.setWrapText(wrapText);
 
-        endDateCalendar.set(endDate.getValue().getYear(), endDate.getValue().getMonthValue() - 1, endDate.getValue().getDayOfMonth());
+        if (fillColor != null) {
+            cellStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            cellStyle.setFillForegroundColor(fillColor.getIndex());
+        }
 
-        System.out.println("startDateCalendar: " + startDateCalendar.toString());
-        System.out.println("endDateCalendar:" + endDateCalendar.toString());
-        int sheetNum = 0;
-        date.set(startDateCalendar.get(Calendar.YEAR), startDateCalendar.get(Calendar.MONTH), startDateCalendar.get(Calendar.DATE));
-        while (date.before(endDateCalendar) || date.equals(endDateCalendar)) {
+        return cellStyle;
+    }
 
-            fillCrossTab();
-            Sheet sheet;
-            if (sheetNum > 0) {
+    private void setCellValueAndStyle(Row row, int cellIndex, Object value, CellStyle style) {
+        // Create the cell in the specified column
+        Cell cell = row.createCell(cellIndex);
 
-                wb.cloneSheet(0);
-                wb.setSheetName(sheetNum + 1, months[date.get(Calendar.MONTH)] + " " + date.get(Calendar.YEAR));
-                wb.setSheetOrder(months[date.get(Calendar.MONTH)] + " " + date.get(Calendar.YEAR), sheetNum);
-
-                sheet = wb.getSheetAt(sheetNum);
-
-                int lastRow = wb.getSheetAt(sheetNum).getLastRowNum();
-                sheet.removeRow(sheet.getRow(2));
-                for (int i = 4; i <= lastRow; i++) {
-                    sheet.removeRow(sheet.getRow(i));
-                }
+        // Set the cell's value based on the object's type
+        if (value != null) {
+            if (value instanceof Number) {
+                cell.setCellValue(((Number) value).doubleValue());
             } else {
-                sheet = wb.getSheetAt(sheetNum);
-                wb.setSheetName(0, months[date.get(Calendar.MONTH)] + " " + date.get(Calendar.YEAR));
+                cell.setCellValue(value.toString());
             }
-            fillReportSheet(sheet, months[date.get(Calendar.MONTH)] + " " + date.get(Calendar.YEAR));
-            date.add(Calendar.MONTH, 1);
-            System.out.println("date:" + date);
-            sheetNum++;
-        }
-
-        fillTotal(wb.getSheetAt(sheetNum));
-
-        try {
-            if (sdf2.format(startDateCalendar.getTime()).compareTo(sdf2.format(endDateCalendar.getTime())) == 0) {
-                fileName = "Табель_" + user.substring(6, user.indexOf(",", 6)) + "_за_" + sdf2.format(endDateCalendar.getTime()) + ".xls";
-                fileName = fileName.replaceAll(" ", "_");
-                fileOut = new FileOutputStream(
-                        path + fileName);
-            } else {
-                fileName = "Табель_" + user.substring(6, user.indexOf(",", 6)) + "_за_" + sdf2.format(startDateCalendar.getTime()) + "_" +
-                        sdf2.format(endDateCalendar.getTime()) + ".xls";
-                fileName = fileName.replaceAll(" ", "_");
-                fileOut = new FileOutputStream(
-
-                        path + fileName);
-            }
-
-            wb.write(fileOut);
-            alertController.show(null, null, "Отчёт сохранён в каталоге 'Документы'", AlertController.AlertType.INFO, null);
-            fileOut.close();
-            wb.close();
-            inp.close();
-            fileOut.close();
-            Desktop desktop = null;
-            if (Desktop.isDesktopSupported()) {
-                desktop = Desktop.getDesktop();
-            }
-            if (sdf2.format(startDateCalendar.getTime()).compareTo(sdf2.format(endDateCalendar.getTime())) == 0) {
-                filePath = path + "Табель_" + user.substring(6, user.indexOf(",", 6)) + "_за_" + sdf2.format(endDateCalendar.getTime()) + ".xls";
-            } else {
-                filePath = path + "Табель_" + user.substring(6, user.indexOf(",", 6)) + "_за_" + sdf2.format(startDateCalendar.getTime()) + "_" +
-                        sdf2.format(endDateCalendar.getTime()) + ".xls";
-            }
-            filePath = filePath.replaceAll(" ", "_");
-            System.out.println(filePath);
-            if (filePath != null) {
-                if (desktop != null) {
-                    desktop.open(new File(filePath));
-                } else {
-                    System.out.println("open...........");
-                    Runtime.getRuntime().exec("cmd.exe /c start " + filePath);
-
-                }
-            }
-        } catch (IOException e) {
-            log.error(e.getMessage());
-            e.printStackTrace();
-        }
-
-    }
-
-    private void fillReportSheet(Sheet sheet, String period) {
-        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
-        Row row;
-        row = sheet.createRow(1);
-        row.createCell(1).setCellValue(user.substring(6, user.indexOf(",", 6)));
-        row = sheet.createRow(2);
-        row.createCell(1).setCellValue(period);
-        for (int i = 1; i <= data.size(); i++) {
-            System.out.println(data.get(i - 1));
-            int cellNum = 1;
-            row = sheet.createRow(i + 3);
-            ObservableList rowData = data.get(i - 1);
-            row.createCell(0).setCellValue(i);
-            for (int j = 0; j < rowData.size(); j++) {
-                if (j == 0 || j == 3) {
-                    continue;
-                }
-
-                if (j > 3) {
-                    double v = 0.00;
-                    String o = (String) rowData.get(j);
-                    System.out.println(o);
-                    if (o != null && !o.isEmpty()) {
-                        v = Double.parseDouble(o);
-                    }
-                    row.createCell(cellNum).setCellValue(v);
-                    row.getCell(cellNum).setCellStyle(cellStyle2);
-
-                } else {
-                    row.createCell(cellNum).setCellValue((String) rowData.get(j));
-                }
-                cellNum++;
-            }
-        }
-    }
-
-    private void fillTotal(Sheet sheet) {
-        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
-        String effectivity = "";
-        String effectivityInd = "";
-        ArrayList<String> tasks = new ArrayList<>();
-        data.clear();
-        dBconnection.openDB();
-
-        dBconnection.query(
-                "select r.request_number, t.task_number, '?', '?', sum(dw.daily_intensity), sts.status_name, " +
-                        "concat(cus.customer_name, ', ', t.task_number,', ',r.request_number,', ',sts.status_name) " +
-                        "from public.task t join public.stage s on s.task_id = t.task_id " +
-                        "left join public.request r on r.request_id = t.request_id  " +
-                        "left join contract c on c.contract_id = r.contract_id " +
-                        "left join customer cus on cus.customer_id = c.customer_id " +
-                        "join status sts on sts.status_id = t.status_id " +
-                        "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                        "join public.stage_daily sd on sd.stage_id = s.stage_id " +
-                        "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
-                        "join public.user u on u.user_id = dw.user_id where u.user_id_number ='" + user.substring(0, user.indexOf(",")) + "' " +
-                        "and to_char(dw.daily_work_date,'yyyy-MM')>='" + sdf2.format(startDateCalendar.getTime()) + "' " +
-                        "and dw.daily_work_date <='" + sdf.format(endDateCalendar.getTime()) + "' " +
-                        "group by r.request_number, t.task_number, sts.status_name, cus.customer_name");
-
-        try {
-            while (dBconnection.getRs().next()) {
-                ObservableList<String> row = FXCollections.observableArrayList();
-                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
-                    if (i == 2) {
-                        tasks.add(dBconnection.getRs().getString(i));
-                    }
-                    if (i == 5) {
-                        sum_intensity = (int) Double.parseDouble(dBconnection.getRs().getString(i));
-                    }
-                    System.out.println(dBconnection.getRs().getString(i));
-                    row.add(dBconnection.getRs().getString(i));
-                }
-
-                data.add(row);
-                System.out.println(data);
-            }
-        } catch (Exception e) {
-            log.error(e.getMessage());
-            e.printStackTrace();
-        }
-        int k = 0;
-        for (String t : tasks) {
-            double plan_out = 0.0;
-            dailyWork.clear();
-            Optional<TaskEntity> taskOpt = taskRepository.findByTaskNumber(t);
-            if (taskOpt.isPresent()) {
-                if (taskOpt.get().getHasIndPlan() != null && taskOpt.get().getHasIndPlan()) {
-                    Optional<UserEntity> userOpt = userRepository.findByUserIdNumber(user.substring(0, user.indexOf(",")));
-                    if (userOpt.isPresent()) {
-                        Optional<TaskPlanEntity> taskPlanOpt = taskPlanRepository.findByTaskIdAndUserId(taskOpt.get(), userOpt.get());
-                        if (taskPlanOpt.isPresent()) {
-                            plan_out = taskPlanOpt.get().getPlanIntensityOut();
-                        }
-                    }
-                }
-
-                List<StageEntity> stageList = stageRepository.findByTaskId(taskOpt.get());
-                for (StageEntity stageEntity : stageList) {
-                    List<StageDailyEntity> stageDailyEntities = stageDailyRepository.findByStageId(stageEntity);
-                    for (StageDailyEntity stageDailyEntity : stageDailyEntities) {
-                        Optional<DailyWorkEntity> dw = dailyWorkRepository.findByDailyWorkId(stageDailyEntity.getDailyWorkId().getDailyWorkId());
-                        if (dw.isPresent() && dw.get().getDailyIntensity() != 0) {
-                            dailyWork.add(dw.get().getDailyWorkDate());
-                        }
-
-                    }
-
-                }
-                System.out.println("startDate.getValue()");
-                System.out.println(startDate.getValue());
-                System.out.println("endDate.getValue()");
-                System.out.println(endDate.getValue());
-                System.out.println("dailyWork.get(0).toLocalDate()");
-                System.out.println(dailyWork.get(0).toLocalDate());
-                applicable = (dailyWork.isEmpty() || !startDate.getValue().isAfter(dailyWork.get(0).toLocalDate())) &&
-                        !endDate.getValue().isBefore(dailyWork.get(dailyWork.size() - 1).toLocalDate());
-                System.out.println("applicable");
-                System.out.println(applicable);
-                if (applicable && taskOpt.get().getHasIndPlan() != null && taskOpt.get().getHasIndPlan()) {
-                    if (sum_intensity != 0) {
-                        effectivityInd = String.valueOf(plan_out / sum_intensity);
-                    } else {
-                        effectivityInd = String.valueOf(0);
-                    }
-                } else {
-                    effectivityInd = "N/A";
-                }
-
-            }
-
-            dBconnection.query("SELECT round(t.task_tz_intensity/(" +
-                    "CASE " +
-                    "WHEN t.task_out = false " +
-                    "THEN sum(dw.daily_intensity) " +
-                    "ELSE t.task_pa_intensity+sum(dw.daily_intensity) " +
-                    "END " +
-                    "), 1) as intense, t.task_tz_intensity, sum(dw.daily_intensity), t.task_out, t.task_pa_intensity FROM" +
-                    " public.stage s" +
-                    " join public.task t on t.task_id = s.task_id" +
-                    " join public.stage_type st on st.stage_type_id = s.stage_type_id" +
-                    " join public.stage_daily sd on sd.stage_id = s.stage_id " +
-                    " join public.daily_work dw on dw.daily_work_id = sd.daily_work_id" +
-                    " AND t.task_number='" + t + "'" +
-                    " group by t.task_number, t.task_tz_intensity, t.task_out, t.task_pa_intensity");
-            try {
-                while (dBconnection.getRs().next()) {
-                    effectivity = dBconnection.getRs().getString(1);
-
-                    System.out.println("effectivity: " + effectivity);
-                }
-            } catch (SQLException e) {
-                log.error(e.getMessage());
-                e.printStackTrace();
-            }
-            data.get(k).set(2, effectivityInd.replace(".", ","));
-            data.get(k).set(3, effectivity.replace(".", ","));
-
-            k++;
-        }
-        dBconnection.closeDB();
-
-        Row row;
-        row = sheet.createRow(1);
-        row.createCell(1).setCellValue(user.substring(6, user.indexOf(",", 6)));
-        row = sheet.createRow(2);
-        if (sdf2.format(startDateCalendar.getTime()).compareTo(sdf2.format(endDateCalendar.getTime())) == 0) {
-            row.createCell(1).setCellValue(sdf2.format(endDateCalendar.getTime()));
         } else {
-            row.createCell(1).setCellValue(sdf2.format(startDateCalendar.getTime()) + " - " + sdf2.format(endDateCalendar.getTime()));
+            cell.setCellValue("");
         }
+        cell.setCellStyle(style);
 
-        for (int i = 0; i < data.size(); i++) {
-            row = sheet.createRow(i + 5);
-            row.createCell(0).setCellValue(i + 1);
-            ObservableList rowData = data.get(i);
-            for (int j = 0; j < rowData.size(); j++) {
-
-                if (j > 1 && j < 5) {
-                    double v = 0.00;
-                    String o = (String) rowData.get(j);
-                    if (o != null && !o.isEmpty()) {
-                        if (o.contains(",")) {
-                            String modified = o.replace(',', '.');
-                            v = Double.parseDouble(modified);
-                            row.createCell(j + 1).setCellValue(v);
-                        } else {
-                            if(!o.equals("N/A")) {
-                                v = Double.parseDouble(o);
-                                row.createCell(j + 1).setCellValue(v);
-                            }else {
-                                row.createCell(j + 1).setCellValue(o);
-                            }
-                        }
-
-                    }
-                    row.getCell(j + 1).setCellStyle(cellStyle2);
-                } else {
-                    row.createCell(j + 1).setCellValue((String) rowData.get(j));
-                }
-
-            }
-        }
-    }
-
-    private void fillCrossTab() {
-        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
-        try {
-            Double h = 0.0;
-
-            dBconnection.openDB();
-            data.clear();
-
-            System.out.println("sdf2.format(date.getTime()): " + sdf2.format(date.getTime()));
-
-            /*dBconnection.query("SELECT * " +
-                    "FROM crosstab(" +
-                    "'SELECT s.stage_id, t.task_number, st.stage_type_name, stn.stage_note_text, dw.day_num, dw.daily_intensity FROM " +
-                    "public.stage s " +
-                    "join public.task t on t.task_id = s.task_id " +
-                    "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                    "join public.stage_daily sd on sd.stage_id = s.stage_id " +
-                    "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
-                    "join public.user u on u.user_id = dw.user_id " +
-                    "left join public.stage_note stn on stn.stage_id = s.stage_id " +
-                    "WHERE dw.daily_work_date >= ''" + sdf2.format(date.getTime()) + "-01" + "'' AND dw.daily_work_date <= ''" + sdf2.format(date.getTime()) +"-"+ checkMaximux() + "'' AND u.user_id_number = ''"+ user.substring(1, user.indexOf(",")) +"'' " +
-                    "AND (stn.stage_note_id = (SELECT max(stage_note_id) FROM public.stage_note stgn WHERE stgn.user_id = u.user_id AND stgn.stage_id = s.stage_id AND stgn.stage_note_date >= ''" + sdf2.format(date.getTime()) + "-01" +"'' AND stgn.stage_note_date <= ''" + sdf2.format(date.getTime()) +"-"+ checkMaximux() + " 23:59:59" +"'') " +
-                    "OR NOT EXISTS (SELECT stage_note_id FROM public.stage_note stgn WHERE stgn.stage_note_date >= ''" + sdf2.format(date.getTime()) + "-01" +"'' AND stgn.stage_note_date <= ''" + sdf2.format(date.getTime()) +"-"+ checkMaximux() + " 23:59:59" +"'' " +
-                    "AND stgn.stage_id = s.stage_id AND stgn.user_id = u.user_id)) " +
-                    "ORDER BY t.task_number, s.stage_id', " +
-                    "'SELECT d from generate_series(1,31) d') " +
-                    "AS (stage_id integer, task_number text, stage_type_name text, stage_note text, day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric, " +
-                    "day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric, " +
-                    "day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric, " +
-                    "day16 numeric, day17 numeric, day18 numeric, day19 numeric, day20 numeric, " +
-                    "day21 numeric, day22 numeric, day23 numeric, day24 numeric, day25 numeric, " +
-                    "day26 numeric, day27 numeric, day28 numeric, day29 numeric, day30 numeric, day31 numeric)");*/
-
-            dBconnection.query("SELECT * " +
-                    "FROM crosstab(" +
-                    "'SELECT s.stage_id, t.task_number, st.stage_type_name, ''Загр. врем. отключена'', dw.day_num, sum(dw.daily_intensity) FROM " +
-                    "public.stage s " +
-                    "join public.task t on t.task_id = s.task_id " +
-                    "join public.stage_type st on st.stage_type_id = s.stage_type_id " +
-                    "join public.stage_daily sd on sd.stage_id = s.stage_id " +
-                    "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
-                    "join public.user u on u.user_id = dw.user_id " +
-                    "WHERE dw.daily_work_date >= ''" + sdf2.format(date.getTime()) + "-01" + "'' AND dw.daily_work_date <= ''" + sdf2.format(date.getTime()) +
-                    "-" + checkMaximux() + "'' AND u.user_id_number = ''" + user.substring(0, user.indexOf(",")) + "'' " +
-                    "GROUP BY t.task_number, s.stage_id, st.stage_type_name, dw.day_num " +
-                    "ORDER BY t.task_number, s.stage_id', " +
-                    "'SELECT d from generate_series(1,31) d') " +
-                    "AS (stage_id integer, task_number text, stage_type_name text, stage_note text, day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric, " +
-                    "day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric, " +
-                    "day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric, " +
-                    "day16 numeric, day17 numeric, day18 numeric, day19 numeric, day20 numeric, " +
-                    "day21 numeric, day22 numeric, day23 numeric, day24 numeric, day25 numeric, " +
-                    "day26 numeric, day27 numeric, day28 numeric, day29 numeric, day30 numeric, day31 numeric)");
-
-            System.out.println("Запрос выполнен: " + sdf3.format(new Date()));
-
-            System.out.println("Заполнение ObservableList: " + sdf3.format(new Date()));
-
-            while (dBconnection.getRs().next()) {
-                ObservableList<String> row = FXCollections.observableArrayList();
-                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
-                    System.out.println(i);
-
-                    if (i > 4 & i <= 35) {
-                        h += checkVal2(dBconnection.getRs().getString(i));
-                    }
-
-                    row.add(dBconnection.getRs().getString(i));
-                }
-
-                row.add(new DecimalFormat("#0.00").format(h));
-                data.add(row);
-
-                h = 0.0;
-            }
-
-            System.out.println("Заполнение ObservableList выполнено: " + sdf3.format(new Date()));
-
-            System.out.println("Запрос к базе по пользовательским задачам: " + sdf3.format(new Date()));
-
-            /*dBconnection.query("SELECT * " +
-                    "FROM crosstab(" +
-                    "'SELECT us.user_stage_id, ''Не проектная'', ust.user_stage_type_name, us.user_stage_note, dw.day_num, dw.daily_intensity FROM " +
-                    "public.user_stage us " +
-                    "join public.user_stage_type ust on ust.user_stage_type_id = us.user_stage_type_id " +
-                    "join public.user_stage_daily usd on usd.user_stage_id = us.user_stage_id " +
-                    "join public.daily_work dw on dw.daily_work_id = usd.daily_work_id " +
-                    "join public.user u on u.user_id = dw.user_id " +
-                    "left join public.user_stage_note stn on stn.user_stage_id = us.user_stage_id " +
-                    "WHERE dw.daily_work_date >= ''" + sdf2.format(date.getTime()) + "-01" + "'' AND dw.daily_work_date <= ''" + sdf2.format(date.getTime()) +"-"+ checkMaximux() + "'' AND u.user_id_number = ''"+ user.substring(1, user.indexOf(",")) +"'' " +
-                    "AND (stn.user_stage_note_id = (SELECT max(user_stage_note_id) FROM public.user_stage_note stgn WHERE stgn.user_stage_note_date <= ''" + sdf2.format(date.getTime()) +"-"+ checkMaximux() + " 23:59:59" +"'' " +
-                    "AND stgn.user_stage_id = us.user_stage_id AND stgn.user_id = u.user_id) " +
-                    "OR NOT EXISTS (SELECT user_stage_note_id FROM public.user_stage_note stgn WHERE stgn.user_stage_note_date <= ''" + sdf2.format(date.getTime()) +"-"+ checkMaximux() + " 23:59:59" +"'' " +
-                    "AND stgn.user_stage_id = us.user_stage_id AND stgn.user_id = u.user_id)) " +
-                    "ORDER BY us.user_stage_id', " +
-                    "'SELECT d from generate_series(1,31) d') " +
-                    "AS (user_stage_id integer, user_task text, stage_type_name text, stage_note text, day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric, " +
-                    "day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric, " +
-                    "day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric, " +
-                    "day16 numeric, day17 numeric, day18 numeric, day19 numeric, day20 numeric, " +
-                    "day21 numeric, day22 numeric, day23 numeric, day24 numeric, day25 numeric, " +
-                    "day26 numeric, day27 numeric, day28 numeric, day29 numeric, day30 numeric, day31 numeric)");*/
-
-            dBconnection.query("SELECT * " +
-                    "FROM crosstab(" +
-                    "'SELECT us.user_stage_id, ''Не проектная'', ust.user_stage_type_name, ''Загр. врем. отключена'', dw.day_num, dw.daily_intensity FROM " +
-                    "public.user_stage us " +
-                    "join public.user_stage_type ust on ust.user_stage_type_id = us.user_stage_type_id " +
-                    "join public.user_stage_daily usd on usd.user_stage_id = us.user_stage_id " +
-                    "join public.daily_work dw on dw.daily_work_id = usd.daily_work_id " +
-                    "join public.user u on u.user_id = dw.user_id " +
-                    "left join public.user_stage_note stn on stn.user_stage_id = us.user_stage_id " +
-                    "WHERE dw.daily_work_date >= ''" + sdf2.format(date.getTime()) + "-01" + "'' AND dw.daily_work_date <= ''" + sdf2.format(date.getTime()) +
-                    "-" + checkMaximux() + "'' AND u.user_id_number = ''" + user.substring(0, user.indexOf(",")) + "'' " +
-                    "ORDER BY us.user_stage_id', " +
-                    "'SELECT d from generate_series(1,31) d') " +
-                    "AS (user_stage_id integer, user_task text, stage_type_name text, stage_note text, day1 numeric, day2 numeric, day3 numeric, day4 numeric, day5 numeric, " +
-                    "day6 numeric, day7 numeric, day8 numeric, day9 numeric, day10 numeric, " +
-                    "day11 numeric, day12 numeric, day13 numeric, day14 numeric, day15 numeric, " +
-                    "day16 numeric, day17 numeric, day18 numeric, day19 numeric, day20 numeric, " +
-                    "day21 numeric, day22 numeric, day23 numeric, day24 numeric, day25 numeric, " +
-                    "day26 numeric, day27 numeric, day28 numeric, day29 numeric, day30 numeric, day31 numeric)");
-
-            System.out.println("Запрос к базе выполнен: " + sdf3.format(new Date()));
-
-            System.out.println("Дополнение ObservableList: " + sdf3.format(new Date()));
-
-            while (dBconnection.getRs().next()) {
-                ObservableList<String> row = FXCollections.observableArrayList();
-                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
-                    //Перебор колонок
-
-                    if (i > 4 & i <= 35) {
-                        h += checkVal2(dBconnection.getRs().getString(i));
-                    }
-
-                    row.add(dBconnection.getRs().getString(i));
-                }
-                row.add(new DecimalFormat("#0.00").format(h));
-                data.add(row);
-
-                h = 0.0;
-            }
-
-            System.out.println("Дополнение ObservableList выполнено: " + sdf3.format(new Date()));
-
-            dBconnection.queryClose();
-            dBconnection.closeDB();
-
-            System.out.println("Метод завершен, база закрыта: " + sdf3.format(new Date()));
-        } catch (Exception e) {
-            /*errorAlert.setTitle("Ошибка базы данных");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
-            log.error(e.getMessage());
-            e.printStackTrace();
-        }
-    }
-
-    private Integer checkMaximux() {
-        Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
-        int max_date = 0;
-        Calendar myCal = date;
-
-        myCal.set(date.get(GregorianCalendar.YEAR), date.get(GregorianCalendar.MONTH), 1);
-        myCalForDiff.set(endDateCalendar.get(GregorianCalendar.YEAR), endDateCalendar.get(GregorianCalendar.MONTH), 1);
-        if (myCal.get(GregorianCalendar.YEAR) == myCalForDiff.get(GregorianCalendar.YEAR) &&
-                myCal.get(GregorianCalendar.MONTH) == myCalForDiff.get(GregorianCalendar.MONTH)) {
-            max_date = endDateCalendar.get(Calendar.DAY_OF_MONTH);
-        } else {
-            max_date = myCal.getActualMaximum(GregorianCalendar.DAY_OF_MONTH);
-        }
-        System.out.println("max_date: " + max_date);
-        System.out.println("endDateCalendar.get(Calendar.DAY_OF_MONTH): " + endDateCalendar.get(Calendar.DAY_OF_MONTH));
-        return max_date;
-    }
-
-    private Double checkVal2(String s) {
-        if (s != null) {
-            return Double.parseDouble(s);
-        } else {
-            return 0.0;
-        }
-    }
-
-    private ObservableList dataSelect(String k) {
-        try {
-            dBconnection.openDB();
-            dataSelect.clear();
-            dBconnection.query(k);
-            while (dBconnection.getRs().next()) {
-                ObservableList<String> row = FXCollections.observableArrayList();
-                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
-                    //Перебор колонок
-                    row.add(dBconnection.getRs().getString(i));
-                }
-                dataSelect.add(row);
-            }
-            dBconnection.queryClose();
-            dBconnection.closeDB();
-        } catch (Exception e) {
-            /*errorAlert.setTitle(DATA_ERROR);
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
-            log.error(e.getMessage());
-            e.printStackTrace();
-        }
-        return dataSelect;
-    }
-
-    private ObservableList dataProjects(String k) {
-        try {
-            dBconnection.openDB();
-            dataProjects.clear();
-            dBconnection.query(k);
-            while (dBconnection.getRs().next()) {
-                ObservableList<String> row = FXCollections.observableArrayList();
-                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
-                    //Перебор колонок
-                    row.add(dBconnection.getRs().getString(i));
-                }
-                dataProjects.add(row);
-            }
-            dBconnection.queryClose();
-            dBconnection.closeDB();
-        } catch (Exception e) {
-           /* errorAlert.setTitle(DATA_ERROR);
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
-            log.error(e.getMessage());
-            e.printStackTrace();
-        }
-        return dataProjects;
-    }
-
-    private ObservableList dataRequests(String k) {
-        try {
-            dBconnection.openDB();
-            dataRequests.clear();
-            dBconnection.query(k);
-            while (dBconnection.getRs().next()) {
-                ObservableList<String> row = FXCollections.observableArrayList();
-                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
-                    //Перебор колонок
-                    row.add(dBconnection.getRs().getString(i));
-                }
-                dataRequests.add(row);
-            }
-            dBconnection.queryClose();
-            dBconnection.closeDB();
-        } catch (Exception e) {
-           /* errorAlert.setTitle(DATA_ERROR);
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
-            log.error(e.getMessage());
-            e.printStackTrace();
-        }
-        return dataRequests;
-    }
-
-    private ObservableList dataActivity(String k) {
-        try {
-            dBconnection.openDB();
-            dataActivity.clear();
-            dBconnection.query(k);
-            while (dBconnection.getRs().next()) {
-                ObservableList<String> row = FXCollections.observableArrayList();
-                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
-                    //Перебор колонок
-                    row.add(dBconnection.getRs().getString(i));
-                }
-                dataActivity.add(row);
-            }
-            dBconnection.queryClose();
-            dBconnection.closeDB();
-        } catch (Exception e) {
-          /*  errorAlert.setTitle(DATA_ERROR);
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
-            log.error(e.getMessage());
-            e.printStackTrace();
-        }
-        return dataActivity;
-    }
-
-    private ObservableList dataActivityReq(String k) {
-        try {
-            dBconnection.openDB();
-            dataActivityReq.clear();
-            dBconnection.query(k);
-            while (dBconnection.getRs().next()) {
-                ObservableList<String> row = FXCollections.observableArrayList();
-                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
-                    //Перебор колонок
-                    row.add(dBconnection.getRs().getString(i));
-                }
-                dataActivityReq.add(row);
-            }
-            dBconnection.queryClose();
-            dBconnection.closeDB();
-        } catch (Exception e) {
-            /*errorAlert.setTitle(DATA_ERROR);
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
-            log.error(e.getMessage());
-            e.printStackTrace();
-        }
-        return dataActivityReq;
-    }
-
-    private ObservableList dataApproved(String k) {
-        try {
-            dBconnection.openDB();
-            dataApproved.clear();
-            dBconnection.query(k);
-            while (dBconnection.getRs().next()) {
-                ObservableList<String> row = FXCollections.observableArrayList();
-                for (int i = 1; i <= dBconnection.getRs().getMetaData().getColumnCount(); i++) {
-                    //Перебор колонок
-                    row.add(dBconnection.getRs().getString(i));
-                }
-                dataApproved.add(row);
-            }
-            dBconnection.queryClose();
-            dBconnection.closeDB();
-        } catch (Exception e) {
-           /* errorAlert.setTitle(DATA_ERROR);
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
-            log.error(e.getMessage());
-            e.printStackTrace();
-        }
-        return dataApproved;
-    }
-
-    private String generatePeriod() {
-        if (!reportSwitch.isSelected()) {
-            period = "dw.daily_work_date >= '" + startDate.getValue() + "' AND dw.daily_work_date <= '" + endDate.getValue() + "'";
-        } else {
-            period = "dw.daily_work_date = '" + endDate.getValue() + "'";
-        }
-        return period;
-    }
-
-    private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {
-
-        dialogController.show(title, header, content, dialogType);
-
-
-    }
-
-    private void setAlertStage(String title, String header, String content, AlertController.AlertType
-            type, GridPane expContent) {
-        alertController.show(title, header, content, type, expContent);
-    }
-
-    private void formClear() {
-        dataProjects.clear();
-        dataSelect.clear();
-        dataActivity.clear();
-        dataApproved.clear();
-        btnGenerate.setDisable(true);
-        reportSwitch.setSelected(true);
-        startDate.setVisible(true);
-        startDate.setDisable(true);
-        period = null;
-        contractNumber = null;
-        customer = null;
-        notApproved = "";
-        //   approveSwitch.setSelected(false);
-        startDate.setValue(null);
-        endDate.setValue(null);
-    }
-
-    public void actionClose(ActionEvent actionEvent) {
-        Node source = (Node) actionEvent.getSource();
-        Stage stage = (Stage) source.getScene().getWindow();
-        stage.hide();
-        formClear();
     }
 }

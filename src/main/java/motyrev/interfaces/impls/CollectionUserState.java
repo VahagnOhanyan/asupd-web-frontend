@@ -7,10 +7,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import motyrev.code.dto.resource_report.userstate.*;
 import motyrev.controllers.ContextController;
-import motyrev.domain.UserEntity;
 import motyrev.interfaces.UserStateInterface;
 import motyrev.objects.UserState;
-import motyrev.repo.*;
+import motyrev.repo.view.*;
 import org.springframework.stereotype.Component;
 
 import java.io.Serializable;
@@ -51,6 +50,7 @@ public class CollectionUserState implements UserStateInterface, Serializable {
     private final ObservableList<UserState> userstatelist = FXCollections.observableArrayList();
 
     public void fillNonProjectActivitiesForUserReportCollectionDB(String user_id, LocalDate start, LocalDate end) throws SQLException {
+        System.out.println("fillNonProjectActivitiesForUserReportCollectionDB");
         userstatelist.clear();
         stage_adm = getStageSum(user_id, "Работы по бэк-офису", start, end);
         stage_otpusk = getStageSum(user_id, "Отпуск", start, end);
@@ -80,7 +80,7 @@ public class CollectionUserState implements UserStateInterface, Serializable {
         if (isSuperUser || isAdmin || isAUP) {
             collection = collectionUserStateUsersSuperRepository.findDistinctByDailyWorkDateBetween(start, end).stream().distinct().collect(Collectors.toList());
         } else if (isManager) {
-            collection = collectionUserStateUsersPmRepository.findDistinctByPmUserIdAndDailyWorkDateBetween(ContextController.who_id, start, end).stream().distinct().sorted(Comparator.comparing(CollectionUserStateUsers::getUserFullname)).collect(Collectors.toList());
+            collection = collectionUserStateUsersPmRepository.findDistinctByUserIdAndDailyWorkDateBetween(ContextController.who_id, start, end).stream().distinct().sorted(Comparator.comparing(CollectionUserStateUsers::getUserFullname)).collect(Collectors.toList());
         } else if (isDepartmentHead || isLeadSpecialist) {
             collection = collectionUserStateUsersLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUsUserIdAndDailyWorkDateBetween(ContextController.who_id, start, end, ContextController.who_id, start, end).stream().distinct().collect(Collectors.toList());
         } else {
@@ -98,7 +98,6 @@ public class CollectionUserState implements UserStateInterface, Serializable {
         // Determine once if the current role is "Менеджер проекта"
 
         for (CollectionUserStateUsers c : collection) {
-            System.out.println("collection");
             // Retrieve basic user information
             String user_id = c.getUserIdNumber();
             user_fio = c.getUserFullname();
@@ -113,12 +112,11 @@ public class CollectionUserState implements UserStateInterface, Serializable {
             List<CollectionUserStateSumRequest> requestIntensity;
             // ignore null values if any
             if (isManager) {
-                System.out.println("collectionUserStateSumProjectPmRepository");
-                projectIntensity = collectionUserStateSumProjectPmRepository.findDistinctByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetweenAndUserId(user_id, stageTypeNames, start, end, ContextController.who_id);
-                requestIntensity = collectionUserStateSumRequestPmRepository.findDistinctByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetweenAndUserId(user_id, stageTypeNames, start, end, ContextController.who_id);
+                projectIntensity = collectionUserStateSumProjectPmRepository.findByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetweenAndUserId(user_id, stageTypeNames, start, end, ContextController.who_id);
+                requestIntensity = collectionUserStateSumRequestPmRepository.findByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetweenAndUserId(user_id, stageTypeNames, start, end, ContextController.who_id);
             } else {
-                projectIntensity = collectionUserStateSumProjectUserRepository.findDistinctByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetween(user_id, stageTypeNames, start, end);
-                requestIntensity = collectionUserStateSumRequestUserRepository.findDistinctByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetween(user_id, stageTypeNames, start, end);
+                projectIntensity = collectionUserStateSumProjectUserRepository.findByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetween(user_id, stageTypeNames, start, end);
+                requestIntensity = collectionUserStateSumRequestUserRepository.findByUserIdNumberAndStageTypeNameInAndDailyWorkDateBetween(user_id, stageTypeNames, start, end);
                    }
             stage_project = String.valueOf(projectIntensity.stream().map(CollectionUserStateSumProject::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
                     .reduce(BigDecimal.ZERO, BigDecimal::add));
@@ -138,9 +136,8 @@ public class CollectionUserState implements UserStateInterface, Serializable {
     }
 
     private String getStageIntensity(String user_id, Collection<String> stageTypes, LocalDate start, LocalDate end) {
-        System.out.println("collectionUserStateSumIntensitySuperRepository");
         List<CollectionUserStateSumIntensitySuperDto> optIntensity =
-                collectionUserStateSumIntensitySuperRepository.findDistinctByUserIdNumberAndUserStageTypeNameAndDailyWorkDateBetween(user_id, stageTypes, start, end);
+                collectionUserStateSumIntensitySuperRepository.findByUserIdNumberAndUserStageTypeNameAndDailyWorkDateBetween(user_id, stageTypes, start, end);
         return String.valueOf(optIntensity.stream().map(CollectionUserStateSumIntensitySuperDto::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
                 .reduce(BigDecimal.ZERO, BigDecimal::add));
     }

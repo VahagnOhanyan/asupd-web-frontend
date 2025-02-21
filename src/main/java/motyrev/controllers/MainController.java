@@ -18,12 +18,12 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import motyrev.code.OpenFile;
 import motyrev.code.custom.TreeCell;
 
 import motyrev.code.custom.*;
+import motyrev.code.service.ControllerRegistry;
 import motyrev.domain.*;
 
 import motyrev.domain.CalendarEntity;
@@ -62,6 +62,8 @@ import static motyrev.controllers.FxmlViewAccessController.getTranslatedValue;
 @FxmlView("main.fxml")
 public class MainController {
     private final RequestViewRepository requestViewRepository;
+    private final ControllerRegistry controllerRegistry;
+
     @Value("${version}")
     String version;
 
@@ -1513,7 +1515,7 @@ public class MainController {
     }
 
     private void setResourceReportStage(String title) {
-        fxWeaver.loadController(ResourceReportControllerModified.class).show(history, backCount, title);
+        fxWeaver.loadController(ResourceReportController.class).show(history, backCount, title);
     }
 
     private void setSheetStage() {
@@ -1521,9 +1523,13 @@ public class MainController {
         updateTableView();
     }
 
+
     private void setTimeSheetStage() {
-        fxWeaver.loadController(TimeSheetController.class).show(history, backCount, "Табель учета рабочего времени", dataView.getSelectionModel().getSelectedItem().getUser_id_number() + ", " + dataView.getSelectionModel().getSelectedItem().getUser_fullname() + ", " +
-                dataView.getSelectionModel().getSelectedItem().getUser_role_name(), date);
+        List<String> allControllers = controllerRegistry.getControllers();
+        if (allControllers.isEmpty() || !allControllers.contains(dataView.getSelectionModel().getSelectedItem().getUser_id_number())) {
+            fxWeaver.loadController(TimeSheetController.class).show(history, backCount, "Табель учета рабочего времени", dataView.getSelectionModel().getSelectedItem().getUser_id_number() + ", " + dataView.getSelectionModel().getSelectedItem().getUser_fullname() + ", " +
+                    dataView.getSelectionModel().getSelectedItem().getUser_role_name(), date, allControllers);
+        }
     }
 
     private void setExecutorStage() {
@@ -1801,9 +1807,13 @@ public class MainController {
                                             "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
                                             "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
                                             "') OR ute.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
-                                            "') OR ute.user_id IN (SELECT us_su.user_sub_id FROM public.user_subordination us_su join public.user usr on usr.user_id = us_su.user_id WHERE usr.user_fullname = '" +
-                                            who + "') " +
-                                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name " +
+                                            "') OR ute.user_id IN (SELECT us_su.user_sub_id FROM public.user_subordination us_su " +
+                                            "join public.user usr on usr.user_id = us_su.user_id WHERE usr.user_fullname = '" + who + "') " +
+                                            "OR t.user_id IN (SELECT us.user_sub_id FROM public.user_subordination us " +
+                                            "join public.user usr on usr.user_id = us.user_id WHERE user_fullname = '" + who + "') " +
+                                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
+                                            "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, " +
+                                            "t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name " +
                                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
                         } else {
                             sql =
@@ -1826,11 +1836,16 @@ public class MainController {
                                             "left join public.stage st on st.task_id  = t.task_id " +
                                             "left join public.stage_daily sd on sd.stage_id = st.stage_id " +
                                             "left join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
-                                            "join public.task_executor te on te.task_id = t.task_id " +
-                                            "join public.user u on u.user_id = te.user_id " +
+                                            "left join public.task_executor te on te.task_id = t.task_id " +
+                                            "left join public.user u on u.user_id = te.user_id " +
                                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
                                             "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
-                                            "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
+                                            "WHERE t.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
+                                            "OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
+                                            "OR u.user_id IN (SELECT us.user_sub_id FROM public.user_subordination us " +
+                                            "join public.user usr on usr.user_id = us.user_id WHERE user_fullname = '" + who + "') " +
+                                            "OR t.user_id IN (SELECT us.user_sub_id FROM public.user_subordination us " +
+                                            "join public.user usr on usr.user_id = us.user_id WHERE user_fullname = '" + who + "') " +
                                             "GROUP BY t.task_id, cr.customer_name, ta.tech_act_number, t.task_number, t.task_name, " +
                                             "t.task_pa_intensity, tu.task_uom_name, t.task_unit_plan, t.task_income_date, " +
                                             "s.status_name, t.has_ind_plan " +
@@ -2260,8 +2275,12 @@ public class MainController {
                             "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
                             "WHERE (u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
                             "') OR ute.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
-                            "') OR ute.user_id IN (SELECT us_su.user_sub_id FROM public.user_subordination us_su join public.user usr on usr.user_id = us_su.user_id WHERE usr.user_fullname = '" +
-                            who + "')) AND s.status_name = '" + status + "' " +
+                            "') OR ute.user_id IN (SELECT us_su.user_sub_id " +
+                            "FROM public.user_subordination us_su " +
+                            "join public.user usr on usr.user_id = us_su.user_id WHERE usr.user_fullname = '" + who + "') " +
+                            "OR t.user_id IN (SELECT us.user_sub_id FROM public.user_subordination us " +
+                            "join public.user usr on usr.user_id = us.user_id WHERE user_fullname = '" + who + "') " +
+                            "AND s.status_name = '" + status + "' " +
                             "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
                             "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, " +
                             "t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan " +
@@ -2286,11 +2305,17 @@ public class MainController {
                             "left join public.stage stg on stg.task_id  = t.task_id " +
                             "left join public.stage_daily sd on sd.stage_id = stg.stage_id " +
                             "left join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
-                            "join public.task_executor te on te.task_id = t.task_id " +
-                            "join public.user u on u.user_id = te.user_id " +
+                            "left join public.task_executor te on te.task_id = t.task_id " +
+                            "left join public.user u on u.user_id = te.user_id " +
                             "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
                             "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
-                            "WHERE u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') AND s.status_name = '" + status + "' " +
+                            "WHERE (t.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
+                            "OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
+                            "OR u.user_id IN (SELECT us.user_sub_id FROM public.user_subordination us " +
+                            "join public.user usr on usr.user_id = us.user_id WHERE user_fullname = '" + who + "')) " +
+                            "OR t.user_id IN (SELECT us.user_sub_id FROM public.user_subordination us " +
+                            "join public.user usr on usr.user_id = us.user_id WHERE user_fullname = '" + who + "') " +
+                            "AND s.status_name = '" + status + "' " +
                             "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
                             "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, " +
                             "t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan " +

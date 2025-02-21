@@ -187,82 +187,84 @@ public class ComboBoxCell extends TableCell<TableColumnController, String> {
             public void changed(ObservableValue<? extends String> observable, String oldValue, String newValue) {
 
                 if (oldValue!=null && newValue!=null && !oldValue.equals(newValue)) {
-                    String user = tableColumnController.getUser_id_number();
-                    Optional<UserEntity> userOpt = userRepository.findByUserIdNumber(user);
-                    Optional<UserEntity> currentUserOpt = userRepository.findByUserIdNumber(ContextController.userIdNumber);
-                    if (userOpt.isPresent() && currentUserOpt.isPresent()) {
-                        CurrentApproveEntity currentApproveEntity = null;
-                        String action = "согласовать табель";
-                        boolean isApproved = true;
-                        if (comboBox.getValue().equals("Нет")) {
-                            action = "отменить согласование";
-                            isApproved = false;
-                        }
-
-                        String privilege = "";
-
-
-                        if (ContextController.authorities.containsKey("confirmTimeSheet" + privilege) && ContextController.authorities.get("confirmTimeSheet" + privilege) == 1) {
-                            setDialogStage("Согласование", null, "Вы действительно хотите " + action + " с ролью " + role + "?");
-                        } else {
-                            setDialogStage("Согласование", null, "Вы действительно хотите " + action + " согласование?");
-                        }
-                        if (DialogController.result != null && DialogController.result.equals("confirm")) {
-                            Optional<CurrentApproveEntity> currentApproveOpt = currentApproveRepository.findByUserIdAndSheetMonthAndSheetYear(userOpt.get(), sdf5.format(date.getTime()), sdf4.format(date.getTime()));
-                            if (currentApproveOpt.isPresent()) {
-                                System.out.println();
-                                if (role.equals("Начальник отдела")) {
-                                    currentApproveRepository.updateDepHeadApproveBySheetYearAndSheetMonthAndUserId(isApproved, sdf5.format(date.getTime()), sdf4.format(date.getTime()), userOpt.get());
-                                }
-                                if (role.equals("Менеджер проекта")) {
-                                    currentApproveRepository.updateManagerApproveBySheetYearAndSheetMonthAndUserId(isApproved, sdf5.format(date.getTime()), sdf4.format(date.getTime()), userOpt.get());
-
-                                }
-                                if (role.equals("Ведущий специалист")) {
-                                    currentApproveRepository.updateLeadApproveBySheetMonthAndSheetYearAndUserId(isApproved, sdf5.format(date.getTime()), sdf4.format(date.getTime()), userOpt.get());
-
-                                }
-                                currentApproveEntity = currentApproveOpt.get();
-                            } else {
-                                currentApproveEntity = new CurrentApproveEntity();
-                                if (role.equals("Начальник отдела")) {
-                                    currentApproveEntity.setDepHeadApprove(isApproved);
-                                    currentApproveEntity.setDepHeadFullname(ContextController.who);
-
-                                }
-                                if (role.equals("Менеджер проекта")) {
-                                    currentApproveEntity.setManagerApprove(isApproved);
-                                    currentApproveEntity.setManagerFullname(ContextController.who);
-
-
-                                }
-                                if (role.equals("Ведущий специалист")) {
-                                    currentApproveEntity.setLeadApprove(isApproved);
-                                    currentApproveEntity.setLeadFullname(ContextController.who);
-
-                                }
-                                currentApproveEntity.setUserId(userOpt.get());
-                                currentApproveEntity.setSheetYear(sdf4.format(date.getTime()));
-                                currentApproveEntity.setSheetMonth(sdf5.format(date.getTime()));
-                                currentApproveRepository.save(currentApproveEntity);
+                    if (prevNode.equals("Табель")) {
+                        String user = tableColumnController.getUser_id_number();
+                        Optional<UserEntity> userOpt = userRepository.findByUserIdNumber(user);
+                        Optional<UserEntity> currentUserOpt = userRepository.findByUserIdNumber(ContextController.userIdNumber);
+                        if (userOpt.isPresent() && currentUserOpt.isPresent()) {
+                            CurrentApproveEntity currentApproveEntity = null;
+                            String action = "согласовать табель";
+                            boolean isApproved = true;
+                            if (comboBox.getValue().equals("Нет")) {
+                                action = "отменить согласование";
+                                isApproved = false;
                             }
 
+                            String privilege = "";
 
-                            ApproveHistoryEntity approveHistory = new ApproveHistoryEntity();
-                            Timestamp timestamp = Timestamp.valueOf(LocalDateTime.now());
-                            approveHistory.setApproveDate(timestamp);
-                            approveHistory.setApproverRole(role);
-                            approveHistory.setCurrentApproveId(currentApproveEntity);
-                            approveHistory.setComputerName(null);
-                            approveHistory.setEditUser(ContextController.who);
-                            approveHistory.setDecision(isApproved ? "Согласовано" : "Отмена согласования");
-                            approveHistory.setUserRoleId(currentUserOpt.get().getUserInfoId().getUserRoleId());
-                            approveHistoryRepository.save(approveHistory);
-                            DialogController.result = null;
-                        }else{
-                            cancelEdit();
+
+                            if (ContextController.authorities.containsKey("confirmTimeSheet" + privilege) && ContextController.authorities.get("confirmTimeSheet" + privilege) == 1) {
+                                setDialogStage("Согласование", null, "Вы действительно хотите " + action + " с ролью " + role + "?");
+                            } else {
+                                setDialogStage("Согласование", null, "Вы действительно хотите " + action + " согласование?");
+                            }
+                            if (DialogController.result != null && DialogController.result.equals("confirm")) {
+                                Optional<CurrentApproveEntity> currentApproveOpt = currentApproveRepository.findByUserIdAndSheetMonthAndSheetYear(userOpt.get(), sdf5.format(date.getTime()), sdf4.format(date.getTime()));
+                                if (currentApproveOpt.isPresent()) {
+                                    System.out.println();
+                                    if (role.equals("Начальник отдела")) {
+                                        currentApproveRepository.updateDepHeadApproveBySheetYearAndSheetMonthAndUserId(isApproved, sdf5.format(date.getTime()), sdf4.format(date.getTime()), userOpt.get());
+                                    }
+                                    if (role.equals("Менеджер проекта")) {
+                                        currentApproveRepository.updateManagerApproveBySheetYearAndSheetMonthAndUserId(isApproved, sdf5.format(date.getTime()), sdf4.format(date.getTime()), userOpt.get());
+
+                                    }
+                                    if (role.equals("Ведущий специалист")) {
+                                        currentApproveRepository.updateLeadApproveBySheetMonthAndSheetYearAndUserId(isApproved, sdf5.format(date.getTime()), sdf4.format(date.getTime()), userOpt.get());
+
+                                    }
+                                    currentApproveEntity = currentApproveOpt.get();
+                                } else {
+                                    currentApproveEntity = new CurrentApproveEntity();
+                                    if (role.equals("Начальник отдела")) {
+                                        currentApproveEntity.setDepHeadApprove(isApproved);
+                                        currentApproveEntity.setDepHeadFullname(ContextController.who);
+
+                                    }
+                                    if (role.equals("Менеджер проекта")) {
+                                        currentApproveEntity.setManagerApprove(isApproved);
+                                        currentApproveEntity.setManagerFullname(ContextController.who);
+
+
+                                    }
+                                    if (role.equals("Ведущий специалист")) {
+                                        currentApproveEntity.setLeadApprove(isApproved);
+                                        currentApproveEntity.setLeadFullname(ContextController.who);
+
+                                    }
+                                    currentApproveEntity.setUserId(userOpt.get());
+                                    currentApproveEntity.setSheetYear(sdf4.format(date.getTime()));
+                                    currentApproveEntity.setSheetMonth(sdf5.format(date.getTime()));
+                                    currentApproveRepository.save(currentApproveEntity);
+                                }
+
+
+                                ApproveHistoryEntity approveHistory = new ApproveHistoryEntity();
+                                Timestamp timestamp = Timestamp.valueOf(LocalDateTime.now());
+                                approveHistory.setApproveDate(timestamp);
+                                approveHistory.setApproverRole(role);
+                                approveHistory.setCurrentApproveId(currentApproveEntity);
+                                approveHistory.setComputerName(null);
+                                approveHistory.setEditUser(ContextController.who);
+                                approveHistory.setDecision(isApproved ? "Согласовано" : "Отмена согласования");
+                                approveHistory.setUserRoleId(currentUserOpt.get().getUserInfoId().getUserRoleId());
+                                approveHistoryRepository.save(approveHistory);
+                                DialogController.result = null;
+                            } else {
+                                cancelEdit();
+                            }
+
                         }
-
                     }
                     if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
                             prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {

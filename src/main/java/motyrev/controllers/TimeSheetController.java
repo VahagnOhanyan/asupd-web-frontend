@@ -17,7 +17,6 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.paint.Color;
-import javafx.scene.paint.Paint;
 import javafx.scene.text.Text;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -28,9 +27,15 @@ import motyrev.code.*;
 import motyrev.code.custom.*;
 /*import motyrev.code.custom.table.FixedTableCell;*/
 import motyrev.domain.*;
+import motyrev.domain.view.TimesheetTaskViewEntity;
+import motyrev.domain.view.ViewTimesheetNonProjectIntensityEntity;
+import motyrev.domain.view.ViewTimesheetTaskIntensityEntity;
 import motyrev.interfaces.impls.CollectionTimeSheet;
 import motyrev.objects.TimeSheet;
 import motyrev.repo.*;
+import motyrev.repo.view.TimesheetTaskViewRepository;
+import motyrev.repo.view.ViewTimesheetNonProjectIntensityRepository;
+import motyrev.repo.view.ViewTimesheetTaskIntensityRepository;
 import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
@@ -39,12 +44,10 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import java.io.*;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -216,6 +219,8 @@ public class TimeSheetController implements Controller {
     private int backCount;
     private String css = "";
     private TimeSheetController previousCell;
+    public String userIdNumber;
+    private List<String> allControllers;
 
     @FXML
     private void initialize() {
@@ -493,11 +498,16 @@ public class TimeSheetController implements Controller {
 
     }
 
-    public void show(ArrayList<Object> history, int backCount, String title, String s, GregorianCalendar date) {
+    public void show(ArrayList<Object> history, int backCount, String title, String s, GregorianCalendar date, List<String> allControllers) {
         System.out.println("user: " + s);
         stage.setTitle(title);
         initTimeSheet(s, date);
-        stage.setOnCloseRequest(arg0 -> formClear());
+        this.allControllers = allControllers;
+        allControllers.add(userIdNumber);
+        stage.setOnCloseRequest(arg0 -> {
+            allControllers.remove(userIdNumber);
+            formClear();
+        });
         this.backCount = backCount;
         if (history != null) {
             history.add(history.size() - backCount + 1, this);
@@ -522,7 +532,7 @@ public class TimeSheetController implements Controller {
     }
 
     private void setExportToExcelStage() {
-        fxWeaver.loadController(TimeSheetReportController.class).show(history, backCount, user, date);
+        fxWeaver.loadController(TimeSheetReportController.class).show(history, backCount, user);
     }
 
     public void openExportCommentsToExcelWindow(ActionEvent actionEvent) {
@@ -573,6 +583,8 @@ public class TimeSheetController implements Controller {
         formClear();
 
         this.user = user;
+        userIdNumber = user.substring(0, user.indexOf(","));
+        System.out.println("userIdNumber: " + userIdNumber);
 
         date.set(calendar.get(GregorianCalendar.YEAR), calendar.get(GregorianCalendar.MONTH), calendar.get(GregorianCalendar.DAY_OF_MONTH));
 
@@ -1195,7 +1207,7 @@ public class TimeSheetController implements Controller {
                 timeSheetView.setEditable(true);
                 fixedTimeSheetView.setEditable(true);
                 taskBox.getItems().add("[Не проектная]");
-                List<String> taskBoxItems = timesheetTaskViewRepository.findByUserIdNumberAndStatusName(user.substring(0, user.indexOf(",")), "утверждено").stream().map(TimesheetTaskViewEntity::getTaskNumber).collect(Collectors.toList());
+                List<String> taskBoxItems = timesheetTaskViewRepository.findByUserIdNumberAndStatusNameNotIgnoreCase(user.substring(0, user.indexOf(",")), "утверждено").stream().map(TimesheetTaskViewEntity::getTaskNumber).collect(Collectors.toList());
                 taskBox.getItems().addAll(taskBoxItems);
                /* taskBox.getItems().addAll(data("SELECT task_number FROM timesheet_task_view " +
                         "WHERE u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "' AND s.status_name != 'утверждено' " +
@@ -1258,92 +1270,145 @@ public class TimeSheetController implements Controller {
         try {
             if (addBtn.getText().equals("Заменить")) {
                 System.out.println("prevStage: " + prevStage);
-                int pst = stageTypeRepository.findByStageTypeName(prevStage).getStageTypeId();
+                Optional<StageTypeEntity> byStageTypeName = stageTypeRepository.findByStageTypeName(prevStage);
+                int stg = 0;
+                if (byStageTypeName.isPresent()) {
+                    stg = byStageTypeName.get().getStageTypeId();
+                } else {
+                    Optional<UserStageTypeEntity> byUserStageTypeName = userStageTypeRepository.findByUserStageTypeName(prevStage);
+                    if (byUserStageTypeName.isPresent()) {
+                        stg = byUserStageTypeName.get().getUserStageTypeId();
+                    }
+                }
+                final int pst = stg;
                 setDialogStage("", "", "Вы действительно хотите заменить задачу?", DialogController.DialogType.QUESTION);
                 if (DialogController.result.equals("confirm")) {
                     String u = user.substring(0, user.indexOf(","));
                     Optional<UserEntity> userEntity = userRepository.findByUserIdNumber(u);
 
                     if (userEntity.isPresent()) {
-
-                        LocalDate ds = LocalDate.parse(sdf2.format(date.getTime()) + "-01");
+                        LocalDate ds = LocalDate.parse(sdf2.format(date.getTime()) +
+                                "-01");
                         LocalDate de = LocalDate.parse(sdf2.format(date.getTime()) + "-" + checkMaximux());
-                        System.out.println();
                         if (!taskBox.getValue().toString().contains("Не проектная")) {
-                            List<ViewTimesheetTaskIntensityEntity> dataList = viewTimesheetTaskIntensityRepository.findByUserIdNumberIgnoreCaseAndTaskNumberIgnoreCaseAndDailyWorkDateBetween(u, prevTask, ds, de).stream().filter(v -> v.getStageTypeId() == pst).collect(Collectors.toList());
-                            for (ViewTimesheetTaskIntensityEntity v : dataList) {
-                                Optional<StageEntity> stageEntityOpt = stageRepository.findById(v.getStageId());
-                                if (stageEntityOpt.isPresent()) {
-                                    System.out.println("exists");
-                                    Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskBox.getValue().toString());
-                                    if (task.isPresent()) {
-                                        StageTypeEntity st = stageTypeRepository.findByStageTypeName(stageBox.getValue().toString().replace("[", "").replace("]", ""));
-                                        StageEntity stageNew = new StageEntity();
-                                        stageNew.setStageNote(noteTxt.getText());
-                                        stageNew.setStageTypeId(st);
-                                        stageNew.setTaskId(task.get());
-                                        stageRepository.save(stageNew);
-                                        System.out.println("stage saved: " + stageNew.getStageId());
-                                        Optional<StageEntity> stageOpt = stageRepository.findById(v.getStageId());
-                                        if (stageOpt.isPresent()) {
-                                            System.out.println("stage replaced: " + v.getStageId());
-                                            List<Integer> stageNoteToRemove = stageNoteRepository.findByUserIdAndStageId(userEntity.get(), stageOpt.get()).stream().map(StageNoteEntity::getStageNoteId).collect(Collectors.toList());
-                                            for (Integer stn : stageNoteToRemove) {
-                                                stageNoteRepository.deleteById(stn);
-                                                System.out.println("deleted stage note: " + stn);
-                                            }
-                                            StageNoteEntity stageNoteEntity = new StageNoteEntity();
-                                            stageNoteEntity.setStageNoteText(noteTxt.getText());
-                                            Timestamp timestamp = Timestamp.valueOf(LocalDateTime.now());
-                                            stageNoteEntity.setStageNoteDate(timestamp);
-                                            stageNoteEntity.setStageId(stageNew);
-                                            stageNoteEntity.setUserId(userEntity.get());
-                                            stageNoteRepository.save(stageNoteEntity);
-                                            System.out.println("new stage note: " + stageNoteEntity.getStageNoteId());
-                                            List<StageDailyEntity> stdList = stageDailyRepository.findByStageId(stageEntityOpt.get());
-                                            stdList = stdList.stream()
-                                                    .filter(s -> (s.getDailyWorkId().getDailyWorkDate().toLocalDate().isAfter(ds) || s.getDailyWorkId().getDailyWorkDate().toLocalDate().isEqual(ds))
-                                                            && (s.getDailyWorkId().getDailyWorkDate().toLocalDate().isBefore(de) || s.getDailyWorkId().getDailyWorkDate().toLocalDate().isEqual(de))
-                                                            && s.getDailyWorkId().getUserId().getUserIdNumber().equals(u)).collect(Collectors.toList());
-                                            for (StageDailyEntity stageDailyEntity : stdList) {
-                                                stageDailyRepository.updateStageIdByStageDailyId(stageNew, stageDailyEntity.getStageDailyId());
-                                                System.out.println("updated stage daily: " + stageNew.getStageId());
-                                            }
+                            System.out.println("!Не проектная");
+                            Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskBox.getValue().toString());
+                            if (task.isPresent()) {
+                                System.out.println("task present");
+                                Optional<StageTypeEntity> st = stageTypeRepository.findByStageTypeName(stageBox.getValue().toString().replace("[", "").replace("]", ""));
+                                if (st.isPresent()) {
+                                    List<ViewTimesheetTaskIntensityEntity> dataList = viewTimesheetTaskIntensityRepository.findByUserIdNumberIgnoreCaseAndTaskNumberIgnoreCaseAndDailyWorkDateBetween(u, prevTask, ds, de).stream().filter(v -> v.getStageTypeId() == pst).collect(Collectors.toList());
+                                    System.out.println("st present");
+                                    Optional<StageEntity> stageOpt = stageRepository.findByTaskIdAndStageTypeId(task.get(), st.get());
+                                    if (stageOpt.isPresent()) {
+                                        System.out.println("stageOpt present");
+                                        for (ViewTimesheetTaskIntensityEntity v : dataList) {
+                                            System.out.println("dataList: " + v.getTaskNumber());
+                                            Optional<StageDailyEntity> stageDailyOpt = stageDailyRepository.findById(v.getStageDailyId());
+                                            if (stageDailyOpt.isPresent()) {
+                                                System.out.println("stageDailyOpt present");
+                                                System.out.println("stageOpt.get(): " + stageOpt.get().getStageTypeId().getStageTypeName());
+                                                System.out.println("stageOpt.get(): " + stageDailyOpt.get().getDailyWorkId());
+                                                stageDailyOpt.get().setStageId(stageOpt.get());
+                                                stageDailyOpt.get().setStageId(stageOpt.get());
+                                                stageDailyRepository.save(stageDailyOpt.get());
+                                                System.out.println("save");
 
+                                            }
+                                           // stageRepository.findByTaskIdAndStageTypeId(task.get(), st.get());
+                                      /*      Optional<StageEntity> stageEntityOpt = stageRepository.findById(v.getStageId());
+                                            if (stageEntityOpt.isPresent()) {
+                                                System.out.println("exists");
+                                                //   Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskBox.getValue().toString());
+                                                //   if (task.isPresent()) {
+                                                Optional<StageTypeEntity> st = stageTypeRepository.findByStageTypeName(stageBox.getValue().toString().replace("[", "").replace("]", ""));
+                                                if (st.isPresent()) {
+                                                    StageEntity stageNew = new StageEntity();
+                                                    stageNew.setStageNote(noteTxt.getText());
+                                                    stageNew.setStageTypeId(st.get());
+                                                    stageNew.setTaskId(task.get());
+                                                    stageRepository.save(stageNew);
+                                                    System.out.println("stage saved: " + stageNew.getStageId());
+                                                    Optional<StageEntity> stageOpt = stageRepository.findById(v.getStageId());
+                                                    if (stageOpt.isPresent()) {
+                                                        System.out.println("stage replaced: " + v.getStageId());
+                                                        List<Integer> stageNoteToRemove = stageNoteRepository.findByUserIdAndStageId(userEntity.get(), stageOpt.get()).stream().map(StageNoteEntity::getStageNoteId).collect(Collectors.toList());
+                                                        for (Integer stn : stageNoteToRemove) {
+                                                            stageNoteRepository.deleteById(stn);
+                                                            System.out.println("deleted stage note: " + stn);
+                                                        }
+                                                        StageNoteEntity stageNoteEntity = new StageNoteEntity();
+                                                        stageNoteEntity.setStageNoteText(noteTxt.getText());
+                                                        Timestamp timestamp = Timestamp.valueOf(LocalDateTime.now());
+                                                        stageNoteEntity.setStageNoteDate(timestamp);
+                                                        stageNoteEntity.setStageId(stageNew);
+                                                        stageNoteEntity.setUserId(userEntity.get());
+                                                        stageNoteRepository.save(stageNoteEntity);
+                                                        System.out.println("new stage note: " + stageNoteEntity.getStageNoteId());
+                                                        List<StageDailyEntity> stdList = stageDailyRepository.findByStageId(stageEntityOpt.get());
+                                                        stdList = stdList.stream()
+                                                                .filter(s -> (s.getDailyWorkId().getDailyWorkDate().toLocalDate().isAfter(ds) || s.getDailyWorkId().getDailyWorkDate().toLocalDate().isEqual(ds))
+                                                                        && (s.getDailyWorkId().getDailyWorkDate().toLocalDate().isBefore(de) || s.getDailyWorkId().getDailyWorkDate().toLocalDate().isEqual(de))
+                                                                        && s.getDailyWorkId().getUserId().getUserIdNumber().equals(u)).collect(Collectors.toList());
+                                                        for (StageDailyEntity stageDailyEntity : stdList) {
+                                                            stageDailyRepository.updateStageIdByStageDailyId(stageNew, stageDailyEntity.getStageDailyId());
+                                                            System.out.println("updated stage daily: " + stageNew.getStageId());
+                                                        }
+
+                                                    }
+                                                } else {
+                                                    Optional<UserStageTypeEntity> userStageType = userStageTypeRepository.findByUserStageTypeName(stageBox.getValue().toString().replace("[", "").replace("]", ""));
+                                                    stageRepository.findByTaskId(task.get());
+
+                                                }
+
+
+                                            }*/
 
                                         }
-
-
+                                    } else {
+                                        StageEntity stageNew = new StageEntity();
+                                        stageNew.setStageTypeId(st.get());
+                                        stageNew.setStageNote(noteTxt.getText());
+                                        stageNew.setTaskId(task.get());
+                                        stageRepository.save(stageNew);
+                                        for (ViewTimesheetTaskIntensityEntity v : dataList) {
+                                            System.out.println("dataList: " + v.getTaskNumber());
+                                            Optional<StageDailyEntity> stageDailyOpt = stageDailyRepository.findById(v.getStageDailyId());
+                                            if (stageDailyOpt.isPresent()) {
+                                                System.out.println("stageDailyOpt present");
+                                                System.out.println("stageOpt.get(): " + stageNew.getStageTypeId().getStageTypeName());
+                                                System.out.println("stageOpt.get(): " + stageDailyOpt.get().getDailyWorkId());
+                                                stageDailyOpt.get().setStageId(stageNew);
+                                                stageDailyRepository.save(stageDailyOpt.get());
+                                                System.out.println("save");
+                                                StageNoteEntity stageNoteEntity = new StageNoteEntity();
+                                                stageNoteEntity.setStageNoteText(noteTxt.getText());
+                                                Timestamp timestamp = Timestamp.valueOf(LocalDateTime.now());
+                                                stageNoteEntity.setStageNoteDate(timestamp);
+                                                stageNoteEntity.setStageId(stageNew);
+                                                stageNoteEntity.setUserId(userEntity.get());
+                                                stageNoteRepository.save(stageNoteEntity);
+                                            }
+                                        }
                                     }
-
                                 }
                             }
 
-                        } else {
-                            List<ViewTimesheetTaskIntensityEntity> dataList = viewTimesheetTaskIntensityRepository.findByUserIdNumberIgnoreCaseAndTaskNumberIgnoreCaseAndDailyWorkDateBetween(u, prevTask, ds, de).stream().filter(v -> v.getStageTypeId() == pst).collect(Collectors.toList());
-                            UserStageTypeEntity userStageType = userStageTypeRepository.findByUserStageTypeName(stageBox.getValue().toString().replace("[", "").replace("]", ""));
-                            UserStageEntity userStageEntity = new UserStageEntity();
-                            userStageEntity.setUserId(userEntity.get());
-                            userStageEntity.setUserStageTypeId(userStageType);
-                            userStageRepository.save(userStageEntity);
-                            for (ViewTimesheetTaskIntensityEntity v : dataList) {
-                                System.out.println("Не проектная");
-                                System.out.println("userStageEntity.getUserStageId(): " + userStageEntity.getUserStageId());
-                                Optional<TaskEntity> taskOpt = taskRepository.findByTaskNumber(v.getTaskNumber());
-                                if (taskOpt.isPresent()) {
-                                    Optional<StageEntity> stageOpt = stageRepository.findById(v.getStageId());
-                                    if (stageOpt.isPresent()) {
-                                        Optional<StageDailyEntity> stageDailyOpt = stageDailyRepository.findById(v.getStageDailyId());
-                                        if (stageDailyOpt.isPresent()) {
-                                            UserStageDailyEntity userStageDailyEntity = new UserStageDailyEntity();
-                                            userStageDailyEntity.setUserStageId(userStageEntity);
-                                            userStageDailyEntity.setDailyWorkId(stageDailyOpt.get().getDailyWorkId());
-                                            userStageDailyRepository.save(userStageDailyEntity);
-                                            System.out.println("userStageDailyEntity.getUserStageDaily(): " + userStageDailyEntity.getUserStageDaily());
-                                            stageDailyRepository.delete(stageDailyOpt.get());
-                                            System.out.println("end");
-                                        }
 
+                        } else {
+                            System.out.println("pst: " + pst);
+                            List<ViewTimesheetNonProjectIntensityEntity> dataList = viewTimesheetNonProjectIntensityRepository.findByUserIdNumberAndUserStageTypeIdAndDailyWorkDateBetween(u, pst, ds, de);
+                            System.out.println("dataList: " + dataList);
+                            Optional<UserStageTypeEntity> userStageType = userStageTypeRepository.findByUserStageTypeName(stageBox.getValue().toString().replace("[", "").replace("]", ""));
+                            System.out.println("userStageType");
+                            if (userStageType.isPresent()) {
+                                for (ViewTimesheetNonProjectIntensityEntity v : dataList) {
+                                    Optional<UserStageEntity> userStageOpt = userStageRepository.findById(v.getUserStageId());
+                                    if (userStageOpt.isPresent()) {
+                                        UserStageEntity userStage = userStageOpt.get();
+                                        userStage.setUserStageTypeId(userStageType.get());
+                                        userStageRepository.save(userStage);
 
                                     }
                                 }
@@ -1693,11 +1758,15 @@ public class TimeSheetController implements Controller {
                     public void updateSelected(boolean selected) {
                         super.updateSelected(selected);
                         int index;
+                        System.out.println("index");
                         if (getTableRow() != null && getTableRow().getIndex() >= 0) {
+                            System.out.println("index: " + getTableRow().getIndex());
                             index = getTableRow().getIndex();
                             System.out.println(((TimeSheet) timeSheetView.getItems().get(index)).getWork_stage());
                             prevStage = ((TimeSheet) timeSheetView.getItems().get(index)).getWork_stage();
+                            System.out.println("prevStage: " + prevStage);
                             prevTask = ((TimeSheet) timeSheetView.getItems().get(index)).getWork_num();
+                            System.out.println("prevTask: " + prevTask);
 
                         }
                         if (selected && !prevTask.isEmpty()) {
@@ -2851,6 +2920,7 @@ public class TimeSheetController implements Controller {
         Node source = (Node) actionEvent.getSource();
         Stage stage = (Stage) source.getScene().getWindow();
         stage.hide();
+
     }
 
     private void setDialogStage(String title, String header, String content) {

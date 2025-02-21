@@ -8,7 +8,7 @@ CREATE INDEX IF NOT EXISTS idx_npi_uid_stage_date
 -- 2. Индексы для представлений "PM" (Project Manager)
 -------------------------------------------------------
 CREATE INDEX IF NOT EXISTS idx_cuspm_date_pmuid
-    ON public.collection_user_state_users_pm (daily_work_date, pm_user_id);
+    ON public.collection_user_state_users_pm (daily_work_date, user_id);
 
 CREATE INDEX IF NOT EXISTS idx_cusspm_uid_stage_date_user
     ON public.collection_user_state_sum_project_pm (user_id_number, stage_type_name, daily_work_date, user_id);
@@ -45,9 +45,6 @@ CREATE INDEX IF NOT EXISTS idx_cusssis_uid_stage_date
 
 CREATE INDEX IF NOT EXISTS idx_sbutsp_user_task_stage_date
     ON public.sum_by_user_task_stage_period (user_fullname, task_number, stage_type_name, daily_work_date);
-
-CREATE INDEX IF NOT EXISTS idx_task_intensity_tid_stage_date
-    ON public.task_intensity (task_id, stage_type_name, daily_work_date);
 
 CREATE INDEX IF NOT EXISTS idx_task_intensity_tid_stage_date
     ON public.task_intensity (task_id, stage_type_name, daily_work_date);

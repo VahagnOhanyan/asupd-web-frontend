@@ -13,21 +13,44 @@
  */
 package motyrev.controllers;
 
+import lombok.extern.slf4j.Slf4j;
+
+import java.awt.*;
+import java.io.File;
+import java.io.IOException;
 import java.util.Calendar;
 import java.util.Map;
 
 /**
  * todo Document type ContextController
  */
+@Slf4j
 public class CommonController {
     /**
      * Handles null values by returning a default replacement.
      */
-    public static String handleNull(String value, String defaultValue) {
+    public static double handleNull(String value, String defaultValue) {
         System.out.println(value);
-        return (value == null || value.equals("null") || value.trim().isEmpty()) ? defaultValue : value;
+        String val = value == null || value.equals("null") || value.trim().isEmpty() ? defaultValue : value;
+        System.out.println(val);
+        return Double.parseDouble(val);
+    }
+    public static String handleNullStr(String value, String defaultValue) {
+        return value == null || value.equals("null") || value.trim().isEmpty() ? defaultValue : value;
     }
 
+    public static void openFile(String filePath) {
+        try {
+            File file = new File(filePath);
+            if (Desktop.isDesktopSupported()) {
+                Desktop.getDesktop().open(file);
+            } else {
+                Runtime.getRuntime().exec("cmd /c start " + filePath);
+            }
+        } catch (IOException e) {
+            log.error("Error opening file: {}", filePath, e);
+        }
+    }
     public static int returnMonth(String month) {
         switch (month) {
             case "Январь":

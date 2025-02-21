@@ -1,4 +1,4 @@
-CREATE MATERIALIZED VIEW resource_report_approved_super AS
+CREATE VIEW resource_report_approved_super AS
 SELECT row_number() over ()                   as id,
        u.user_fullname,
        TO_CHAR(dw.daily_work_date, 'MM-YYYY') AS work_month_year,
@@ -27,7 +27,7 @@ GROUP BY u.user_fullname,
          dw.daily_work_date
 ORDER BY u.user_fullname;
 
-CREATE MATERIALIZED VIEW resource_report_approved_active_super AS
+CREATE VIEW resource_report_approved_active_super AS
 SELECT row_number() over ()                as id,
        u.user_fullname,
        TO_CHAR(dw.daily_work_date, 'MM')   AS work_month,
@@ -49,7 +49,7 @@ ORDER BY u.user_fullname,
          TO_CHAR(dw.daily_work_date, 'YYYY'),
          TO_CHAR(dw.daily_work_date, 'MM');
 
-CREATE MATERIALIZED VIEW resource_report_approved_pm AS
+CREATE VIEW resource_report_approved_pm AS
 SELECT row_number() over ()                   as id,
        u.user_fullname,
        TO_CHAR(dw.daily_work_date, 'MM-YYYY') AS work_month_year,
@@ -95,7 +95,7 @@ GROUP BY u.user_fullname,
          pm.user_id
 ORDER BY u.user_fullname;
 
-CREATE MATERIALIZED VIEW resource_report_approved_active_pm AS
+CREATE VIEW resource_report_approved_active_pm AS
 SELECT row_number() over ()                as id,
        u.user_fullname,
        TO_CHAR(dw.daily_work_date, 'MM')   AS work_month,
@@ -134,7 +134,7 @@ ORDER BY u.user_fullname,
          TO_CHAR(dw.daily_work_date, 'YYYY'),
          TO_CHAR(dw.daily_work_date, 'MM');
 
-CREATE MATERIALIZED VIEW resource_report_approved_ls AS
+CREATE VIEW resource_report_approved_ls AS
 SELECT row_number() over ()                   as id,
        u.user_fullname,
        TO_CHAR(dw.daily_work_date, 'MM-YYYY') AS work_month_year,
@@ -170,7 +170,7 @@ GROUP BY u.user_fullname,
          us.user_id
 ORDER BY u.user_fullname;
 
-CREATE MATERIALIZED VIEW resource_report_approved_active_ls AS
+CREATE VIEW resource_report_approved_active_ls AS
 SELECT row_number() over ()                as id,
        u.user_fullname,
        TO_CHAR(dw.daily_work_date, 'MM')   AS work_month,

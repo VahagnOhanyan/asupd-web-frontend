@@ -35,13 +35,13 @@ CREATE INDEX IF NOT EXISTS idx_rrccpapm_date_user
 CREATE INDEX IF NOT EXISTS idx_rrccpapreqpm_date_user
     ON public.resource_report_customer_contract_project_activity_req_pm (daily_work_date, user_id);
 
--- resource_report_approved_pm
+/*-- resource_report_approved_pm
 CREATE INDEX IF NOT EXISTS idx_rappr_date_user
     ON public.resource_report_approved_pm (daily_work_date, user_id);
 
 -- resource_report_approved_active_pm
 CREATE INDEX IF NOT EXISTS idx_raapm_date_user
-    ON public.resource_report_approved_active_pm (daily_work_date, user_id);
+    ON public.resource_report_approved_active_pm (daily_work_date, user_id);*/
 
 -------------------------------------------------------
 -- 3. Индексы для представлений "LS"
@@ -76,7 +76,7 @@ CREATE INDEX IF NOT EXISTS idx_rrccpapreqls_date_user
 CREATE INDEX IF NOT EXISTS idx_rrccpapreqls_date_user_us
     ON public.resource_report_customer_contract_project_activity_req_ls (daily_work_date, user_id_us);
 
--- resource_report_approved_ls
+/*-- resource_report_approved_ls
 CREATE INDEX IF NOT EXISTS idx_ra_ls_date_user
     ON public.resource_report_approved_ls (daily_work_date, user_id);
 CREATE INDEX IF NOT EXISTS idx_ra_ls_date_user_us
@@ -86,7 +86,7 @@ CREATE INDEX IF NOT EXISTS idx_ra_ls_date_user_us
 CREATE INDEX IF NOT EXISTS idx_raal_date_user
     ON public.resource_report_approved_active_ls (daily_work_date, user_id);
 CREATE INDEX IF NOT EXISTS idx_raal_date_user_us
-    ON public.resource_report_approved_active_ls (daily_work_date, us_user_id);
+    ON public.resource_report_approved_active_ls (daily_work_date, us_user_id);*/
 
 -------------------------------------------------------
 -- 4. Индексы для представлений "User"

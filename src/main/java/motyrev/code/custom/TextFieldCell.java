@@ -190,7 +190,6 @@ public class TextFieldCell extends TableCell<TableColumnController, String> {
             textField.setText(getText());
         }
         if (!hasIndPlan || !tableCol.getText().replace("\n", "").equals("Тр-ть план. внешн.") && !tableCol.getText().replace("\n", "").equals("Тр-ть план. внутр.")) {
-            System.out.println("gggggggggggggggggggggggggggggggggggggggggggggggg");
             setGraphic(textField);
      //   }
         textField.setAlignment(Pos.CENTER_LEFT);
@@ -212,12 +211,12 @@ public class TextFieldCell extends TableCell<TableColumnController, String> {
 
     @Override
     public void cancelEdit() {
-        if (!hasIndPlan) {
+       // if (!hasIndPlan) {
             super.cancelEdit();
             setGraphic(null);
             setText(textField.getText());
             setItem(textField.getText());
-        }
+     //   }
         // comboBox.setValue(String.valueOf(getItem()));
       /*  setGraphic(comboBox);
         setText(null);*/

@@ -79,8 +79,8 @@ public class ScheduledTaskService {
                     "resource_report_contract_customer_super",
                     "resource_report_project_super",
                     "resource_report_request_super",
-                    "resource_report_customer_contract_project_activity_super",
-                    "resource_report_customer_contract_project_activity_req_super",
+                  /*  "resource_report_customer_contract_project_activity_super",
+                    "resource_report_customer_contract_project_activity_req_super",*/
                   /*  "resource_report_approved_super",
                     "resource_report_approved_active_super",*/
                     "non_project_intensity",
@@ -105,8 +105,8 @@ public class ScheduledTaskService {
                     "resource_report_request_pm",
                     "resource_report_activity_pm",
                     "resource_report_activity_req_pm",
-                    "resource_report_customer_contract_project_activity_pm",
-                    "resource_report_customer_contract_project_activity_req_pm",
+                   /* "resource_report_customer_contract_project_activity_pm",
+                    "resource_report_customer_contract_project_activity_req_pm",*/
                     /*"resource_report_approved_pm",
                     "resource_report_approved_active_pm",*/
                     "non_project_intensity",
@@ -130,8 +130,8 @@ public class ScheduledTaskService {
                     "resource_report_contract_customer_ls",
                     "resource_report_project_ls",
                     "resource_report_request_ls",
-                    "resource_report_customer_contract_project_activity_ls",
-                    "resource_report_customer_contract_project_activity_req_ls",
+                   /* "resource_report_customer_contract_project_activity_ls",
+                    "resource_report_customer_contract_project_activity_req_ls",*/
                     /*"resource_report_approved_ls",
                     "resource_report_approved_active_ls",*/
                     "non_project_intensity",
@@ -153,8 +153,8 @@ public class ScheduledTaskService {
                     "resource_report_request_user",
                     "resource_report_activity",
                     "resource_report_activity_req",
-                    "resource_report_customer_contract_project_activity_user",
-                    "resource_report_customer_contract_project_activity_req_user",
+                   /* "resource_report_customer_contract_project_activity_user",
+                    "resource_report_customer_contract_project_activity_req_user",*/
                     "non_project_intensity",
                     "collection_user_state_users_user",
                     "collection_user_state_sum_project_user",

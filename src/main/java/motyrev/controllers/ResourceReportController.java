@@ -20,20 +20,15 @@ import motyrev.code.dto.resource_report.rraa.ResourceReportApprovedActive;
 import motyrev.code.dto.resource_report.rract.ResourceReportActivityAbstract;
 import motyrev.code.dto.resource_report.rractr.ResourceReportActivityReqAbstract;
 import motyrev.code.dto.resource_report.rrcc.ResourceReportContractCustomer;
-import motyrev.code.dto.resource_report.rrccpa.ResourceReportCustomerContractProjectActivity;
-import motyrev.code.dto.resource_report.rrccpar.ResourceReportCustomerContractProjectActivityReq;
 import motyrev.code.dto.resource_report.rrp.ResourceReportProject;
 import motyrev.code.dto.resource_report.rrr.ResourceReportRequest;
 import motyrev.domain.MaterializedViewUpdate;
-import motyrev.domain.RequestEntity;
 import motyrev.domain.YearsRangeEntity;
 import motyrev.interfaces.impls.CollectionUserState;
 import motyrev.interfaces.impls.CollectionWorksBook;
 import motyrev.objects.UserState;
 import motyrev.objects.Works;
 import motyrev.repo.MaterializedViewUpdateRepository;
-import motyrev.repo.RequestRepository;
-import motyrev.repo.TaskRepository;
 import motyrev.repo.YearsRangeRepository;
 import motyrev.repo.view.*;
 import net.rgielen.fxweaver.core.FxmlView;
@@ -77,8 +72,6 @@ public class ResourceReportController implements Controller {
     private final ResourceReportRequestPmRepository resourceReportRequestPmRepository;
     private final ResourceReportApprovedPmRepository resourceReportApprovedPmRepository;
     private final ResourceReportApprovedActivePmRepository resourceReportApprovedActivePmRepository;
-    private final ResourceReportCustomerContractProjectActivityPmRepository resourceReportCustomerContractProjectActivityPmRepository;
-    private final ResourceReportCustomerContractProjectActivityReqPmRepository resourceReportCustomerContractProjectActivityReqPmRepository;
     private final YearsRangeRepository yearsRangeRepository;
     private final AlertController alertController;
     private final CollectionWorksBook worksBook;
@@ -96,17 +89,9 @@ public class ResourceReportController implements Controller {
     private final ResourceReportRequestUserRepository resourceReportRequestUserRepository;
     private final ResourceReportApprovedLRepository resourceReportApprovedLRepository;
     private final ResourceReportApprovedActiveLRepository resourceReportApprovedActiveLRepository;
-    private final ResourceReportCustomerContractProjectActivitySuperRepository resourceReportCustomerContractProjectActivitySuperRepository;
-    private final ResourceReportCustomerContractProjectActivityLRepository resourceReportCustomerContractProjectActivityLRepository;
-    private final ResourceReportCustomerContractProjectActivityReqSuperRepository resourceReportCustomerContractProjectActivityReqSuperRepository;
-    private final ResourceReportCustomerContractProjectActivityReqLRepository resourceReportCustomerContractProjectActivityReqLRepository;
-    private final ResourceReportCustomerContractProjectActivityUserRepository resourceReportCustomerContractProjectActivityUserRepository;
-    private final ResourceReportCustomerContractProjectActivityReqUserRepository resourceReportCustomerContractProjectActivityReqUserRepository;
     private final ResourceReportActivityRepository resourceReportActivityRepository;
     private final ResourceReportActivityReqRepository resourceReportActivityReqRepository;
     private final MaterializedViewUpdateRepository materializedViewUpdateRepository;
-    private final TaskRepository taskRepository;
-    private final RequestRepository requestRepository;
 
 
     // =========================================================================
@@ -207,20 +192,17 @@ public class ResourceReportController implements Controller {
     double countCheck = 0.0;
     double countApprove = 0.0;
     double countSpent = 0.0;
-    double countSpentInd = 0.0;
     double delta = 0.0;
     double planIntensityOut = 0.0;
     double planIntensity = 0.0;
     double countFullFact = 0.0;
     double countFullOutsource = 0.0;
     double countFullDelta = 0.0;
-    double countProject = 0.0;
     double countAdm = 0.0;
     double count_idle = 0.0;
     double countBoln = 0.0;
     double countStudy = 0.0;
     double countOtpusk = 0.0;
-    double countRequest = 0.0;
     private double weight = 0.0;
     private double weightInd = 0.0;
     boolean applicable = false;
@@ -334,7 +316,7 @@ public class ResourceReportController implements Controller {
                     System.out.println("generatePeriodReport");
                     counter = getCounter(counter, size);
                     wb.removeSheetAt(wb.getSheetIndex(originalSheet));
-                    generateUserReport(wb);
+                    getDataActivity(wb);
                     System.out.println("generateUserReport");
                     if (materializedViewUpdateNew == null) {
                         materializedViewUpdateNew = report.get();
@@ -420,7 +402,7 @@ public class ResourceReportController implements Controller {
                 addUserTasksTotal(isOutsourced, nextSheet, ui, nonProjectActivities.get("Работы по бэк-офису"),
                         nonProjectActivities.get("Больничный"), nonProjectActivities.get("Отпуск"),
                         nonProjectActivities.get("Обучение"), nonProjectActivities.get("IDLE"),
-                        countSpent, countSpentInd, countReceive, countExecute, countEscort, countCheck, countApprove,
+                        countSpent, countReceive, countExecute, countEscort, countCheck, countApprove,
                         String.valueOf(countPaIntensity), String.valueOf(countTzIntensity));
                 // Reset counters
                 resetProperties();
@@ -520,7 +502,7 @@ public class ResourceReportController implements Controller {
             applicable = isTaskInApplicableStatus(work.getStatus_id());
             // Compute total task intensity based on outsourcing.
             double totalTaskIntensity;
-            double intensityRatioInd = 0.0;
+            double intensityRatioInd;
 
             totalTaskIntensity = isOutsourced
                     ? handleNull(work.getAll_time_intensity() + paIntensity, "0.0")
@@ -547,7 +529,7 @@ public class ResourceReportController implements Controller {
             if (applicable) {
                 // Column 19: Ratio
                 double intensityRatio = (totalTaskIntensity != 0.0) ? tzIntensity / totalTaskIntensity : totalTaskIntensity;
-                weight += intensityRatio * handleNull(work.getAll_time_intensity_for_period(), "0.0");
+                weight += intensityRatio * sumIntensityInd;
                 Cell intensityCell = rowTask.createCell(19);
                 intensityCell.setCellValue(intensityRatio);
                 setCellStyleConditionally(rowTask, 19, intensityRatio, cellStyle16, cellStyle13, cellStyle2);
@@ -578,8 +560,7 @@ public class ResourceReportController implements Controller {
             }
 
             //  Task total intensity
-            countSpent += totalTaskIntensity;
-            countSpentInd += sumIntensityInd;
+            countSpent += sumIntensityInd;
 
             // Set the remaining cells for customer, contract, request, and project.
             setCellValueAndStyle(rowTask, 21, work.getCustomer(), cellStyle5);
@@ -615,7 +596,7 @@ public class ResourceReportController implements Controller {
             }
             addUserTasksTotal(isOutsourced, nextSheet, ui, nonProjectActivities.get("Работы по бэк-офису"),
                     nonProjectActivities.get("Больничный"), nonProjectActivities.get("Отпуск"),
-                    nonProjectActivities.get("Обучение"), nonProjectActivities.get("IDLE"), countSpent, countSpentInd, countReceive, countExecute, countEscort, countCheck,
+                    nonProjectActivities.get("Обучение"), nonProjectActivities.get("IDLE"), countSpent, countReceive, countExecute, countEscort, countCheck,
                     countApprove, String.valueOf(countPaIntensity), String.valueOf(countTzIntensity));
         }
     }
@@ -833,7 +814,7 @@ public class ResourceReportController implements Controller {
 
 
     private void addUserTasksTotal(boolean isOutsource, Sheet sheet, int row, double adm, double boln, double otpusk, double study, double idle,
-                                   double countSpent, double countSpentInd, double countReceive, double countExecute, double countEscort,
+                                   double countSpent, double countReceive, double countExecute, double countEscort,
                                    double countCheck, double countApprove, String pa, String tz) {
 
         Row taskRow = sheet.createRow(row);
@@ -862,10 +843,10 @@ public class ResourceReportController implements Controller {
         // PA & TZ Intensity
         setCellValueAndStyle(taskRow, 15, Double.parseDouble(pa), cellStyle2);
         setCellValueAndStyle(taskRow, 16, Double.parseDouble(tz), cellStyle2);
-        setCellValueAndStyle(taskRow, 17, countSpentInd + adm + boln + otpusk + idle + study, cellStyle2);
-        double average = countSpentInd != 0.0 ? weightInd / countSpentInd : 0.0;
-        setCellValueAndStyle(taskRow, 18, average, getIntensityCellStyle(average, countSpentInd, cellStyle16, cellStyle13, cellStyle2));
-        double delta = Double.parseDouble(tz) - countSpentInd;
+        setCellValueAndStyle(taskRow, 17, countSpent + adm + boln + otpusk + idle + study, cellStyle2);
+        double average = countSpent != 0.0 ? weightInd / countSpent : 0.0;
+        setCellValueAndStyle(taskRow, 18, average, getIntensityCellStyle(average, countSpent, cellStyle16, cellStyle13, cellStyle2));
+        double delta = Double.parseDouble(tz) - countSpent;
         average = countSpent != 0.0 ? weight / countSpent : 0.0;
         // Set Intensity Ratio and Delta
         setCellValueAndStyle(taskRow, 19, average, getIntensityCellStyle(average, countSpent, cellStyle16, cellStyle13, cellStyle2));
@@ -1049,17 +1030,17 @@ public class ResourceReportController implements Controller {
             // Set total text
             setCellValueAndStyle(row, 6, "TOTAL", cellStyle);
             // Set numeric values
-            String formula = getSumFormula(startRow, row, 7);
+            String formula = getSumFormula(startRow, row.getRowNum() - 1, 7);
             setCellValueAndStyleAndFormula(row, 7, countReceive, cellStyle2, formula);
-            formula = getSumFormula(startRow, row, 8);
+            formula = getSumFormula(startRow, row.getRowNum() - 1, 8);
             setCellValueAndStyleAndFormula(row, 8, countExecute, cellStyle2, formula);
-            formula = getSumFormula(startRow, row, 9);
+            formula = getSumFormula(startRow, row.getRowNum() - 1, 9);
             setCellValueAndStyleAndFormula(row, 9, countOutsource, cellStyle2, formula);
-            formula = getSumFormula(startRow, row, 10);
+            formula = getSumFormula(startRow, row.getRowNum() - 1, 10);
             setCellValueAndStyleAndFormula(row, 10, countEscort, cellStyle2, formula);
-            formula = getSumFormula(startRow, row, 11);
+            formula = getSumFormula(startRow, row.getRowNum() - 1, 11);
             setCellValueAndStyleAndFormula(row, 11, countCheck, cellStyle2, formula);
-            formula = getSumFormula(startRow, row, 12);
+            formula = getSumFormula(startRow, row.getRowNum() - 1, 12);
             setCellValueAndStyleAndFormula(row, 12, countApprove, cellStyle2, formula);
 
             // Set placeholders for columns 13 to 16
@@ -1067,11 +1048,11 @@ public class ResourceReportController implements Controller {
                 setCellValueAndStyle(row, col, "-", cellStyle3);
             }
 
-            formula = getSumFormula(startRow, row, 17);
+            formula = getSumFormula(startRow, row.getRowNum() - 1, 17);
             setCellValueAndStyleAndFormula(row, 17, countPaIntensity, cellStyle2, formula);
-            formula = getSumFormula(startRow, row, 18);
+            formula = getSumFormula(startRow, row.getRowNum() - 1, 18);
             setCellValueAndStyleAndFormula(row, 18, countTzIntensity, cellStyle2, formula);
-            formula = getSumFormula(startRow, row, 19);
+            formula = getSumFormula(startRow, row.getRowNum() - 1, 19);
             setCellValueAndStyleAndFormula(row, 19, countSpent, cellStyle2, formula);
 
             // Calculate intensity ratio
@@ -1130,10 +1111,10 @@ public class ResourceReportController implements Controller {
         createSummaryRow(sheet, j + 4, "Отпуск", countOtpusk, cellStyle14, cellStyle2);
         createSummaryRow(sheet, j + 5, "IDLE", count_idle, cellStyle14, cellStyle2);
         Row total = sheet.createRow(j + 7);
-        setCell(total, 11, TOTAL, cellStyle14);
-        setCell(total, 12, countFullFact, cellStyle2);
-        setCell(total, 13, countFullOutsource, cellStyle2);
-        setCell(total, 15, countFullDelta, cellStyle2);
+        setCellValueAndStyle(total, 11, TOTAL, cellStyle14);
+        setCellValueAndStyle(total, 12, countFullFact, cellStyle2);
+        setCellValueAndStyle(total, 13, countFullOutsource, cellStyle2);
+        setCellValueAndStyle(total, 15, countFullDelta, cellStyle2);
 
 
         sheet.autoSizeColumn(1);
@@ -1152,10 +1133,10 @@ public class ResourceReportController implements Controller {
         sheet.autoSizeColumn(15);
     }
 
-    private static String getSumFormula(int startRow, Row row, int cellIndex) {
+    private static String getSumFormula(int startRow, int endRow, int cellIndex) {
         // Convert the indices to A1-style references
         String startCellRef = new CellReference(startRow, cellIndex).formatAsString();
-        String endCellRef = new CellReference(row.getRowNum() - 1, cellIndex).formatAsString();
+        String endCellRef = new CellReference(endRow, cellIndex).formatAsString();
 
         // Construct the formula string
         return "SUBTOTAL(9," + startCellRef + ":" + endCellRef + ")";
@@ -1200,56 +1181,7 @@ public class ResourceReportController implements Controller {
 
     }
 
-    private void generateUserReport(Workbook wb) {
-
-        // Активность по проектам --- заголовки проектов
-
-        Sheet userSheet = wb.getSheetAt(1);
-        Row rowHead = userSheet.getRow(1);
-
-        int i = 1;
-        int p = 2;
-        int o = 0;
-        int r = 0;
-
-        // Process dataProjects header cells on rowHead.
-        for (int z = 0; z < dataProjects.size(); z++) {
-            String headerValue = dataProjects.get(z).getCustomerName() + "\n " +
-                    dataProjects.get(z).getContractNumber() + "\n" +
-                    dataProjects.get(z).getProjectName();
-            setCellValueAndStyle(rowHead, z + 4, headerValue, cellStyle15);
-            o = z; // 'o' will be the index of the last processed project.
-        }
-
-        // Set additional header cells for rowHead.
-        setCellValueAndStyle(rowHead, o + 5, "Проектная\nработа", cellStyle15);
-        setCellValueAndStyle(rowHead, o + 6, "Работы по бек-\nофису", cellStyle15);
-        setCellValueAndStyle(rowHead, o + 7, "Больничный", cellStyle15);
-        setCellValueAndStyle(rowHead, o + 8, "Обучение", cellStyle15);
-        setCellValueAndStyle(rowHead, o + 9, "Отпуск", cellStyle15);
-        setCellValueAndStyle(rowHead, o + 10, "IDLE", cellStyle15);
-        setCellValueAndStyle(rowHead, o + 11, TOTAL, cellStyle15);
-
-        // Активность по заявкам --- заголовки заявок
-
-        Sheet reqSheet = wb.getSheetAt(2);
-        Row rowReqHead = reqSheet.getRow(1);
-        // Process dataRequests header cells on rowReqHead.
-
-        for (int y = 0; y < dataRequests.size(); y++) {
-            String headerValue = dataRequests.get(y).getCustomerName() + "\n" +
-                    dataRequests.get(y).getContractNumber() + "\n" +
-                    dataRequests.get(y).getRequestNumber();
-            setCellValueAndStyle(rowReqHead, y + 4, headerValue, cellStyle15);
-            r = y; // 'r' will be the index of the last processed request.
-        }
-        setCellValueAndStyle(rowReqHead, r + 5, TOTAL, cellStyle15);
-
-        getDataActivity(userSheet, reqSheet, o, r, p, i);
-
-    }
-
-    private void getDataActivity(Sheet userSheet, Sheet reqSheet, int o, int r, int p, int i) {
+    private void getDataActivity(Workbook wb) {
         System.out.println("fillUserResourceReportCollectionDB");
         try {
             userState.fillUserResourceReportCollectionDB(startDate.getValue(), endDate.getValue());
@@ -1277,6 +1209,52 @@ public class ResourceReportController implements Controller {
         }
         System.out.println("dataActivityTotal: " + dataActivityTotal);
         System.out.println("dataActivityReqTotal: " + dataActivityReqTotal);
+
+
+        // Активность по проектам --- заголовки проектов
+
+        Sheet userSheet = wb.getSheetAt(1);
+        Row rowHead = userSheet.getRow(1);
+
+        int i = 1;
+        int p = 2;
+        int o = 0;
+        int r = 0;
+
+        // Process dataProjects header cells on rowHead.
+        for (int z = 0; z < dataProjects.size(); z++) {
+            String headerValue = dataProjects.get(z).getCustomerName() + "\n " +
+                    dataProjects.get(z).getContractNumber() + "\n" +
+                    dataProjects.get(z).getProjectName();
+            setCellValueAndStyle(rowHead, z + 4, headerValue, cellStyle15);
+            o = z; // 'o' will be the index of the last processed project.
+        }
+        // Set additional header cells for rowHead.
+        setCellValueAndStyle(rowHead, o + 5, "Проектная\nработа", cellStyle15);
+        setCellValueAndStyle(rowHead, o + 6, "Работы по бек-\nофису", cellStyle15);
+        setCellValueAndStyle(rowHead, o + 7, "Больничный", cellStyle15);
+        setCellValueAndStyle(rowHead, o + 8, "Обучение", cellStyle15);
+        setCellValueAndStyle(rowHead, o + 9, "Отпуск", cellStyle15);
+        setCellValueAndStyle(rowHead, o + 10, "IDLE", cellStyle15);
+        setCellValueAndStyle(rowHead, o + 11, TOTAL, cellStyle15);
+
+        // Активность по заявкам --- заголовки заявок
+
+        Sheet reqSheet = wb.getSheetAt(2);
+        Row rowReqHead = reqSheet.getRow(1);
+
+        // Process dataRequests header cells on rowReqHead.
+        dataRequests = dataRequests.stream().filter(v -> dataActivityReq.stream().map(ResourceReportActivityReqAbstract::getRequestId).anyMatch(requestId -> requestId.equals(v.getRequestId()))).collect(Collectors.toList());
+        for (int y = 0; y < dataRequests.size(); y++) {
+            String headerValue = dataRequests.get(y).getCustomerName() + "\n" +
+                    dataRequests.get(y).getContractNumber() + "\n" +
+                    dataRequests.get(y).getRequestNumber();
+            setCellValueAndStyle(rowReqHead, y + 4, headerValue, cellStyle15);
+            r = y; // 'r' will be the index of the last processed request.
+        }
+
+
+        setCellValueAndStyle(rowReqHead, r + 5, TOTAL, cellStyle15);
         for (UserState userState : userState.getUserstatelist()) {
             // Активность по проектам
             Row row = userSheet.createRow(p);
@@ -1292,7 +1270,7 @@ public class ResourceReportController implements Controller {
                         double intensity = handleNull(String.valueOf(resourceReportActivity.getValue()), "0.0");
                         setCellValueAndStyle(row, l + 4, intensity, cellStyle16);
                         found = true;
-
+                        break;
                     }
 
                 }
@@ -1321,14 +1299,12 @@ public class ResourceReportController implements Controller {
                     + handleNull(userState.getStage_idle(), "0.0");
             setCellValueAndStyle(row, o + 11, totalStages, cellStyle2);
 
-
             // Активность по заявкам
             Row rowReq = reqSheet.createRow(p);
             setCellValueAndStyle(rowReq, 1, i, cellStyle);
             setCellValueAndStyle(rowReq, 2, userState.getUser_id(), cellStyle);
             setCellValueAndStyle(rowReq, 3, userState.getUser_fio(), cellStyle5);
             for (int l = 0; l < dataRequests.size(); l++) {
-
                 boolean found = false;
                 // Search through dataActivityReq for a matching user and request
                 for (Map.Entry<ResourceReportActivityReqAbstract, Double> resourceReportActivityReq : dataActivityReqTotal.entrySet()) {
@@ -1347,105 +1323,29 @@ public class ResourceReportController implements Controller {
                     setCellValueAndStyle(rowReq, l + 4, 0.0, cellStyle2);
                 }
                 // request stage sum and total
-
             }
             setCellValueAndStyle(rowReq, r + 5, handleNull(userState.getStage_request(), "0.0"), cellStyle2);
 
             p++;
-
-            countProject += handleNull(userState.getStage_project(), "0.0");
-            countAdm += handleNull(userState.getStage_adm(), "0.0");
-            count_idle += handleNull(userState.getStage_idle(), "0.0");
-            countBoln += handleNull(userState.getStage_boln(), "0.0");
-            countStudy += handleNull(userState.getStage_study(), "0.0");
-            countOtpusk += handleNull(userState.getStage_otpusk(), "0.0");
-            countRequest += handleNull(userState.getStage_request(), "0.0");
-
             i++;
 
         }
-        countFullFact += countAdm + count_idle + countBoln + countStudy + countOtpusk;
-        countFullDelta += -countAdm - count_idle - countBoln - countStudy - countOtpusk;
         dataActivity.clear();
         dataActivityReq.clear();
-        getDataActivityCCP(userSheet, reqSheet, o, r, p);
-    }
-
-    private void getDataActivityCCP(Sheet userSheet, Sheet reqSheet, int o, int r, int p) {
-
-        List<ResourceReportCustomerContractProjectActivityReq> dataActivityCCPReq;
-        List<ResourceReportCustomerContractProjectActivity> dataActivityCCP;
-        Map<ResourceReportCustomerContractProjectActivity, Double> dataActivityCCPTotal = new TreeMap<>();
-        Map<ResourceReportCustomerContractProjectActivityReq, Double> dataActivityCCPReqTotal = new TreeMap<>();
-        if (isSuperUser || isAdmin || isAUP) {
-            dataActivityCCP = resourceReportCustomerContractProjectActivitySuperRepository.findByDailyWorkDateBetween(startDate.getValue(), endDate.getValue());
-            dataActivityCCPReq = resourceReportCustomerContractProjectActivityReqSuperRepository.findByDailyWorkDateBetween(startDate.getValue(), endDate.getValue());
-        } else if (isManager) {
-            dataActivityCCP = resourceReportCustomerContractProjectActivityPmRepository.findByDailyWorkDateBetweenAndUserId(startDate.getValue(), endDate.getValue(), who_id);
-            dataActivityCCPReq = resourceReportCustomerContractProjectActivityReqPmRepository.findByDailyWorkDateBetweenAndUserId(startDate.getValue(), endDate.getValue(), who_id);
-        } else if (isDepartmentHead || isLeadSpecialist) {
-            dataActivityCCP = resourceReportCustomerContractProjectActivityLRepository.findByUserIdAndDailyWorkDateBetweenOrUserIdUsAndDailyWorkDateBetween(who_id, startDate.getValue(), endDate.getValue(), who_id, startDate.getValue(), endDate.getValue());
-            dataActivityCCPReq = resourceReportCustomerContractProjectActivityReqLRepository.findByUserIdAndDailyWorkDateBetweenOrUserIdUsAndDailyWorkDateBetween(who_id, startDate.getValue(), endDate.getValue(), who_id, startDate.getValue(), endDate.getValue());
-        } else {
-            dataActivityCCP = resourceReportCustomerContractProjectActivityUserRepository.findByUserIdAndDailyWorkDateBetween(who_id, startDate.getValue(), endDate.getValue());
-            dataActivityCCPReq = resourceReportCustomerContractProjectActivityReqUserRepository.findByUserIdAndDailyWorkDateBetween(who_id, startDate.getValue(), endDate.getValue());
-        }
-        for (ResourceReportCustomerContractProjectActivity resourceReportCustomerContractProjectActivity : dataActivityCCP) {
-            dataActivityCCPTotal.computeIfPresent(resourceReportCustomerContractProjectActivity, (key, oldValue) -> oldValue + resourceReportCustomerContractProjectActivity.getTotalIntensity().doubleValue());
-            dataActivityCCPTotal.putIfAbsent(resourceReportCustomerContractProjectActivity, resourceReportCustomerContractProjectActivity.getTotalIntensity().doubleValue());
-        }
-        for (ResourceReportCustomerContractProjectActivityReq resourceReportCustomerContractProjectActivityReq : dataActivityCCPReq) {
-            dataActivityCCPReqTotal.computeIfPresent(resourceReportCustomerContractProjectActivityReq, (key, oldValue) -> oldValue + resourceReportCustomerContractProjectActivityReq.getTotalIntensity().doubleValue());
-            dataActivityCCPReqTotal.putIfAbsent(resourceReportCustomerContractProjectActivityReq, resourceReportCustomerContractProjectActivityReq.getTotalIntensity().doubleValue());
-        }
         Row project = userSheet.createRow(p + 1);
         Row request = reqSheet.createRow(p + 1);
-        System.out.println("dataActivityCCPTotal: " + dataActivityCCPTotal);
-        System.out.println("dataActivityCCPReqTotal: " + dataActivityCCPReqTotal);
 
-        for (int k = 0; k < dataProjects.size(); k++) {
-            // Set a default value
-            setCell(project, k + 4, "-", cellStyle3);
-            for (Map.Entry<ResourceReportCustomerContractProjectActivity, Double> data : dataActivityCCPTotal.entrySet()) {
-                if (data.getKey().getProjectId().equals(dataProjects.get(k).getProjectId())) {
-                    double intensity = handleNull(String.valueOf(data.getValue()), "0.0");
-                    setCell(project, k + 4, intensity, cellStyle2);
-                    break;
-                }
-            }
+        for (int k = 0; k < dataProjects.size() + 7; k++) {
+            String formula = getSumFormula(3, project.getRowNum() - 1, k + 4);
+            setCellValueAndStyleAndFormula(project, k + 4, "-", cellStyle2, formula);
             userSheet.autoSizeColumn(k + 4);
         }
 
 
-        for (int k = 0; k < dataRequests.size(); k++) {
-            // Set a default value
-            setCell(request, k + 4, "-", cellStyle3);
-            for (Map.Entry<ResourceReportCustomerContractProjectActivityReq, Double> data : dataActivityCCPReqTotal.entrySet()) {
-                if (data.getKey().getRequestId().equals(dataRequests.get(k).getRequestId())) {
-                    double intensity = handleNull(String.valueOf(data.getValue()), "0.0");
-                    setCell(request, k + 4, intensity, cellStyle2);
-                    break;
-                }
-            }
-
+        for (int k = 0; k < dataRequests.size() + 1; k++) {
+            String formula = getSumFormula(3, request.getRowNum() - 1, k + 4);
+            setCellValueAndStyleAndFormula(request, k + 4, "-", cellStyle2, formula);
             reqSheet.autoSizeColumn(k + 4);
-        }
-
-        // For the 'project' row:
-        setCell(project, o + 5, countProject, cellStyle2);
-        setCell(project, o + 6, countAdm, cellStyle2);
-        setCell(project, o + 7, countBoln, cellStyle2);
-        setCell(project, o + 8, countStudy, cellStyle2);
-        setCell(project, o + 9, countOtpusk, cellStyle2);
-        setCell(project, o + 10, count_idle, cellStyle2);
-        double totalProject = countProject + countAdm + count_idle + countBoln + countStudy + countOtpusk;
-        setCell(project, o + 11, totalProject, cellStyle2);
-
-        // For the 'request' row, depending on dataRequests:
-        if (!dataRequests.isEmpty()) {
-            setCell(request, r + 5, countRequest, cellStyle2);
-        } else {
-            setCell(request, r + 4, countRequest, cellStyle2);
         }
 
         userSheet.autoSizeColumn(1);
@@ -1462,12 +1362,6 @@ public class ResourceReportController implements Controller {
         reqSheet.autoSizeColumn(1);
         reqSheet.autoSizeColumn(2);
         reqSheet.autoSizeColumn(3);
-        if (!dataRequests.isEmpty()) {
-            reqSheet.autoSizeColumn(r + 5);
-        } else {
-            reqSheet.autoSizeColumn(r + 4);
-        }
-
 
     }
 
@@ -1709,24 +1603,9 @@ public class ResourceReportController implements Controller {
 
     private void createSummaryRow(Sheet sheet, int rowIndex, String label, double value, CellStyle labelStyle, CellStyle valueStyle) {
         Row row = sheet.createRow(rowIndex);
-        setCell(row, 11, label, labelStyle);
-        setCell(row, 12, value, valueStyle);
-        setCell(row, 15, 0 - value, valueStyle);
-    }
-
-    /**
-     * Creates a cell at the given index in the row, sets its value and style.
-     */
-    private void setCell(Row row, int cellIndex, Object value, CellStyle style) {
-        Cell cell = row.createCell(cellIndex);
-        if (value instanceof String) {
-            cell.setCellValue((String) value);
-        } else if (value instanceof Number) {
-            cell.setCellValue(((Number) value).doubleValue());
-        } else {
-            cell.setCellValue(String.valueOf(value));
-        }
-        cell.setCellStyle(style);
+        setCellValueAndStyle(row, 11, label, labelStyle);
+        setCellValueAndStyle(row, 12, value, valueStyle);
+        setCellValueAndStyle(row, 15, 0 - value, valueStyle);
     }
 
     private void setCellStyleConditionally(Row row, int cellIndex, double intensityRatio, CellStyle styleGreaterEqualOne, CellStyle styleBetweenZeroOne, CellStyle styleZero) {
@@ -2142,7 +2021,6 @@ public class ResourceReportController implements Controller {
 
     private void resetProperties() {
         sumIntensityInd = 0.0;
-        countSpentInd = 0;
         delta = 0.0;
         weight = 0.0;
         weightInd = 0.0;

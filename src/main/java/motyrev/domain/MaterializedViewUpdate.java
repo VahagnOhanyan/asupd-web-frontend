@@ -18,9 +18,9 @@ public class MaterializedViewUpdate {
     @Column(name = "id", nullable = false)
     private Integer id;
 
-    @Column(name = "materialized_view_name", nullable = false)
+    @Column(name = "materialized_views", nullable = false)
     @Type(type = "org.hibernate.type.TextType")
-    private String materializedViewName;
+    private String materializedViews;
 
     @Column(name = "update_date", nullable = false)
     private OffsetDateTime updateDate;

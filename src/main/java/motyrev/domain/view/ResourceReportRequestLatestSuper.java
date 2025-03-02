@@ -1,0 +1,46 @@
+package motyrev.domain.view;
+
+import lombok.Getter;
+import lombok.Setter;
+import org.hibernate.annotations.Immutable;
+import org.hibernate.annotations.Type;
+
+import javax.persistence.*;
+import java.time.LocalDate;
+
+/**
+ * Mapping for DB view
+ */
+@Getter
+@Setter
+@Entity
+@Immutable
+@Table(name = "resource_report_request_latest_super")
+public class ResourceReportRequestLatestSuper {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", nullable = false)
+    private Long id;
+
+    @Column(name = "daily_work_date")
+    private LocalDate dailyWorkDate;
+
+    @Column(name = "customer_name")
+    @Type(type = "org.hibernate.type.TextType")
+    private String customerName;
+
+    @Column(name = "contract_number")
+    @Type(type = "org.hibernate.type.TextType")
+    private String contractNumber;
+
+    @Column(name = "request_number")
+    @Type(type = "org.hibernate.type.TextType")
+    private String requestNumber;
+
+    @Column(name = "request_id")
+    private Integer requestId;
+
+    @Column(name = "sort")
+    private Integer sort;
+
+}

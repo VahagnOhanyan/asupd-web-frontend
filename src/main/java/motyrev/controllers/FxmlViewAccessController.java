@@ -27,7 +27,6 @@ import java.util.HashSet;
 public class FxmlViewAccessController {
 
     public static void resolveAccess(Node node, HashSet checked, boolean hasAccess) {
-        //System.out.println("resolveAccess");
         if (null == checked) {
             checked = new HashSet<Node>();
             checked.add(node);
@@ -101,14 +100,10 @@ public class FxmlViewAccessController {
         }
 
         if (node instanceof Button) {
-            //System.out.println("Button");
             if (node.getId() != null) {
-                //System.out.println("node.getId(): " + node.getId());
                 for (String key : ContextController.authorities.keySet()) {
-                    System.out.println(key);
                     if (key.contains(node.getId())) {
                         int accessType = ContextController.authorities.get(key);
-                        System.out.println(accessType);
                         if (accessType == 1 || !hasAccess) {
                             node.setDisable(false);
                             break;
@@ -241,11 +236,9 @@ public class FxmlViewAccessController {
 
     private static void disableEmptyMenuButton(Node node) {
         if (node instanceof MenuButton) {
-            System.out.println("node: " + node.getId());
             for (MenuItem item :
                     ((MenuButton) node).getItems()) {
                 if (item.isVisible() && item.getId() != null && !item.getId().equals("")) {
-                    System.out.println("visible " + item.getId());
                     node.setDisable(false);
                     break;
                 }

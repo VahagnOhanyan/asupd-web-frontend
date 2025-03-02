@@ -1,5 +1,6 @@
 package motyrev.controllers;
 
+import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -13,12 +14,15 @@ import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import motyrev.code.main.Main;
-import motyrev.code.custom.ToggleSwitchCustom;
 import motyrev.code.auth.UserAuthDetails;
+import motyrev.code.custom.ToggleSwitchCustom;
+import motyrev.code.main.Main;
+import motyrev.code.service.MaterializedViewService;
 import motyrev.domain.UserEntity;
 import motyrev.domain.UserInfoEntity;
-import motyrev.repo.*;
+import motyrev.repo.SystemBuildService;
+import motyrev.repo.UserInfoRepository;
+import motyrev.repo.UserRepository;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -31,7 +35,10 @@ import org.springframework.stereotype.Component;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Properties;
 import java.util.stream.Collectors;
 
 import static motyrev.controllers.AlertController.AlertType.ERROR;
@@ -52,6 +59,7 @@ public class AuthController {
     private static final String ADMIN = "Admin";
     private static final String DEPARTMENT_HEAD = "Начальник отдела";
     private static final String LEAD_SPECIALIST = "Ведущий специалист";
+    private final MaterializedViewService materializedViewService;
 
     @FXML
     private TextField fldLogin;
@@ -238,6 +246,15 @@ public class AuthController {
             });
             user.ifPresent(userEntity -> ContextController.userIdNumber = userEntity.getUserIdNumber());
         }
+        Task<Integer> taskResourceCalculate = new Task<Integer>() {
+            @Override
+            protected Integer call() throws Exception {
+                materializedViewService.refreshMaterializedViews();
+                return 0;
+            }
+        };
+        new Thread(taskResourceCalculate).start();
+
     }
 
 

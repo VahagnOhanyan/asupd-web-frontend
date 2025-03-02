@@ -43,26 +43,19 @@ public class UserAuthDetailsService implements UserDetailsService {
     @Override
     @Transactional
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        System.out.println(username);
         Optional<UserInfoEntity> userInfo = userInfoRepository.findByUserLogin(username);
         if (userInfo.isPresent()) {
             UserInfoEntity user = userInfo.get();
-            System.out.println("UserInfoEntity: " + user.getUserLogin());
-            System.out.println("user.getPrivileges():" + user.getPrivileges());
-
             List<GrantedAuthority> grantedAuthorities = user.getUserRoleId().getPrivileges()
                     .stream()
                     .map(e -> new SimpleGrantedAuthority("role_" + e.getPrivilegeName() + ":" + e.getAccessTypeId().getAccessTypeId()))
                     .collect(Collectors.toList());
-
-            System.out.println(grantedAuthorities);
 
 
             grantedAuthorities.addAll(user.getPrivileges()
                     .stream()
                     .map(e -> new SimpleGrantedAuthority(e.getPrivilegeName() + ":" + e.getAccessTypeId().getAccessTypeId()))
                     .collect(Collectors.toList()));
-            System.out.println(grantedAuthorities);
             return new UserAuthDetails(user.getUserLogin(), user.getUserPass(), grantedAuthorities);
         } else {
             throw new UsernameNotFoundException("User not found");

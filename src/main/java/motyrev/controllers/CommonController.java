@@ -32,10 +32,12 @@ public class CommonController {
     public static double handleNull(String value, String defaultValue) {
         System.out.println(value);
         String val = value == null || value.equals("null") || value.trim().isEmpty() ? defaultValue : value;
-        System.out.println(val);
+        System.out.println("val: " + val);
         return Double.parseDouble(val);
     }
+
     public static String handleNullStr(String value, String defaultValue) {
+        System.out.println("value str: " + value);
         return value == null || value.equals("null") || value.trim().isEmpty() ? defaultValue : value;
     }
 
@@ -51,6 +53,7 @@ public class CommonController {
             log.error("Error opening file: {}", filePath, e);
         }
     }
+
     public static int returnMonth(String month) {
         switch (month) {
             case "Январь":

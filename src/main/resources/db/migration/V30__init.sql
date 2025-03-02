@@ -1,14 +1,17 @@
-CREATE MATERIALIZED VIEW sum_by_user_task_stage_period AS
+CREATE VIEW view_timesheet_non_project_intensity AS
 SELECT row_number() over () as id,
-       sum(daily_intensity),
-       task_number,
-       stage_type_name,
-       user_fullname,
-       daily_work_date
-FROM public.daily_work dw
+       'Не проектная',
+       u.user_id_number,
+       us.user_stage_id,
+       ust.user_stage_type_id,
+       dw.daily_work_date,
+       sum(dw.daily_intensity)
+FROM public.user_stage us
+         join public.user_stage_type ust on ust.user_stage_type_id = us.user_stage_type_id
+         join public.user_stage_daily usd on usd.user_stage_id = us.user_stage_id
+         join public.daily_work dw on dw.daily_work_id = usd.daily_work_id
          join public.user u on u.user_id = dw.user_id
-         join public.stage_daily sd on sd.daily_work_id = dw.daily_work_id
-         join public.stage s on s.stage_id = sd.stage_id
-         join public.stage_type st on st.stage_type_id = s.stage_type_id
-         join public.task t on t.task_id = s.task_id
-group by task_number, stage_type_name, user_fullname, daily_work_date
+group by u.user_id_number,
+         us.user_stage_id,
+         ust.user_stage_type_id,
+         dw.daily_work_date

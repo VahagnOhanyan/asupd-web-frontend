@@ -1,91 +1,20 @@
-CREATE MATERIALIZED VIEW resource_report_customer_contract_project_activity_pm AS
-SELECT row_number() over ()    as id,
-       c.customer_name,
-       ct.contract_number,
-       p.project_name,
-       p.project_id,
-       SUM(dw.daily_intensity) AS total_intensity,
-       dw.daily_work_date,
-       pm.user_id
-FROM public.daily_work dw
-         JOIN
-     public.stage_daily sd
-     ON sd.daily_work_id = dw.daily_work_id
-         JOIN
-     public.stage s
-     ON s.stage_id = sd.stage_id
-         JOIN
-     public.task t
-     ON t.task_id = s.task_id
-         JOIN
-     public.project p
-     ON p.project_id = t.project_id
-         JOIN
-     public.project_manager pm
-     ON pm.project_id = p.project_id
-         JOIN
-     public.customer c
-     ON c.customer_id = p.customer_id
-         JOIN
-     public.contract_project cp
-     ON cp.project_id = p.project_id
-         JOIN
-     public.contract ct
-     ON ct.contract_id = cp.contract_id
-GROUP BY c.customer_name,
-         ct.contract_number,
-         p.project_name,
-         p.project_id,
-         dw.daily_work_date,
-         pm.user_id
-ORDER BY c.customer_name,
-         ct.contract_number;
+CREATE INDEX IF NOT EXISTS idx_daily_work_date ON public.daily_work (daily_work_date);
+CREATE INDEX IF NOT EXISTS idx_daily_work_user_id ON daily_work (user_id);
+CREATE INDEX IF NOT EXISTS idx_user_subordination_user_id ON user_subordination (user_id);
+CREATE INDEX IF NOT EXISTS idx_user_subordination_user_sub_id ON user_subordination (user_sub_id);
+CREATE INDEX IF NOT EXISTS idx_project_manager_user_id ON project_manager (user_id);
+CREATE INDEX IF NOT EXISTS idx_user_stage_user_id ON user_stage (user_id);
+CREATE INDEX if not exists idx_stage_task_id ON public.stage (task_id);
+CREATE INDEX if not exists idx_stage_daily_stage_id ON public.stage_daily (stage_id);
+CREATE INDEX if not exists idx_stage_daily_daily_work_id ON public.stage_daily (daily_work_id);
+CREATE INDEX if not exists idx_contract_project_project_id ON public.contract_project (project_id);
+CREATE INDEX if not exists idx_contract_project_contract_id ON public.contract_project (contract_id);
+CREATE INDEX if not exists idx_contract_customer_id ON public.contract (customer_id);
 
-CREATE MATERIALIZED VIEW resource_report_customer_contract_project_activity_req_pm AS
-SELECT row_number() over ()    as id,
-       c.customer_name,
-       ct.contract_number,
-       r.request_number,
-       r.request_id,
-       SUM(dw.daily_intensity) AS total_intensity,
-       CASE
-           WHEN r.request_number ~ E'^\d+$' THEN CAST(r.request_number AS INTEGER)
-           ELSE 0
-           END                 AS sort,
-       dw.daily_work_date,
-       pm.user_id
-FROM public.daily_work dw
-         JOIN
-     public.stage_daily sd
-     ON sd.daily_work_id = dw.daily_work_id
-         JOIN
-     public.stage s
-     ON s.stage_id = sd.stage_id
-         JOIN
-     public.task t
-     ON t.task_id = s.task_id
-         JOIN
-     public.project p
-     ON p.project_id = t.project_id
-         JOIN
-     public.project_manager pm
-     ON pm.project_id = p.project_id
-         JOIN
-     public.request r
-     ON r.request_id = t.request_id
-         JOIN
-     public.contract ct
-     ON ct.contract_id = r.contract_id
-         JOIN
-     public.customer c
-     ON c.customer_id = ct.customer_id
-GROUP BY c.customer_name,
-         ct.contract_number,
-         r.request_number,
-         r.request_id,
-         dw.daily_work_date,
-         pm.user_id
-ORDER BY c.customer_name,
-         ct.contract_number,
-         sort;
+
+
+
+
+
+
 

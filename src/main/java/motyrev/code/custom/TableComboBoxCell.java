@@ -4,12 +4,12 @@ import javafx.collections.FXCollections;
 import javafx.scene.control.*;
 import motyrev.controllers.DialogController;
 import motyrev.domain.*;
-import motyrev.domain.mview.TimesheetTaskViewEntity;
-import motyrev.domain.mview.ViewTimesheetTaskIntensityEntity;
+import motyrev.domain.view.TimesheetTaskViewEntity;
+import motyrev.domain.view.ViewTimesheetTaskIntensityEntity;
 import motyrev.objects.TimeSheet;
 import motyrev.repo.*;
-import motyrev.repo.mview.TimesheetTaskViewRepository;
-import motyrev.repo.mview.ViewTimesheetTaskIntensityRepository;
+import motyrev.repo.view.TimesheetTaskViewRepository;
+import motyrev.repo.view.ViewTimesheetTaskIntensityRepository;
 
 import java.time.LocalDate;
 import java.util.*;

@@ -23,18 +23,12 @@ import motyrev.code.dto.resource_report.rrcc.ResourceReportContractCustomer;
 import motyrev.code.dto.resource_report.rrp.ResourceReportProject;
 import motyrev.code.dto.resource_report.rrr.ResourceReportRequest;
 import motyrev.code.service.MaterializedViewService;
-import motyrev.domain.MaterializedViewUpdate;
-import motyrev.domain.TaskEntity;
-import motyrev.domain.TaskPlanEntity;
 import motyrev.domain.YearsRangeEntity;
 import motyrev.interfaces.impls.CollectionUserState;
 import motyrev.interfaces.impls.CollectionWorksBook;
 import motyrev.objects.UserState;
 import motyrev.objects.Works;
-import motyrev.repo.MaterializedViewUpdateRepository;
-import motyrev.repo.TaskRepository;
 import motyrev.repo.YearsRangeRepository;
-import motyrev.repo.mview.*;
 import motyrev.repo.view.*;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.apache.poi.hssf.usermodel.HSSFCellStyle;
@@ -51,7 +45,6 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Month;
-import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -96,26 +89,7 @@ public class ResourceReportController implements Controller {
     private final ResourceReportApprovedActiveLRepository resourceReportApprovedActiveLRepository;
     private final ResourceReportActivityRepository resourceReportActivityRepository;
     private final ResourceReportActivityReqRepository resourceReportActivityReqRepository;
-    private final ResourceReportContractCustomerLatestPmRepository resourceReportContractCustomerLatestPmRepository;
-    private final ResourceReportProjectLatestPmRepository resourceReportProjectLatestPmRepository;
-    private final ResourceReportRequestLatestPmRepository resourceReportRequestLatestPmRepository;
-    private final ResourceReportContractCustomerLatestSuperRepository resourceReportContractCustomerLatestSuperRepository;
-    private final ResourceReportProjectLatestSuperRepository resourceReportProjectLatestSuperRepository;
-    private final ResourceReportRequestLatestSuperRepository resourceReportRequestLatestSuperRepository;
-    private final ResourceReportContractCustomerLatestLRepository resourceReportContractCustomerLatestLRepository;
-    private final ResourceReportProjectLatestLRepository resourceReportProjectLatestLRepository;
-    private final ResourceReportRequestLatestLRepository resourceReportRequestLatestLRepository;
-    private final ResourceReportActivityLatestPmRepository resourceReportActivityLatestPmRepository;
-    private final ResourceReportActivityReqLatestPmRepository resourceReportActivityReqLatestPmRepository;
-    private final ResourceReportActivityLatestRepository resourceReportActivityLatestRepository;
-    private final ResourceReportActivityReqLatestRepository resourceReportActivityReqLatestRepository;
-    private final ResourceReportContractCustomerLatestUserRepository resourceReportContractCustomerLatestUserRepository;
-    private final ResourceReportProjectLatestUserRepository resourceReportProjectLatestUserRepository;
-    private final ResourceReportRequestLatestUserRepository resourceReportRequestLatestUserRepository;
-    private final TaskRepository taskRepository;
     private final MaterializedViewService materializedViewService;
-    private final MaterializedViewUpdateRepository materializedViewUpdateRepository;
-    Map<String, TaskEntity> taskCache = new HashMap<>();
 
 
     // =========================================================================
@@ -284,55 +258,41 @@ public class ResourceReportController implements Controller {
                 double counter = 0;
                 LocalDate start = startDate.getValue();
                 LocalDate end = endDate.getValue();
-                LocalDate viewStart = startDate.getValue();
                 int userId = who_id;
-                Optional<MaterializedViewUpdate> mvOpt;
-                if (isSuperUser || isAdmin || isAUP) {
-                    mvOpt = materializedViewUpdateRepository.findByMaterializedViews("refresh_materialized_views_super");
-                } else if (isManager) {
-                    mvOpt = materializedViewUpdateRepository.findByMaterializedViews("refresh_materialized_views_pm");
+                System.out.println("refresh");
+                materializedViewService.refreshMaterializedView("task_intensity");
+                materializedViewService.refreshMaterializedView("non_project_intensity");
+                materializedViewService.refreshMaterializedView("sum_by_user_task_stage_period");
+                materializedViewService.refreshMaterializedView("collection_work_book_user_tasks");
+                System.out.println("refresh 1");
+                if (isSuperUser || isAdmin || isAUP || isManager) {
+                    materializedViewService.refreshMaterializedView("collection_work_book_sum_intensity_super");
+                    materializedViewService.refreshMaterializedView("collection_work_book_task_super");
+                    System.out.println("refresh 2");
                 } else if (isDepartmentHead || isLeadSpecialist) {
-                    mvOpt = materializedViewUpdateRepository.findByMaterializedViews("refresh_materialized_views_ls");
+                    materializedViewService.refreshMaterializedView("collection_work_book_sum_intensity_ls");
+                    materializedViewService.refreshMaterializedView("collection_work_book_task_ls");
                 } else {
-                    mvOpt = materializedViewUpdateRepository.findByMaterializedViews("refresh_materialized_views_user");
+                    materializedViewService.refreshMaterializedView("collection_work_book_sum_intensity_user");
+                    materializedViewService.refreshMaterializedView("collection_work_book_task_user");
                 }
-                if (mvOpt.isPresent()) {
-                    OffsetDateTime updateDate = mvOpt.get().getUpdateDate();
-                    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-                    String formattedDate = updateDate.format(formatter);
-                    viewStart = LocalDate.parse(formattedDate, formatter);
-
-                }
-                System.out.println("viewStart: " + viewStart);
+                System.out.println("refresh 3");
                 if (isSuperUser || isAdmin || isAUP) {
                     dataSelect = resourceReportContractCustomerSuperRepository.findDistinctByDailyWorkDateBetween(start, end);
-                    dataSelect.addAll(resourceReportContractCustomerLatestSuperRepository.findDistinctByDailyWorkDateBetween(viewStart, end));
                     dataProjects = resourceReportProjectSuperRepository.findDistinctByDailyWorkDateBetween(start, end);
-                    dataProjects.addAll(resourceReportProjectLatestSuperRepository.findDistinctByDailyWorkDateBetween(viewStart, end));
                     dataRequests = resourceReportRequestSuperRepository.findDistinctByDailyWorkDateBetween(start, end);
-                    dataRequests.addAll(resourceReportRequestLatestSuperRepository.findDistinctByDailyWorkDateBetween(viewStart, end));
                 } else if (isManager) {
                     dataSelect = resourceReportContractCustomerPmRepository.findDistinctByDailyWorkDateBetweenAndUserId(start, end, userId);
-                    dataSelect.addAll(resourceReportContractCustomerLatestPmRepository.findDistinctByDailyWorkDateBetweenAndUserId(viewStart, end, userId));
                     dataProjects = resourceReportProjectPmRepository.findDistinctByDailyWorkDateBetweenAndUserId(start, end, userId);
-                    dataProjects.addAll(resourceReportProjectLatestPmRepository.findDistinctByDailyWorkDateBetweenAndUserId(viewStart, end, userId));
                     dataRequests = resourceReportRequestPmRepository.findDistinctByDailyWorkDateBetweenAndUserId(start, end, userId);
-                    dataRequests.addAll(resourceReportRequestLatestPmRepository.findDistinctByDailyWorkDateBetweenAndUserId(viewStart, end, userId));
                 } else if (isDepartmentHead || isLeadSpecialist) {
                     dataSelect = resourceReportContractCustomerLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUserIdUsAndDailyWorkDateBetween(userId, start, end, userId, start, end);
-                    dataSelect.addAll(resourceReportContractCustomerLatestLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUserIdUsAndDailyWorkDateBetween(userId, viewStart, end, userId, start, end));
                     dataProjects = resourceReportProjectLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUserIdUsAndDailyWorkDateBetween(userId, start, end, userId, start, end);
-                    dataProjects.addAll(resourceReportProjectLatestLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUserIdUsAndDailyWorkDateBetween(userId, viewStart, end, userId, start, end));
                     dataRequests = resourceReportRequestLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUserIdUsAndDailyWorkDateBetween(userId, start, end, userId, start, end);
-                    dataRequests.addAll(resourceReportRequestLatestLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUserIdUsAndDailyWorkDateBetween(userId, viewStart, end, userId, start, end));
                 } else {
                     dataSelect = resourceReportContractCustomerUserRepository.findDistinctByUserIdAndDailyWorkDateBetween(userId, start, end);
-                    dataSelect.addAll(resourceReportContractCustomerLatestUserRepository.findDistinctByUserIdAndDailyWorkDateBetween(userId, viewStart, end));
                     dataProjects = resourceReportProjectUserRepository.findDistinctByUserIdAndDailyWorkDateBetween(userId, start, end);
-                    dataProjects.addAll(resourceReportProjectLatestUserRepository.findDistinctByUserIdAndDailyWorkDateBetween(userId, viewStart, end));
                     dataRequests = resourceReportRequestUserRepository.findDistinctByUserIdAndDailyWorkDateBetween(userId, start, end);
-                    dataRequests.addAll(resourceReportRequestLatestUserRepository.findDistinctByUserIdAndDailyWorkDateBetween(userId, viewStart, end));
-
                 }
                 counter = getCounter(counter, size);
 
@@ -354,21 +314,18 @@ public class ResourceReportController implements Controller {
 
                     System.out.println("Report generating");
                     // Report generating
-                    materializedViewService.refreshMaterializedView("task_intensity");
-                    materializedViewService.refreshMaterializedView("non_project_intensity");
-                    materializedViewService.refreshMaterializedView("sum_by_user_task_stage_period");
-                  //  materializedViewService.refreshMaterializedView("collection_user_state_sum_intensity_super");
-                    generateUserActivityReport(wb, viewStart);
+
+                    generateUserActivityReport(wb);
                     System.out.println("generateUserActivityReport");
                     counter = getCounter(counter, size);
-                    generateTaskActivityReport(wb, viewStart);
+                    generateTaskActivityReport(wb);
                     System.out.println("generateTaskActivityReport");
                     counter = getCounter(counter, size);
-                    generatePeriodReport(wb, sheet, viewStart);
+                    generatePeriodReport(wb, sheet);
                     System.out.println("generatePeriodReport");
                     counter = getCounter(counter, size);
                     wb.removeSheetAt(wb.getSheetIndex(originalSheet));
-                    getDataActivity(wb, viewStart);
+                    getDataActivity(wb);
                     System.out.println("generateUserReport");
                     counter = getCounter(counter, size);
 
@@ -412,7 +369,7 @@ public class ResourceReportController implements Controller {
 
     }
 
-    private void generateUserActivityReport(Workbook wb, LocalDate viewStart) {
+    private void generateUserActivityReport(Workbook wb) {
         int ui = 3;
         resetProperties();
         String currentUserId = "";
@@ -421,233 +378,224 @@ public class ResourceReportController implements Controller {
         weightInd = 0.0;
         boolean isOutsourced = false;
         try {
-            worksBook.fillActivityReportCollectionDB(null, startDate.getValue(), endDate.getValue(), viewStart, "user_fullname");
+            worksBook.fillActivityReportCollectionDB(null, startDate.getValue(), endDate.getValue(), "user_fullname");
         } catch (SQLException e) {
             log.error(e.getMessage());
         }
 
         Sheet nextSheet = wb.getSheetAt(4);
         for (Works work : worksBook.getWorkslist()) {
-            TaskEntity task = taskCache.computeIfAbsent(work.getDesignation(), key ->
-                    taskRepository.findByTaskNumber(key).orElse(null)
-            );
 
-            if (task != null) {
-
-                System.out.println("work");
-                currentUserId = String.format("%04d", Integer.parseInt(work.getUser_id()));
-                if (previousUserId.isEmpty()) {
-                    previousUserId = String.format("%04d", Integer.parseInt(work.getUser_id()));
-                    previousUserFullName = work.getUser_fullname();
+            System.out.println("work");
+            currentUserId = String.format("%04d", Integer.parseInt(work.getUser_id()));
+            if (previousUserId.isEmpty()) {
+                previousUserId = String.format("%04d", Integer.parseInt(work.getUser_id()));
+                previousUserFullName = work.getUser_fullname();
+            }
+            if (!currentUserId.equalsIgnoreCase(previousUserId) && !previousUserId.isEmpty()) {
+                try {
+                    userState.fillNonProjectActivitiesForUserReportCollectionDB(previousUserId, startDate.getValue(), endDate.getValue());
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
                 }
-                if (!currentUserId.equalsIgnoreCase(previousUserId) && !previousUserId.isEmpty()) {
-                    try {
-                        userState.fillNonProjectActivitiesForUserReportCollectionDB(previousUserId, startDate.getValue(), endDate.getValue(), viewStart);
-                    } catch (SQLException e) {
-                        throw new RuntimeException(e);
-                    }
-                    int userNumber = Integer.parseInt(previousUserId);
-                    String formattedUserId = String.format("%04d", userNumber);
+                int userNumber = Integer.parseInt(previousUserId);
+                String formattedUserId = String.format("%04d", userNumber);
 
-                    Map<String, Double> nonProjectActivities = getStringDoubleMap();
-                    // Iterate through non-project activities and create rows dynamically
-                    for (Map.Entry<String, Double> entry : nonProjectActivities.entrySet()) {
-                        createRowWithValues(nextSheet, ui++, formattedUserId, previousUserFullName, entry.getKey(), entry.getValue());
-                    }
-                    // Add totals and reset counters
-                    addUserTasksTotal(isOutsourced, nextSheet, ui, nonProjectActivities.get("Работы по бэк-офису"),
-                            nonProjectActivities.get("Больничный"), nonProjectActivities.get("Отпуск"),
-                            nonProjectActivities.get("Обучение"), nonProjectActivities.get("IDLE"),
-                            countSpent, countReceive, countExecute, countEscort, countCheck, countApprove,
-                            String.valueOf(countPaIntensity), String.valueOf(countTzIntensity));
-                    // Reset counters
-                    resetProperties();
-
-                    // Update previous user info
-                    previousUserId = currentUserId;
-                    previousUserFullName = work.getUser_fullname();
-
-                    ui += 2; // Adjust index
+                Map<String, Double> nonProjectActivities = getStringDoubleMap();
+                // Iterate through non-project activities and create rows dynamically
+                for (Map.Entry<String, Double> entry : nonProjectActivities.entrySet()) {
+                    createRowWithValues(nextSheet, ui++, formattedUserId, previousUserFullName, entry.getKey(), entry.getValue());
                 }
-                System.out.println("rowTask");
-                Row rowTask = nextSheet.createRow(ui);
+                // Add totals and reset counters
+                addUserTasksTotal(isOutsourced, nextSheet, ui, nonProjectActivities.get("Работы по бэк-офису"),
+                        nonProjectActivities.get("Больничный"), nonProjectActivities.get("Отпуск"),
+                        nonProjectActivities.get("Обучение"), nonProjectActivities.get("IDLE"),
+                        countSpent, countReceive, countExecute, countEscort, countCheck, countApprove,
+                        String.valueOf(countPaIntensity), String.valueOf(countTzIntensity));
+                // Reset counters
+                resetProperties();
 
-                // Column 1: Num
-                setCellValueAndStyle(rowTask, 1, Integer.parseInt(work.getNum()), cellStyle);
+                // Update previous user info
+                previousUserId = currentUserId;
+                previousUserFullName = work.getUser_fullname();
 
-                // Column 2: User ID (formatted to 4 digits)
-                int userId = Integer.parseInt(work.getUser_id());
-                setCellValueAndStyle(rowTask, 2, String.format("%04d", userId), cellStyle);
+                ui += 2; // Adjust index
+            }
+            System.out.println("rowTask");
+            Row rowTask = nextSheet.createRow(ui);
 
-                // Column 3: User Fullname
-                setCellValueAndStyle(rowTask, 3, work.getUser_fullname(), cellStyle5);
+            // Column 1: Num
+            setCellValueAndStyle(rowTask, 1, Integer.parseInt(work.getNum()), cellStyle);
 
-                // Column 4: Designation
-                setCellValueAndStyle(rowTask, 4, work.getDesignation(), cellStyle5);
-                taskList.add(work.getDesignation());
+            // Column 2: User ID (formatted to 4 digits)
+            int userId = Integer.parseInt(work.getUser_id());
+            setCellValueAndStyle(rowTask, 2, String.format("%04d", userId), cellStyle);
 
-                // Column 5: Stage Receive
-                double stageReceive = handleNull(work.getStage_recieve(), "0.0");
-                setCellValueAndStyle(rowTask, 5, stageReceive, cellStyle2);
+            // Column 3: User Fullname
+            setCellValueAndStyle(rowTask, 3, work.getUser_fullname(), cellStyle5);
 
-                // Column 6: Stage Execute with conditional styling based on PA Intensity
-                double stageExecute = handleNull(work.getStage_execute(), "0.0");
-                double paIntensity = handleNull(String.valueOf(task.getTaskPaIntensity()), "0.0");
-                double tzIntensity = handleNull(String.valueOf(task.getTaskTzIntensity()), "0.0");
-                Cell cell6 = rowTask.createCell(6);
-                cell6.setCellValue(stageExecute);
-                cell6.setCellStyle((paIntensity - stageExecute) >= 0 ? cellStyle2 : cellStyle13);
-                // Column 7: Outsource / PA Intensity
-                isOutsourced = task.getTaskOut() != null && task.getTaskOut();
-                if (!isOutsourced) {
-                    setCellValueAndStyle(rowTask, 7, "-", cellStyle3);
-                } else {
-                    setCellValueAndStyle(rowTask, 7, paIntensity, cellStyle2);
-                }
-                System.out.println("stageEscort");
-                // Column 8: Stage Escort
-                double stageEscort = handleNull(work.getStage_escort(), "0.0");
-                setCellValueAndStyle(rowTask, 8, stageEscort, cellStyle2);
+            // Column 4: Designation
+            setCellValueAndStyle(rowTask, 4, work.getDesignation(), cellStyle5);
+            taskList.add(work.getDesignation());
 
-                // Column 9: Stage Check
-                double stageCheck = handleNull(work.getStage_check(), "0.0");
-                setCellValueAndStyle(rowTask, 9, stageCheck, cellStyle2);
+            // Column 5: Stage Receive
+            double stageReceive = handleNull(work.getStage_recieve(), "0.0");
+            setCellValueAndStyle(rowTask, 5, stageReceive, cellStyle2);
 
-                // Column 10: Stage Approve
-                double stageApprove = handleNull(work.getStage_approve(), "0.0");
-                setCellValueAndStyle(rowTask, 10, stageApprove, cellStyle2);
+            // Column 6: Stage Execute with conditional styling based on PA Intensity
+            double stageExecute = handleNull(work.getStage_execute(), "0.0");
+            double paIntensity = handleNull(String.valueOf(work.getTz_intensity()), "0.0");
+            double tzIntensity = handleNull(String.valueOf(work.getPa_intensity()), "0.0");
+            Cell cell6 = rowTask.createCell(6);
+            cell6.setCellValue(stageExecute);
+            cell6.setCellStyle((paIntensity - stageExecute) >= 0 ? cellStyle2 : cellStyle13);
+            // Column 7: Outsource / PA Intensity
+            isOutsourced = "t".equals(work.getOutsource());
+            if (!isOutsourced) {
+                setCellValueAndStyle(rowTask, 7, "-", cellStyle3);
+            } else {
+                setCellValueAndStyle(rowTask, 7, paIntensity, cellStyle2);
+            }
+            System.out.println("stageEscort");
+            // Column 8: Stage Escort
+            double stageEscort = handleNull(work.getStage_escort(), "0.0");
+            setCellValueAndStyle(rowTask, 8, stageEscort, cellStyle2);
 
-                // Column 11: Status ID with conditional styling
-                String statusId = task.getStatusId().getStatusName();
-                Cell cell11 = rowTask.createCell(11);
+            // Column 9: Stage Check
+            double stageCheck = handleNull(work.getStage_check(), "0.0");
+            setCellValueAndStyle(rowTask, 9, stageCheck, cellStyle2);
 
-                cell11.setCellValue(statusId);
-                switch (statusId) {
-                    case "утверждено":
-                        cell11.setCellStyle(cellStyle8);
-                        break;
-                    case "в работе":
-                        cell11.setCellStyle(cellStyle9);
-                        break;
-                    case "проверено":
-                        cell11.setCellStyle(cellStyle11);
-                        break;
-                    case "выполнено":
-                        cell11.setCellStyle(cellStyle10);
-                        break;
-                    case "в ожидании":
-                        cell11.setCellStyle(cellStyle12);
-                        break;
-                }
-                // Column 12: UOM and UOM Plan
-                double uomPlan = handleNull(String.valueOf(task.getTaskUnitPlan()), "0.0");
-                System.out.println("uomPlan: " + uomPlan);
-                String uomValue = (task.getTaskUomId() != null ? task.getTaskUomId().getTaskUomName() : "N/A") + ": " + uomPlan;
-                System.out.println("uomValue: " + uomValue);
-                setCellValueAndStyle(rowTask, 12, uomValue, cellStyle2);
+            // Column 10: Stage Approve
+            double stageApprove = handleNull(work.getStage_approve(), "0.0");
+            setCellValueAndStyle(rowTask, 10, stageApprove, cellStyle2);
 
-                // Column 13: UOM Fact
+            // Column 11: Status ID with conditional styling
+            String statusId = work.getStatus_id();
+            Cell cell11 = rowTask.createCell(11);
 
-                double uomFact = handleNull(String.valueOf(task.getTaskUnitFact()), "0.0");
-                System.out.println("uomFact: " + uomFact);
-                setCellValueAndStyle(rowTask, 13, uomFact, cellStyle2);
-                System.out.println("13");
-                // Column 14: Ratio of UOM Fact to UOM Plan
-                double ratio = (uomPlan > 0.0) ? uomFact / uomPlan : 0;
-                System.out.println("ratio: " + ratio);
-                setCellValueAndStyle(rowTask, 14, ratio, cellStyle17);
+            cell11.setCellValue(statusId);
+            switch (statusId) {
+                case "утверждено":
+                    cell11.setCellStyle(cellStyle8);
+                    break;
+                case "в работе":
+                    cell11.setCellStyle(cellStyle9);
+                    break;
+                case "проверено":
+                    cell11.setCellStyle(cellStyle11);
+                    break;
+                case "выполнено":
+                    cell11.setCellStyle(cellStyle10);
+                    break;
+                case "в ожидании":
+                    cell11.setCellStyle(cellStyle12);
+                    break;
+            }
+            // Column 12: UOM and UOM Plan
+            // For example: "kg: 100.0" if work.getUom() returns "kg" and work.getUom_plan() is "100.0"
+            double uomPlan = handleNull(work.getUom_plan(), "0.0");
+            String uomValue = work.getUom() + ": " + uomPlan;
+            setCellValueAndStyle(rowTask, 12, uomValue, cellStyle2);
 
-                hasIndPlan = task.getHasIndPlan() != null && task.getHasIndPlan();
-                //hasIndPlan = "t".equals(work.getHas_ind_plan());
-                System.out.println("hasIndPlan: " + hasIndPlan);
-                applicable = isTaskInApplicableStatus(statusId);
-                // Compute total task intensity based on outsourcing.
-                double totalTaskIntensity;
-                double intensityRatioInd;
+            // Column 13: UOM Fact
+            double uomFact = handleNull(work.getUom_fact(), "0.0");
+            setCellValueAndStyle(rowTask, 13, uomFact, cellStyle2);
 
-                totalTaskIntensity = isOutsourced
-                        ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity()) + paIntensity), "0.0")
-                        : handleNull(work.getAll_time_intensity(), "0.0");
-
-                // Set column 15 and 16
-                if (hasIndPlan) {
-                    // Set plan intensity values even though the sum is computed differently.
-                    planIntensity = handleNull(work.getPlan_intensity(), "0.0");
-                    setCellValueAndStyle(rowTask, 15, planIntensity, cellStyle2);
-                    planIntensityOut = handleNull(work.getPlan_intensity_out(), "0.0");
-                    setCellValueAndStyle(rowTask, 16, planIntensityOut, cellStyle2);
-                } else {
-                    setCellValueAndStyle(rowTask, 15, "-", cellStyle3);
-                    setCellValueAndStyle(rowTask, 16, "-", cellStyle3);
-                    //   taskWoIndPlanExists = true;
-                }
+            // Column 14: Ratio of UOM Fact to UOM Plan
+            double ratio = (uomPlan > 0.0) ? uomFact / uomPlan : 0;
+            setCellValueAndStyle(rowTask, 14, ratio, cellStyle17);
 
 
-                // Set column 17
-                sumIntensityInd = stageReceive + stageExecute + stageEscort + stageCheck + stageApprove;
-                setCellValueAndStyle(rowTask, 17, sumIntensityInd, cellStyle2);
+            hasIndPlan = "t".equals(work.getHas_ind_plan());
+            System.out.println("hasIndPlan: " + hasIndPlan);
+            applicable = isTaskInApplicableStatus(statusId);
+            // Compute total task intensity based on outsourcing.
+            double totalTaskIntensity;
+            double intensityRatioInd;
 
-                if (applicable) {
-                    // Column 19: Ratio
-                    double intensityRatio = (totalTaskIntensity != 0.0) ? tzIntensity / totalTaskIntensity : totalTaskIntensity;
-                    weight += intensityRatio * sumIntensityInd;
-                    countSpentOfApproved += sumIntensityInd;
-                    Cell intensityCell = rowTask.createCell(19);
-                    intensityCell.setCellValue(intensityRatio);
-                    setCellStyleConditionally(rowTask, 19, intensityRatio, cellStyle16, cellStyle13, cellStyle2);
-                } else {
-                    setCellValueAndStyle(rowTask, 19, "-", cellStyle3);
-                    // nonApplicableTaskExists = true;
-                }
+            totalTaskIntensity = isOutsourced
+                    ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity()) + paIntensity), "0.0")
+                    : handleNull(work.getAll_time_intensity(), "0.0");
 
-                // Set columns 18 and 20 (Ratio and Delta) based on whether an individual plan exists.
-                if (hasIndPlan && applicable) {
-                    // Compute Ratio: avoid division-by-zero.
-                    intensityRatioInd = (sumIntensityInd != 0.0) ? planIntensityOut / sumIntensityInd : sumIntensityInd;
-                    Cell intensityIndCell = rowTask.createCell(18);
-                    intensityIndCell.setCellValue(intensityRatioInd);
-                    setCellStyleConditionally(rowTask, 18, intensityRatioInd, cellStyle16, cellStyle13, cellStyle2);
-                    weightInd += intensityRatioInd * sumIntensityInd;
-                    countSpentOfApprovedInd += sumIntensityInd;
-                    // Compute Delta.
-                    delta = planIntensityOut - sumIntensityInd;
-                    Cell deltaCell = rowTask.createCell(20);
-                    deltaCell.setCellValue(delta);
-                    deltaCell.setCellStyle(delta > 0 ? cellStyle2 : cellStyle6);
-                } else {
+            // Set column 15 and 16
+            if (hasIndPlan) {
+                // Set plan intensity values even though the sum is computed differently.
+                planIntensity = handleNull(work.getPlan_intensity(), "0.0");
+                setCellValueAndStyle(rowTask, 15, planIntensity, cellStyle2);
+                planIntensityOut = handleNull(work.getPlan_intensity_out(), "0.0");
+                setCellValueAndStyle(rowTask, 16, planIntensityOut, cellStyle2);
+            } else {
+                setCellValueAndStyle(rowTask, 15, "-", cellStyle3);
+                setCellValueAndStyle(rowTask, 16, "-", cellStyle3);
+                //   taskWoIndPlanExists = true;
+            }
 
-                    // No applicable or No individual plan exists
-                    setCellValueAndStyle(rowTask, 18, "-", cellStyle3);
-                    setCellValueAndStyle(rowTask, 20, "-", cellStyle3);
 
-                }
+            // Set column 17
+            sumIntensityInd = stageReceive + stageExecute + stageEscort + stageCheck + stageApprove;
+            setCellValueAndStyle(rowTask, 17, sumIntensityInd, cellStyle2);
 
-                //  Task total intensity
-                countSpent += sumIntensityInd;
+            if (applicable) {
+                // Column 19: Ratio
+                double intensityRatio = (totalTaskIntensity != 0.0) ? tzIntensity / totalTaskIntensity : totalTaskIntensity;
+                weight += intensityRatio * sumIntensityInd;
+                countSpentOfApproved += sumIntensityInd;
+                Cell intensityCell = rowTask.createCell(19);
+                intensityCell.setCellValue(intensityRatio);
+                setCellStyleConditionally(rowTask, 19, intensityRatio, cellStyle16, cellStyle13, cellStyle2);
+            } else {
+                setCellValueAndStyle(rowTask, 19, "-", cellStyle3);
+                // nonApplicableTaskExists = true;
+            }
 
-                // Set the remaining cells for customer, contract, request, and project.
-                setCellValueAndStyle(rowTask, 21, work.getCustomer(), cellStyle5);
-                setCellValueAndStyle(rowTask, 22, work.getContract(), cellStyle5);
-                setCellValueAndStyle(rowTask, 23, work.getRequest(), cellStyle5);
-                setCellValueAndStyle(rowTask, 24, work.getProject(), cellStyle5);
+            // Set columns 18 and 20 (Ratio and Delta) based on whether an individual plan exists.
+            if (hasIndPlan && applicable) {
+                // Compute Ratio: avoid division-by-zero.
+                intensityRatioInd = (sumIntensityInd != 0.0) ? planIntensityOut / sumIntensityInd : sumIntensityInd;
+                Cell intensityIndCell = rowTask.createCell(18);
+                intensityIndCell.setCellValue(intensityRatioInd);
+                setCellStyleConditionally(rowTask, 18, intensityRatioInd, cellStyle16, cellStyle13, cellStyle2);
+                weightInd += intensityRatioInd * sumIntensityInd;
+                countSpentOfApprovedInd += sumIntensityInd;
+                // Compute Delta.
+                delta = planIntensityOut - sumIntensityInd;
+                Cell deltaCell = rowTask.createCell(20);
+                deltaCell.setCellValue(delta);
+                deltaCell.setCellStyle(delta > 0 ? cellStyle2 : cellStyle6);
+            } else {
 
-                // Update intensity counts if an individual plan exists.
-                // if (hasIndPlan) {
-                countPaIntensity += paIntensity;
-                countTzIntensity += tzIntensity;
-                // }
-                countReceive += handleNull(work.getStage_recieve(), "0.0");
-                countExecute += handleNull(work.getStage_execute(), "0.0");
-                countEscort += handleNull(work.getStage_escort(), "0.0");
-                countCheck += handleNull(work.getStage_check(), "0.0");
-                countApprove += handleNull(work.getStage_approve(), "0.0");
-                ui++;
+                // No applicable or No individual plan exists
+                setCellValueAndStyle(rowTask, 18, "-", cellStyle3);
+                setCellValueAndStyle(rowTask, 20, "-", cellStyle3);
 
             }
+
+            //  Task total intensity
+            countSpent += sumIntensityInd;
+
+            // Set the remaining cells for customer, contract, request, and project.
+            setCellValueAndStyle(rowTask, 21, work.getCustomer(), cellStyle5);
+            setCellValueAndStyle(rowTask, 22, work.getContract(), cellStyle5);
+            setCellValueAndStyle(rowTask, 23, work.getRequest(), cellStyle5);
+            setCellValueAndStyle(rowTask, 24, work.getProject(), cellStyle5);
+
+            // Update intensity counts if an individual plan exists.
+            // if (hasIndPlan) {
+            countPaIntensity += paIntensity;
+            countTzIntensity += tzIntensity;
+            // }
+            countReceive += handleNull(work.getStage_recieve(), "0.0");
+            countExecute += handleNull(work.getStage_execute(), "0.0");
+            countEscort += handleNull(work.getStage_escort(), "0.0");
+            countCheck += handleNull(work.getStage_check(), "0.0");
+            countApprove += handleNull(work.getStage_approve(), "0.0");
+            ui++;
+
+
         }
         if (!worksBook.getWorkslist().isEmpty()) {
             try {
-                userState.fillNonProjectActivitiesForUserReportCollectionDB(currentUserId, startDate.getValue(), endDate.getValue(), viewStart);
+                userState.fillNonProjectActivitiesForUserReportCollectionDB(currentUserId, startDate.getValue(), endDate.getValue());
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             }
@@ -665,9 +613,9 @@ public class ResourceReportController implements Controller {
     }
 
 
-    private void generateTaskActivityReport(Workbook wb, LocalDate viewStart) {
+    private void generateTaskActivityReport(Workbook wb) {
         try {
-            worksBook.fillActivityReportCollectionDB(taskList, startDate.getValue(), endDate.getValue(), viewStart, "task_number");
+            worksBook.fillActivityReportCollectionDB(taskList, startDate.getValue(), endDate.getValue(), "task_number");
         } catch (Exception e) {
             log.error(e.getMessage());
         }
@@ -695,14 +643,11 @@ public class ResourceReportController implements Controller {
         String previousTaskName = "";
         String currentTaskName;
         double totalTaskIntensityForPeriod = 0.0;
-        TaskEntity task = null;
+
         for (Works work : worksBook.getWorkslist()) {
             currentTaskName = work.getDesignation();
             if (previousTaskName.isEmpty()) {
                 previousTaskName = work.getDesignation();
-                task = taskCache.computeIfAbsent(previousTaskName, key ->
-                        taskRepository.findByTaskNumber(key).orElse(null)
-                );
 
             }
             if (!currentTaskName.equalsIgnoreCase(previousTaskName) && !previousTaskName.isEmpty()) {
@@ -710,181 +655,181 @@ public class ResourceReportController implements Controller {
                         countApprove, String.valueOf(countPaIntensity), String.valueOf(countTzIntensity), applicable);
                 resetStagesValues();
                 previousTaskName = currentTaskName;
-                task = taskCache.computeIfAbsent(previousTaskName, key ->
-                        taskRepository.findByTaskNumber(key).orElse(null)
-                );
                 ++ti;
                 ++ti;
             }
-            if (task != null) {
-                Row rowTask = nextSheet.createRow(ti);
-                System.out.println("nextSheet");
-                /* Column 1: Num */
-                setCellValueAndStyle(rowTask, 1, work.getNum(), cellStyle);
-                System.out.println("num");
-                /* Column 2: Designation */
-                setCellValueAndStyle(rowTask, 2, work.getDesignation(), cellStyle5);
-                System.out.println("Designation");
-                // Column 3: User Full Name
-                setCellValueAndStyle(rowTask, 3, work.getUser_fullname(), cellStyle5);
-                System.out.println("Fullname");
-                // Column 4: User ID (formatted to 4 digits)
-                System.out.println(work.getUser_id());
-                String userNumber = work.getUser_id();
-                System.out.println("userNumber");
-                String userNumberStr = userNumber.matches("^\\D.*")
-                        ? userNumber
-                        : String.format("%04d", Integer.parseInt(userNumber));
-                System.out.println("userNumberStr");
-                setCellValueAndStyle(rowTask, 4, userNumberStr, cellStyle);
 
-                // Column 5: Stage Receive
-                double stageReceive = handleNull(work.getStage_recieve(), "0.0");
-                setCellValueAndStyle(rowTask, 5, stageReceive, cellStyle2);
+            Row rowTask = nextSheet.createRow(ti);
+            System.out.println("nextSheet");
+            /* Column 1: Num */
+            setCellValueAndStyle(rowTask, 1, work.getNum(), cellStyle);
+            System.out.println("num");
+            /* Column 2: Designation */
+            setCellValueAndStyle(rowTask, 2, work.getDesignation(), cellStyle5);
+            System.out.println("Designation");
+            // Column 3: User Full Name
+            setCellValueAndStyle(rowTask, 3, work.getUser_fullname(), cellStyle5);
+            System.out.println("Fullname");
+            // Column 4: User ID (formatted to 4 digits)
+            System.out.println(work.getUser_id());
+            String userNumber = work.getUser_id();
+            System.out.println("userNumber");
+            String userNumberStr = userNumber.matches("^\\D.*")
+                    ? userNumber
+                    : String.format("%04d", Integer.parseInt(userNumber));
+            System.out.println("userNumberStr");
+            setCellValueAndStyle(rowTask, 4, userNumberStr, cellStyle);
 
-                // Column 6: Stage Execute with conditional styling
-                double stageExecute = handleNull(work.getStage_execute(), "0.0");
-                double paIntensity = handleNull(work.getPa_intensity(), "0.0");
-                double tzIntensity = handleNull(work.getTz_intensity(), "0.0");
-                Cell cell6 = rowTask.createCell(6);
-                cell6.setCellValue(stageExecute);
-                cell6.setCellStyle((paIntensity - stageExecute) >= 0 ? cellStyle2 : cellStyle13);
-                System.out.println("isOutsourced");
-                // Column 7: Outsource / PA Intensity
-                isOutsourced = task.getTaskOut() != null && task.getTaskOut();
-                if (!isOutsourced) {
-                    setCellValueAndStyle(rowTask, 7, "-", cellStyle3);
-                } else {
-                    setCellValueAndStyle(rowTask, 7, work.getPa_intensity(), cellStyle2);
-                }
+            // Column 5: Stage Receive
+            double stageReceive = handleNull(work.getStage_recieve(), "0.0");
+            setCellValueAndStyle(rowTask, 5, stageReceive, cellStyle2);
 
-                // Column 8: Stage Escort
-                double stageEscort = handleNull(work.getStage_escort(), "0.0");
-                setCellValueAndStyle(rowTask, 8, stageEscort, cellStyle2);
-
-                // Column 9: Stage Check
-                double stageCheck = handleNull(work.getStage_check(), "0.0");
-                setCellValueAndStyle(rowTask, 9, stageCheck, cellStyle2);
-
-                // Column 10: Stage Approve
-                double stageApprove = handleNull(work.getStage_approve(), "0.0");
-                setCellValueAndStyle(rowTask, 10, stageApprove, cellStyle2);
-
-                // Column 11: Status ID with conditional styling
-                status = task.getStatusId().getStatusName();
-                System.out.println("status");
-                Cell cell11 = rowTask.createCell(11);
-                cell11.setCellValue(status);
-                switch (status) {
-                    case "утверждено":
-                        cell11.setCellStyle(cellStyle8);
-                        break;
-                    case "в работе":
-                        cell11.setCellStyle(cellStyle9);
-                        break;
-                    case "проверено":
-                        cell11.setCellStyle(cellStyle11);
-                        break;
-                    case "выполнено":
-                        cell11.setCellStyle(cellStyle10);
-                        break;
-                    case "в ожидании":
-                        cell11.setCellStyle(cellStyle12);
-                        break;
-                }
-                System.out.println("uom");
-                // Store UOM values for later use
-                // Column 12: UOM and UOM Plan
-                uomPlan = handleNull(String.valueOf(task.getTaskUnitPlan()), "0.0");
-                String uomValue = (task.getTaskUomId() != null ? task.getTaskUomId().getTaskUomName() : "N/A") + ": " + uomPlan;
-                setCellValueAndStyle(rowTask, 12, uomValue, cellStyle2);
-                // Column 13: UOM Fact
-                uomFact = handleNull(String.valueOf(task.getTaskUnitFact()), "0.0");
-                setCellValueAndStyle(rowTask, 13, uomFact, cellStyle2);
-                System.out.println("ratio");
-                // Column 14: Ratio of UOM Fact to UOM Plan (guarding against division by zero)
-                double ratio = (uomPlan > 0) ? uomFact / uomPlan : 0;
-                setCellValueAndStyle(rowTask, 14, ratio, cellStyle17);
-
-
-                hasIndPlan = task.getHasIndPlan() != null && task.getHasIndPlan();
-                applicable = isTaskInApplicableStatus(status);
-                System.out.println("applicable");
-                // Compute total task intensity based on outsourcing.
-                double totalTaskIntensity = isOutsourced
-                        ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity()) + paIntensity), "0.0")
-                        : handleNull(work.getAll_time_intensity(), "0.0");
-                System.out.println("totalTaskIntensity");
-                totalTaskIntensityForPeriod = isOutsourced
-                        ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity_for_period()) + paIntensity), "0.0")
-                        : handleNull(work.getAll_time_intensity_for_period(), "0.0");
-                System.out.println("totalTaskIntensityForPeriod");
-                if (totalTaskIntensityForPeriod != 0.0) {
-                    percentageForPeriod = (100 / (totalTaskIntensity / totalTaskIntensityForPeriod)) / 100;
-                } else {
-                    percentageForPeriod = 0.0;
-                }
-                // Set column 15 and 16
-                System.out.println("hasIndPlan");
-                if (hasIndPlan) {
-                    // Set plan intensity values even though the sum is computed differently.
-                    planIntensity = handleNull(work.getPlan_intensity(), "0.0");
-                    setCellValueAndStyle(rowTask, 15, planIntensity, cellStyle2);
-                    planIntensityOut = handleNull(work.getPlan_intensity_out(), "0.0");
-                    setCellValueAndStyle(rowTask, 16, planIntensityOut, cellStyle2);
-                } else {
-                    setCellValueAndStyle(rowTask, 15, "-", cellStyle3);
-                    setCellValueAndStyle(rowTask, 16, "-", cellStyle3);
-                }
-
-                // Set column 17
-                sumIntensityInd = stageReceive + stageExecute + stageEscort + stageCheck + stageApprove;
-                setCellValueAndStyle(rowTask, 17, sumIntensityInd, cellStyle2);
-                System.out.println("hasIndPlan && applicable");
-                // Set columns 19 and 20 (Ratio and Delta) based on whether an individual plan exists.
-                if (hasIndPlan && applicable) {
-                    System.out.println("intensityRatioInd");
-                    // Compute Ratio: avoid division-by-zero.
-                    double intensityRatioInd = (sumIntensityInd != 0.0) ? planIntensityOut / sumIntensityInd : sumIntensityInd;
-                    Cell intensityIndCell = rowTask.createCell(18);
-                    intensityIndCell.setCellValue(intensityRatioInd);
-                    setCellStyleConditionally(rowTask, 18, intensityRatioInd, cellStyle16, cellStyle13, cellStyle2);
-                    System.out.println("rowTask");
-                    // Compute Delta.
-                    delta = planIntensityOut - sumIntensityInd;
-                    Cell deltaCell = rowTask.createCell(19);
-                    deltaCell.setCellValue(delta);
-                    deltaCell.setCellStyle(delta > 0 ? cellStyle2 : cellStyle6);
-                } else {
-                    // No applicable and No individual plan exists.
-                    setCellValueAndStyle(rowTask, 18, "-", cellStyle3);
-                    setCellValueAndStyle(rowTask, 19, "-", cellStyle3);
-                }
-
-                countPaIntensity = paIntensity;
-                countTzIntensity = tzIntensity;
-                setCellValueAndStyle(rowTask, 20, percentageForPeriod, cellStyle17);
-
-                // Process columns 21 to 24: Customer, Contract, Request, and Project.
-                setCellValueAndStyle(rowTask, 21, work.getCustomer(), cellStyle5);
-                setCellValueAndStyle(rowTask, 22, work.getContract(), cellStyle5);
-                setCellValueAndStyle(rowTask, 23, work.getRequest(), cellStyle5);
-                setCellValueAndStyle(rowTask, 24, work.getProject(), cellStyle5);
-
-                // Store values in variables for further processing if needed.
-                customerValue = work.getCustomer();
-                contractValue = work.getContract();
-                requestValue = work.getRequest();
-                projectValue = work.getProject();
-
-                countReceive += handleNull(work.getStage_recieve(), "0.0");
-                countExecute += handleNull(work.getStage_execute(), "0.0");
-                countEscort += handleNull(work.getStage_escort(), "0.0");
-                countCheck += handleNull(work.getStage_check(), "0.0");
-                countApprove += handleNull(work.getStage_approve(), "0.0");
-                ti++;
-
+            // Column 6: Stage Execute with conditional styling
+            double stageExecute = handleNull(work.getStage_execute(), "0.0");
+            double paIntensity = handleNull(work.getPa_intensity(), "0.0");
+            double tzIntensity = handleNull(work.getTz_intensity(), "0.0");
+            Cell cell6 = rowTask.createCell(6);
+            cell6.setCellValue(stageExecute);
+            cell6.setCellStyle((paIntensity - stageExecute) >= 0 ? cellStyle2 : cellStyle13);
+            System.out.println("isOutsourced");
+            // Column 7: Outsource / PA Intensity
+            isOutsourced = "t".equals(work.getOutsource());
+            if (!isOutsourced) {
+                setCellValueAndStyle(rowTask, 7, "-", cellStyle3);
+            } else {
+                setCellValueAndStyle(rowTask, 7, work.getPa_intensity(), cellStyle2);
             }
+
+
+            // Column 8: Stage Escort
+            double stageEscort = handleNull(work.getStage_escort(), "0.0");
+            setCellValueAndStyle(rowTask, 8, stageEscort, cellStyle2);
+
+            // Column 9: Stage Check
+            double stageCheck = handleNull(work.getStage_check(), "0.0");
+            setCellValueAndStyle(rowTask, 9, stageCheck, cellStyle2);
+
+            // Column 10: Stage Approve
+            double stageApprove = handleNull(work.getStage_approve(), "0.0");
+            setCellValueAndStyle(rowTask, 10, stageApprove, cellStyle2);
+
+            // Column 11: Status ID with conditional styling
+            status = work.getStatus_id();
+            System.out.println("status");
+            Cell cell11 = rowTask.createCell(11);
+            cell11.setCellValue(status);
+            switch (status) {
+                case "утверждено":
+                    cell11.setCellStyle(cellStyle8);
+                    break;
+                case "в работе":
+                    cell11.setCellStyle(cellStyle9);
+                    break;
+                case "проверено":
+                    cell11.setCellStyle(cellStyle11);
+                    break;
+                case "выполнено":
+                    cell11.setCellStyle(cellStyle10);
+                    break;
+                case "в ожидании":
+                    cell11.setCellStyle(cellStyle12);
+                    break;
+            }
+            // Store UOM values for later use
+            uom = work.getUom();             // e.g., "kg"
+            String uomPlanStr = work.getUom_plan();   // e.g., "100.0"
+            String uomFactStr = work.getUom_fact();   // e.g., "90.0"
+
+            // Column 12: UOM and UOM Plan (formatted as "uom: plan")
+            uomPlan = handleNull(uomPlanStr, "0.0");
+            setCellValueAndStyle(rowTask, 12, uom + ": " + uomPlan, cellStyle2);
+            // Column 13: UOM Fact
+            uomFact = handleNull(uomFactStr, "0.0");
+            setCellValueAndStyle(rowTask, 13, uomFact, cellStyle2);
+
+            // Column 14: Ratio of UOM Fact to UOM Plan (guarding against division by zero)
+            double ratio = (uomPlan > 0) ? uomFact / uomPlan : 0;
+            setCellValueAndStyle(rowTask, 14, ratio, cellStyle17);
+
+
+            hasIndPlan = "t".equals(work.getHas_ind_plan());
+            applicable = isTaskInApplicableStatus(status);
+            System.out.println("applicable");
+            // Compute total task intensity based on outsourcing.
+            double totalTaskIntensity = isOutsourced
+                    ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity()) + paIntensity), "0.0")
+                    : handleNull(work.getAll_time_intensity(), "0.0");
+            System.out.println("totalTaskIntensity");
+            totalTaskIntensityForPeriod = isOutsourced
+                    ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity_for_period()) + paIntensity), "0.0")
+                    : handleNull(work.getAll_time_intensity_for_period(), "0.0");
+            System.out.println("totalTaskIntensityForPeriod");
+            if (totalTaskIntensityForPeriod != 0.0) {
+                percentageForPeriod = (100 / (totalTaskIntensity / totalTaskIntensityForPeriod)) / 100;
+            } else {
+                percentageForPeriod = 0.0;
+            }
+            // Set column 15 and 16
+            System.out.println("hasIndPlan");
+            if (hasIndPlan) {
+                // Set plan intensity values even though the sum is computed differently.
+                planIntensity = handleNull(work.getPlan_intensity(), "0.0");
+                setCellValueAndStyle(rowTask, 15, planIntensity, cellStyle2);
+                planIntensityOut = handleNull(work.getPlan_intensity_out(), "0.0");
+                setCellValueAndStyle(rowTask, 16, planIntensityOut, cellStyle2);
+            } else {
+                setCellValueAndStyle(rowTask, 15, "-", cellStyle3);
+                setCellValueAndStyle(rowTask, 16, "-", cellStyle3);
+            }
+
+            // Set column 17
+            sumIntensityInd = stageReceive + stageExecute + stageEscort + stageCheck + stageApprove;
+            setCellValueAndStyle(rowTask, 17, sumIntensityInd, cellStyle2);
+            System.out.println("hasIndPlan && applicable");
+            // Set columns 19 and 20 (Ratio and Delta) based on whether an individual plan exists.
+            if (hasIndPlan && applicable) {
+                System.out.println("intensityRatioInd");
+                // Compute Ratio: avoid division-by-zero.
+                double intensityRatioInd = (sumIntensityInd != 0.0) ? planIntensityOut / sumIntensityInd : sumIntensityInd;
+                Cell intensityIndCell = rowTask.createCell(18);
+                intensityIndCell.setCellValue(intensityRatioInd);
+                setCellStyleConditionally(rowTask, 18, intensityRatioInd, cellStyle16, cellStyle13, cellStyle2);
+                System.out.println("rowTask");
+                // Compute Delta.
+                delta = planIntensityOut - sumIntensityInd;
+                Cell deltaCell = rowTask.createCell(19);
+                deltaCell.setCellValue(delta);
+                deltaCell.setCellStyle(delta > 0 ? cellStyle2 : cellStyle6);
+            } else {
+                // No applicable and No individual plan exists.
+                setCellValueAndStyle(rowTask, 18, "-", cellStyle3);
+                setCellValueAndStyle(rowTask, 19, "-", cellStyle3);
+            }
+
+            countPaIntensity = paIntensity;
+            countTzIntensity = tzIntensity;
+            setCellValueAndStyle(rowTask, 20, percentageForPeriod, cellStyle17);
+
+            // Process columns 21 to 24: Customer, Contract, Request, and Project.
+            setCellValueAndStyle(rowTask, 21, work.getCustomer(), cellStyle5);
+            setCellValueAndStyle(rowTask, 22, work.getContract(), cellStyle5);
+            setCellValueAndStyle(rowTask, 23, work.getRequest(), cellStyle5);
+            setCellValueAndStyle(rowTask, 24, work.getProject(), cellStyle5);
+
+            // Store values in variables for further processing if needed.
+            customerValue = work.getCustomer();
+            contractValue = work.getContract();
+            requestValue = work.getRequest();
+            projectValue = work.getProject();
+
+            countReceive += handleNull(work.getStage_recieve(), "0.0");
+            countExecute += handleNull(work.getStage_execute(), "0.0");
+            countEscort += handleNull(work.getStage_escort(), "0.0");
+            countCheck += handleNull(work.getStage_check(), "0.0");
+            countApprove += handleNull(work.getStage_approve(), "0.0");
+            ti++;
+
+
         }
         if (!worksBook.getWorkslist().isEmpty()) {
             addTaskTotal(percentageForPeriod, isOutsourced, status, uom, uomFact, uomPlan, customerValue, contractValue, requestValue, projectValue, nextSheet, ti, totalTaskIntensityForPeriod, countReceive, countExecute, countEscort, countCheck,
@@ -921,8 +866,6 @@ public class ResourceReportController implements Controller {
         }
 
         // PA & TZ Intensity
-  /*      setCellValueAndStyle(taskRow, 15, Double.parseDouble(pa), cellStyle2);
-        setCellValueAndStyle(taskRow, 16, Double.parseDouble(tz), cellStyle2);*/
         setCellValueAndStyle(taskRow, 15, "-", cellStyle3);
         setCellValueAndStyle(taskRow, 16, "-", cellStyle3);
         setCellValueAndStyle(taskRow, 17, countSpent + adm + boln + otpusk + idle + study, cellStyle2);
@@ -1002,7 +945,7 @@ public class ResourceReportController implements Controller {
         countApprove = 0;
     }
 
-    private void generatePeriodReport(Workbook wb, Sheet sheet, LocalDate viewStart) {
+    private void generatePeriodReport(Workbook wb, Sheet sheet) {
         // Contracts
         int j = 2;
         int startRow = 3;
@@ -1022,7 +965,7 @@ public class ResourceReportController implements Controller {
 
 
             try {
-                worksBook.fillPeriodReportCollectionDB(contractNumber, startDate.getValue(), endDate.getValue(), viewStart);
+                worksBook.fillPeriodReportCollectionDB(contractNumber, startDate.getValue(), endDate.getValue());
             } catch (SQLException e) {
                 log.error(e.getMessage());
             }
@@ -1227,6 +1170,16 @@ public class ResourceReportController implements Controller {
         return "SUBTOTAL(9," + startCellRef + ":" + endCellRef + ")";
     }
 
+    public static String getSumFormulaH(int rowIndex, int cellIndexStart, int cellIndexEnd) {
+        // Convert first and last cell references in the row
+        String startCellRef = new CellReference(rowIndex, cellIndexStart).formatAsString();
+        String endCellRef = new CellReference(rowIndex, cellIndexEnd - 1).formatAsString();
+
+        // Create SUM formula for the entire row
+        return "SUM(" + startCellRef + ":" + endCellRef + ")";
+
+    }
+
     private static String getKFormula(Row row, int cellIndex) {
         String columnLetter1 = CellReference.convertNumToColString(cellIndex - 1);
         String columnLetter2 = CellReference.convertNumToColString(cellIndex - 2);
@@ -1266,10 +1219,10 @@ public class ResourceReportController implements Controller {
 
     }
 
-    private void getDataActivity(Workbook wb, LocalDate viewStart) {
+    private void getDataActivity(Workbook wb) {
         System.out.println("fillUserResourceReportCollectionDB");
         try {
-            userState.fillUserResourceReportCollectionDB(startDate.getValue(), endDate.getValue(), viewStart);
+            userState.fillUserResourceReportCollectionDB(startDate.getValue(), endDate.getValue());
         } catch (SQLException e) {
             log.error(e.getMessage());
         }
@@ -1279,14 +1232,10 @@ public class ResourceReportController implements Controller {
         Map<ResourceReportActivityReqAbstract, Double> dataActivityReqTotal = new TreeMap<>();
         if (isManager) {
             dataActivity = resourceReportActivityPmRepository.findByUserIdAndDailyWorkDateBetween(who_id, startDate.getValue(), endDate.getValue());
-            dataActivity.addAll(resourceReportActivityLatestPmRepository.findByUserIdAndDailyWorkDateBetween(who_id, viewStart, endDate.getValue()));
             dataActivityReq = resourceReportActivityReqPmRepository.findByUserIdAndDailyWorkDateBetween(who_id, startDate.getValue(), endDate.getValue());
-            dataActivityReq.addAll(resourceReportActivityReqLatestPmRepository.findByUserIdAndDailyWorkDateBetween(who_id, viewStart, endDate.getValue()));
         } else {
             dataActivity = resourceReportActivityRepository.findByDailyWorkDateBetween(startDate.getValue(), endDate.getValue());
-            dataActivity.addAll(resourceReportActivityLatestRepository.findByDailyWorkDateBetween(viewStart, endDate.getValue()));
             dataActivityReq = resourceReportActivityReqRepository.findByDailyWorkDateBetween(startDate.getValue(), endDate.getValue());
-            dataActivityReq.addAll(resourceReportActivityReqLatestRepository.findByDailyWorkDateBetween(viewStart, endDate.getValue()));
         }
         for (ResourceReportActivityAbstract resourceReportActivityAbstract : dataActivity) {
             dataActivityTotal.computeIfPresent(resourceReportActivityAbstract, (key, oldValue) -> oldValue + resourceReportActivityAbstract.getTotalIntensity().doubleValue());
@@ -1370,7 +1319,8 @@ public class ResourceReportController implements Controller {
 
                 // project stage sum
             }
-            setCellValueAndStyle(row, o + 5, handleNull(userState.getStage_project(), "0.0"), cellStyle2);
+            String sumFormulaH = getSumFormulaH(p, 4, o + 5);
+            setCellValueAndStyleAndFormula(row, o + 5, "0.0", cellStyle2, sumFormulaH);
 
             // non project stage sum
             setCellValueAndStyle(row, o + 6, handleNull(userState.getStage_adm(), "0.0"), cellStyle2);
@@ -1379,14 +1329,8 @@ public class ResourceReportController implements Controller {
             setCellValueAndStyle(row, o + 9, handleNull(userState.getStage_otpusk(), "0.0"), cellStyle2);
             setCellValueAndStyle(row, o + 10, handleNull(userState.getStage_idle(), "0.0"), cellStyle2);
 
-            // Calculate the total of all stages for the project row and set its cell
-            double totalStages = handleNull(userState.getStage_project(), "0.0")
-                    + handleNull(userState.getStage_adm(), "0.0")
-                    + handleNull(userState.getStage_boln(), "0.0")
-                    + handleNull(userState.getStage_study(), "0.0")
-                    + handleNull(userState.getStage_otpusk(), "0.0")
-                    + handleNull(userState.getStage_idle(), "0.0");
-            setCellValueAndStyle(row, o + 11, totalStages, cellStyle2);
+            sumFormulaH = getSumFormulaH(p, o + 5, o + 11);
+            setCellValueAndStyleAndFormula(row, o + 11, "0.0", cellStyle2, sumFormulaH);
 
             // Активность по заявкам
             Row rowReq = reqSheet.createRow(p);
@@ -1413,7 +1357,8 @@ public class ResourceReportController implements Controller {
                 }
                 // request stage sum and total
             }
-            setCellValueAndStyle(rowReq, r + 5, handleNull(userState.getStage_request(), "0.0"), cellStyle2);
+            sumFormulaH = getSumFormulaH(p, 4, r + 5);
+            setCellValueAndStyleAndFormula(rowReq, r + 5, "0.0", cellStyle2, sumFormulaH);
 
             p++;
             i++;

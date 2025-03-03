@@ -17,7 +17,6 @@ import lombok.extern.slf4j.Slf4j;
 import motyrev.code.auth.UserAuthDetails;
 import motyrev.code.custom.ToggleSwitchCustom;
 import motyrev.code.main.Main;
-import motyrev.code.service.MaterializedViewService;
 import motyrev.domain.UserEntity;
 import motyrev.domain.UserInfoEntity;
 import motyrev.repo.SystemBuildService;
@@ -59,7 +58,6 @@ public class AuthController {
     private static final String ADMIN = "Admin";
     private static final String DEPARTMENT_HEAD = "Начальник отдела";
     private static final String LEAD_SPECIALIST = "Ведущий специалист";
-    private final MaterializedViewService materializedViewService;
 
     @FXML
     private TextField fldLogin;
@@ -246,14 +244,6 @@ public class AuthController {
             });
             user.ifPresent(userEntity -> ContextController.userIdNumber = userEntity.getUserIdNumber());
         }
-        Task<Integer> taskResourceCalculate = new Task<Integer>() {
-            @Override
-            protected Integer call() throws Exception {
-                materializedViewService.refreshMaterializedViews();
-                return 0;
-            }
-        };
-        new Thread(taskResourceCalculate).start();
 
     }
 

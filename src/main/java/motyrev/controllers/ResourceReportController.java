@@ -374,8 +374,6 @@ public class ResourceReportController implements Controller {
         resetProperties();
         String currentUserId = "";
         previousUserId = "";
-        weight = 0.0;
-        weightInd = 0.0;
         boolean isOutsourced = false;
         try {
             worksBook.fillActivityReportCollectionDB(null, startDate.getValue(), endDate.getValue(), "user_fullname");
@@ -444,13 +442,13 @@ public class ResourceReportController implements Controller {
 
             // Column 6: Stage Execute with conditional styling based on PA Intensity
             double stageExecute = handleNull(work.getStage_execute(), "0.0");
-            double paIntensity = handleNull(String.valueOf(work.getTz_intensity()), "0.0");
-            double tzIntensity = handleNull(String.valueOf(work.getPa_intensity()), "0.0");
+            double paIntensity = handleNull(String.valueOf(work.getPa_intensity()), "0.0");
+            double tzIntensity = handleNull(String.valueOf(work.getTz_intensity()), "0.0");
             Cell cell6 = rowTask.createCell(6);
             cell6.setCellValue(stageExecute);
             cell6.setCellStyle((paIntensity - stageExecute) >= 0 ? cellStyle2 : cellStyle13);
             // Column 7: Outsource / PA Intensity
-            isOutsourced = "t".equals(work.getOutsource());
+            isOutsourced = "true".equals(work.getOutsource());
             if (!isOutsourced) {
                 setCellValueAndStyle(rowTask, 7, "-", cellStyle3);
             } else {
@@ -643,6 +641,7 @@ public class ResourceReportController implements Controller {
         String previousTaskName = "";
         String currentTaskName;
         double totalTaskIntensityForPeriod = 0.0;
+        double totalTaskIntensity = 0.0;
 
         for (Works work : worksBook.getWorkslist()) {
             currentTaskName = work.getDesignation();
@@ -651,7 +650,7 @@ public class ResourceReportController implements Controller {
 
             }
             if (!currentTaskName.equalsIgnoreCase(previousTaskName) && !previousTaskName.isEmpty()) {
-                addTaskTotal(percentageForPeriod, isOutsourced, status, uom, uomFact, uomPlan, customerValue, contractValue, requestValue, projectValue, nextSheet, ti, totalTaskIntensityForPeriod, countReceive, countExecute, countEscort, countCheck,
+                addTaskTotal(percentageForPeriod, isOutsourced, status, uom, uomFact, uomPlan, customerValue, contractValue, requestValue, projectValue, nextSheet, ti, totalTaskIntensity, totalTaskIntensityForPeriod, countReceive, countExecute, countEscort, countCheck,
                         countApprove, String.valueOf(countPaIntensity), String.valueOf(countTzIntensity), applicable);
                 resetStagesValues();
                 previousTaskName = currentTaskName;
@@ -693,11 +692,11 @@ public class ResourceReportController implements Controller {
             cell6.setCellStyle((paIntensity - stageExecute) >= 0 ? cellStyle2 : cellStyle13);
             System.out.println("isOutsourced");
             // Column 7: Outsource / PA Intensity
-            isOutsourced = "t".equals(work.getOutsource());
+            isOutsourced = "true".equals(work.getOutsource());
             if (!isOutsourced) {
                 setCellValueAndStyle(rowTask, 7, "-", cellStyle3);
             } else {
-                setCellValueAndStyle(rowTask, 7, work.getPa_intensity(), cellStyle2);
+                setCellValueAndStyle(rowTask, 7, paIntensity, cellStyle2);
             }
 
 
@@ -756,7 +755,7 @@ public class ResourceReportController implements Controller {
             applicable = isTaskInApplicableStatus(status);
             System.out.println("applicable");
             // Compute total task intensity based on outsourcing.
-            double totalTaskIntensity = isOutsourced
+            totalTaskIntensity = isOutsourced
                     ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity()) + paIntensity), "0.0")
                     : handleNull(work.getAll_time_intensity(), "0.0");
             System.out.println("totalTaskIntensity");
@@ -832,7 +831,7 @@ public class ResourceReportController implements Controller {
 
         }
         if (!worksBook.getWorkslist().isEmpty()) {
-            addTaskTotal(percentageForPeriod, isOutsourced, status, uom, uomFact, uomPlan, customerValue, contractValue, requestValue, projectValue, nextSheet, ti, totalTaskIntensityForPeriod, countReceive, countExecute, countEscort, countCheck,
+            addTaskTotal(percentageForPeriod, isOutsourced, status, uom, uomFact, uomPlan, customerValue, contractValue, requestValue, projectValue, nextSheet, ti, totalTaskIntensity, totalTaskIntensityForPeriod, countReceive, countExecute, countEscort, countCheck,
                     countApprove, String.valueOf(countPaIntensity), String.valueOf(countTzIntensity), applicable);
         }
     }
@@ -869,10 +868,10 @@ public class ResourceReportController implements Controller {
         setCellValueAndStyle(taskRow, 15, "-", cellStyle3);
         setCellValueAndStyle(taskRow, 16, "-", cellStyle3);
         setCellValueAndStyle(taskRow, 17, countSpent + adm + boln + otpusk + idle + study, cellStyle2);
-        double average = countSpent != 0.0 ? weightInd / countSpentOfApprovedInd : 0.0;
+        double average = countSpentOfApprovedInd != 0.0 ? weightInd / countSpentOfApprovedInd : 0.0;
         setCellValueAndStyle(taskRow, 18, average, getIntensityCellStyle(average, countSpentOfApprovedInd, cellStyle16, cellStyle13, cellStyle2));
         double delta = Double.parseDouble(tz) - countSpent;
-        average = countSpent != 0.0 ? weight / countSpentOfApproved : 0.0;
+        average = countSpentOfApproved != 0.0 ? weight / countSpentOfApproved : 0.0;
         // Set Intensity Ratio and Delta
         setCellValueAndStyle(taskRow, 19, average, getIntensityCellStyle(average, countSpentOfApproved, cellStyle16, cellStyle13, cellStyle2));
         setCellValueAndStyle(taskRow, 20, delta, cellStyle2);
@@ -880,7 +879,7 @@ public class ResourceReportController implements Controller {
 
     private void addTaskTotal(double percentageForPeriod, boolean isOutsource,
                               String status, String uom, double uomFact, double uomPlan, String customerValue,
-                              String contractValue, String requestValue, String projectValue, Sheet sheet, int row,
+                              String contractValue, String requestValue, String projectValue, Sheet sheet, int row, double totalTaskIntensity,
                               double countSpent, double countReceive, double countExecute, double countEscort, double countCheck,
                               double countApprove, String pa, String tz, boolean applicable) {
         System.out.println("TaskTotal");
@@ -918,11 +917,11 @@ public class ResourceReportController implements Controller {
         }
         if (applicable) {
             double tzValue = Double.parseDouble(tz);
-            double intensityRatio = (countSpent != 0.0) ? tzValue / countSpent : countSpent;
+            double intensityRatio = (totalTaskIntensity != 0.0) ? tzValue / totalTaskIntensity : totalTaskIntensity;
             double delta = tzValue - countSpent;
             System.out.println("applicable");
             // Set Intensity Ratio and Delta
-            setCellValueAndStyle(taskRow, 18, intensityRatio, getIntensityCellStyle(intensityRatio, countSpent, cellStyle16, cellStyle13, cellStyle2));
+            setCellValueAndStyle(taskRow, 18, intensityRatio, getIntensityCellStyle(intensityRatio, totalTaskIntensity, cellStyle16, cellStyle13, cellStyle2));
             setCellValueAndStyle(taskRow, 19, delta, cellStyle2);
         } else {
             // Not Applicable (-)
@@ -949,6 +948,9 @@ public class ResourceReportController implements Controller {
         // Contracts
         int j = 2;
         int startRow = 3;
+        countFullFact = 0;
+        countFullOutsource = 0;
+        countFullDelta = 0;
 
         for (ResourceReportContractCustomer resourceReportContractCustomer : dataSelect) {
             contractNumber = resourceReportContractCustomer.getContractNumber();
@@ -974,7 +976,6 @@ public class ResourceReportController implements Controller {
                 Row row = nextSheet.createRow(i);
                 // Integer & String values
                 int num = Integer.parseInt(work.getNum());
-                String outsource = work.getOutsource();
                 String statusId = work.getStatus_id();
                 String uomText = work.getUom() + ": " + work.getUom_plan();
                 // Parsed Double values
@@ -1005,7 +1006,9 @@ public class ResourceReportController implements Controller {
                 setCellValueAndStyle(row, 17, paIntensity, cellStyle2);
                 setCellValueAndStyle(row, 18, tzIntensity, cellStyle2);
                 // Calculate outsourcing
-                boolean isOutsourced = "t".equals(work.getOutsource());
+                System.out.println("work.getOutsource()");
+                System.out.println(work.getOutsource());
+                boolean isOutsourced = "true".equals(work.getOutsource());
                 if (!isOutsourced) {
                     setCellValueAndStyle(row, 9, "-", cellStyle3);
                 } else {
@@ -1014,8 +1017,8 @@ public class ResourceReportController implements Controller {
                 }
 
                 // Calculate sum intensity
-                double sum_intensity = /*outsource.equals("f") ?*/ stageReceive + stageExecute + stageEscort + stageCheck + stageApprove + paIntensity;
-                //  : stageReceive + paIntensity + stageEscort + stageCheck + stageApprove;
+                double sum_intensity = isOutsourced ? stageReceive + stageExecute + stageEscort + stageCheck + stageApprove + paIntensity
+                 : stageReceive + stageExecute + stageEscort + stageCheck + stageApprove;
 
                 setCellValueAndStyle(row, 19, sum_intensity, cellStyle2);
 
@@ -1126,7 +1129,8 @@ public class ResourceReportController implements Controller {
             }
 
             j++;
-
+            System.out.println("countSpent");
+            System.out.println(countSpent);
             countFullFact += countSpent;
             countFullOutsource += countOutsource;
             countFullDelta += countDelta;
@@ -1370,14 +1374,14 @@ public class ResourceReportController implements Controller {
         Row request = reqSheet.createRow(p + 1);
 
         for (int k = 0; k < dataProjects.size() + 7; k++) {
-            String formula = getSumFormula(3, project.getRowNum() - 1, k + 4);
+            String formula = getSumFormula(2, project.getRowNum() - 1, k + 4);
             setCellValueAndStyleAndFormula(project, k + 4, "-", cellStyle2, formula);
             userSheet.autoSizeColumn(k + 4);
         }
 
 
         for (int k = 0; k < dataRequests.size() + 1; k++) {
-            String formula = getSumFormula(3, request.getRowNum() - 1, k + 4);
+            String formula = getSumFormula(2, request.getRowNum() - 1, k + 4);
             setCellValueAndStyleAndFormula(request, k + 4, "-", cellStyle2, formula);
             reqSheet.autoSizeColumn(k + 4);
         }

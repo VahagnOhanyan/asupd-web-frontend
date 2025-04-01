@@ -1018,7 +1018,7 @@ public class ResourceReportController implements Controller {
 
                 // Calculate sum intensity
                 double sum_intensity = isOutsourced ? stageReceive + stageExecute + stageEscort + stageCheck + stageApprove + paIntensity
-                 : stageReceive + stageExecute + stageEscort + stageCheck + stageApprove;
+                        : stageReceive + stageExecute + stageEscort + stageCheck + stageApprove;
 
                 setCellValueAndStyle(row, 19, sum_intensity, cellStyle2);
 
@@ -1249,8 +1249,8 @@ public class ResourceReportController implements Controller {
             dataActivityReqTotal.computeIfPresent(resourceReportActivityReqAbstract, (key, oldValue) -> oldValue + resourceReportActivityReqAbstract.getTotalIntensity().doubleValue());
             dataActivityReqTotal.putIfAbsent(resourceReportActivityReqAbstract, resourceReportActivityReqAbstract.getTotalIntensity().doubleValue());
         }
-        System.out.println("dataActivityTotal: " + dataActivityTotal);
-        System.out.println("dataActivityReqTotal: " + dataActivityReqTotal);
+        System.out.println("dataActivityTotal");
+         dataActivityTotal.forEach((k, v) -> System.out.println(k.getUserIdNumber() + ": " + k.getProjectId() + ": " + k.getTotalIntensity()));
 
 
         // Активность по проектам --- заголовки проектов
@@ -1310,6 +1310,8 @@ public class ResourceReportController implements Controller {
                     boolean isProjectMatch = resourceReportActivity.getKey().getProjectId().equals(dataProjects.get(l).getProjectId());
                     if (isUserMatch && isProjectMatch) {
                         double intensity = handleNull(String.valueOf(resourceReportActivity.getValue()), "0.0");
+                        System.out.println("intensity");
+                        System.out.println(intensity);
                         setCellValueAndStyle(row, l + 4, intensity, cellStyle16);
                         found = true;
                         break;

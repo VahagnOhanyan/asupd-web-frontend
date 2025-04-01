@@ -87,7 +87,6 @@ public class TimeSheetReportController implements Controller {
     private Label txtLabel;
 
     private final AlertController alertController;
-    private final TimeSheetController timeSheetController;
     private HSSFCellStyle cellStyle2, cellStyle3, cellStyle5;
 
 
@@ -468,8 +467,8 @@ public class TimeSheetReportController implements Controller {
         reportSwitch.setSelected(true);
         startDate.setVisible(true);
         startDate.setDisable(true);
-        startDate.setValue(null);
-        endDate.setValue(null);
+    /*    startDate.setValue(null);
+        endDate.setValue(null);*/
         txtLabel.setText("");
     }
 
@@ -486,8 +485,9 @@ public class TimeSheetReportController implements Controller {
         initializeYearData();
         initializeQuarterDates();
         setupComboBoxes();
-        setupReportSwitchListeners();
         setupDateListeners();
+        setupReportSwitchListeners();
+
         setupConverters();
     }
 
@@ -570,6 +570,7 @@ public class TimeSheetReportController implements Controller {
             yearBox.setLayoutX(182.0);
             yearBox.setValue(String.valueOf(lastAvailableYear));
             endDate.setValue(LocalDate.now().withYear(lastAvailableYear));
+            defineYearRange(yearBox.getValue());
         }
         System.out.println("startDate: " + startDate.getValue());
         System.out.println("endDate: " + endDate.getValue());
@@ -589,6 +590,7 @@ public class TimeSheetReportController implements Controller {
 
         if (selected) {
             halfYearBox.setValue(LocalDate.now().getMonthValue() <= 6 ? "I" : "II");
+            defineHalfYearRange(halfYearBox.getValue());
         }
         System.out.println("startDate: " + startDate.getValue());
         System.out.println("endDate: " + endDate.getValue());
@@ -608,6 +610,7 @@ public class TimeSheetReportController implements Controller {
 
         if (selected) {
             quarterBox.setValue(LocalDate.now().getMonthValue() <= 3 ? "I" : LocalDate.now().getMonthValue() <= 6 ? "II" : LocalDate.now().getMonthValue() <= 9 ? "III" : "IV");
+            defineQuarterRange(quarterBox.getValue());
         }
         System.out.println("startDate: " + startDate.getValue());
         System.out.println("endDate: " + endDate.getValue());
@@ -627,6 +630,7 @@ public class TimeSheetReportController implements Controller {
 
         if (selected) {
             monthBox.setValue(monthBox.getItems().get(LocalDate.now().getMonthValue() - 1));
+            defineMonthRange(monthBox.getValue());
         }
         System.out.println("startDate: " + startDate.getValue());
         System.out.println("endDate: " + endDate.getValue());
@@ -642,9 +646,9 @@ public class TimeSheetReportController implements Controller {
 
     private void defineMonthRange(String newValue) {
         System.out.println("defineMonthRange");
-        startDate.setValue(startDate.getValue().withMonth(timeSheetController.returnMonth(newValue) + 1));
+        startDate.setValue(startDate.getValue().withMonth(returnMonth(newValue) + 1));
         defineMaxDayOfMonth(newValue);
-        checkIfNowIsWithinRange();
+        //checkIfNowIsWithinRange();
         System.out.println("startDate: " + startDate.getValue());
         System.out.println("endDate: " + endDate.getValue());
     }
@@ -652,10 +656,12 @@ public class TimeSheetReportController implements Controller {
     private void defineYearRange(String newValue) {
         System.out.println("defineYearRange");
         startDate.setValue(startDate.getValue().withYear(Integer.parseInt(newValue)));
+        endDate.setValue(endDate.getValue().withYear(Integer.parseInt(newValue)));
         if (reportSwitchForYear.isSelected()) {
-            endDate.setValue(endDate.getValue().withYear(Integer.parseInt(newValue)).withMonth(12).withDayOfMonth(31));
+            endDate.setValue(endDate.getValue().withMonth(12).withDayOfMonth(31));
         }
-        checkIfNowIsWithinRange();
+
+      //  checkIfNowIsWithinRange();
         System.out.println("startDate: " + startDate.getValue());
         System.out.println("endDate: " + endDate.getValue());
     }
@@ -701,9 +707,9 @@ public class TimeSheetReportController implements Controller {
     private void defineMaxDayOfMonth(String value) {
         System.out.println("defineMaxDayOfMonth");
         Calendar cal = Calendar.getInstance();
-        cal.set(Integer.parseInt(yearBox.getValue()), timeSheetController.returnMonth(value), 1);
+        cal.set(Integer.parseInt(yearBox.getValue()), returnMonth(value), 1);
         int res = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
-        endDate.setValue(LocalDate.of(Integer.parseInt(yearBox.getValue()), timeSheetController.returnMonth(value) + 1, res));
+        endDate.setValue(LocalDate.of(Integer.parseInt(yearBox.getValue()), returnMonth(value) + 1, res));
         System.out.println("startDate: " + startDate.getValue());
         System.out.println("endDate: " + endDate.getValue());
     }
@@ -718,7 +724,7 @@ public class TimeSheetReportController implements Controller {
     }
 
     private void validateGenerateButton() {
-        btnGenerate.setDisable(endDate.getValue() == null || endDate.getValue().isAfter(LocalDate.now().withYear(lastAvailableYear)));
+        btnGenerate.setDisable(endDate.getValue() == null);
     }
 
     private void setupConverters() {
@@ -815,5 +821,49 @@ public class TimeSheetReportController implements Controller {
         }
         cell.setCellStyle(style);
 
+    }
+
+    public int returnMonth(String month) {
+        Integer m = 0;
+
+        switch (month) {
+            case "Январь":
+                m = 0;
+                break;
+            case "Февраль":
+                m = 1;
+                break;
+            case "Март":
+                m = 2;
+                break;
+            case "Апрель":
+                m = 3;
+                break;
+            case "Май":
+                m = 4;
+                break;
+            case "Июнь":
+                m = 5;
+                break;
+            case "Июль":
+                m = 6;
+                break;
+            case "Август":
+                m = 7;
+                break;
+            case "Сентябрь":
+                m = 8;
+                break;
+            case "Октябрь":
+                m = 9;
+                break;
+            case "Ноябрь":
+                m = 10;
+                break;
+            case "Декабрь":
+                m = 11;
+                break;
+        }
+        return m;
     }
 }

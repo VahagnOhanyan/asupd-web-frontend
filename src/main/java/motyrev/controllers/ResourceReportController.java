@@ -852,7 +852,7 @@ public class ResourceReportController implements Controller {
         if (!isOutsource) {
             setCellValueAndStyle(taskRow, 7, "-", cellStyle3);
         } else {
-            setCellValueAndStyle(taskRow, 7, pa, cellStyle2);
+            setCellValueAndStyle(taskRow, 7, Double.parseDouble(pa), cellStyle2);
         }
         setCellValueAndStyle(taskRow, 7, 0, cellStyle2);
         setCellValueAndStyle(taskRow, 8, countEscort, cellStyle2);
@@ -892,7 +892,7 @@ public class ResourceReportController implements Controller {
         if (!isOutsource) {
             setCellValueAndStyle(taskRow, 7, "-", cellStyle3);
         } else {
-            setCellValueAndStyle(taskRow, 7, pa, cellStyle2);
+            setCellValueAndStyle(taskRow, 7, Double.parseDouble(pa), cellStyle2);
         }
         setCellValueAndStyle(taskRow, 8, countEscort, cellStyle2);
         setCellValueAndStyle(taskRow, 9, countCheck, cellStyle2);

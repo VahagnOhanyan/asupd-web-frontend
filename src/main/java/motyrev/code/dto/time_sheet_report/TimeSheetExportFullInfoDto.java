@@ -42,16 +42,17 @@ public class TimeSheetExportFullInfoDto implements Comparable<TimeSheetExportFul
 
     @Override
     public int compareTo(TimeSheetExportFullInfoDto o) {
-        // First priority: Compare taskNumber (handling nulls)
+        int result;
         if (this.getRequestNumber() == null && o.getRequestNumber() == null) {
-            return 0;
+            result = 0;
         } else if (this.getRequestNumber() == null) {
             return 1; // Non-null comes first
         } else if (o.getRequestNumber() == null) {
             return -1; // Null is considered greater
+        } else {
+            result = this.getRequestNumber().compareTo(o.getRequestNumber());
         }
 
-        int result = this.getRequestNumber().compareTo(o.getRequestNumber());
 
         // If taskNumber is equal, compare stageTypeName as second priority
         if (result == 0) {

@@ -10,7 +10,7 @@ import java.util.Collection;
 import java.util.List;
 
 public interface NonProjectIntensityRepository extends JpaRepository<NonProjectIntensity, Long> {
-    @Query("select distinct new motyrev.code.dto.resource_report.userstate.NonProjectIntensityDto(n.sum) from NonProjectIntensity n " +
+    @Query("select new motyrev.code.dto.resource_report.userstate.NonProjectIntensityDto(n.sum) from NonProjectIntensity n " +
             "where n.userIdNumber = ?1 and n.userStageTypeName in ?2 and n.dailyWorkDate between ?3 and ?4")
-    List<NonProjectIntensityDto> findDistinctByUserIdNumberAndUserStageTypeNameInAndDailyWorkDateBetween(String userIdNumber, Collection<String> userStageTypeNames, LocalDate dailyWorkDateStart, LocalDate dailyWorkDateEnd);
+    List<NonProjectIntensityDto> findByUserIdNumberAndUserStageTypeNameInAndDailyWorkDateBetween(String userIdNumber, Collection<String> userStageTypeNames, LocalDate dailyWorkDateStart, LocalDate dailyWorkDateEnd);
 }

@@ -69,7 +69,7 @@ public class CollectionUserState implements UserStateInterface, Serializable {
     }
 
     private String getStageSum(String userId, String stageType, LocalDate start, LocalDate end) {
-        List<NonProjectIntensityDto> nonProjectList = nonProjectIntensityRepository.findDistinctByUserIdNumberAndUserStageTypeNameInAndDailyWorkDateBetween(userId, Collections.singleton(stageType), start, end);
+        List<NonProjectIntensityDto> nonProjectList = nonProjectIntensityRepository.findByUserIdNumberAndUserStageTypeNameInAndDailyWorkDateBetween(userId, Collections.singleton(stageType), start, end);
         return String.valueOf(nonProjectList.stream()
                 .map(NonProjectIntensityDto::getSum).filter(Objects::nonNull)             // ignore null values if any
                 .reduce(BigDecimal.ZERO, BigDecimal::add));

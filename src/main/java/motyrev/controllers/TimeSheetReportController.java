@@ -40,6 +40,7 @@ import java.time.Month;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
 import java.util.*;
 
 import static motyrev.controllers.CommonController.openFile;
@@ -87,7 +88,7 @@ public class TimeSheetReportController implements Controller {
     private Label txtLabel;
 
     private final AlertController alertController;
-    private HSSFCellStyle cellStyle2, cellStyle3, cellStyle5;
+    private HSSFCellStyle cellStyle2, cellStyle3, cellStyle5, cellStyle15;
 
 
     LocalDate firstQuarterStart = LocalDate.of(LocalDate.now().getYear(), Month.of(1), 1);
@@ -137,6 +138,7 @@ public class TimeSheetReportController implements Controller {
                     LocalDate end = endDate.getValue();
                     int sheetNum = 0;
                     Sheet sheet;
+                    Sheet sheetOrigin = wb.cloneSheet(0);
                     while (start.isBefore(end)) {
                         counter = getCounter(counter, monthsBetween);
                         String sheetName = months[start.getMonthValue() - 1] + " " + start.getYear();
@@ -164,7 +166,7 @@ public class TimeSheetReportController implements Controller {
                         monthStart = yearMonth.atDay(1);
                         monthEnd = yearMonth.atEndOfMonth();
                         sheetNum++;
-                        fillReportSheet(sheet, sheetName);
+                        fillReportSheet(sheet, sheetName, start);
                         start = start.plusMonths(1);
 
                     }
@@ -211,7 +213,10 @@ public class TimeSheetReportController implements Controller {
     }
 
 
-    private void fillReportSheet(Sheet sheet, String period) throws RuntimeException {
+    private void fillReportSheet(Sheet sheet, String period, LocalDate start) throws RuntimeException {
+        LocalDate lastDayOfMonth = start.with(TemporalAdjusters.lastDayOfMonth());
+        int lastDay = lastDayOfMonth.getDayOfMonth();
+        Row header = sheet.getRow(3);
         // Set header rows
         String userName = user.substring(6, user.indexOf(",", 6));
         Row headerRow = sheet.createRow(1);
@@ -224,81 +229,6 @@ public class TimeSheetReportController implements Controller {
         System.out.println(monthStart + ": " + monthEnd);
         List<CrossTabTimeSheetProjectExportDto> dataProject = crossTabTimeSheetProjectExportRepository.findByUserIdNumberAndDailyWorkDateBetween(userId, monthStart, monthEnd);
         List<CrossTabTimeSheetNonProjectExportDto> dataNonProject = crossTabTimeSheetNonProjectExportRepository.findByUserIdNumberAndDailyWorkDateBetween(userId, monthStart, monthEnd);
-       /* Map<CrossTabTimeSheetProjectExportDto, CrossTabTimeSheetProjectExportDto> dataProjectMap = new HashMap<>();
-        for (CrossTabTimeSheetProjectExportDto crossTabTimeSheetProjectExport : dataProject) {
-            dataProjectMap.computeIfPresent(crossTabTimeSheetProjectExport, (key, oldValue) -> {
-                for (int j = 1; j <= 31; j++) {
-                    try {
-                        BigDecimal value = (BigDecimal) crossTabTimeSheetProjectExport.getClass().getMethod("getDay" + j).invoke(crossTabTimeSheetProjectExport);
-                        double val = (value != null) ? value.doubleValue() : 0.0;
-                        if (val != 0.0) {
-                            oldValue.getClass().getMethod("setDay" + j, BigDecimal.class).invoke(oldValue, new BigDecimal(val));
-                        }
-
-                    } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
-                        throw new RuntimeException(e);
-                    }
-                }
-                return oldValue;
-            });
-            dataProjectMap.putIfAbsent(crossTabTimeSheetProjectExport, crossTabTimeSheetProjectExport);
-        }
-        int i = 1;
-        for (Map.Entry<CrossTabTimeSheetProjectExportDto, CrossTabTimeSheetProjectExportDto> e : dataProjectMap.entrySet()) {
-            Row row = sheet.createRow(3 + i);
-            row.createCell(0).setCellValue(i++);
-            setCellValueAndStyle(row, 1, e.getValue().getTaskNumber(), cellStyle5);
-            setCellValueAndStyle(row, 2, e.getValue().getStageTypeName(), cellStyle5);
-            for (int j = 1; j <= 31; j++) {
-                try {
-                    BigDecimal value = (BigDecimal) e.getValue().getClass().getMethod("getDay" + j).invoke(e.getValue());
-                    double val = (value != null) ? value.doubleValue() : 0.0;
-                    setCellValueAndStyle(row, 2 + j, val, cellStyle2);
-                } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException re) {
-                    throw new RuntimeException(re);
-                }
-            }
-            setCellValueAndStyle(row, row.getLastCellNum(), e.getValue().sumAllDays(), cellStyle2);
-
-        }
-        Map<CrossTabTimeSheetNonProjectExportDto, CrossTabTimeSheetNonProjectExportDto> dataNonProjectMap = new HashMap<>();
-        for (CrossTabTimeSheetNonProjectExportDto crossTabTimeSheetNonProjectExportDto : dataNonProject) {
-            dataNonProjectMap.computeIfPresent(crossTabTimeSheetNonProjectExportDto, (key, oldValue) -> {
-                for (int j = 1; j <= 31; j++) {
-                    try {
-                        BigDecimal value = (BigDecimal) crossTabTimeSheetNonProjectExportDto.getClass().getMethod("getDay" + j).invoke(crossTabTimeSheetNonProjectExportDto);
-                        double val = (value != null) ? value.doubleValue() : 0.0;
-                        if (val != 0.0) {
-                            oldValue.getClass().getMethod("setDay" + j, BigDecimal.class).invoke(oldValue, new BigDecimal(val));
-                        }
-
-                    } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException re) {
-                        throw new RuntimeException(re);
-                    }
-                }
-                return oldValue;
-            });
-            dataNonProjectMap.putIfAbsent(crossTabTimeSheetNonProjectExportDto, crossTabTimeSheetNonProjectExportDto);
-        }
-
-        for (Map.Entry<CrossTabTimeSheetProjectExportDto, CrossTabTimeSheetProjectExportDto> e : dataProjectMap.entrySet()) {
-            Row row = sheet.createRow(sheet.getLastRowNum() + 1);
-            row.createCell(0).setCellValue(i++);
-            setCellValueAndStyle(row, 1, e.getValue().getTaskNumber(), cellStyle5);
-            setCellValueAndStyle(row, 2, e.getValue().getStageTypeName(), cellStyle5);
-            for (int j = 1; j <= 31; j++) {
-                try {
-                    BigDecimal value = (BigDecimal) e.getValue().getClass().getMethod("getDay" + j).invoke(e.getValue());
-                    double val = (value != null) ? value.doubleValue() : 0.0;
-                    setCellValueAndStyle(row, 2 + j, val, cellStyle2);
-                } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException re) {
-                    throw new RuntimeException(re);
-                }
-            }
-            setCellValueAndStyle(row, row.getLastCellNum(), e.getValue().sumAllDays(), cellStyle2);
-
-        }
-*/
         int i = 1;
         double total = 0.0;
         Row row = null;
@@ -316,7 +246,8 @@ public class TimeSheetReportController implements Controller {
                 total = 0.0;
             }
 
-            for (int j = 1; j <= 31; j++) {
+            for (int j = 1; j <= lastDay; j++) {
+                setCellValueAndStyle(header, j + 2, j, cellStyle15);
                 try {
                     BigDecimal value = (BigDecimal) crossTabTimeSheetProjectExport.getClass().getMethod("getDay" + j).invoke(crossTabTimeSheetProjectExport);
                     double val = (value != null) ? value.doubleValue() : 0.0;
@@ -347,13 +278,14 @@ public class TimeSheetReportController implements Controller {
                     setCellValueAndStyle(row, row.getLastCellNum(), total, cellStyle2);
                 }
                 row = sheet.createRow(sheet.getLastRowNum() + 1);
+
                 row.createCell(0).setCellValue(i++);
                 setCellValueAndStyle(row, 1, crossTabTimeSheetNonProjectExport.getUserTask(), cellStyle5);
                 setCellValueAndStyle(row, 2, crossTabTimeSheetNonProjectExport.getStageTypeName(), cellStyle5);
                 type.add(crossTabTimeSheetNonProjectExport.getStageTypeName());
                 total = 0.0;
             }
-            for (int j = 1; j <= 31; j++) {
+            for (int j = 1; j <= lastDay; j++) {
                 try {
                     BigDecimal value = (BigDecimal) crossTabTimeSheetNonProjectExport.getClass().getMethod("getDay" + j).invoke(crossTabTimeSheetNonProjectExport);
                     double val = (value != null) ? value.doubleValue() : 0.0;
@@ -377,26 +309,6 @@ public class TimeSheetReportController implements Controller {
 
     }
 
-    /*    private <T> double fillRowWithValues(Row row, T record, CellStyle cellStyle2) {
-            double total = 0.0;
-            for (int j = 1; j <= 31; j++) {
-                try {
-                    BigDecimal value = (BigDecimal) record.getClass().getMethod("getDay" + j).invoke(record);
-                    double val = (value != null) ? value.doubleValue() : 0.0;
-                    total += val;
-                    if (val != 0.0) {
-                        setCellValueAndStyle(row, 2 + j, value, cellStyle2);
-                    } else {
-                        if (row.getCell(2 + j) == null) {
-                            setCellValueAndStyle(row, 2 + j, 0.0, cellStyle2);
-                        }
-                    }
-                } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
-                    throw new RuntimeException("Error processing day values", e);
-                }
-            }
-            return total;
-        }*/
     private void fillTotal(Sheet sheet) {
         System.out.println("fillTotal");
         Row headerRow = sheet.createRow(1);
@@ -507,6 +419,7 @@ public class TimeSheetReportController implements Controller {
     }
 
     private void initializeYearData() {
+
         List<YearsRangeEntity> yearsRange = yearsRangeRepository.findAll();
         lastAvailableYear = Integer.parseInt(yearsRange.get(0).getYear());
         int startYear = Integer.parseInt(yearsRange.get(0).getStartYear());
@@ -781,7 +694,8 @@ public class TimeSheetReportController implements Controller {
         cellStyle2 = createCellStyle(wb, (short) 2, HorizontalAlignment.CENTER, VerticalAlignment.CENTER, BorderStyle.THIN, null, false);
         cellStyle3 = createCellStyle(wb, (short) 49, HorizontalAlignment.CENTER, VerticalAlignment.CENTER, BorderStyle.THIN, IndexedColors.LIGHT_YELLOW, false);
         cellStyle5 = createCellStyle(wb, (short) 49, HorizontalAlignment.LEFT, VerticalAlignment.CENTER, BorderStyle.THIN, null, false);
-
+        cellStyle15 = createCellStyle(wb, (short) 49, HorizontalAlignment.CENTER,
+                VerticalAlignment.CENTER, BorderStyle.THIN, IndexedColors.PALE_BLUE, true);
     }
 
     public HSSFCellStyle createCellStyle(Workbook wb, short format, HorizontalAlignment alignment, VerticalAlignment verticalAlignment, BorderStyle borderStyle, IndexedColors fillColor, boolean wrapText) {

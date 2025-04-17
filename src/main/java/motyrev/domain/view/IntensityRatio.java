@@ -29,4 +29,16 @@ public class IntensityRatio {
     @Column(name = "intensity_ratio")
     private BigDecimal intensityRatio;
 
+    @Column(name = "task_tz_intensity")
+    private BigDecimal taskTzIntensity;
+
+    @Column(name = "sum")
+    private BigDecimal sum;
+
+    @Column(name = "task_out")
+    private Boolean taskOut;
+
+    @Column(name = "task_pa_intensity")
+    private BigDecimal taskPaIntensity;
+
 }

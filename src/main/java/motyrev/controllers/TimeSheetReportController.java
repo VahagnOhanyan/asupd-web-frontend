@@ -430,7 +430,7 @@ public class TimeSheetReportController implements Controller {
             boolean applicable = isTaskInApplicableStatus(e.getKey().getStatusName());
             double sum_intensity = e.getValue();
             if (applicable && planOut > 0 && sum_intensity > 0) {
-                setCellValueAndStyle(row, 3, planOut / sum_intensity, cellStyle2);
+                setCellValueAndStyle(row, 3, planOut / fetchIntensity(taskNumber), cellStyle2);
             } else {
                 setCellValueAndStyle(row, 3, "-", cellStyle3);
             }
@@ -461,6 +461,12 @@ public class TimeSheetReportController implements Controller {
         return ratio.map(intensityRatio -> intensityRatio.getIntensityRatio().doubleValue()).orElse(0.0);
     }
 
+    private double fetchIntensity(String taskNumber) {
+        System.out.println("fetchIntensity");
+        Optional<IntensityRatio> ratio = intensityRatioRepository.findByTaskNumber(taskNumber);
+        return ratio.map(intensityRatio -> intensityRatio.getSum().doubleValue()).orElse(0.0);
+
+    }
 
     private void formClear() {
         btnGenerate.setDisable(true);
@@ -661,7 +667,7 @@ public class TimeSheetReportController implements Controller {
             endDate.setValue(endDate.getValue().withMonth(12).withDayOfMonth(31));
         }
 
-      //  checkIfNowIsWithinRange();
+        //  checkIfNowIsWithinRange();
         System.out.println("startDate: " + startDate.getValue());
         System.out.println("endDate: " + endDate.getValue());
     }

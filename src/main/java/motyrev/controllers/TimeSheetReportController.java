@@ -149,6 +149,7 @@ public class TimeSheetReportController implements Controller {
                         } else {
                             // Clone the first sheet for subsequent months
                             Sheet sheetCloned = wb.cloneSheet(0);
+
                             int sheetClonedIndex = wb.getSheetIndex(sheetCloned);
                             wb.setSheetName(sheetClonedIndex, sheetName);
                             wb.setSheetOrder(sheetName, sheetNum);
@@ -217,6 +218,13 @@ public class TimeSheetReportController implements Controller {
         LocalDate lastDayOfMonth = start.with(TemporalAdjusters.lastDayOfMonth());
         int lastDay = lastDayOfMonth.getDayOfMonth();
         Row header = sheet.getRow(3);
+        short numberOfCells = header.getLastCellNum();
+        for (int cellIndex = 0; cellIndex < numberOfCells; cellIndex++) {
+            Cell cell = header.getCell(cellIndex, Row.MissingCellPolicy.RETURN_BLANK_AS_NULL);
+            if (cell != null && !cell.toString().matches("№|Задача|Этап")) {
+                header.removeCell(cell);
+            }
+        }
         // Set header rows
         String userName = user.substring(6, user.indexOf(",", 6));
         Row headerRow = sheet.createRow(1);
@@ -263,7 +271,7 @@ public class TimeSheetReportController implements Controller {
                     throw new RuntimeException(e);
                 }
             }
-
+            setCellValueAndStyle(header, lastDay + 3, "Итого", cellStyle15);
 
         }
         if (row != null) {

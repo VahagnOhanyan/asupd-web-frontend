@@ -209,6 +209,7 @@ public class ResourceReportController implements Controller {
     boolean hasIndPlan = false;
     Set<String> taskList = new HashSet<>();
 
+
     @FXML
     private void initialize() {
         stage = new Stage();
@@ -510,6 +511,7 @@ public class ResourceReportController implements Controller {
             // Compute total task intensity based on outsourcing.
             double totalTaskIntensity;
             double intensityRatioInd;
+            double intensityRatio = 0.0;
 
             totalTaskIntensity = isOutsourced
                     ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity()) + paIntensity), "0.0")
@@ -535,9 +537,12 @@ public class ResourceReportController implements Controller {
 
             if (applicable) {
                 // Column 19: Ratio
-                double intensityRatio = (totalTaskIntensity != 0.0) ? tzIntensity / totalTaskIntensity : totalTaskIntensity;
-                weight += intensityRatio * sumIntensityInd;
-                countSpentOfApproved += sumIntensityInd;
+                intensityRatio = (totalTaskIntensity != 0.0) ? tzIntensity / totalTaskIntensity : totalTaskIntensity;
+
+                if (intensityRatio != 0.0) {
+                    weight += intensityRatio * sumIntensityInd;
+                    countSpentOfApproved += sumIntensityInd;
+                }
                 Cell intensityCell = rowTask.createCell(19);
                 intensityCell.setCellValue(intensityRatio);
                 setCellStyleConditionally(rowTask, 19, intensityRatio, cellStyle16, cellStyle13, cellStyle2);
@@ -553,8 +558,13 @@ public class ResourceReportController implements Controller {
                 Cell intensityIndCell = rowTask.createCell(18);
                 intensityIndCell.setCellValue(intensityRatioInd);
                 setCellStyleConditionally(rowTask, 18, intensityRatioInd, cellStyle16, cellStyle13, cellStyle2);
-                weightInd += intensityRatioInd * sumIntensityInd;
-                countSpentOfApprovedInd += sumIntensityInd;
+                if (intensityRatioInd != 0.0) {
+                    weightInd += intensityRatioInd * sumIntensityInd;
+                    countSpentOfApprovedInd += sumIntensityInd;
+                } else {
+                    /*weightInd += intensityRatio * sumIntensityInd;
+                    countSpentOfApprovedInd += sumIntensityInd;*/
+                }
                 // Compute Delta.
                 delta = planIntensityOut - sumIntensityInd;
                 Cell deltaCell = rowTask.createCell(20);
@@ -1250,7 +1260,7 @@ public class ResourceReportController implements Controller {
             dataActivityReqTotal.putIfAbsent(resourceReportActivityReqAbstract, resourceReportActivityReqAbstract.getTotalIntensity().doubleValue());
         }
         System.out.println("dataActivityTotal");
-         dataActivityTotal.forEach((k, v) -> System.out.println(k.getUserIdNumber() + ": " + k.getProjectId() + ": " + k.getTotalIntensity()));
+        dataActivityTotal.forEach((k, v) -> System.out.println(k.getUserIdNumber() + ": " + k.getProjectId() + ": " + k.getTotalIntensity()));
 
 
         // Активность по проектам --- заголовки проектов

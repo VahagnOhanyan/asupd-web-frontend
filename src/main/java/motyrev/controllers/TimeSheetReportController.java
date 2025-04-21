@@ -138,7 +138,6 @@ public class TimeSheetReportController implements Controller {
                     LocalDate end = endDate.getValue();
                     int sheetNum = 0;
                     Sheet sheet;
-                    Sheet sheetOrigin = wb.cloneSheet(0);
                     while (start.isBefore(end)) {
                         counter = getCounter(counter, monthsBetween);
                         String sheetName = months[start.getMonthValue() - 1] + " " + start.getYear();

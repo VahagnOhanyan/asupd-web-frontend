@@ -554,7 +554,7 @@ public class ResourceReportController implements Controller {
             // Set columns 18 and 20 (Ratio and Delta) based on whether an individual plan exists.
             if (hasIndPlan && applicable) {
                 // Compute Ratio: avoid division-by-zero.
-                intensityRatioInd = (sumIntensityInd != 0.0) ? planIntensityOut / sumIntensityInd : sumIntensityInd;
+                intensityRatioInd = (totalTaskIntensity != 0.0) ? planIntensityOut / totalTaskIntensity : totalTaskIntensity;
                 Cell intensityIndCell = rowTask.createCell(18);
                 intensityIndCell.setCellValue(intensityRatioInd);
                 setCellStyleConditionally(rowTask, 18, intensityRatioInd, cellStyle16, cellStyle13, cellStyle2);

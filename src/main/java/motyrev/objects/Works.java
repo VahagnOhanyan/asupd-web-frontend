@@ -48,7 +48,13 @@ public class Works {
     private SimpleStringProperty stage_approve = new SimpleStringProperty("");
 
     private SimpleStringProperty all_time_intensity = new SimpleStringProperty("");
+
+
+    private SimpleStringProperty user_all_time_intensity = new SimpleStringProperty("");
     private SimpleStringProperty all_time_intensity_for_period = new SimpleStringProperty("");
+
+
+    private SimpleStringProperty user_all_time_intensity_for_period = new SimpleStringProperty("");
 
 
     public Works(String customer, String contract, String request, String designation, String workName, String intensity, String overtime, String sum_intensity, String workStartDate,
@@ -96,7 +102,7 @@ public class Works {
     }
 
     public Works(String num, String userId, String userFullName, String customer, String contract, String request, String designation, String has_ind_plan, String pa_intensity, String tz_intensity, String plan_intensity, String plan_intensity_out, String intensity, String uom, String uom_plan, String uom_fact, String stage_recieve, String stage_execute, String stage_escort,
-                 String stage_check, String stage_approve, String status_id, String outsource, String project, String all_time_intensity, String all_time_intensity_for_period) {
+                 String stage_check, String stage_approve, String status_id, String outsource, String project, String all_time_intensity, String all_time_intensity_for_period, String user_all_time_intensity, String user_all_time_intensity_for_period) {
         this.num = new SimpleStringProperty(num);
         this.user_id = new SimpleStringProperty(userId);
         this.user_fullname = new SimpleStringProperty(userFullName);
@@ -123,7 +129,10 @@ public class Works {
         this.project = new SimpleStringProperty(project);
         this.all_time_intensity = new SimpleStringProperty(all_time_intensity);
         this.all_time_intensity_for_period = new SimpleStringProperty(all_time_intensity_for_period);
-        }
+        this.user_all_time_intensity = new SimpleStringProperty(user_all_time_intensity);
+        this.user_all_time_intensity_for_period = new SimpleStringProperty(user_all_time_intensity_for_period);
+
+    }
 
     public Works(String num, String customer, String contract, String request, String techAct, String designation, String pa_intensity, String tz_intensity, String uom, String uom_plan, String uom_fact, String stage_recieve, String stage_execute, String stage_escort,
                  String stage_check, String stage_approve, String status_id, String outsource, String project) {
@@ -634,5 +643,27 @@ public class Works {
         this.all_time_intensity_for_period.set(all_time_intensity_for_period);
     }
 
+    public String getUser_all_time_intensity_for_period() {
+        return user_all_time_intensity_for_period.get();
+    }
 
+    public SimpleStringProperty user_all_time_intensity_for_periodProperty() {
+        return user_all_time_intensity_for_period;
+    }
+
+    public String getUser_all_time_intensity() {
+        return user_all_time_intensity.get();
+    }
+
+    public SimpleStringProperty user_all_time_intensityProperty() {
+        return user_all_time_intensity;
+    }
+
+    public void setUser_all_time_intensity(String user_all_time_intensity) {
+        this.user_all_time_intensity.set(user_all_time_intensity);
+    }
+
+    public void setUser_all_time_intensity_for_period(String user_all_time_intensity_for_period) {
+        this.user_all_time_intensity_for_period.set(user_all_time_intensity_for_period);
+    }
 }

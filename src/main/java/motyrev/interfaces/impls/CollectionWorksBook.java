@@ -265,7 +265,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             collection = collectionWorkBookUserTaskRepository.findDistinctByTaskNumberInAndDailyWorkDateBetween(taskList, start, end).stream().distinct().collect(Collectors.toList());
         } else if (sortBy.equals("user_fullname")) {
             collection = collectionWorkBookUserTaskRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUsUserIdAndDailyWorkDateBetween(who_id, start, end, who_id, start, end).stream().distinct().collect(Collectors.toList());
-         }
+        }
         if (sortBy.equals("task_number")) {
             collection = collection.stream()
                     .sorted(Comparator.comparing(CollectionWorkBookUserTaskDto::getTaskNumber))
@@ -282,7 +282,9 @@ public class CollectionWorksBook implements WorksBook, Serializable {
         Map<String, UserEntity> userCache = new HashMap<>();
         Map<String, TaskPlanEntity> taskPlanCache = new HashMap<>();
         Map<String, String> allTimeIntensityCache = new HashMap<>();
+        Map<String, String> userAllTimeIntensityCache = new HashMap<>();
         Map<String, String> allTimeIntensityForPeriodCache = new HashMap<>();
+        Map<String, String> userAllTimeIntensityForPeriodCache = new HashMap<>();
         Collection<String> stageTypes = Arrays.asList("ПА", "КЭМ", "Расчет", "Оформление");
         // assuming number starts at 0
         for (CollectionWorkBookUserTaskDto c : collection) {
@@ -304,7 +306,9 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             String hasIndPlan = "f";
 
             String allTimeIntensity = "0.0";
+            String userAllTimeIntensity = "0.0";
             String allTimeIntensityForPeriod = "0.0";
+            String userAllTimeIntensityForPeriod = "0.0";
 
             // Retrieve TaskEntity (with caching)
             TaskEntity taskEntity = taskCache.computeIfAbsent(designation, key ->
@@ -335,7 +339,17 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                                     .reduce(BigDecimal.ZERO, BigDecimal::add));
                         }
                 );
-                System.out.println("allTimeIntensity");
+             /*   userAllTimeIntensity = userAllTimeIntensityCache.computeIfAbsent(designation, key -> {
+                            List<TaskIntensity> taskIntensityList = taskIntensityRepository.findByUserIdAndTaskIdAndStageTypeNameIn(userEntity.getUserId(), taskEntity.getTaskId(), stageTypesName);
+                            return String.valueOf(taskIntensityList.stream().map(TaskIntensity::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
+                                    .reduce(BigDecimal.ZERO, BigDecimal::add));
+                        }
+                );*/
+                /*System.out.println("userAllTimeIntensity");
+                System.out.println(taskEntity.getTaskNumber());
+                System.out.println(userEntity.getUserFullname());
+                System.out.println(userAllTimeIntensity);
+                System.out.println("allTimeIntensity");*/
 
                 allTimeIntensityForPeriod = allTimeIntensityForPeriodCache.computeIfAbsent(designation, key -> {
                             List<TaskIntensity> taskIntensityList = taskIntensityRepository.findByTaskIdAndStageTypeNameInAndDailyWorkDateBetween(taskEntity.getTaskId(), stageTypesName, start, end);
@@ -343,7 +357,12 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                                     .reduce(BigDecimal.ZERO, BigDecimal::add));
                         }
                 );
-
+            /*    userAllTimeIntensityForPeriod = userAllTimeIntensityForPeriodCache.computeIfAbsent(designation, key -> {
+                            List<TaskIntensity> taskIntensityList = taskIntensityRepository.findByUserIdAndTaskIdAndStageTypeNameInAndDailyWorkDateBetween(userEntity.getUserId(), taskEntity.getTaskId(), stageTypesName, start, end);
+                            return String.valueOf(taskIntensityList.stream().map(TaskIntensity::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
+                                    .reduce(BigDecimal.ZERO, BigDecimal::add));
+                        }
+                );*/
 
             }
             // Use handleNull to set default values when needed
@@ -364,7 +383,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             // Create and add a new Works object to the works list
             workslist.add(new Works(num, userId, userFullName, customer, contract, request, designation, hasIndPlan,
                     paIntensity, tzIntensity, planIntensity, planIntensityOut, intensity, uom, uomPlan, uomFact,
-                    stageReceive, stageExecute, stageEscort, stageCheck, stageApprove, statusId, outsource, project, allTimeIntensity, allTimeIntensityForPeriod));
+                    stageReceive, stageExecute, stageEscort, stageCheck, stageApprove, statusId, outsource, project, allTimeIntensity, allTimeIntensityForPeriod, userAllTimeIntensity, userAllTimeIntensityForPeriod));
         }
         System.out.println("fillActivityReportCollectionDB end");
 

@@ -36,4 +36,7 @@ public class TaskIntensity {
     @Column(name = "daily_work_date")
     private LocalDate dailyWorkDate;
 
+    @Column(name = "user_id")
+    private Integer userId;
+
 }

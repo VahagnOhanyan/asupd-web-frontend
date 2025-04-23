@@ -23,12 +23,18 @@ import motyrev.code.dto.resource_report.rrcc.ResourceReportContractCustomer;
 import motyrev.code.dto.resource_report.rrp.ResourceReportProject;
 import motyrev.code.dto.resource_report.rrr.ResourceReportRequest;
 import motyrev.code.service.MaterializedViewService;
+import motyrev.domain.TaskEntity;
+import motyrev.domain.UserEntity;
 import motyrev.domain.YearsRangeEntity;
+import motyrev.domain.m_view.TaskIntensity;
 import motyrev.interfaces.impls.CollectionUserState;
 import motyrev.interfaces.impls.CollectionWorksBook;
 import motyrev.objects.UserState;
 import motyrev.objects.Works;
+import motyrev.repo.TaskRepository;
+import motyrev.repo.UserRepository;
 import motyrev.repo.YearsRangeRepository;
+import motyrev.repo.m_view.TaskIntensityRepository;
 import motyrev.repo.view.*;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.apache.poi.hssf.usermodel.HSSFCellStyle;
@@ -41,6 +47,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -90,6 +97,9 @@ public class ResourceReportController implements Controller {
     private final ResourceReportActivityRepository resourceReportActivityRepository;
     private final ResourceReportActivityReqRepository resourceReportActivityReqRepository;
     private final MaterializedViewService materializedViewService;
+    private final TaskIntensityRepository taskIntensityRepository;
+    private final UserRepository userRepository;
+    private final TaskRepository taskRepository;
 
 
     // =========================================================================
@@ -512,72 +522,80 @@ public class ResourceReportController implements Controller {
             double totalTaskIntensity;
             double intensityRatioInd;
             double intensityRatio = 0.0;
+            Optional<UserEntity> user = userRepository.findByUserIdNumber(currentUserId);
+            Optional<TaskEntity> task = taskRepository.findByTaskNumber(work.getDesignation());
+            if (user.isPresent() && task.isPresent()) {
+                 BigDecimal total = taskIntensityRepository.findByUserIdAndTaskId(user.get().getUserId(), task.get().getTaskId()).stream().map(TaskIntensity::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                totalTaskIntensity = isOutsourced
+                        ? handleNull(String.valueOf(total.doubleValue() + paIntensity), "0.0")
+                        : handleNull(String.valueOf(total), "0.0");
 
-            totalTaskIntensity = isOutsourced
-                    ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity()) + paIntensity), "0.0")
-                    : handleNull(work.getAll_time_intensity(), "0.0");
-
-            // Set column 15 and 16
-            if (hasIndPlan) {
-                // Set plan intensity values even though the sum is computed differently.
-                planIntensity = handleNull(work.getPlan_intensity(), "0.0");
-                setCellValueAndStyle(rowTask, 15, planIntensity, cellStyle2);
-                planIntensityOut = handleNull(work.getPlan_intensity_out(), "0.0");
-                setCellValueAndStyle(rowTask, 16, planIntensityOut, cellStyle2);
-            } else {
-                setCellValueAndStyle(rowTask, 15, "-", cellStyle3);
-                setCellValueAndStyle(rowTask, 16, "-", cellStyle3);
-                //   taskWoIndPlanExists = true;
-            }
-
-
-            // Set column 17
-            sumIntensityInd = stageReceive + stageExecute + stageEscort + stageCheck + stageApprove;
-            setCellValueAndStyle(rowTask, 17, sumIntensityInd, cellStyle2);
-
-            if (applicable) {
-                // Column 19: Ratio
-                intensityRatio = (totalTaskIntensity != 0.0) ? tzIntensity / totalTaskIntensity : totalTaskIntensity;
-
-                if (intensityRatio != 0.0) {
-                    weight += intensityRatio * sumIntensityInd;
-                    countSpentOfApproved += sumIntensityInd;
-                }
-                Cell intensityCell = rowTask.createCell(19);
-                intensityCell.setCellValue(intensityRatio);
-                setCellStyleConditionally(rowTask, 19, intensityRatio, cellStyle16, cellStyle13, cellStyle2);
-            } else {
-                setCellValueAndStyle(rowTask, 19, "-", cellStyle3);
-                // nonApplicableTaskExists = true;
-            }
-
-            // Set columns 18 and 20 (Ratio and Delta) based on whether an individual plan exists.
-            if (hasIndPlan && applicable) {
-                // Compute Ratio: avoid division-by-zero.
-                intensityRatioInd = (totalTaskIntensity != 0.0) ? planIntensityOut / totalTaskIntensity : totalTaskIntensity;
-                Cell intensityIndCell = rowTask.createCell(18);
-                intensityIndCell.setCellValue(intensityRatioInd);
-                setCellStyleConditionally(rowTask, 18, intensityRatioInd, cellStyle16, cellStyle13, cellStyle2);
-                if (intensityRatioInd != 0.0) {
-                    weightInd += intensityRatioInd * sumIntensityInd;
-                    countSpentOfApprovedInd += sumIntensityInd;
+                // Set column 15 and 16
+                if (hasIndPlan) {
+                    // Set plan intensity values even though the sum is computed differently.
+                    planIntensity = handleNull(work.getPlan_intensity(), "0.0");
+                    setCellValueAndStyle(rowTask, 15, planIntensity, cellStyle2);
+                    planIntensityOut = handleNull(work.getPlan_intensity_out(), "0.0");
+                    setCellValueAndStyle(rowTask, 16, planIntensityOut, cellStyle2);
                 } else {
+                    setCellValueAndStyle(rowTask, 15, "-", cellStyle3);
+                    setCellValueAndStyle(rowTask, 16, "-", cellStyle3);
+                    //   taskWoIndPlanExists = true;
+                }
+
+
+                // Set column 17
+                sumIntensityInd = stageReceive + stageExecute + stageEscort + stageCheck + stageApprove;
+                setCellValueAndStyle(rowTask, 17, sumIntensityInd, cellStyle2);
+
+                if (applicable) {
+                    // Column 19: Ratio
+                    intensityRatio = (totalTaskIntensity != 0.0) ? tzIntensity / totalTaskIntensity : totalTaskIntensity;
+
+                    if (intensityRatio != 0.0) {
+                        weight += intensityRatio * sumIntensityInd;
+                        countSpentOfApproved += sumIntensityInd;
+                    }
+                    Cell intensityCell = rowTask.createCell(19);
+                    intensityCell.setCellValue(intensityRatio);
+                    setCellStyleConditionally(rowTask, 19, intensityRatio, cellStyle16, cellStyle13, cellStyle2);
+                } else {
+                    setCellValueAndStyle(rowTask, 19, "-", cellStyle3);
+                    // nonApplicableTaskExists = true;
+                }
+
+                // Set columns 18 and 20 (Ratio and Delta) based on whether an individual plan exists.
+                if (hasIndPlan && applicable) {
+                    // Compute Ratio: avoid division-by-zero.
+                    System.out.println(work.getDesignation());
+                    System.out.println(paIntensity);
+                    System.out.println(planIntensityOut);
+                    System.out.println(totalTaskIntensity);
+                    intensityRatioInd = (totalTaskIntensity != 0.0) ? planIntensityOut / totalTaskIntensity : totalTaskIntensity;
+                    Cell intensityIndCell = rowTask.createCell(18);
+                    intensityIndCell.setCellValue(intensityRatioInd);
+                    setCellStyleConditionally(rowTask, 18, intensityRatioInd, cellStyle16, cellStyle13, cellStyle2);
+                    if (intensityRatioInd != 0.0) {
+                        weightInd += intensityRatioInd * sumIntensityInd;
+                        countSpentOfApprovedInd += sumIntensityInd;
+                    } else {
                     /*weightInd += intensityRatio * sumIntensityInd;
                     countSpentOfApprovedInd += sumIntensityInd;*/
+                    }
+                    // Compute Delta.
+                    delta = planIntensityOut - sumIntensityInd;
+                    Cell deltaCell = rowTask.createCell(20);
+                    deltaCell.setCellValue(delta);
+                    deltaCell.setCellStyle(delta > 0 ? cellStyle2 : cellStyle6);
+                } else {
+
+                    // No applicable or No individual plan exists
+                    setCellValueAndStyle(rowTask, 18, "-", cellStyle3);
+                    setCellValueAndStyle(rowTask, 20, "-", cellStyle3);
+
                 }
-                // Compute Delta.
-                delta = planIntensityOut - sumIntensityInd;
-                Cell deltaCell = rowTask.createCell(20);
-                deltaCell.setCellValue(delta);
-                deltaCell.setCellStyle(delta > 0 ? cellStyle2 : cellStyle6);
-            } else {
-
-                // No applicable or No individual plan exists
-                setCellValueAndStyle(rowTask, 18, "-", cellStyle3);
-                setCellValueAndStyle(rowTask, 20, "-", cellStyle3);
-
             }
-
             //  Task total intensity
             countSpent += sumIntensityInd;
 

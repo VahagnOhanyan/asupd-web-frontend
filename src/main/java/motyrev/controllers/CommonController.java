@@ -30,14 +30,11 @@ public class CommonController {
      * Handles null values by returning a default replacement.
      */
     public static double handleNull(String value, String defaultValue) {
-        System.out.println(value);
         String val = value == null || value.equals("null") || value.trim().isEmpty() ? defaultValue : value;
-        System.out.println("val: " + val);
         return Double.parseDouble(val);
     }
 
     public static String handleNullStr(String value, String defaultValue) {
-        System.out.println("value str: " + value);
         return value == null || value.equals("null") || value.trim().isEmpty() ? defaultValue : value;
     }
 

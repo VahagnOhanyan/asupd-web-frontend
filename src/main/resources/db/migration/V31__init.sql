@@ -18,14 +18,13 @@ SELECT row_number() OVER ()    AS id,
        t.task_id,
        st.stage_type_name,
        sum(dw.daily_intensity) AS total_intensity,
-       dw.daily_work_date,
-       dw.user_id
+       dw.daily_work_date
 FROM daily_work dw
          JOIN stage_daily sd ON dw.daily_work_id = sd.daily_work_id
          JOIN stage s ON sd.stage_id = s.stage_id
          JOIN public.stage_type st on st.stage_type_id = s.stage_type_id
          JOIN task t ON s.task_id = t.task_id
-GROUP BY t.task_id, st.stage_type_name, dw.daily_work_date, dw.user_id
+GROUP BY t.task_id, st.stage_type_name, dw.daily_work_date
 ORDER BY t.task_id;
 
 CREATE MATERIALIZED VIEW non_project_intensity AS
@@ -112,15 +111,3 @@ create unique index if not exists task_intensity_id_index on public.task_intensi
 
 CREATE INDEX IF NOT EXISTS idx_cwbut_date_user ON public.collection_work_book_user_tasks (daily_work_date, user_id);
 CREATE INDEX IF NOT EXISTS idx_cwbut_date_user_us ON public.collection_work_book_user_tasks (daily_work_date, us_user_id);
-
-
-
-
-
-
-
-
-
-
-
-

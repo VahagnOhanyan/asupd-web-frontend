@@ -16,9 +16,12 @@ import lombok.extern.slf4j.Slf4j;
 import motyrev.code.dto.time_sheet_report.CrossTabTimeSheetNonProjectExportDto;
 import motyrev.code.dto.time_sheet_report.CrossTabTimeSheetProjectExportDto;
 import motyrev.code.dto.time_sheet_report.TimeSheetExportFullInfoDto;
+import motyrev.code.service.MaterializedViewService;
 import motyrev.domain.*;
+import motyrev.domain.m_view.TaskIntensity;
 import motyrev.domain.view.IntensityRatio;
 import motyrev.repo.*;
+import motyrev.repo.m_view.TaskIntensityRepository;
 import motyrev.repo.view.CrossTabTimeSheetNonProjectExportRepository;
 import motyrev.repo.view.CrossTabTimeSheetProjectExportRepository;
 import motyrev.repo.view.IntensityRatioRepository;
@@ -58,6 +61,8 @@ public class TimeSheetReportController implements Controller {
     private final CrossTabTimeSheetNonProjectExportRepository crossTabTimeSheetNonProjectExportRepository;
     private final TimeSheetExportFullInfoRepository timeSheetExportFullInfoRepository;
     private final IntensityRatioRepository intensityRatioRepository;
+    private final TaskIntensityRepository taskIntensityRepository;
+    private final MaterializedViewService materializedViewService;
     @FXML
     public ProgressBar genProgress;
     @FXML
@@ -114,6 +119,7 @@ public class TimeSheetReportController implements Controller {
     LocalDate monthEnd = LocalDate.now();
 
     public void exportToExcel() {
+
         Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         long monthsBetween = ChronoUnit.MONTHS.between(startDate.getValue(), endDate.getValue());
         final String resourcePath = "/templates/timeSheetReport.xls";
@@ -121,6 +127,11 @@ public class TimeSheetReportController implements Controller {
         Task<Integer> taskResourceCalculate = new Task<Integer>() {
             @Override
             protected Integer call() throws Exception {
+                materializedViewService.refreshMaterializedView("task_intensity");
+                materializedViewService.refreshMaterializedView("time_sheet_export_full_info");
+                materializedViewService.refreshMaterializedView("intensity_ratio");
+                materializedViewService.refreshMaterializedView("cross_tab_time_sheet_project_export");
+                materializedViewService.refreshMaterializedView("cross_tab_time_sheet_non_project_export");
                 double counter = 0;
                 // Use try-with-resources to manage InputStream and Workbook cleanup
                 try (InputStream inp = Objects.requireNonNull(getClass().getResourceAsStream(resourcePath)); Workbook wb = WorkbookFactory.create(inp)) {
@@ -349,7 +360,7 @@ public class TimeSheetReportController implements Controller {
             boolean applicable = isTaskInApplicableStatus(e.getKey().getStatusName());
             double sum_intensity = e.getValue();
             if (applicable && planOut > 0 && sum_intensity > 0) {
-                setCellValueAndStyle(row, 3, planOut / fetchIntensity(taskNumber), cellStyle2);
+                setCellValueAndStyle(row, 3, planOut / fetchIntensity(userId, taskNumber), cellStyle2);
             } else {
                 setCellValueAndStyle(row, 3, "-", cellStyle3);
             }
@@ -380,11 +391,16 @@ public class TimeSheetReportController implements Controller {
         return ratio.map(intensityRatio -> intensityRatio.getIntensityRatio().doubleValue()).orElse(0.0);
     }
 
-    private double fetchIntensity(String taskNumber) {
+    private double fetchIntensity(String userNumber, String taskNumber) {
         System.out.println("fetchIntensity");
-        Optional<IntensityRatio> ratio = intensityRatioRepository.findByTaskNumber(taskNumber);
-        return ratio.map(intensityRatio -> intensityRatio.getSum().doubleValue()).orElse(0.0);
-
+        Optional<UserEntity> user = userRepository.findByUserIdNumber(userNumber);
+        Optional<TaskEntity> task = taskRepository.findByTaskNumber(taskNumber);
+        if (user.isPresent() && task.isPresent()) {
+            BigDecimal total = taskIntensityRepository.findByUserIdAndTaskId(user.get().getUserId(), task.get().getTaskId()).stream().map(TaskIntensity::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            return total.doubleValue();
+        }
+        return 0.0;
     }
 
     private void formClear() {

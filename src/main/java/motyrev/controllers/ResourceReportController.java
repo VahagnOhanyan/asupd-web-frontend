@@ -519,6 +519,7 @@ public class ResourceReportController implements Controller {
             System.out.println("hasIndPlan: " + hasIndPlan);
             applicable = isTaskInApplicableStatus(statusId);
             // Compute total task intensity based on outsourcing.
+            double totalTaskIntensityInd;
             double totalTaskIntensity;
             double intensityRatioInd;
             double intensityRatio = 0.0;
@@ -527,9 +528,12 @@ public class ResourceReportController implements Controller {
             if (user.isPresent() && task.isPresent()) {
                  BigDecimal total = taskIntensityRepository.findByUserIdAndTaskId(user.get().getUserId(), task.get().getTaskId()).stream().map(TaskIntensity::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
-                totalTaskIntensity = isOutsourced
+                totalTaskIntensityInd = isOutsourced
                         ? handleNull(String.valueOf(total.doubleValue() + paIntensity), "0.0")
                         : handleNull(String.valueOf(total), "0.0");
+                totalTaskIntensity = isOutsourced
+                        ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity()) + paIntensity), "0.0")
+                        : handleNull(work.getAll_time_intensity(), "0.0");
 
                 // Set column 15 and 16
                 if (hasIndPlan) {
@@ -571,8 +575,8 @@ public class ResourceReportController implements Controller {
                     System.out.println(work.getDesignation());
                     System.out.println(paIntensity);
                     System.out.println(planIntensityOut);
-                    System.out.println(totalTaskIntensity);
-                    intensityRatioInd = (totalTaskIntensity != 0.0) ? planIntensityOut / totalTaskIntensity : totalTaskIntensity;
+                    System.out.println(totalTaskIntensityInd);
+                    intensityRatioInd = (totalTaskIntensityInd != 0.0) ? planIntensityOut / totalTaskIntensityInd : totalTaskIntensityInd;
                     Cell intensityIndCell = rowTask.createCell(18);
                     intensityIndCell.setCellValue(intensityRatioInd);
                     setCellStyleConditionally(rowTask, 18, intensityRatioInd, cellStyle16, cellStyle13, cellStyle2);

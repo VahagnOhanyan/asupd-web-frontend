@@ -526,7 +526,7 @@ public class ResourceReportController implements Controller {
             Optional<UserEntity> user = userRepository.findByUserIdNumber(currentUserId);
             Optional<TaskEntity> task = taskRepository.findByTaskNumber(work.getDesignation());
             if (user.isPresent() && task.isPresent()) {
-                 BigDecimal total = taskIntensityRepository.findByUserIdAndTaskId(user.get().getUserId(), task.get().getTaskId()).stream().map(TaskIntensity::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
+                BigDecimal total = taskIntensityRepository.findByUserIdAndTaskId(user.get().getUserId(), task.get().getTaskId()).stream().map(TaskIntensity::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
                 totalTaskIntensityInd = isOutsourced
                         ? handleNull(String.valueOf(total.doubleValue() + paIntensity), "0.0")
@@ -674,6 +674,7 @@ public class ResourceReportController implements Controller {
         String currentTaskName;
         double totalTaskIntensityForPeriod = 0.0;
         double totalTaskIntensity = 0.0;
+        double totalTaskIntensityInd = 0.0;
 
         for (Works work : worksBook.getWorkslist()) {
             currentTaskName = work.getDesignation();
@@ -787,54 +788,63 @@ public class ResourceReportController implements Controller {
             applicable = isTaskInApplicableStatus(status);
             System.out.println("applicable");
             // Compute total task intensity based on outsourcing.
-            totalTaskIntensity = isOutsourced
-                    ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity()) + paIntensity), "0.0")
-                    : handleNull(work.getAll_time_intensity(), "0.0");
-            System.out.println("totalTaskIntensity");
-            totalTaskIntensityForPeriod = isOutsourced
-                    ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity_for_period()) + paIntensity), "0.0")
-                    : handleNull(work.getAll_time_intensity_for_period(), "0.0");
-            System.out.println("totalTaskIntensityForPeriod");
-            if (totalTaskIntensityForPeriod != 0.0) {
-                percentageForPeriod = (100 / (totalTaskIntensity / totalTaskIntensityForPeriod)) / 100;
-            } else {
-                percentageForPeriod = 0.0;
-            }
-            // Set column 15 and 16
-            System.out.println("hasIndPlan");
-            if (hasIndPlan) {
-                // Set plan intensity values even though the sum is computed differently.
-                planIntensity = handleNull(work.getPlan_intensity(), "0.0");
-                setCellValueAndStyle(rowTask, 15, planIntensity, cellStyle2);
-                planIntensityOut = handleNull(work.getPlan_intensity_out(), "0.0");
-                setCellValueAndStyle(rowTask, 16, planIntensityOut, cellStyle2);
-            } else {
-                setCellValueAndStyle(rowTask, 15, "-", cellStyle3);
-                setCellValueAndStyle(rowTask, 16, "-", cellStyle3);
-            }
+            Optional<UserEntity> user = userRepository.findByUserIdNumber(userNumberStr);
+            Optional<TaskEntity> task = taskRepository.findByTaskNumber(work.getDesignation());
+            if (user.isPresent() && task.isPresent()) {
+                BigDecimal total = taskIntensityRepository.findByUserIdAndTaskId(user.get().getUserId(), task.get().getTaskId()).stream().map(TaskIntensity::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                totalTaskIntensityInd = isOutsourced
+                        ? handleNull(String.valueOf(total.doubleValue() + paIntensity), "0.0")
+                        : handleNull(String.valueOf(total), "0.0");
+                totalTaskIntensity = isOutsourced
+                        ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity()) + paIntensity), "0.0")
+                        : handleNull(work.getAll_time_intensity(), "0.0");
+                System.out.println("totalTaskIntensity");
+                totalTaskIntensityForPeriod = isOutsourced
+                        ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity_for_period()) + paIntensity), "0.0")
+                        : handleNull(work.getAll_time_intensity_for_period(), "0.0");
+                System.out.println("totalTaskIntensityForPeriod");
+                if (totalTaskIntensityForPeriod != 0.0) {
+                    percentageForPeriod = (100 / (totalTaskIntensity / totalTaskIntensityForPeriod)) / 100;
+                } else {
+                    percentageForPeriod = 0.0;
+                }
+                // Set column 15 and 16
+                System.out.println("hasIndPlan");
+                if (hasIndPlan) {
+                    // Set plan intensity values even though the sum is computed differently.
+                    planIntensity = handleNull(work.getPlan_intensity(), "0.0");
+                    setCellValueAndStyle(rowTask, 15, planIntensity, cellStyle2);
+                    planIntensityOut = handleNull(work.getPlan_intensity_out(), "0.0");
+                    setCellValueAndStyle(rowTask, 16, planIntensityOut, cellStyle2);
+                } else {
+                    setCellValueAndStyle(rowTask, 15, "-", cellStyle3);
+                    setCellValueAndStyle(rowTask, 16, "-", cellStyle3);
+                }
 
-            // Set column 17
-            sumIntensityInd = stageReceive + stageExecute + stageEscort + stageCheck + stageApprove;
-            setCellValueAndStyle(rowTask, 17, sumIntensityInd, cellStyle2);
-            System.out.println("hasIndPlan && applicable");
-            // Set columns 19 and 20 (Ratio and Delta) based on whether an individual plan exists.
-            if (hasIndPlan && applicable) {
-                System.out.println("intensityRatioInd");
-                // Compute Ratio: avoid division-by-zero.
-                double intensityRatioInd = (totalTaskIntensity != 0.0) ? planIntensityOut / totalTaskIntensity : totalTaskIntensity;
-                Cell intensityIndCell = rowTask.createCell(18);
-                intensityIndCell.setCellValue(intensityRatioInd);
-                setCellStyleConditionally(rowTask, 18, intensityRatioInd, cellStyle16, cellStyle13, cellStyle2);
-                System.out.println("rowTask");
-                // Compute Delta.
-                delta = planIntensityOut - sumIntensityInd;
-                Cell deltaCell = rowTask.createCell(19);
-                deltaCell.setCellValue(delta);
-                deltaCell.setCellStyle(delta > 0 ? cellStyle2 : cellStyle6);
-            } else {
-                // No applicable and No individual plan exists.
-                setCellValueAndStyle(rowTask, 18, "-", cellStyle3);
-                setCellValueAndStyle(rowTask, 19, "-", cellStyle3);
+                // Set column 17
+                sumIntensityInd = stageReceive + stageExecute + stageEscort + stageCheck + stageApprove;
+                setCellValueAndStyle(rowTask, 17, sumIntensityInd, cellStyle2);
+                System.out.println("hasIndPlan && applicable");
+                // Set columns 19 and 20 (Ratio and Delta) based on whether an individual plan exists.
+                if (hasIndPlan && applicable) {
+                    System.out.println("intensityRatioInd");
+                    // Compute Ratio: avoid division-by-zero.
+                    double intensityRatioInd = (totalTaskIntensityInd != 0.0) ? planIntensityOut / totalTaskIntensityInd : totalTaskIntensityInd;
+                    Cell intensityIndCell = rowTask.createCell(18);
+                    intensityIndCell.setCellValue(intensityRatioInd);
+                    setCellStyleConditionally(rowTask, 18, intensityRatioInd, cellStyle16, cellStyle13, cellStyle2);
+                    System.out.println("rowTask");
+                    // Compute Delta.
+                    delta = planIntensityOut - sumIntensityInd;
+                    Cell deltaCell = rowTask.createCell(19);
+                    deltaCell.setCellValue(delta);
+                    deltaCell.setCellStyle(delta > 0 ? cellStyle2 : cellStyle6);
+                } else {
+                    // No applicable and No individual plan exists.
+                    setCellValueAndStyle(rowTask, 18, "-", cellStyle3);
+                    setCellValueAndStyle(rowTask, 19, "-", cellStyle3);
+                }
             }
 
             countPaIntensity = paIntensity;

@@ -1967,7 +1967,7 @@ public class TimeSheetController implements Controller {
             fixedTimeSheetView.getColumns().addAll(tableCol1, tableCol2, tableCol3);
             timeSheetView.getColumns().addAll(tableCol4);
         } else {
-            timeSheetView.getColumns().addAll(tableCol1, tableCol2, tableCol3, tableCol4);
+            timeSheetView.getColumns().addAll(tableCol1, tableCol2, tableCol4);
         }
 
         List<CalendarEntity> calendarRs = calendarController.getCalendarData();

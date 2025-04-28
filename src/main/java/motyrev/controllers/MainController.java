@@ -2279,7 +2279,7 @@ public class MainController {
                             "FROM public.user_subordination us_su " +
                             "join public.user usr on usr.user_id = us_su.user_id WHERE usr.user_fullname = '" + who + "') " +
                             "OR t.user_id IN (SELECT us.user_sub_id FROM public.user_subordination us " +
-                            "join public.user usr on usr.user_id = us.user_id WHERE user_fullname = '" + who + "') " +
+                            "join public.user usr on usr.user_id = us.user_id WHERE user_fullname = '" + who + "')) " +
                             "AND s.status_name = '" + status + "' " +
                             "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
                             "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, " +

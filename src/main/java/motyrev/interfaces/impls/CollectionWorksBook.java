@@ -323,6 +323,8 @@ public class CollectionWorksBook implements WorksBook, Serializable {
             // If both task and user exist, try to fetch TaskPlanEntity using a composite key.
             if (taskEntity != null && userEntity != null) {
                 String planKey = taskEntity.getTaskId() + ":" + userEntity.getUserId();
+                System.out.println("planKey");
+                System.out.println(planKey);
                 TaskPlanEntity taskPlanEntity = taskPlanCache.computeIfAbsent(planKey, key ->
                         taskPlanRepository.findByTaskIdAndUserId(taskEntity, userEntity).orElse(null)
                 );
@@ -332,6 +334,10 @@ public class CollectionWorksBook implements WorksBook, Serializable {
                     planIntensityOut = String.valueOf(handleNull(String.valueOf(taskPlanEntity.getPlanIntensityOut()), "0.0"));
                     intensity = String.valueOf(handleNull(String.valueOf(taskPlanEntity.getFactIntensity()), "0.0"));
                 }
+                System.out.println("planIntensity");
+                System.out.println(planIntensity);
+                System.out.println("planIntensityOut");
+                System.out.println(planIntensityOut);
                 final List<String> stageTypesName = Arrays.asList("Подготовка", "ПА", "КЭМ", "Расчет", "Оформление", "Сопровождение", "Проверка", "Утверждение");
                 allTimeIntensity = allTimeIntensityCache.computeIfAbsent(designation, key -> {
                             List<TaskIntensity> taskIntensityList = taskIntensityRepository.findByTaskIdAndStageTypeNameIn(taskEntity.getTaskId(), stageTypesName);

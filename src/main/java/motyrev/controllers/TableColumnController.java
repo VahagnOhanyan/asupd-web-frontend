@@ -94,6 +94,8 @@ public class TableColumnController {
     private String intensity_tz;
     private String outsource;
     private String effect;
+    private String sum;
+    private String total_sum;
 
     public TableColumnController(String bdColName, String value) {
         tableColValue = value;
@@ -212,8 +214,16 @@ public class TableColumnController {
                 effect = tableColValue;
                 break;
             case "outsource":
-                tableColName = "Аутсорс затраты";
+                tableColName = "Аутсорс";
                 outsource = tableColValue;
+                break;
+            case "total_sum":
+                tableColName = "Полные";
+                total_sum = tableColValue;
+                break;
+            case "sum":
+                tableColName = "Собственные";
+                sum = tableColValue;
                 break;
             case "has_ind_plan":
                 tableColName = "Индивид. план";
@@ -927,6 +937,14 @@ public class TableColumnController {
 
     public String getEffect() {
         return effect;
+    }
+
+    public String getSum() {
+        return sum;
+    }
+
+    public String getTotal_sum() {
+        return total_sum;
     }
 
     @Override

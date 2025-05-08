@@ -193,13 +193,9 @@ public class ProjectController implements Controller {
                     return;
                 }
             } else {
-               /* confirmAlert.setTitle("Подтвердите выбор");
-                confirmAlert.setHeaderText(null);
-                confirmAlert.setContentText("Вы действительно хотите изменить параметры проекта? Это приведет к изменениям во всех связанных структурах системы.");
+                setDialogStage("Подтвердите выбор", null, "Вы действительно хотите изменить параметры проекта? Это приведет к изменениям во всех связанных структурах системы.", DialogController.DialogType.QUESTION);
 
-                Optional<ButtonType> result = confirmAlert.showAndWait();
-
-                if (result.get() == ButtonType.OK) {
+                if (DialogController.result.equals("confirm")) {
                     try {
 
                         System.out.println(customerBox.getSelectionModel().getSelectedItem().toString().substring(1, customerBox.getSelectionModel().getSelectedItem().toString().indexOf(",")));
@@ -214,12 +210,15 @@ public class ProjectController implements Controller {
 
                         dBconnection.getC().commit();
                     } catch (SQLException e) {
-                       log.error(e.getMessage());
-e.printStackTrace();
+                        log.error(e.getMessage());
+                        e.printStackTrace();
                         dBconnection.closeDB();
                         return;
                     }
-                }*/
+                } else {
+                    dBconnection.closeDB();
+                    return;
+                }
             }
             dBconnection.closeDB();
         }

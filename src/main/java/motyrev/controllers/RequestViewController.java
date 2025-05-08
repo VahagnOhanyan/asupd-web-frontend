@@ -306,30 +306,52 @@ public class RequestViewController implements Controller {
 
         sql = "SELECT row_number, rv.task_number, rv.task_name, rv.tech_act_number, rv.req_start, rv.req_end, rv.min_start, rv.delta_start, rv.max_start, " +
                 "rv.delta_end, rv.status_name, rv.task_unit_plan, rv.task_unit_fact, rv.vip, rv.task_pa_intensity, rv.task_tz_intensity, rv.kape, " +
-                "rv.sum, rv.outsource, rv.effect, rv.delta from request_view rv join task t on t.task_number = rv.task_number WHERE t.request_id = '" + request + "'";
+                "rv.sum, rv.outsource, (COALESCE(rv.sum, 0) + COALESCE(rv.outsource, 0)) as total_sum, rv.effect, rv.delta from request_view rv join task t on t.task_number = rv.task_number WHERE t.request_id = '" + request + "'";
 
-        sqlSum = "SELECT '-', 'Итого', '-', '-', to_char(min(t.req_date_start), 'DD.MM.YYYY') req_start, to_char(max(t.req_date_end), 'DD.MM.YYYY') req_end, " +
-                "to_char(min(dw.daily_work_date), 'DD.MM.YYYY') min_start, min(t.req_date_start)-min(dw.daily_work_date) delta_start, to_char(max(dw.daily_work_date), 'DD.MM.YYYY') max_start, " +
-                "max(t.req_date_end)-max(dw.daily_work_date) delta_end, " +
-                "(SELECT CASE WHEN min(s.status_hierarchy) = 1 THEN 'в ожидании' " +
-                "WHEN min(s.status_hierarchy) = 2 THEN 'в работе' " +
-                "WHEN min(s.status_hierarchy) = 3 THEN 'выполнено' " +
-                "WHEN min(s.status_hierarchy) = 4 THEN 'проверено' " +
-                "WHEN min(s.status_hierarchy) = 5 THEN 'утверждено' " +
-                "ELSE 'задачи не назначены' " +
-                "END FROM public.task tk join public.status s on s.status_id = tk.status_id WHERE tk.request_id = '" + request + "'), " +
-                "(SELECT sum(task_unit_plan) FROM public.task WHERE request_id = '" + request + "'), " +
-                "(SELECT sum(task_unit_fact) FROM public.task WHERE request_id = '" + request + "'), " +
-                "(round((SELECT sum(task_unit_fact) FROM public.task WHERE request_id = '" + request + "')/nullif((SELECT sum(task_unit_plan) FROM public.task WHERE request_id = '" + request + "'), 0), 2))*100 vip, " +
-                "(SELECT sum(task_pa_intensity) FROM public.task WHERE request_id = '" + request + "') sum_pa, (SELECT sum(task_tz_intensity) FROM public.task WHERE request_id = '" + request + "') sum_tz, " +
-                "round((SELECT sum(task_tz_intensity) FROM public.task WHERE request_id = '" + request + "')/nullif((SELECT sum(task_pa_intensity) FROM public.task WHERE request_id = '" + request + "'), 0), 2) KaPe, sum(dw.daily_intensity), " +
-                "(CASE WHEN (SELECT sum(task_pa_intensity) FROM public.task WHERE request_id = '" + request + "' AND task_out = true) != 0 THEN (SELECT sum(task_pa_intensity) FROM public.task WHERE request_id = '" + request + "' AND task_out = true) ELSE 0 END) outsource, " +
-                "round((SELECT sum(task_tz_intensity) FROM public.task WHERE request_id = '" + request + "')/(nullif(sum(dw.daily_intensity), 0)+(CASE WHEN (SELECT sum(task_pa_intensity) FROM public.task WHERE request_id = '" + request + "' AND task_out = true) != 0 THEN (SELECT sum(task_pa_intensity) FROM public.task WHERE request_id = '" + request + "' AND task_out = true) ELSE 0 END)), 2) effect, " +
-                "(SELECT sum(task_tz_intensity) FROM public.task WHERE request_id = '" + request + "')-sum(dw.daily_intensity)-(CASE WHEN (SELECT sum(task_pa_intensity) FROM public.task WHERE request_id = '" + request + "' AND task_out = true) != 0 THEN (SELECT sum(task_pa_intensity) FROM public.task WHERE request_id = '" + request + "' AND task_out = true) ELSE 0 END) delta FROM public.task t " +
-                "join public.stage st on st.task_id = t.task_id " +
-                "join public.stage_daily sd on sd.stage_id = st.stage_id " +
-                "join public.daily_work dw on dw.daily_work_id = sd.daily_work_id " +
-                "WHERE t.request_id = '" + request + "'";
+         sqlSum =
+                "WITH task_data AS ( " +
+                        "    SELECT " +
+                        "        sum(task_unit_plan) AS sum_plan, " +
+                        "        sum(task_unit_fact) AS sum_fact, " +
+                        "        sum(task_pa_intensity) AS sum_pa, " +
+                        "        sum(task_tz_intensity) AS sum_tz, " +
+                        "        sum(CASE WHEN task_out = true THEN task_pa_intensity ELSE 0 END) AS outsource, " +
+                        "        min(s.status_hierarchy) AS status_hierarchy " +
+                        "    FROM public.task t " +
+                        "    LEFT JOIN public.status s ON s.status_id = t.status_id " +
+                        "    WHERE t.request_id = '" + request + "' " +
+                        ") " +
+                        "SELECT '-', 'Итого', '-', '-', " +
+                        "to_char(min(t.req_date_start), 'DD.MM.YYYY') req_start, " +
+                        "to_char(max(t.req_date_end), 'DD.MM.YYYY') req_end, " +
+                        "to_char(min(dw.daily_work_date), 'DD.MM.YYYY') min_start, " +
+                        "min(t.req_date_start) - min(dw.daily_work_date) delta_start, " +
+                        "to_char(max(dw.daily_work_date), 'DD.MM.YYYY') max_start, " +
+                        "max(t.req_date_end) - max(dw.daily_work_date) delta_end, " +
+                        "(SELECT CASE " +
+                        "    WHEN status_hierarchy = 1 THEN 'в ожидании' " +
+                        "    WHEN status_hierarchy = 2 THEN 'в работе' " +
+                        "    WHEN status_hierarchy = 3 THEN 'выполнено' " +
+                        "    WHEN status_hierarchy = 4 THEN 'проверено' " +
+                        "    WHEN status_hierarchy = 5 THEN 'утверждено' " +
+                        "    ELSE 'задачи не назначены' " +
+                        "END FROM task_data), " +
+                        "(SELECT sum_plan FROM task_data), " +
+                        "(SELECT sum_fact FROM task_data), " +
+                        "(round((SELECT sum_fact FROM task_data) / nullif((SELECT sum_plan FROM task_data), 0), 2)) * 100 vip, " +
+                        "(SELECT sum_pa FROM task_data) sum_pa, " +
+                        "(SELECT sum_tz FROM task_data) sum_tz, " +
+                        "round((SELECT sum_tz FROM task_data) / nullif((SELECT sum_pa FROM task_data), 0), 2) KaPe, " +
+                        "sum(dw.daily_intensity), " +
+                        "(SELECT outsource FROM task_data) outsource, " +
+                        "(COALESCE(sum(dw.daily_intensity), 0) + COALESCE((SELECT outsource FROM task_data), 0)) total_sum, " +
+                        "round((SELECT sum_tz FROM task_data) / nullif(COALESCE(sum(dw.daily_intensity), 0) + (SELECT outsource FROM task_data), 0), 2) effect, " +
+                        "(SELECT sum_tz FROM task_data) - sum(dw.daily_intensity) - (SELECT outsource FROM task_data) delta " +
+                        "FROM public.task t " +
+                        "JOIN public.stage st ON st.task_id = t.task_id " +
+                        "JOIN public.stage_daily sd ON sd.stage_id = st.stage_id " +
+                        "JOIN public.daily_work dw ON dw.daily_work_id = sd.daily_work_id " +
+                        "WHERE t.request_id = '" + request + "'";
 
         tableUpdate(sql, sqlSum);
 
@@ -1446,10 +1468,14 @@ e.printStackTrace();
                 tableColName = "Тр-ть план. внешн.";
                 break;
             case "sum":
-                tableColName = "Фактические затраты, ч";
+                //tableColName = "Фактические затраты, ч";
+                tableColName = "Собственные";
                 break;
             case "outsource":
                 tableColName = "Аутсорс";
+                break;
+            case "total_sum":
+                tableColName = "Полные";
                 break;
         }
     }

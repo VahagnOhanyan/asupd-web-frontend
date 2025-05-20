@@ -200,13 +200,7 @@
                                             </font>
                                         </Label>
                                         <CheckComboBox fx:id="customerFilterBox" prefHeight="25.0" prefWidth="19.0"/>
-                                        <Label fx:id="requestFilterLabel" visible="true" text="Заявка">
-                                            <font>
-                                                <Font name="System Bold" size="12.0"/>
-                                            </font>
-                                        </Label>
-                                        <CheckComboBox visible="true" fx:id="requestFilterBox" prefHeight="25.0"
-                                                       prefWidth="1.0"/>
+
                                         <Label text="Контракт">
                                             <font>
                                                 <Font name="System Bold" size="12.0"/>
@@ -219,11 +213,19 @@
                                             </font>
                                         </Label>
                                         <CheckComboBox fx:id="projectFilterBox" prefHeight="25.0" prefWidth="33.0"/>
+                                        <Label fx:id="requestFilterLabel" text="Заявка">
+                                            <font>
+                                                <Font name="System Bold" size="12.0"/>
+                                            </font>
+                                        </Label>
+                                        <CheckComboBox visible="true" fx:id="requestFilterBox" prefHeight="25.0"
+                                                       prefWidth="1.0"/>
                                         <Label text="ТехАкт">
                                             <font>
                                                 <Font name="System Bold" size="12.0"/>
                                             </font>
                                         </Label>
+
                                         <CheckComboBox fx:id="techActFilterBox" prefHeight="25.0" prefWidth="33.0"/>
                                         <Button fx:id="taskFiltersBtn" mnemonicParsing="false" onAction="#actionFilter"
                                                 prefHeight="31.0" prefWidth="84.0"
@@ -269,7 +271,7 @@
                                                 <Font name="System Bold" size="12.0"/>
                                             </font>
                                         </Label>
-                                        <ToggleSwitchCustom fx:id="detailsSwitch" />
+                                        <ToggleSwitchCustom fx:id="detailsSwitch"/>
                                     </items>
                                 </ToolBar>
                                 <ToolBar fx:id="requestTools" prefHeight="34.0" prefWidth="857.0"

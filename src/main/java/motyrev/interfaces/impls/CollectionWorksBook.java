@@ -268,7 +268,7 @@ public class CollectionWorksBook implements WorksBook, Serializable {
         }
         if (sortBy.equals("task_number")) {
             collection = collection.stream()
-                    .sorted(Comparator.comparing(CollectionWorkBookUserTaskDto::getTaskNumber))
+                    .sorted(Comparator.comparing(CollectionWorkBookUserTaskDto::getTaskNumber).thenComparing(CollectionWorkBookUserTaskDto::getUserFullname))
                     .collect(Collectors.toList());
         } else if (sortBy.equals("user_fullname")) {
             collection = collection.stream()

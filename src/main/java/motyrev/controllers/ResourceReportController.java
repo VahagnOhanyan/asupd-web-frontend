@@ -544,7 +544,7 @@ public class ResourceReportController implements Controller {
                     setCellValueAndStyle(rowTask, 16, planIntensityOut, cellStyle2);
                 } else {
                     setCellValueAndStyle(rowTask, 15, "-", cellStyle3);
-                    setCellValueAndStyle(rowTask, 16, "-", cellStyle3);
+                    setCellValueAndStyle(rowTask, 16, "_", cellStyle3);
                     //   taskWoIndPlanExists = true;
                 }
 
@@ -1014,7 +1014,7 @@ public class ResourceReportController implements Controller {
                 log.error(e.getMessage());
             }
 
-            for (Works work : worksBook.getWorkslist()) {
+            for (Works work : worksBook.getWorkslist().stream().sorted(Comparator.comparing(Works::getDesignation)).collect(Collectors.toList())) {
                 Row row = nextSheet.createRow(i);
                 // Integer & String values
                 int num = Integer.parseInt(work.getNum());

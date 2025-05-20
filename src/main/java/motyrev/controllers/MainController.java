@@ -311,6 +311,8 @@ public class MainController {
     private boolean isForward = false;
     private String filePath;
     private HSSFCellStyle cellStyle15;
+    //   private List<String> requestListProject;
+    private Map<String, String> requestCustomerMap;
 
     @FXML
     private void initialize() {
@@ -460,7 +462,19 @@ public class MainController {
 
                 projectListCustomer = projectList.stream().map(v -> v.getProjectId().getProjectName() + "," + v.getContractId().getCustomerId().getCustomerName()).collect(Collectors.toList());
                 projectListContract = projectList.stream().map(v -> v.getProjectId().getProjectName() + "," + v.getContractId().getContractNumber()).collect(Collectors.toList());
-
+                requestCustomerMap = taskRepository.findByProjectIdIn(
+                                projectList.stream()
+                                        .map(ContractProjectEntity::getProjectId)
+                                        .collect(Collectors.toList())
+                        ).stream()
+                        .filter(task -> task.getRequestId() != null &&
+                                task.getRequestId().getContractId() != null &&
+                                task.getRequestId().getContractId().getCustomerId() != null)
+                        .collect(Collectors.toMap(
+                                task -> task.getRequestId().getRequestNumber(),
+                                task -> task.getRequestId().getContractId().getCustomerId().getCustomerName(),
+                                (existing, replacement) -> existing
+                        ));
                 projectFilterBox.getItems().addAll(projectList.stream().map(v -> v.getProjectId().getProjectName()).sorted().collect(Collectors.toList()));
                 techActFilterBox.getItems().addAll(techActRepository.findAll().stream().map(TechActEntity::getTechActNumber).collect(Collectors.toSet()));
 
@@ -519,16 +533,20 @@ public class MainController {
         customerFilterBox.getCheckModel().getCheckedItems().addListener((ListChangeListener<String>) c -> {
             customerFilterKeys = customerFilterBox.getCheckModel().getCheckedItems();
             contractFilterBox.getItems().clear();
+            requestFilterBox.getItems().clear();
             projectFilterBox.getItems().clear();
+
             if (!customerFilterKeys.isEmpty()) {
                 contractFilterBox.getItems().addAll(contractListCustomer.entrySet().stream().filter(v -> customerFilterKeys.contains(v.getValue())).map(Map.Entry::getKey).collect(Collectors.toSet()));
                 System.out.println(projectListCustomer);
                 projectFilterBox.getItems().addAll(projectListCustomer.stream().filter(v -> customerFilterKeys.contains(v.substring(v.indexOf(",") + 1)))
                         .map(v -> v.substring(0, v.indexOf(","))).collect(Collectors.toSet()));
+                requestFilterBox.getItems().addAll(requestCustomerMap.entrySet().stream().filter(v -> customerFilterKeys.contains(v.getValue())).map(Map.Entry::getKey).collect(Collectors.toSet()));
             } else {
 
                 contractFilterBox.getItems().addAll(contractList.stream().map(ContractEntity::getContractNumber).sorted().collect(Collectors.toSet()));
                 projectFilterBox.getItems().addAll(projectList.stream().map(v -> v.getProjectId().getProjectName()).sorted().collect(Collectors.toSet()));
+                requestFilterBox.getItems().addAll(requestList.stream().map(RequestEntity::getRequestNumber).distinct().sorted().collect(Collectors.toList()));
 
             }
             contractFilterBox.autosize();
@@ -2831,13 +2849,22 @@ public class MainController {
             cellStyle15 = createCellStyle(wb, (short) 49, HorizontalAlignment.CENTER,
                     VerticalAlignment.CENTER, BorderStyle.THIN, IndexedColors.PALE_BLUE, true);
             // Create header
-            String[] headers = {
-                    "task_id", "customer_name", "contract_number", "project_name", "request_number",
-                    "tech_act_number", "task_number", "task_name", "task_income_date", "intensity",
-                    "outsource", "start_date", "end_date", "task_pa_intensity", "task_tz_intensity",
-                    "task_uom_name", "task_unit_plan", "task_unit_fact", "task_out", "status_name", "has_ind_plan"
-            };
-
+            String[] headers;
+            if (!detailsSwitch.isSelected()) {
+                headers = new String[]{
+                        "task_id", "customer_name", "contract_number", "project_name", "request_number",
+                        "tech_act_number", "task_number", "task_name", "task_income_date", "end_date",
+                        "task_pa_intensity", "task_tz_intensity", "task_uom_name", "task_unit_plan",
+                        "task_unit_fact", "task_out", "status_name", "has_ind_plan"
+                };
+            } else {
+                headers = new String[]{
+                        "task_id", "customer_name", "contract_number", "project_name", "request_number",
+                        "tech_act_number", "task_number", "task_name", "task_income_date", "intensity",
+                        "outsource", "start_date", "end_date", "task_pa_intensity", "task_tz_intensity",
+                        "task_uom_name", "task_unit_plan", "task_unit_fact", "task_out", "status_name", "has_ind_plan"
+                };
+            }
             Row headerRow = sheet.createRow(0);
             for (int i = 0; i < headers.length; i++) {
                 tableColNameRus = new TableColumnController().generateColName(headers[i]);
@@ -2859,18 +2886,31 @@ public class MainController {
                 row.createCell(6).setCellValue(handleNullStr(item.getTask_number(), ""));
                 row.createCell(7).setCellValue(handleNullStr(item.getTask_name(), ""));
                 row.createCell(8).setCellValue(handleNullStr(item.getTask_income_date(), ""));
-                row.createCell(9).setCellValue(handleNull(item.getIntensity(), "0.0"));
-                row.createCell(10).setCellValue(handleNull(item.getOutsource(), "0.0"));
-                row.createCell(11).setCellValue(handleNullStr(item.getStart_date(), ""));
-                row.createCell(12).setCellValue(handleNullStr(item.getEnd_date(), ""));
-                row.createCell(13).setCellValue(handleNull(item.getTask_pa_intensity(), "0.0"));
-                row.createCell(14).setCellValue(handleNull(item.getTask_tz_intensity(), "0.0"));
-                row.createCell(15).setCellValue(handleNullStr(item.getTask_uom_name(), ""));
-                row.createCell(16).setCellValue(handleNull(item.getTask_unit_plan(), "0.0"));
-                row.createCell(17).setCellValue(handleNull(item.getTask_unit_fact(), "0.0"));
-                row.createCell(18).setCellValue(handleNullStr(item.getTask_out(), "false"));
-                row.createCell(19).setCellValue(handleNullStr(item.getStatus_name(), ""));
-                row.createCell(20).setCellValue(handleNullStr(item.getHas_ind_plan(), "false"));
+                if (detailsSwitch.isSelected()) {
+                    row.createCell(9).setCellValue(handleNull(item.getIntensity(), "0.0"));
+                    row.createCell(10).setCellValue(handleNull(item.getOutsource(), "0.0"));
+                    row.createCell(11).setCellValue(handleNullStr(item.getStart_date(), ""));
+                    row.createCell(12).setCellValue(handleNullStr(item.getEnd_date(), ""));
+                    row.createCell(13).setCellValue(handleNull(item.getTask_pa_intensity(), "0.0"));
+                    row.createCell(14).setCellValue(handleNull(item.getTask_tz_intensity(), "0.0"));
+                    row.createCell(15).setCellValue(handleNullStr(item.getTask_uom_name(), ""));
+                    row.createCell(16).setCellValue(handleNull(item.getTask_unit_plan(), "0.0"));
+                    row.createCell(17).setCellValue(handleNull(item.getTask_unit_fact(), "0.0"));
+                    row.createCell(18).setCellValue(handleNullStr(item.getTask_out(), "false"));
+                    row.createCell(19).setCellValue(handleNullStr(item.getStatus_name(), ""));
+                    row.createCell(20).setCellValue(handleNullStr(item.getHas_ind_plan(), "false"));
+                }else{
+                    row.createCell(9).setCellValue(handleNullStr(item.getEnd_date(), ""));
+                    row.createCell(10).setCellValue(handleNull(item.getTask_pa_intensity(), "0.0"));
+                    row.createCell(11).setCellValue(handleNull(item.getTask_tz_intensity(), "0.0"));
+                    row.createCell(12).setCellValue(handleNullStr(item.getTask_uom_name(), ""));
+                    row.createCell(13).setCellValue(handleNull(item.getTask_unit_plan(), "0.0"));
+                    row.createCell(14).setCellValue(handleNull(item.getTask_unit_fact(), "0.0"));
+                    row.createCell(15).setCellValue(handleNullStr(item.getTask_out(), "false"));
+                    row.createCell(16).setCellValue(handleNullStr(item.getStatus_name(), ""));
+                    row.createCell(17).setCellValue(handleNullStr(item.getHas_ind_plan(), "false"));
+                }
+
             }
 
             // Auto-size columns
@@ -2884,7 +2924,7 @@ public class MainController {
             }
 
             System.out.println("Excel file was created successfully!");
-           openFile(filePath);
+            openFile(filePath);
         } catch (IOException e) {
             e.printStackTrace();
         }

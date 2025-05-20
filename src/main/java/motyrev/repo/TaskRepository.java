@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Date;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -92,4 +93,9 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
     List<TaskEntity> findByTaskNumberStartsWith(String taskNumber);
 
     boolean existsByTaskNumber(String taskNumber);
+
+    List<TaskEntity> findByProjectId(ProjectEntity projectId);
+
+    @Query("select t from TaskEntity t where t.projectId in ?1")
+    List<TaskEntity> findByProjectIdIn(Collection<ProjectEntity> projectIds);
 }

@@ -932,7 +932,7 @@ public class MainController {
                             double s = 0.0;
                             double tz = 0.0;
                             double out = 0.0;
-                            double effect;
+                            double effect=0.0;
                             List<RequestViewEntity> tasksListByRequestId = tasksList.stream().filter(v -> v.getRequestId().intValue() == Integer.valueOf(requestId).intValue()).collect(Collectors.toList());
                             if (!tasksListByRequestId.isEmpty()) {
                                 for (RequestViewEntity requestViewEntity : tasksListByRequestId) {
@@ -946,9 +946,12 @@ public class MainController {
                                     if (requestViewEntity.getTaskTzIntensity() != null) {
                                         tz = requestViewEntity.getTaskTzIntensity().doubleValue() + tz;
                                     }
+                                    /*if (requestViewEntity.getEffect() != null) {
+                                        effect = requestViewEntity.getEffect().doubleValue() + effect;
+                                    }*/
                                 }
                                 if (s != 0.0) {
-                                    effect = (tz + out) / s;
+                                    effect = tz/(s + out);
                                 } else {
                                     effect = 0.0;
                                 }

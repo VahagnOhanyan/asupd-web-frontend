@@ -932,7 +932,7 @@ public class MainController {
                             double s = 0.0;
                             double tz = 0.0;
                             double out = 0.0;
-                            double effect=0.0;
+                            double effect;
                             List<RequestViewEntity> tasksListByRequestId = tasksList.stream().filter(v -> v.getRequestId().intValue() == Integer.valueOf(requestId).intValue()).collect(Collectors.toList());
                             if (!tasksListByRequestId.isEmpty()) {
                                 for (RequestViewEntity requestViewEntity : tasksListByRequestId) {
@@ -941,7 +941,7 @@ public class MainController {
 
                                     }
                                     if (requestViewEntity.getTaskPaIntensity() != null) {
-                                        out = requestViewEntity.getTaskPaIntensity().doubleValue() + out;
+                                        out = requestViewEntity.getOutsource().doubleValue() + out;
                                     }
                                     if (requestViewEntity.getTaskTzIntensity() != null) {
                                         tz = requestViewEntity.getTaskTzIntensity().doubleValue() + tz;
@@ -950,8 +950,8 @@ public class MainController {
                                         effect = requestViewEntity.getEffect().doubleValue() + effect;
                                     }*/
                                 }
-                                if (s != 0.0) {
-                                    effect = tz/(s + out);
+                                if (s + out != 0.0) {
+                                    effect = tz / (s + out);
                                 } else {
                                     effect = 0.0;
                                 }
@@ -2902,7 +2902,7 @@ public class MainController {
                     row.createCell(18).setCellValue(handleNullStr(item.getTask_out(), "false"));
                     row.createCell(19).setCellValue(handleNullStr(item.getStatus_name(), ""));
                     row.createCell(20).setCellValue(handleNullStr(item.getHas_ind_plan(), "false"));
-                }else{
+                } else {
                     row.createCell(9).setCellValue(handleNullStr(item.getEnd_date(), ""));
                     row.createCell(10).setCellValue(handleNull(item.getTask_pa_intensity(), "0.0"));
                     row.createCell(11).setCellValue(handleNull(item.getTask_tz_intensity(), "0.0"));

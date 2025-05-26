@@ -160,14 +160,14 @@ public class TaskPlanController implements Controller {
                     List<TaskPlanEntity> taskPlanEntityList = taskPlanRepository.findByTaskId(taskPlan.getTaskId());
                     List<TaskPlanEntity> sortedCurrentExecutorList = taskPlanEntityList.stream().filter(v -> v.getIsCurrentExecutor() != null && v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
                     if (task.get().getTaskOut() != null && task.get().getTaskOut()) {
-                        u.setUserFullname("Аутсорс");
+                        /*u.setUserFullname("Аутсорс");
                         taskPlanEntity.setUserId(u);
                         taskPlanEntity.setPlanIntensity(task.get().getTaskPaIntensity());
                         taskPlanEntity.setPlanIntensityOut(task.get().getTaskTzIntensity());
                         taskPlanEntity.setFactIntensity(count_execute);
                         taskPlanEntity.setUserId(u);
                         sortedCurrentExecutorList.add(taskPlanEntity);
-                        currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));
+                        currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));*/
 
                     } else {
                         currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));
@@ -190,14 +190,14 @@ public class TaskPlanController implements Controller {
                     List<TaskPlanEntity> taskPlanEntityList = taskPlanRepository.findByTaskId(taskPlan.getTaskId());
                     List<TaskPlanEntity> sortedCurrentExecutorList = taskPlanEntityList.stream().filter(v -> v.getIsCurrentExecutor() != null && v.getIsCurrentExecutor()).sorted(Comparator.comparing(v -> v.getUserId().getUserFullname())).collect(toList());
                     if (task.get().getTaskOut() != null && task.get().getTaskOut()) {
-                        u.setUserFullname("Аутсорс");
+                       /* u.setUserFullname("Аутсорс");
                         taskPlanEntity.setUserId(u);
                         taskPlanEntity.setPlanIntensity(task.get().getTaskPaIntensity());
                         taskPlanEntity.setPlanIntensityOut(task.get().getTaskTzIntensity());
                         taskPlanEntity.setFactIntensity(count_execute);
                         taskPlanEntity.setUserId(u);
                         sortedCurrentExecutorList.add(taskPlanEntity);
-                        currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));
+                        currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));*/
                     } else {
                         currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));
                         plan_intensity_out_total.setText(String.valueOf(taskPlanEntityList.stream().map(TaskPlanEntity::getPlanIntensityOut).reduce(0.0, Double::sum)));
@@ -316,13 +316,13 @@ public class TaskPlanController implements Controller {
             if (task.get().getTaskOut() != null && task.get().getTaskOut()) {
                 plan_intensity_total.setText(String.valueOf(task.get().getTaskPaIntensity()));
                 plan_intensity_out_total.setText(String.valueOf(task.get().getTaskTzIntensity()));
-                u.setUserFullname("Аутсорс");
+              /*  u.setUserFullname("Аутсорс");
                 taskPlanEntity.setUserId(u);
                 taskPlanEntity.setPlanIntensity(task.get().getTaskPaIntensity());
                 taskPlanEntity.setPlanIntensityOut(task.get().getTaskTzIntensity());
                 taskPlanEntity.setFactIntensity(count_execute);
                 taskPlanEntity.setUserId(u);
-                sortedCurrentExecutorList.add(taskPlanEntity);
+                sortedCurrentExecutorList.add(taskPlanEntity);*/
             }
             executorView.setItems(FXCollections.observableArrayList(sortedExecutorList));
             currentExecutorView.setItems(FXCollections.observableArrayList(sortedCurrentExecutorList));

@@ -77,13 +77,32 @@ public class CollectionUserState implements UserStateInterface, Serializable {
 
     public void fillUserResourceReportCollectionDB(LocalDate start, LocalDate end) throws SQLException {
         userstatelist.clear();
+        System.out.println("user role: ");
+        System.out.println(isManager);
+        System.out.println(isLeadSpecialist);
+        System.out.println(isSuperUser);
+        System.out.println(isDepartmentHead);
+        System.out.println(isAUP);
+        System.out.println(isAdmin);
         // Retrieve the collection
         List<CollectionUserStateUsers> collection;
         if (isSuperUser || isAdmin || isAUP) {
+            System.out.println("ContextController.who_id");
+            System.out.println(ContextController.who_id);
+            System.out.println(start.toString());
+            System.out.println(end.toString());
             collection = collectionUserStateUsersSuperRepository.findDistinctByDailyWorkDateBetween(start, end).stream().distinct().collect(Collectors.toList());
         } else if (isManager) {
+            System.out.println("ContextController.who_id");
+            System.out.println(ContextController.who_id);
+            System.out.println(start.toString());
+            System.out.println(end.toString());
             collection = collectionUserStateUsersPmRepository.findDistinctByUserIdAndDailyWorkDateBetween(ContextController.who_id, start, end).stream().distinct().sorted(Comparator.comparing(CollectionUserStateUsers::getUserFullname)).collect(Collectors.toList());
         } else if (isDepartmentHead || isLeadSpecialist) {
+            System.out.println("ContextController.who_id");
+            System.out.println(ContextController.who_id);
+            System.out.println(start.toString());
+            System.out.println(end.toString());
             collection = collectionUserStateUsersLRepository.findDistinctByUserIdAndDailyWorkDateBetweenOrUsUserIdAndDailyWorkDateBetween(ContextController.who_id, start, end, ContextController.who_id, start, end).stream().distinct().collect(Collectors.toList());
         } else {
             collection = collectionUserStateUsersUserRepository.findDistinctByUserIdAndDailyWorkDateBetween(ContextController.who_id, start, end).stream().distinct().collect(Collectors.toList());

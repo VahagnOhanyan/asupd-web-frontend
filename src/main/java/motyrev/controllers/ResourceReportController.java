@@ -1339,6 +1339,8 @@ public class ResourceReportController implements Controller {
 
 
         setCellValueAndStyle(rowReqHead, r + 5, TOTAL, cellStyle15);
+        System.out.println("userState.getUserstatelist()");
+        System.out.println(userState.getUserstatelist().stream().map(v -> v.getUser_id() + ": " + v.getUser_fio()).collect(Collectors.toList()));
         for (UserState userState : userState.getUserstatelist()) {
             // Активность по проектам
             Row row = userSheet.createRow(p);

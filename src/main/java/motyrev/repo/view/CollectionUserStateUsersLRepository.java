@@ -10,6 +10,6 @@ import java.util.List;
 
 public interface CollectionUserStateUsersLRepository extends JpaRepository<CollectionUserStateUsersL, Long> {
     @Query("select distinct new motyrev.code.dto.resource_report.userstate.CollectionUserStateUsersLDto(c.userIdNumber, c.userFullname) from CollectionUserStateUsersL c " +
-            "where c.userId = ?1 and c.dailyWorkDate between ?2 and ?3 or c.usUserId = ?4 and c.dailyWorkDate between ?5 and ?6")
+            "where (c.userId = ?1 and c.dailyWorkDate between ?2 and ?3) or (c.usUserId = ?4 and c.dailyWorkDate between ?5 and ?6)")
     List<CollectionUserStateUsers> findDistinctByUserIdAndDailyWorkDateBetweenOrUsUserIdAndDailyWorkDateBetween(Integer userId, LocalDate dailyWorkDateStart, LocalDate dailyWorkDateEnd, Integer usUserId, LocalDate dailyWorkDateStart1, LocalDate dailyWorkDateEnd1);
 }

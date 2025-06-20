@@ -199,15 +199,20 @@ public class UserController implements Controller {
 
     public void saveData(ActionEvent actionEvent) {
         Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
-
+        if (userRepository.existsByUserIdNumber(txtTabel.getText())) {
+            setAlertStage("Ошибка ввода", "", "Табельный номер уже существует", AlertController.AlertType.ERROR, null);
+            return;
+        }
+        if (userInfoRepository.existsByUserLogin(txtLogin.getText())) {
+            setAlertStage("Ошибка ввода", "", "Логин уже существует", AlertController.AlertType.ERROR, null);
+            return;
+        }
         if (txtAdress.getText().isEmpty()) {
             txtAdress.setText("нет");
         }
-
         if (txtEmail.getText().isEmpty()) {
             txtEmail.setText("нет");
         }
-
         if (txtTel.getText().isEmpty()) {
             txtTel.setText("нет");
         }
@@ -231,7 +236,6 @@ public class UserController implements Controller {
                     System.out.println(roleBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", ""));
                     System.out.println(roleBox.getSelectionModel().getSelectedItem().toString());
                     Optional<UserRoleEntity> role = userRoleRepository.findByUserRoleNameIgnoreCase(roleBox.getSelectionModel().getSelectedItem().toString().replace("[", "").replace("]", ""));
-
                     if (role.isPresent()) {
                         System.out.println(role.get());
                         System.out.println("CREATING");
@@ -258,15 +262,12 @@ public class UserController implements Controller {
                         userEntity.setSiteId(site);
                         userRepository.save(userEntity);
                         System.out.println("CREATED");
-
                     }
                     dBconnection.getC().commit();
                 } catch (SQLException e) {
                     log.error(e.getMessage());
                     e.printStackTrace();
-                  /*  infoAlert.setTitle("Ошибка");
-                    infoAlert.setContentText("Табельный номер или логин уже существует");
-                    infoAlert.showAndWait();*/
+                    setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
                     dBconnection.closeDB();
                     return;
                 }
@@ -279,15 +280,10 @@ public class UserController implements Controller {
                 actionClose(actionEvent);
                 accessController.savedInMemory = false;
             } else {
-         /*       infoAlert.setTitle("Недостаточно данных");
-                infoAlert.setHeaderText(null);
-                infoAlert.setContentText("Заполните все обязательные поля");
-                infoAlert.showAndWait();*/
-                return;
+                setAlertStage("Недостаточно данных", "", "Заполните все обязательные поля", AlertController.AlertType.ERROR, null);
             }
 
-        }
-        else {
+        } else {
             dataSelect.clear();
             data("SELECT user_info_id FROM public.user WHERE user_id_number = '" + idNumber + "'");
 
@@ -316,28 +312,18 @@ public class UserController implements Controller {
                     } catch (SQLException e) {
                         log.error(e.getMessage());
                         e.printStackTrace();
-                    /*    infoAlert.setTitle("Ошибка");
-                        infoAlert.setHeaderText(null);
-                        infoAlert.setContentText("Табельный номер или логин уже существует");
-                        infoAlert.showAndWait();*/
+                        setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
                         dBconnection.closeDB();
                         return;
                     } catch (NullPointerException e) {
                         log.error(e.getMessage());
                         e.printStackTrace();
-                    /*    infoAlert.setTitle("Ошибка");
-                        infoAlert.setHeaderText(null);
-                        infoAlert.setContentText("Заполните все обязательные поля");
-                        infoAlert.showAndWait();*/
+                        setAlertStage("Недостаточно данных", "", "Заполните все обязательные поля", AlertController.AlertType.ERROR, null);
                         dBconnection.closeDB();
                         return;
                     }
-
                 } else {
-                 /*   infoAlert.setTitle("Недостаточно данных");
-                    infoAlert.setHeaderText(null);
-                    infoAlert.setContentText("Заполните все обязательные поля");
-                    infoAlert.showAndWait();*/
+                    setAlertStage("Недостаточно данных", "", "Заполните все обязательные поля", AlertController.AlertType.ERROR, null);
                     dBconnection.closeDB();
                     return;
                 }
@@ -366,19 +352,13 @@ public class UserController implements Controller {
                 } catch (SQLException e) {
                     log.error(e.getMessage());
                     e.printStackTrace();
-              /*      infoAlert.setTitle("Ошибка");
-                    infoAlert.setHeaderText(null);
-                    infoAlert.setContentText("Табельный номер или логин уже существует");
-                    infoAlert.owAndWait();*/
+                    setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
                     dBconnection.closeDB();
                     return;
                 } catch (NullPointerException e) {
                     log.error(e.getMessage());
                     e.printStackTrace();
-                  /*  infoAlert.setTitle("Ошибка");
-                    infoAlert.setHeaderText(null);
-                    infoAlert.setContentText("Заполните все обязательные поля");
-                    infoAlert.showAndWait();*/
+                    setAlertStage("Недостаточно данных", "", "Заполните все обязательные поля", AlertController.AlertType.ERROR, null);
                     dBconnection.closeDB();
                     return;
                 }
@@ -404,7 +384,7 @@ public class UserController implements Controller {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
             log.error(e.getMessage());
             e.printStackTrace();
         }

@@ -29,8 +29,8 @@ public class DialogController {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setHeaderText(header);
         dialog.setTitle(title);
-        ButtonType ok = new ButtonType("Ok", ButtonBar.ButtonData.OK_DONE);
-        ButtonType cancel = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+        ButtonType ok = new ButtonType("Подтвердить", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancel = new ButtonType("Отменить", ButtonBar.ButtonData.CANCEL_CLOSE);
         dialog.setContentText(content);
         switch (type) {
             case QUESTION:

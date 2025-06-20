@@ -316,7 +316,7 @@ public class MainController {
     private Map<String, String> requestCustomerMap;
 
     @FXML
-    private void initialize() {
+   /* private void initialize() {
         stage = new Stage();
         stage.setTitle("АСУ ПД " + version);
         stage.setMinHeight(600);
@@ -453,6 +453,707 @@ public class MainController {
                 contractFilterBox.getItems().addAll(contractList.stream().map(ContractEntity::getContractNumber).sorted().collect(Collectors.toList()));
 
                // requestFilterBox.getItems().addAll(customerList);
+
+                requestList = requestRepository.findAll();
+                contractListRequest = requestList.stream()
+                        .collect(Collectors.groupingBy(
+                                RequestEntity::getRequestNumber,
+                                Collectors.mapping(
+                                        v -> v.getContractId().getContractNumber(),
+                                        Collectors.toList()
+                                )
+                        ));
+                requestFilterBox.getItems().addAll(requestList.stream().map(RequestEntity::getRequestNumber).collect(Collectors.toSet()));
+
+                projectList = contractProjectRepository.findAll();
+
+                projectListCustomer = projectList.stream().map(v -> v.getProjectId().getProjectName() + "," + v.getContractId().getCustomerId().getCustomerName()).collect(Collectors.toList());
+                projectListContract = projectList.stream().map(v -> v.getProjectId().getProjectName() + "," + v.getContractId().getContractNumber()).collect(Collectors.toList());
+                requestCustomerMap = taskRepository.findByProjectIdIn(
+                                projectList.stream()
+                                        .map(ContractProjectEntity::getProjectId)
+                                        .collect(Collectors.toList())
+                        ).stream()
+                        .filter(task -> task.getRequestId() != null &&
+                                task.getRequestId().getContractId() != null &&
+                                task.getRequestId().getContractId().getCustomerId() != null)
+                        .collect(Collectors.toMap(
+                                task -> task.getRequestId().getRequestNumber(),
+                                task -> task.getRequestId().getContractId().getCustomerId().getCustomerName(),
+                                (existing, replacement) -> existing
+                        ));
+                //requestContractMap =
+                projectFilterBox.getItems().addAll(projectList.stream().map(v -> v.getProjectId().getProjectName()).sorted().collect(Collectors.toList()));
+                techActFilterBox.getItems().addAll(techActRepository.findAll().stream().map(TechActEntity::getTechActNumber).collect(Collectors.toSet()));
+
+            } else {
+                sheetTools.setVisible(false);
+            }
+            if (newValue.getValue().contains("Заявки")) {
+                requestTools.setVisible(true);
+            } else {
+                requestTools.setVisible(false);
+            }
+            if (newValue.getValue().contains("Сотрудники") || newValue.getValue().contains("Табель")) {
+                if (newValue.getValue().contains("Табель")) {
+                    defineToolBarVisibility(inDetails.isSelected());
+                }
+                if (newValue.getValue().contains("Сотрудники")) {
+                    defineToolBarVisibility(false);
+                }
+                emplTools.setVisible(true);
+
+                siteFilterBox.getCheckModel().clearChecks();
+                roleFilterBox.getCheckModel().clearChecks();
+                stateFilterBox.getCheckModel().clearChecks();
+
+                siteFilterBox.getItems().clear();
+                roleFilterBox.getItems().clear();
+                stateFilterBox.getItems().clear();
+
+                siteFilterBox.getItems().addAll(data("SELECT site_name FROM public.site ORDER BY site_id"));
+                roleFilterBox.getItems().addAll(data(
+                        "SELECT user_role_name FROM public.user_role WHERE user_role_name != 'Super_user' AND user_role_name != 'Admin' ORDER BY user_role_name"));
+
+                if (role.equalsIgnoreCase("ауп")) {
+                    stateFilterBox.getItems().addAll(data("SELECT user_activity_name FROM public.user_activity where user_activity_id != 2 ORDER BY user_activity_id"));
+
+                } else {
+                    stateFilterBox.getItems().addAll(data("SELECT user_activity_name FROM public.user_activity ORDER BY user_activity_id"));
+
+                }
+                if (newValue.getValue().contains("Табель")) {
+                    stateFilterBox.setVisible(false);
+                    stateLabel.setVisible(false);
+                } else {
+                    stateFilterBox.setVisible(true);
+                    stateLabel.setVisible(true);
+                }
+            } else {
+                emplTools.setVisible(false);
+            }
+            dataView.getSelectionModel().clearSelection();
+            checkEditAccesses(newValue.getValue());
+            tableShowContent(newValue.getValue(), false);
+
+
+        });
+        customerFilterBox.getCheckModel().getCheckedItems().addListener((ListChangeListener<String>) c -> {
+            customerFilterKeys = customerFilterBox.getCheckModel().getCheckedItems();
+            contractFilterBox.getItems().clear();
+            requestFilterBox.getItems().clear();
+            projectFilterBox.getItems().clear();
+            contractFilterKeys = null;
+            if (!customerFilterKeys.isEmpty()) {
+                contractFilterBox.getItems().addAll(contractListCustomer.entrySet().stream().filter(v -> customerFilterKeys.contains(v.getValue())).map(Map.Entry::getKey).collect(Collectors.toSet()));
+                System.out.println(projectListCustomer);
+                projectFilterBox.getItems().addAll(projectListCustomer.stream().filter(v -> customerFilterKeys.contains(v.substring(v.indexOf(",") + 1)))
+                        .map(v -> v.substring(0, v.indexOf(","))).collect(Collectors.toSet()));
+                Set<String> filteredRequestNumbers = requestList.stream()
+                        .filter(request -> {
+                            boolean contractMatches = contractFilterKeys == null || contractFilterKeys.isEmpty() ||
+                                    contractFilterKeys.contains(request.getContractId().getContractNumber());
+                            System.out.println("contractMatches");
+                            System.out.println(contractMatches);
+                            boolean customerMatches = customerFilterKeys.contains(requestCustomerMap.get(request.getRequestNumber()));
+                            System.out.println("customerMatches");
+                            System.out.println(customerMatches);
+                            return contractMatches && customerMatches;
+                        })
+                        .map(RequestEntity::getRequestNumber)
+                        .collect(Collectors.toSet());
+
+                requestFilterBox.getItems().addAll(filteredRequestNumbers);
+            } else {
+
+                contractFilterBox.getItems().addAll(contractList.stream().map(ContractEntity::getContractNumber).collect(Collectors.toSet()));
+                projectFilterBox.getItems().addAll(projectList.stream().map(v -> v.getProjectId().getProjectName()).collect(Collectors.toSet()));
+                System.out.println("requestList");
+                System.out.println(requestList);
+                requestFilterBox.getItems().addAll(requestList.stream().filter(v -> contractFilterKeys == null || contractFilterKeys.isEmpty() || contractFilterKeys.contains(v.getContractId().getContractNumber())).map(RequestEntity::getRequestNumber).collect(Collectors.toSet()));
+
+            }
+            contractFilterBox.autosize();
+            projectFilterBox.autosize();
+            requestFilterBox.autosize();
+
+        });
+        requestFilterBox.getCheckModel().getCheckedItems().addListener((ListChangeListener<String>) c -> {
+
+            requestFilterKeys = requestFilterBox.getCheckModel().getCheckedItems();
+
+            //  projectFilterBox.getItems().clear();
+            if (contractFilterKeys.isEmpty()) {
+                if (!requestFilterKeys.isEmpty()) {
+                    contractFilterBox.getItems().addAll(
+                            contractListRequest.entrySet().stream()
+                                    .filter(entry -> requestFilterKeys.contains(entry.getKey()))
+                                    .flatMap(entry -> entry.getValue().stream()) // flatten List<String>
+                                    .collect(Collectors.toSet())
+                    );
+                } else {
+                    contractFilterBox.getItems().addAll(contractList.stream().map(ContractEntity::getContractNumber).collect(Collectors.toSet()));
+                }
+            }
+            contractFilterBox.autosize();
+            //   projectFilterBox.autosize();
+
+        });
+        contractFilterBox.getCheckModel().getCheckedItems().addListener((ListChangeListener<String>) c -> {
+            contractFilterKeys = contractFilterBox.getCheckModel().getCheckedItems();
+            requestFilterBox.getItems().clear();
+            projectFilterBox.getItems().clear();
+            requestFilterKeys = null;
+            if (!contractFilterKeys.isEmpty()) {
+                projectFilterBox.getItems().addAll(projectListContract.stream().filter(v -> contractFilterKeys.contains(v.substring(v.indexOf(",") + 1)))
+                        .map(v -> v.substring(0, v.indexOf(","))).collect(Collectors.toSet()));
+                requestFilterBox.getItems().addAll(requestList.stream().filter(v -> (contractFilterKeys.isEmpty() || contractFilterKeys.contains(v.getContractId().getContractNumber()) && (customerFilterKeys == null || customerFilterKeys.isEmpty() || requestCustomerMap.entrySet().stream().filter(v1 -> customerFilterKeys.contains(v1.getValue())).map(Map.Entry::getKey).collect(Collectors.toList()).contains(v.getRequestNumber())))).map(RequestEntity::getRequestNumber).collect(Collectors.toSet()));
+            } else {
+                projectFilterBox.getItems().addAll(projectList.stream().map(v -> v.getProjectId().getProjectName()).collect(Collectors.toSet()));
+                requestFilterBox.getItems().addAll(requestCustomerMap.entrySet().stream().filter(v -> customerFilterKeys == null || customerFilterKeys.isEmpty() || customerFilterKeys.contains(v.getValue())).map(Map.Entry::getKey).collect(Collectors.toList()));
+
+            }
+            projectFilterBox.autosize();
+            requestFilterBox.autosize();
+
+        });
+// Called when customer filter changes
+       *//* customerFilterBox.getCheckModel().getCheckedItems().addListener((ListChangeListener<String>) c -> {
+            customerFilterKeys = customerFilterBox.getCheckModel().getCheckedItems();
+            clearAllFilters();
+
+            if (!customerFilterKeys.isEmpty()) {
+                updateContractBoxByCustomer();
+                updateProjectBoxByCustomer();
+                updateRequestBoxByCustomerAndContract();
+            } else {
+                resetContractBox();
+                resetProjectBox();
+                resetRequestBox();
+            }
+
+            autosizeAll();
+        });
+
+// Called when request filter changes
+        requestFilterBox.getCheckModel().getCheckedItems().addListener((ListChangeListener<String>) c -> {
+            requestFilterKeys = requestFilterBox.getCheckModel().getCheckedItems();
+
+           // contractFilterBox.getItems().clear();
+
+            if (contractFilterKeys.isEmpty()) {
+                if (!requestFilterKeys.isEmpty()) {
+                    contractFilterBox.getItems().addAll(
+                            contractListRequest.entrySet().stream()
+                                    .filter(entry -> requestFilterKeys.contains(entry.getKey()))
+                                    .flatMap(entry -> entry.getValue().stream())
+                                    .collect(Collectors.toSet())
+                    );
+                } else {
+                    resetContractBox();
+                }
+            }
+
+            contractFilterBox.autosize();
+        });
+
+// Called when contract filter changes
+        contractFilterBox.getCheckModel().getCheckedItems().addListener((ListChangeListener<String>) c -> {
+            contractFilterKeys = contractFilterBox.getCheckModel().getCheckedItems();
+
+            requestFilterBox.getItems().clear();
+            projectFilterBox.getItems().clear();
+
+            if (!contractFilterKeys.isEmpty()) {
+                updateProjectBoxByContract();
+                updateRequestBoxByContractAndCustomer();
+            } else {
+                resetProjectBox();
+                updateRequestBoxByCustomer();
+            }
+
+            projectFilterBox.autosize();
+            requestFilterBox.autosize();
+        });*//*
+
+        data.addListener((ListChangeListener) c -> lblQty.setText("Количество записей: " + data.size()));
+
+        dataView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+            if (!dataView.getSelectionModel().isEmpty()) {
+                checkEditAccesses(prevNode);
+                if (prevNode.equals("Мои задачи") || prevNode.equals("В работе") || prevNode.equals("Выполнено") || prevNode.equals("Проверено") ||
+                        prevNode.equals("Утверждено") || prevNode.equals("В ожидании")) {
+                    workNumberArray = new ArrayList<>();
+                    dataView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+                    for (int j = 0; j <= dataView.getSelectionModel().getSelectedItems().size() - 1; j++) {
+                        for (int i = 0; i <= data.size() - 1; i++) {
+                            if (data.get(i) == dataView.getSelectionModel().getSelectedItems().get(j)) {
+                                workNumberArray.add(data.get(i).getTask_number());
+                                workNumber = data.get(i).getTask_number();
+                                if (data.get(i).getHas_ind_plan() != null && data.get(i).getHas_ind_plan().equalsIgnoreCase("t")) {
+                                    btnPlan.setDisable(false);
+                                } else {
+                                    btnPlan.setDisable(true);
+                                }
+                                exemp = data.get(i).getTask_id();
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if (prevNode.equals("Заказчики") || prevNode.equals("Мои проекты") || prevNode.equals("Сотрудники") || prevNode.equals("Площадки") ||
+                        prevNode.equals("Контракты") || prevNode.equals("Заявки") || prevNode.equals("ТехАкты")) {
+                    dataView.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
+
+                    for (int i = 0; i <= data.size() - 1; i++) {
+                        if (data.get(i) == dataView.getSelectionModel().getSelectedItem()) {
+                            if (prevNode.equals("Сотрудники")) {
+                                exemp = data.get(i).getUser_id_number();
+                            } else if (prevNode.equals("Заказчики")) {
+                                exemp = data.get(i).getCustomer_id();
+                            } else if (prevNode.equals("Заявки")) {
+                                exemp = data.get(i).getRequest_id();
+                            } else if (prevNode.equals("ТехАкты")) {
+                                exemp = data.get(i).getTech_act_id();
+                            } else if (prevNode.equals("Площадки")) {
+                                exemp = data.get(i).getSite_id();
+                            } else if (prevNode.equals("Мои проекты")) {
+                                exemp = data.get(i).getProject_id();
+                            } else if (prevNode.equals("Контракты")) {
+                                exemp = data.get(i).getContract_id();
+                            }
+
+                            System.out.println("exemp: " + exemp);
+                        }
+                    }
+                }
+            } else {
+                btnPlan.setDisable(true);
+            }
+        });
+       *//* dataView.setOnMouseEntered(event -> {
+            Object src = event.getSource();
+            if (!(src instanceof TableView)) {
+                return;
+            }
+            if (prevNode.equals("Сотрудники")) {
+            setToolTipStage();
+        });*//*
+        dataView.setOnMouseClicked(event -> {
+            Object src = event.getSource();
+            if (!(src instanceof TableView)) {
+                return;
+            }
+          *//*  if (event.getClickCount() == 1) {
+                if (prevNode.equals("Сотрудники")) {
+                    setToolTipStage();
+                }
+            }*//*
+            if (event.getClickCount() == 2) {
+                if (prevNode.equals("Мои проекты") || prevNode.equals("Сотрудники") || prevNode.equals("Мои задачи") || prevNode.equals("В работе") ||
+                        prevNode.equals("Выполнено") || prevNode.equals("Проверено") || prevNode.equals("Утверждено") || prevNode.equals("В ожидании") ||
+                        prevNode.equals("Заявки") || prevNode.equals("ТехАкты")) {
+                    for (String key : authorities.keySet()) {
+                        if (getTranslatedValue(prevNode) != null && key.contains(getTranslatedValue(prevNode)) && key.startsWith("assign")) {
+                            int accessType = authorities.get(key);
+                            if (accessType == 1) {
+                                editObjectLinks();
+                                break;
+                            }
+                        }
+                    }
+                } else if (prevNode.equals("Табель")) {
+                    for (String key : authorities.keySet()) {
+                        if (getTranslatedValue(prevNode) != null && key.contains(getTranslatedValue(prevNode)) && key.startsWith("view")) {
+                            int accessType = authorities.get(key);
+                            if (accessType == 1) {
+                                editObjectLinks();
+                                break;
+                            }
+                        }
+                    }
+
+                } else {
+                    editObjectLinks();
+                }
+            }
+        });
+
+        fldSearch.textProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue.isEmpty()) {
+                dataView.getItems().clear();
+                searchNode = prevNode;
+                prevNode = "";
+                tableShowContent(searchNode, false);
+            }
+        });
+
+        fldSearch.setOnKeyPressed(e -> {
+            if (e.getCode().equals(KeyCode.ENTER)) {
+                actionSearch();
+            }
+        });
+
+        menuEditRow.setOnAction((ActionEvent event) -> {
+            if (prevNode.equals("Заказчики")) {
+                setCustomerStage("Изменить");
+            }
+        });
+
+        sheetTools.setVisible(false);
+        emplTools.setVisible(false);
+
+        root = who + " (" + role + ")";
+        rootItem.setValue(root);
+
+        InputStream image = null;
+        try {
+
+            image = this.getClass().getResource("/images/newObject.png").openStream();
+            Image createImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/edit.png").openStream();
+            Image editImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/links.png").openStream();
+            Image linksImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/report.png").openStream();
+            Image reportImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/view.png").openStream();
+            Image viewImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/delete.png").openStream();
+            Image deleteImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/duplicate.png").openStream();
+            Image duplicateImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/project.png").openStream();
+            Image projectImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/clock.png").openStream();
+            Image clockImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/folder.png").openStream();
+            Image folderImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/inwork.png").openStream();
+            Image inworkImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/folderFull.png").openStream();
+            Image folderFullImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/complete.png").openStream();
+            Image completeImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/checked.png").openStream();
+            Image checkedImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/approved.png").openStream();
+            Image approvedImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/timed.png").openStream();
+            Image timedImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/tweak.png").openStream();
+            Image tweakImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/user.png").openStream();
+            Image rootImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/back.png").openStream();
+            Image backImage = new Image(image);
+            image.close();
+            image = this.getClass().getResource("/images/forward.png").openStream();
+            Image forwardImage = new Image(image);
+            image.close();
+            rootItem.setGraphic(new ImageView(rootImage));
+            treeItemManagement.graphicProperty().setValue(new ImageView(projectImage));
+            treeItemTimeSheet.graphicProperty().setValue(new ImageView(clockImage));
+            treeItemSites.graphicProperty().setValue(new ImageView(folderImage));
+            treeItemCustomer.graphicProperty().setValue(new ImageView(folderImage));
+            treeItemEmployees.graphicProperty().setValue(new ImageView(folderImage));
+            treeItemReferences.graphicProperty().setValue(new ImageView(tweakImage));
+            treeItemPending.graphicProperty().setValue(new ImageView(timedImage));
+            treeItemApproved.graphicProperty().setValue(new ImageView(approvedImage));
+            treeItemReviewed.graphicProperty().setValue(new ImageView(checkedImage));
+            treeItemDone.graphicProperty().setValue(new ImageView(completeImage));
+            treeItemInWork.graphicProperty().setValue(new ImageView(folderFullImage));
+            treeItemContracts.graphicProperty().setValue(new ImageView(folderImage));
+            treeItemRequests.graphicProperty().setValue(new ImageView(folderImage));
+            treeItemTechActs.graphicProperty().setValue(new ImageView(folderImage));
+            treeItemMyProjects.graphicProperty().setValue(new ImageView(folderImage));
+            treeItemMyTasks.graphicProperty().setValue(new ImageView(inworkImage));
+            mBtnCreate.graphicProperty().setValue(new ImageView(createImage));
+
+
+            assignButton.graphicProperty().setValue(new ImageView(linksImage));
+            mBtnReports.graphicProperty().setValue(new ImageView(reportImage));
+            viewButton.graphicProperty().setValue(new ImageView(viewImage));
+            deleteButton.setTooltip(new Tooltip("Удалить"));
+            deleteButton.graphicProperty().setValue(new ImageView(deleteImage));
+            editButton.setTooltip(new Tooltip("Редактировать"));
+            editButton.graphicProperty().setValue(new ImageView(editImage));
+            cloneButton.setTooltip(new Tooltip("Клонировать"));
+            cloneButton.graphicProperty().setValue(new ImageView(duplicateImage));
+            backButton.setTooltip(new Tooltip("Назад"));
+            backButton.graphicProperty().setValue(new ImageView(backImage));
+            forwardButton.setTooltip(new Tooltip("Вперёд"));
+            forwardButton.graphicProperty().setValue(new ImageView(forwardImage));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+
+    }*/
+
+    private void clearAllFilters() {
+        contractFilterBox.getItems().clear();
+        requestFilterBox.getItems().clear();
+        projectFilterBox.getItems().clear();
+    }
+
+    private void autosizeAll() {
+        contractFilterBox.autosize();
+        requestFilterBox.autosize();
+        projectFilterBox.autosize();
+    }
+
+    private void resetContractBox() {
+        contractFilterBox.getItems().addAll(
+                contractList.stream()
+                        .map(ContractEntity::getContractNumber)
+                        .collect(Collectors.toSet())
+        );
+    }
+
+    private void resetProjectBox() {
+        projectFilterBox.getItems().addAll(
+                projectList.stream()
+                        .map(p -> p.getProjectId().getProjectName())
+                        .collect(Collectors.toSet())
+        );
+    }
+
+    private void resetRequestBox() {
+        requestFilterBox.getItems().addAll(
+                requestList.stream()
+                        .filter(request -> contractFilterKeys == null || contractFilterKeys.isEmpty()
+                                || contractFilterKeys.contains(request.getContractId().getContractNumber()))
+                        .map(RequestEntity::getRequestNumber)
+                        .collect(Collectors.toSet())
+        );
+    }
+
+    private void updateContractBoxByCustomer() {
+        contractFilterBox.getItems().addAll(
+                contractListCustomer.entrySet().stream()
+                        .filter(entry -> customerFilterKeys.contains(entry.getValue()))
+                        .map(Map.Entry::getKey)
+                        .collect(Collectors.toSet())
+        );
+    }
+
+    private void updateProjectBoxByCustomer() {
+        projectFilterBox.getItems().addAll(
+                projectListCustomer.stream()
+                        .filter(v -> customerFilterKeys.contains(v.substring(v.indexOf(",") + 1)))
+                        .map(v -> v.substring(0, v.indexOf(",")))
+                        .collect(Collectors.toSet())
+        );
+    }
+
+    private void updateRequestBoxByCustomerAndContract() {
+        Set<String> filteredRequestNumbers = requestList.stream()
+                .filter(request -> {
+                    boolean contractMatches = contractFilterKeys == null || contractFilterKeys.isEmpty()
+                            || contractFilterKeys.contains(request.getContractId().getContractNumber());
+
+                    boolean customerMatches = customerFilterKeys.contains(requestCustomerMap.get(request.getRequestNumber()));
+
+                    return contractMatches && customerMatches;
+                })
+                .map(RequestEntity::getRequestNumber)
+                .collect(Collectors.toSet());
+
+        requestFilterBox.getItems().addAll(filteredRequestNumbers);
+    }
+
+    private void updateProjectBoxByContract() {
+        projectFilterBox.getItems().addAll(
+                projectListContract.stream()
+                        .filter(v -> contractFilterKeys.contains(v.substring(v.indexOf(",") + 1)))
+                        .map(v -> v.substring(0, v.indexOf(",")))
+                        .collect(Collectors.toSet())
+        );
+    }
+
+    private void updateRequestBoxByContractAndCustomer() {
+        requestFilterBox.getItems().addAll(
+                requestList.stream()
+                        .filter(request -> {
+                            boolean contractMatches = contractFilterKeys.contains(request.getContractId().getContractNumber());
+
+                            boolean customerMatches = customerFilterKeys == null || customerFilterKeys.isEmpty()
+                                    || customerFilterKeys.contains(requestCustomerMap.get(request.getRequestNumber()));
+
+                            return contractMatches && customerMatches;
+                        })
+                        .map(RequestEntity::getRequestNumber)
+                        .collect(Collectors.toSet())
+        );
+    }
+
+    private void updateRequestBoxByCustomer() {
+        requestFilterBox.getItems().addAll(
+                requestCustomerMap.entrySet().stream()
+                        .filter(entry -> customerFilterKeys == null || customerFilterKeys.isEmpty()
+                                || customerFilterKeys.contains(entry.getValue()))
+                        .map(Map.Entry::getKey)
+                        .collect(Collectors.toList())
+        );
+    }
+    @FXML
+    private void initialize() {
+        stage = new Stage();
+        stage.setTitle("АСУ ПД " + version);
+        stage.setMinHeight(600);
+        stage.setMinWidth(800);
+        stage.setScene(new Scene(mainVBox));
+        stage.initModality(Modality.WINDOW_MODAL);
+        FxmlViewAccessController.resolveAccess(mainVBox, null, true);
+        monthBox.getItems().addAll(months);
+        List<YearsRangeEntity> yearsRange = yearsRangeRepository.findAll();
+        curYear = Integer.parseInt(yearsRange.get(0).getYear());
+        startYear = Integer.parseInt(yearsRange.get(0).getStartYear());
+        for (int i = startYear; i <= curYear; i++) {
+            yearBox.getItems().add(String.valueOf(i));
+        }
+        date.set(Calendar.YEAR, curYear);
+        current.set(Calendar.YEAR, curYear);
+        if (role.equalsIgnoreCase("super_user")) {
+            editAccess.setVisible(true);
+            editAccess.setDisable(false);
+            editCalendar.setVisible(true);
+            editCalendar.setDisable(false);
+        } else {
+            editAccess.setVisible(false);
+            editCalendar.setVisible(false);
+        }
+        inDetails.setOnMouseClicked(e -> {
+            inDetails.switchButton();
+            holidays.clear();
+            workdays.clear();
+            defineToolBarVisibility(inDetails.isSelected());
+            if (inDetails.isSelected()) {
+
+                yearBox.getItems().clear();
+                List<YearsRangeEntity> yr = yearsRangeRepository.findAll();
+                curYear = Integer.parseInt(yr.get(0).getYear());
+                startYear = Integer.parseInt(yr.get(0).getStartYear());
+                for (int i = startYear; i <= curYear; i++) {
+                    yearBox.getItems().add(String.valueOf(i));
+                }
+                yearBox.setValue(String.valueOf(curYear));
+                monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
+                System.out.println("yearBox.getValue(): " + yearBox.getValue());
+                yearBox.valueProperty().addListener((observable, oldValue, newValue) -> {
+                    date.set(Integer.parseInt(newValue),
+                            date.get(Calendar.MONTH),
+                            date.getActualMaximum(Calendar.MONTH));
+                    tableShowContent("Табель", true);
+                });
+                monthBox.valueProperty().addListener((observable, oldValue, newValue) -> {
+                    date.set(date.get(Calendar.YEAR), timeSheetController2.returnMonth(newValue), date.getActualMaximum(Calendar.MONTH));
+                    tableShowContent("Табель", true);
+                });
+                monthBox.setValue(months[LocalDate.now().withYear(curYear).getMonth().ordinal()]);
+            }
+
+
+            tableShowContent("Табель", true);
+        });
+
+        assignedToCurrentUser.setOnMouseClicked(e -> {
+            assignedToCurrentUser.switchButton();
+            if (assignedToCurrentUser.isSelected()) {
+                Optional<UserEntity> user = userRepository.findByUserIdNumber(ContextController.userIdNumber);
+                if (user.isPresent()) {
+                    List<String> taskList = taskExecutorRepository.findByUserId(user.get()).stream().map(v -> v.getTaskId().getTaskNumber()).collect(Collectors.toList());
+                    List<TableColumnController> filteredList = backupList.stream().filter(v -> taskList.contains(v.getTask_number())).collect(Collectors.toList());
+                    dataView.getItems().clear();
+                    dataView.getItems().addAll(filteredList);
+                }
+            } else {
+                actionFilter();
+            }
+        });
+        detailsSwitch.setSelected(false);
+        detailsSwitch.setOnMouseClicked(e -> {
+            detailsSwitch.switchButton();
+            actionFilter();
+
+        });
+        requestDetailsSwitch.setSelected(false);
+        requestDetailsSwitch.setOnMouseClicked(e -> {
+            requestDetailsSwitch.switchButton();
+            actionFilter();
+
+        });
+        treeView.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+            if (!isBack && !isForward) {
+                history.add(newValue);
+            }
+            isBack = false;
+            isForward = false;
+            backButton.setDisable(backCount == history.size());
+            fldSearch.clear();
+            assignedToCurrentUser.setVisible(false);
+            assignedToCurrentUserLabel.setVisible(false);
+            systemLabel.setTextFill(Color.RED);
+            systemLabel.setText("Фильтр не применен");
+            if (newValue.getValue().contains("Табель")) {
+                inDetails.setVisible(true);
+                inDetailsLabel.setVisible(true);
+            } else {
+                inDetails.setVisible(false);
+                inDetailsLabel.setVisible(false);
+            }
+            if (newValue.getValue().contains("Мои задачи") || newValue.getValue().contains("В работе") || newValue.getValue().contains("Выполнено") ||
+                    newValue.getValue().contains("Проверено") || newValue.getValue().contains("Утверждено") || newValue.getValue().contains("В ожидании")) {
+                sheetTools.setVisible(true);
+                assignedToCurrentUser.setVisible(true);
+                assignedToCurrentUserLabel.setVisible(true);
+                customerFilterBox.getCheckModel().clearChecks();
+                requestFilterBox.getCheckModel().clearChecks();
+                contractFilterBox.getCheckModel().clearChecks();
+                projectFilterBox.getCheckModel().clearChecks();
+                techActFilterBox.getCheckModel().clearChecks();
+                taskStatusBox.getItems().clear();
+                customerFilterBox.getItems().clear();
+                requestFilterBox.getItems().clear();
+                contractFilterBox.getItems().clear();
+                projectFilterBox.getItems().clear();
+                techActFilterBox.getItems().clear();
+                customers.clear();
+                contracts.clear();
+                projects.clear();
+                techActs.clear();
+                taskStatusBox.getItems().addAll(data("SELECT status_name FROM public.status s " +
+                        "join public.status_type st on st.status_type_id = s.status_type " +
+                        "WHERE st.status_type_name = 'tasks'"));
+                List<String> customerList = customerRepository.findAll().stream()
+                        .map(CustomerEntity::getCustomerName).sorted().collect(Collectors.toList());
+                customerFilterBox.getItems().addAll(customerList);
+
+                contractList = contractRepository.findAll();
+                contractListCustomer = contractList.stream().collect(Collectors.toMap(ContractEntity::getContractNumber, v -> v.getCustomerId().getCustomerName()));
+                contractFilterBox.getItems().addAll(contractList.stream().map(ContractEntity::getContractNumber).sorted().collect(Collectors.toList()));
+
+                // requestFilterBox.getItems().addAll(customerList);
 
                 requestList = requestRepository.findAll();
                 contractListRequest = requestList.stream()
@@ -908,113 +1609,6 @@ public class MainController {
         }
 
 
-    }
-
-    private void clearAllFilters() {
-        contractFilterBox.getItems().clear();
-        requestFilterBox.getItems().clear();
-        projectFilterBox.getItems().clear();
-    }
-
-    private void autosizeAll() {
-        contractFilterBox.autosize();
-        requestFilterBox.autosize();
-        projectFilterBox.autosize();
-    }
-
-    private void resetContractBox() {
-        contractFilterBox.getItems().addAll(
-                contractList.stream()
-                        .map(ContractEntity::getContractNumber)
-                        .collect(Collectors.toSet())
-        );
-    }
-
-    private void resetProjectBox() {
-        projectFilterBox.getItems().addAll(
-                projectList.stream()
-                        .map(p -> p.getProjectId().getProjectName())
-                        .collect(Collectors.toSet())
-        );
-    }
-
-    private void resetRequestBox() {
-        requestFilterBox.getItems().addAll(
-                requestList.stream()
-                        .filter(request -> contractFilterKeys == null || contractFilterKeys.isEmpty()
-                                || contractFilterKeys.contains(request.getContractId().getContractNumber()))
-                        .map(RequestEntity::getRequestNumber)
-                        .collect(Collectors.toSet())
-        );
-    }
-
-    private void updateContractBoxByCustomer() {
-        contractFilterBox.getItems().addAll(
-                contractListCustomer.entrySet().stream()
-                        .filter(entry -> customerFilterKeys.contains(entry.getValue()))
-                        .map(Map.Entry::getKey)
-                        .collect(Collectors.toSet())
-        );
-    }
-
-    private void updateProjectBoxByCustomer() {
-        projectFilterBox.getItems().addAll(
-                projectListCustomer.stream()
-                        .filter(v -> customerFilterKeys.contains(v.substring(v.indexOf(",") + 1)))
-                        .map(v -> v.substring(0, v.indexOf(",")))
-                        .collect(Collectors.toSet())
-        );
-    }
-
-    private void updateRequestBoxByCustomerAndContract() {
-        Set<String> filteredRequestNumbers = requestList.stream()
-                .filter(request -> {
-                    boolean contractMatches = contractFilterKeys == null || contractFilterKeys.isEmpty()
-                            || contractFilterKeys.contains(request.getContractId().getContractNumber());
-
-                    boolean customerMatches = customerFilterKeys.contains(requestCustomerMap.get(request.getRequestNumber()));
-
-                    return contractMatches && customerMatches;
-                })
-                .map(RequestEntity::getRequestNumber)
-                .collect(Collectors.toSet());
-
-        requestFilterBox.getItems().addAll(filteredRequestNumbers);
-    }
-
-    private void updateProjectBoxByContract() {
-        projectFilterBox.getItems().addAll(
-                projectListContract.stream()
-                        .filter(v -> contractFilterKeys.contains(v.substring(v.indexOf(",") + 1)))
-                        .map(v -> v.substring(0, v.indexOf(",")))
-                        .collect(Collectors.toSet())
-        );
-    }
-
-    private void updateRequestBoxByContractAndCustomer() {
-        requestFilterBox.getItems().addAll(
-                requestList.stream()
-                        .filter(request -> {
-                            boolean contractMatches = contractFilterKeys.contains(request.getContractId().getContractNumber());
-
-                            boolean customerMatches = customerFilterKeys == null || customerFilterKeys.isEmpty()
-                                    || customerFilterKeys.contains(requestCustomerMap.get(request.getRequestNumber()));
-
-                            return contractMatches && customerMatches;
-                        })
-                        .map(RequestEntity::getRequestNumber)
-                        .collect(Collectors.toSet())
-        );
-    }
-
-    private void updateRequestBoxByCustomer() {
-        requestFilterBox.getItems().addAll(
-                requestCustomerMap.entrySet().stream()
-                        .filter(entry -> customerFilterKeys == null || customerFilterKeys.isEmpty()
-                                || customerFilterKeys.contains(entry.getValue()))
-                        .map(Map.Entry::getKey)
-                        .collect(Collectors.toList())
-        );
     }
 
     private void defineToolBarVisibility(boolean isVisible) {

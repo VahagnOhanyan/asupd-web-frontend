@@ -30,4 +30,6 @@ public interface TechActRepository extends JpaRepository<TechActEntity, Integer>
     int updateIntensityByTechActId(Double intensity, int techActId);
 
     Optional<TechActEntity> findByTechActNumber(String techActNumber);
+
+    boolean existsByTechActNumberIgnoreCase(String techActNumber);
 }

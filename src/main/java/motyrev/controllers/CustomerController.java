@@ -14,6 +14,7 @@ import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
+import motyrev.repo.CustomerRepository;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 @FxmlView("customer.fxml")
 public class CustomerController implements Controller {
 
+    private final CustomerRepository customerRepository;
     @FXML
     private TextField txtCustomerName;
     @FXML
@@ -59,7 +61,7 @@ public class CustomerController implements Controller {
         txtFullArea.setWrapText(true);
 
         txtCustomerName.textProperty().addListener((observable, oldValue, newValue) -> {
-            if (newValue.equals("")) {
+            if (newValue.isEmpty()) {
                 btnAdd.setDisable(true);
                 txtFullArea.clear();
                 txtFullArea.setDisable(true);
@@ -114,10 +116,15 @@ public class CustomerController implements Controller {
 
     public void saveData(ActionEvent actionEvent) {
         Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
+        boolean exists = customerRepository.existsByCustomerName(txtCustomerName.getText());
+        if (exists) {
+            setAlertStage("Ошибка ввода", null, "Заказчик с таким наименованием уже есть в базе", AlertController.AlertType.ERROR, null);
+            return;
+        }
         dBconnection.openDB();
         try {
             if (btnAdd.getText().equals("Добавить")) {
-                if (txtFullArea.getText().equals("")) {
+                if (txtFullArea.getText().isEmpty()) {
                     dBconnection.getStmt().executeUpdate("INSERT INTO public.customer (customer_name) VALUES ('" + txtCustomerName.getText() + "')");
                 } else {
                     dBconnection.getStmt().executeUpdate("INSERT INTO public.customer (customer_name, customer_full_name) VALUES ('" + txtCustomerName.getText() + "', '" + txtFullArea.getText() + "')");
@@ -141,7 +148,7 @@ public class CustomerController implements Controller {
         } catch (SQLException e) {
             log.error(e.getMessage());
             e.printStackTrace();
-            setAlertStage("Ошибка", null, "При добавлении нового заказчика произошла ошибка, возможно такой заказчик уже есть в базе", AlertController.AlertType.ERROR, null);
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
             return;
         }
         dBconnection.closeDB();
@@ -164,7 +171,7 @@ public class CustomerController implements Controller {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
             log.error(e.getMessage());
             e.printStackTrace();
         }

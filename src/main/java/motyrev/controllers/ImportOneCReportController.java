@@ -169,7 +169,7 @@ public class ImportOneCReportController implements Controller {
             }
         } catch (IOException e) {
             if (!wasOpened) {
-                setAlertStage("Ошибка", null, "Файл не валиден", ERROR, null);
+                setAlertStage("Ошибка", null, "Ошибка чтения файла", ERROR, null);
             }
             csvFile = null;
 
@@ -193,6 +193,7 @@ public class ImportOneCReportController implements Controller {
         try {
             parseAndSaveCSV(csvFile);
             setAlertStage(null, null, "Файл успешно загружен", INFO, null);
+            wasOpened = true;
             alreadyImported.setVisible(false);
 
         } catch (Exception e) {
@@ -399,7 +400,7 @@ public class ImportOneCReportController implements Controller {
 
     private void setAlertStage(String title, String header, String content, AlertController.AlertType type, GridPane expContent) {
         alertController.show(title, header, content, type, expContent);
-        wasOpened = true;
+      //  wasOpened = true;
     }
 
     private void setDialogStage(String title, String header, String content, DialogController.DialogType dialogType) {

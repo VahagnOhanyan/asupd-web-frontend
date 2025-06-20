@@ -2749,9 +2749,8 @@ e.printStackTrace();
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-         /*   errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
+
             log.error(e.getMessage());
             e.printStackTrace();
         }
@@ -2787,7 +2786,7 @@ e.printStackTrace();
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
             log.error(e.getMessage());
             e.printStackTrace();
         }
@@ -2843,6 +2842,6 @@ e.printStackTrace();
 
     public void showComments() {
 
-        fxWeaver.loadController(CommentsController.class).show(history, backCount, "Комментарии", workNumber, "", "");
+        fxWeaver.loadController(CommentsController.class).show(history, backCount, "КАомментарии", workNumber, "", "");
     }
 }

@@ -626,21 +626,38 @@ public class EffectivityReportController implements Controller {
             fileOut.close();
             inp.close();
 
-            Desktop desktop = null;
-            if (Desktop.isDesktopSupported()) {
-                desktop = Desktop.getDesktop();
-            }
             filePath = path + "Отчет_по_эффективности_сотрудников_за_" + quarterBox.getSelectionModel().getSelectedItem() + "_" + yearBox.getSelectionModel().getSelectedItem() + ".xls";
-
+            Desktop desktop = Desktop.isDesktopSupported() ? Desktop.getDesktop() : null;
             if (desktop != null) {
-                desktop.open(new File(filePath));
+                try {
+                    desktop.open(new File(filePath));
+                } catch (IOException e) {
+                    log.error("Failed to open file with Desktop API: {}", filePath, e);
+                } catch (UnsupportedOperationException e) {
+                    log.error("Desktop API not supported: {}", e.getMessage());
+                } catch (IllegalArgumentException e) {
+                    log.error("Invalid file argument: {}", filePath, e);
+                }
             } else {
-                Runtime.getRuntime().exec("cmd /c start " + filePath);
+                try {
+                    String os = System.getProperty("os.name").toLowerCase();
+                    if (os.contains("win")) {
+                        Runtime.getRuntime().exec("cmd /c start \"\" \"" + filePath + "\"");
+                    } else if (os.contains("mac")) {
+                        Runtime.getRuntime().exec("open \"" + filePath + "\"");
+                    } else if (os.contains("nix") || os.contains("nux")) {
+                        Runtime.getRuntime().exec("xdg-open \"" + filePath + "\"");
+                    }
+                } catch (IOException | SecurityException e) {
+                    setAlertStage(null, null, "Не удалось открыть файл", AlertController.AlertType.INFO, null);
+                }
+
             }
         } catch (IOException e) {
             log.error(e.getMessage());
             e.printStackTrace();
         }
+
     }
 
     private String genQuarterStart(String quarter) {
@@ -701,7 +718,7 @@ public class EffectivityReportController implements Controller {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
             log.error(e.getMessage());
             e.printStackTrace();
         }

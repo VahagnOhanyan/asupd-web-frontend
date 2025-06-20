@@ -14,6 +14,7 @@ import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
+import motyrev.repo.SiteRepository;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 @FxmlView("site.fxml")
 public class SiteController implements Controller {
 
+    private final SiteRepository siteRepository;
     @FXML
     private TextField siteName;
     @FXML
@@ -114,6 +116,13 @@ public class SiteController implements Controller {
 
     public void saveData(ActionEvent actionEvent) {
         Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
+        boolean exists = siteRepository.existsBySiteNameIgnoreCaseOrSiteCodeIgnoreCase(siteName.getText(), shortSiteName.getText());
+        if (exists) {
+            setAlertStage("Ошибка", "", "При внесении данных о площадке произошла ошибка, данные уже есть в базе", AlertController.AlertType.ERROR, null);
+            return;
+        }
+
+
         dBconnection.openDB();
         try {
             if (addBtn.getText().equals("Добавить")) {
@@ -136,8 +145,8 @@ public class SiteController implements Controller {
             dBconnection.getC().commit();
         } catch (SQLException e) {
             log.error(e.getMessage());
+            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
             e.printStackTrace();
-            setAlertStage("Ошибка", "", "При внесении данных о площадке произошла ошибка, данные уже есть в базе", AlertController.AlertType.ERROR, null);
             return;
         }
         dBconnection.closeDB();

@@ -38,6 +38,8 @@ public interface UserInfoRepository extends JpaRepository<UserInfoEntity, Intege
     Optional<UserInfoEntity> findByUserLoginAndUserPass(String userLogin, String userPass);
 
     Optional<UserInfoEntity> findByUserLogin(String userLogin);
+
+    boolean existsByUserLogin(String userLogin);
 }
 
 

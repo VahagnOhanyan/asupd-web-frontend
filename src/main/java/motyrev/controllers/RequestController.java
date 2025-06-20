@@ -15,11 +15,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
+import motyrev.domain.ContractEntity;
+import motyrev.repo.ContractRepository;
+import motyrev.repo.RequestRepository;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Optional;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -27,6 +31,8 @@ import java.util.ArrayList;
 @FxmlView("request.fxml")
 public class RequestController implements Controller {
 
+    private final RequestRepository requestRepository;
+    private final ContractRepository contractRepository;
     @FXML
     private Button btnSave;
     @FXML
@@ -142,18 +148,33 @@ public class RequestController implements Controller {
     public void saveData(ActionEvent actionEvent) {
         Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
         dBconnection.openDB();
+        System.out.println("contractBox");
+        System.out.println(contractBox.getSelectionModel().getSelectedItem().toString().substring(1, contractBox.getSelectionModel().getSelectedItem().toString().indexOf(",")));
+        Optional<ContractEntity> contractOpt = contractRepository.findById(Integer.valueOf(contractBox.getSelectionModel().getSelectedItem().toString().substring(1, contractBox.getSelectionModel().getSelectedItem().toString().indexOf(","))));
+        boolean exists = false;
+        if (contractOpt.isPresent()) {
+            System.out.println("exists");
+            System.out.println("contractOpt.get().getContractId()");
+            System.out.println(contractOpt.get().getContractId());
+            System.out.println("txtRequest.getText()");
+            System.out.println(txtRequest.getText());
+            exists = requestRepository.existsByRequestNumberIgnoreCaseAndContractId(txtRequest.getText(), contractOpt.get());
+        }
+        if (exists) {
+            setAlertStage("Ошибка ввода", null, "Заявка с таким номером и контрактом уже существует", AlertController.AlertType.ERROR, null);
+            return;
+        }
         try {
 
             if (btnSave.getText().equalsIgnoreCase("Добавить")) {
-                if (!customerBox.getSelectionModel().isEmpty() && !txtRequest.getText().equals("")) {
+                if (!customerBox.getSelectionModel().isEmpty() && !txtRequest.getText().isEmpty()) {
                     dBconnection.getStmt().executeUpdate("INSERT INTO public.request (request_number, request_description, contract_id) VALUES " +
                             "('" + txtRequest.getText() + "', '" + txtRequestDesc.getText() + "', " +
                             "'" + contractBox.getSelectionModel().getSelectedItem().toString().substring(1, contractBox.getSelectionModel().getSelectedItem().toString().indexOf(",")) + "')");
 
                 } else {
-                /*    infoAlert.setTitle("Ошибка ввода");
-                    infoAlert.setContentText("Выберите заказчика и номер контракта");
-                    infoAlert.showAndWait();*/
+                    setAlertStage("Ошибка ввода", null, "Выберите заказчика и номер контракта", AlertController.AlertType.ERROR, null);
+
                 }
             } else {
                 if (!contractBox.getSelectionModel().isEmpty()) {
@@ -167,9 +188,8 @@ public class RequestController implements Controller {
                     dBconnection.getStmt().executeUpdate("UPDATE public.request SET request_description = '" + txtRequestDesc.getText() + "' " +
                             "WHERE request_id = '" + id + "'");
                 } else {
-                /*    infoAlert.setTitle("Ошибка ввода");
-                    infoAlert.setContentText("Введите номер заявки");
-                    infoAlert.showAndWait();*/
+                    setAlertStage("Ошибка ввода", null, "Введите номер заявки", AlertController.AlertType.ERROR, null);
+
                 }
             }
             dBconnection.getC().commit();
@@ -222,7 +242,7 @@ public class RequestController implements Controller {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
             log.error(e.getMessage());
             e.printStackTrace();
         }
@@ -245,7 +265,7 @@ public class RequestController implements Controller {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
             log.error(e.getMessage());
             e.printStackTrace();
         }

@@ -90,7 +90,7 @@
                         <MenuButton fx:id="mBtnReports" mnemonicParsing="false" prefHeight="34.0" prefWidth="120.0"
                                     text="Отчеты">
                             <items>
-                                <MenuItem fx:id="menuPeriodReport" disable="true" mnemonicParsing="false"
+                                <MenuItem fx:id="menuPeriodReport" disable="false" mnemonicParsing="false"
                                           onAction="#actionMenuItemPressed" text="Отчет по проекту"/>
                                 <MenuItem fx:id="reportResource" mnemonicParsing="false"
                                           onAction="#actionMenuItemPressed" text="Ресурсный отчет" visible="false"/>

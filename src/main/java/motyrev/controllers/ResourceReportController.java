@@ -355,7 +355,7 @@ public class ResourceReportController implements Controller {
 
                         if (approveSwitch.isSelected()) {
                             getDataApproved();
-                            alertController.show("Пустые табели", null, "По следующим сотрудникам не все данные заполнены в системе.\n\nДля просмотра деталей разверните форму ниже:", AlertController.AlertType.WARN, null);
+                        //    alertController.show("Пустые табели", null, "По следующим сотрудникам не все данные заполнены в системе.\n\nДля просмотра деталей разверните форму ниже:", AlertController.AlertType.WARN, null);
                         }
 
                         alertController.show(null, null, "Отчёт сохранён в каталоге 'Документы'", AlertController.AlertType.INFO, null);
@@ -1486,7 +1486,9 @@ public class ResourceReportController implements Controller {
         GridPane expContent = new GridPane();
         expContent.setMaxWidth(Double.MAX_VALUE);
         expContent.add(textArea, 0, 1);
-        alertController.show("Неутвержденные данные", null, "В отчете присутствуют данные, не проверенные ответственным руководителем. Отчет будет открыт после закрытия данного окна.\n\nДля просмотра деталей разверните форму ниже:", AlertController.AlertType.WARN, expContent);
+        if(!notApproved.isEmpty()) {
+            alertController.show("Неутвержденные данные", null, "В отчете присутствуют данные, не проверенные ответственным руководителем. Отчет будет открыт после закрытия данного окна.\n\nДля просмотра деталей разверните форму ниже:", AlertController.AlertType.WARN, expContent);
+        }
         notApproved = "";
         textArea.setText("");
 
@@ -1631,6 +1633,10 @@ public class ResourceReportController implements Controller {
         }
 
         textArea.setText(notApproved);
+        if(!notApproved.isEmpty()) {
+            alertController.show("Пустые табели", null, "По следующим сотрудникам не все данные заполнены в системе.\n\nДля просмотра деталей разверните форму ниже:", AlertController.AlertType.WARN, null);
+        }
+
     }
 
 

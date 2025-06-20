@@ -34,4 +34,5 @@ public interface UserRepository extends JpaRepository<UserEntity, Integer> {
 
     List<UserEntity> findBySiteId(SiteEntity siteId);
 
+    boolean existsByUserIdNumber(String userIdNumber);
 }

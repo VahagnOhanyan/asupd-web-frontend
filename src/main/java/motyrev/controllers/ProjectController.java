@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 import java.sql.SQLException;
 import java.util.ArrayList;
 
+import static motyrev.controllers.AlertController.AlertType.ERROR;
 import static motyrev.controllers.AlertController.AlertType.WARN;
 
 @Slf4j
@@ -85,11 +86,7 @@ public class ProjectController implements Controller {
         });
 
         txtProject.textProperty().addListener((observable, oldValue, newValue) -> {
-            if (newValue.equals("")) {
-                btnSave.setDisable(true);
-            } else {
-                btnSave.setDisable(false);
-            }
+            btnSave.setDisable(newValue.isEmpty());
         });
     }
 
@@ -155,7 +152,7 @@ public class ProjectController implements Controller {
                 "and cp.contract_id = '" + contractBox.getSelectionModel().getSelectedItem().toString().substring(1, contractBox.getSelectionModel().getSelectedItem().toString().indexOf(",")) + "' " +
                 "and p.project_name = '" + txtProject.getText().trim() + "'").size() != 0) {
             setAlertStage("Ошибка ввода данных", null,
-                    "Проект:  '" + txtProject.getText() + "'  зарегистрирован в Системе!", WARN, null);
+                    "Проект:  '" + txtProject.getText() + "'  зарегистрирован в Системе!", ERROR, null);
         } else {
 
             dBconnection.openDB();
@@ -175,9 +172,7 @@ public class ProjectController implements Controller {
                                 "join public.status_type st on st.status_type_id = s.status_type " +
                                 "WHERE st.status_type_name = 'links' AND s.status_name = 'linked'), current_timestamp, '2099-10-11 00:00:00')");
                     } else if (contractBox.getSelectionModel().isEmpty()) {
-                     /*   infoAlert.setTitle("Ошибка");
-                        infoAlert.setContentText("Выберите нужный контракт");
-                        infoAlert.showAndWait();*/
+                        setAlertStage("Ошибка ввода", null, "Выберите нужный контракт", ERROR, null);
                         return;
                     }
                     dBconnection.getStmt().executeUpdate("INSERT INTO public.project_manager (project_id, user_id) VALUES " +
@@ -242,9 +237,8 @@ public class ProjectController implements Controller {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-          /*  errorAlert.setTitle("Ошибка data");
-            errorAlert.setContentText(e.getMessage());
-            errorAlert.showAndWait();*/
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
+
             log.error(e.getMessage());
             e.printStackTrace();
         }
@@ -267,7 +261,7 @@ public class ProjectController implements Controller {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
             log.error(e.getMessage());
             e.printStackTrace();
         }
@@ -290,7 +284,7 @@ public class ProjectController implements Controller {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-            setAlertStage("Ошибка data", "", e.getMessage(), AlertController.AlertType.ERROR, null);
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
             log.error(e.getMessage());
             e.printStackTrace();
         }

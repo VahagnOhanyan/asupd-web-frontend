@@ -14,6 +14,7 @@ import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
+import motyrev.repo.ContractRepository;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.springframework.stereotype.Component;
 
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 @FxmlView("contract.fxml")
 public class ContractController implements Controller {
 
+    private final ContractRepository contractRepository;
     @FXML
     private Button btnSave;
     @FXML
@@ -121,6 +123,11 @@ public class ContractController implements Controller {
 
     public void saveData(ActionEvent actionEvent) {
         Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
+        boolean exists = contractRepository.existsByContractNumber(txtNumber.getText());
+        if (exists) {
+            setAlertStage("Ошибка ввода", null, "Контракт уже существует в базе", AlertController.AlertType.ERROR, null);
+            return;
+        }
         dBconnection.openDB();
         try {
             if (btnSave.getText().equals("Добавить")) {
@@ -147,7 +154,7 @@ public class ContractController implements Controller {
                 }
             }
         } catch (SQLException e) {
-            setAlertStage("Ошибка уникальности", null, "Номер контракта должен быть уникален в базе", AlertController.AlertType.WARN, null);
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
             dBconnection.closeDB();
             return;
         }
@@ -171,7 +178,7 @@ public class ContractController implements Controller {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-            setAlertStage("Ошибка data", null, e.getMessage(), AlertController.AlertType.ERROR, null);
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
             log.error(e.getMessage());
             e.printStackTrace();
         }

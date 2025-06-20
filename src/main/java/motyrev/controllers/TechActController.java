@@ -21,8 +21,11 @@ import motyrev.repo.StatusRepository;
 import motyrev.repo.TaskRepository;
 import motyrev.repo.TechActRepository;
 import net.rgielen.fxweaver.core.FxmlView;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 
+import javax.persistence.PersistenceException;
 import java.sql.Date;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -147,7 +150,7 @@ public class TechActController implements Controller {
         } else {
             setData(exemp);
         }
-        btnSave.setText(title);
+        btnSave.setText("Добавить");
         stage.setTitle(title);
         if (history != null) {
             history.add(history.size() - backCount + 1, this);
@@ -171,40 +174,60 @@ public class TechActController implements Controller {
 
     public void saveData(ActionEvent actionEvent) {
         Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionController());
+        boolean exists = techActRepository.existsByTechActNumberIgnoreCase(txtTechAct.getText());
+        if (exists) {
+            setAlertStage("Ошибка ввода", "", "Технический акт с таким номером уже существует", AlertController.AlertType.ERROR, null);
+            return;
+        }
         if (btnSave.getText().contains("Добавить")) {
             techAct = new TechActEntity();
             techAct.setParentContractId(contractEntity);
             techAct.setTechActName(contractEntity.getContractNumber());
         }
+
         techAct.setTechActNumber(txtTechAct.getText());
         Optional<StatusEntity> status = statusRepository.findByStatusName(statusBox.getValue());
         status.ifPresent(statusEntity -> techAct.setStatusId(statusEntity));
         techAct.setTechActDescription(txtTechActDesc.getText());
-        LocalDate start = periodStart.getValue();
-        if (start != null) {
-            techAct.setStart(Date.valueOf(start));
-        }
-        LocalDate end = periodEnd.getValue();
-        if (end != null) {
-            techAct.setEnd(Date.valueOf(end));
-        }
-        int comparison = periodEnd.getValue().compareTo(periodStart.getValue());
-        if (comparison < 0) {
-            setAlertStage(null, null, "Вы ввели не корректное значения для периода: дата начала периода не должна превышать дату конца периода", AlertController.AlertType.ERROR, null);
-
-        } else {
-            LocalDate approved = approvedDate.getValue();
-            if (approved != null) {
-                techAct.setApproved(Date.valueOf(approved));
+        if (periodEnd != null && periodStart != null && periodEnd.getValue() != null && periodStart.getValue() != null) {
+            int comparison = periodEnd.getValue().compareTo(periodStart.getValue());
+            if (comparison < 0) {
+                setAlertStage("Ошибка ввода", null, "Вы ввели не корректное значения для периода: дата начала периода не должна превышать дату конца периода", AlertController.AlertType.ERROR, null);
             }
-            techAct.setInherited(inheritedSwitch.isSelected());
-            techAct.setIntensityTz(intensityTz.getText() == null ? 0.0 : Double.parseDouble(intensityTz.getText()));
-
-
-            techActRepository.save(techAct);
-
-            actionClose(actionEvent);
+            if (approvedDate != null) {
+                LocalDate approved = approvedDate.getValue();
+                if (approved != null) {
+                    techAct.setApproved(Date.valueOf(approved));
+                }
+            }
         }
+        techAct.setInherited(inheritedSwitch.isSelected());
+        techAct.setIntensityTz(intensityTz.getText() == null ? 0.0 : Double.parseDouble(intensityTz.getText()));
+
+        try {
+            techActRepository.save(techAct);
+        } catch (DataIntegrityViolationException e) {
+            // Handle database constraint violations (e.g., duplicate key)
+            log.error("Database constraint violation: {}", e.getMessage());
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
+            return;
+        } catch (OptimisticLockingFailureException e) {
+            // Handle concurrent modification issues
+            log.error("Optimistic locking failure: {}", e.getMessage());
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
+            return;
+        } catch (PersistenceException e) {
+            // Handle other persistence-related errors
+            log.error("Persistence error: {}", e.getMessage());
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
+            return;
+        } catch (Exception e) {
+            // Catch any other unexpected errors
+            log.error("Unexpected error: {}", e.getMessage());
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
+            return;
+        }
+        actionClose(actionEvent);
     }
 
     public void setData(String id) {

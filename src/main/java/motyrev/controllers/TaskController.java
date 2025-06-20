@@ -280,7 +280,7 @@ public class TaskController implements Controller {
                 txtPA.setDisable(false);
                 txtTZ.setDisable(false);
                 outCheck.setDisable(false);
-                uomBox.setDisable(false);
+                uomBox.setDisable(indPlanSwitch.isSelected());
             }
         });
 
@@ -290,7 +290,7 @@ public class TaskController implements Controller {
                 txtPA.setDisable(false);
                 txtTZ.setDisable(false);
                 outCheck.setDisable(false);
-                uomBox.setDisable(false);
+                uomBox.setDisable(indPlanSwitch.isSelected());
             } else {
                 taskDate.setDisable(true);
                 txtPA.setDisable(true);
@@ -605,7 +605,7 @@ public class TaskController implements Controller {
 
                     dBconnection.getC().commit();
                 }
-            } else {
+            } else if(btnSave.getText().equals("Клонировать")){
                 String newTasks = amount > 1 ? amount + " новых задач" : amount + " новую задачу";
                 newTasks = amount == 2 || amount == 3 || amount == 4 ? amount + " новые задачи" : newTasks;
                 setDialogStage("Подтвердите выбор", null, "Вы действительно хотите создать " + newTasks + " с текущими параметрами?", DialogController.DialogType.QUESTION);
@@ -689,7 +689,7 @@ public class TaskController implements Controller {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-            setAlertStage("Ошибка data", null, e.getMessage(), AlertController.AlertType.ERROR, null);
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
 
             log.error(e.getMessage());
             e.printStackTrace();
@@ -713,7 +713,7 @@ public class TaskController implements Controller {
             dBconnection.queryClose();
             dBconnection.closeDB();
         } catch (Exception e) {
-            setAlertStage("Ошибка data", null, e.getMessage(), AlertController.AlertType.ERROR, null);
+            setAlertStage("Ошибка базы данных", "", "База данных недоступна или произошла ошибка SQL", AlertController.AlertType.ERROR, null);
 
             log.error(e.getMessage());
             e.printStackTrace();

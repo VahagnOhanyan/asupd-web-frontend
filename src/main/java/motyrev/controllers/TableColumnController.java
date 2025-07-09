@@ -108,32 +108,40 @@ public class TableColumnController {
     }
 
     public String generateColName(String bdColName) {
+
         switch (bdColName) {
             case "user_id_number":
+            case "userIdNumber":
                 tableColName = "Таб. номер";
                 user_id_number = tableColValue;
                 break;
             case "task_name":
+            case "taskName":
                 tableColName = "Наименование задачи";
                 task_name = tableColValue;
                 break;
             case "task_id":
+            case "taskId":
                 tableColName = "ID задачи";
                 task_id = tableColValue;
                 break;
             case "customer_name":
+            case "customerName":
                 tableColName = "Заказчик";
                 customer_name = tableColValue;
                 break;
             case "contract_number":
+            case "contractNumber":
                 tableColName = "Номер контракта";
                 contract_number = tableColValue;
                 break;
             case "project_name":
+            case "projectName":
                 tableColName = "Проект";
                 project_name = tableColValue;
                 break;
             case "request_number":
+            case "requestNumber":
                 tableColName = "Номер заявки";
                 request_number = tableColValue;
                 break;
@@ -186,18 +194,22 @@ public class TableColumnController {
                 inherited = tableColValue;
                 break;
             case "task_number":
+            case "taskNumber":
                 tableColName = "Номер задачи";
                 task_number = tableColValue;
                 break;
             case "task_income_date":
+            case "taskIncomeDate":
                 tableColName = "Дата получения";
                 task_income_date = tableColValue;
                 break;
             case "task_pa_intensity":
+            case "taskPaIntensity":
                 tableColName = "Тр-ть план. внутр.";
                 task_pa_intensity = tableColValue;
                 break;
             case "task_tz_intensity":
+            case "taskTzIntensity":
                 tableColName = "Тр-ть план. внешн.";
                 task_tz_intensity = tableColValue;
                 break;
@@ -206,6 +218,7 @@ public class TableColumnController {
                 intensity_tz = tableColValue;
                 break;
             case "task_out":
+            case "taskOut":
                 tableColName = "Аутсорс";
                 task_out = tableColValue;
                 break;
@@ -230,78 +243,97 @@ public class TableColumnController {
                 has_ind_plan = tableColValue;
                 break;
             case "status_name":
+            case "statusName":
                 tableColName = "Статус";
                 status_name = tableColValue;
                 break;
             case "project_id":
+            case "projectId":
                 tableColName = "ID проекта";
                 project_id = tableColValue;
                 break;
             case "contract_id":
+            case "contractId":
                 tableColName = "ID контракта";
                 contract_id = tableColValue;
                 break;
             case "contract_name":
+            case "contractName":
                 tableColName = "Название контракта";
                 contract_name = tableColValue;
                 break;
             case "user_fullname":
+            case "userFullname":
                 tableColName = "ФИО";
                 user_fullname = tableColValue;
                 break;
             case "user_tel":
+            case "userTel":
                 tableColName = "Телефон";
                 user_tel = tableColValue;
                 break;
             case "user_adress":
+            case "userAdress":
                 tableColName = "Адрес";
                 user_adress = tableColValue;
                 break;
             case "user_email":
+            case "userEmail":
                 tableColName = "Email";
                 user_email = tableColValue;
                 break;
             case "customer_id":
+            case "customerId":
                 tableColName = "ID заказчика";
                 customer_id = tableColValue;
                 break;
             case "customer_full_name":
+            case "customerFullName":
                 tableColName = "Полное наименование";
                 customer_full_name = tableColValue;
                 break;
             case "user_role_name":
+            case "userRoleName":
                 tableColName = "Роль";
                 user_role_name = tableColValue;
                 break;
             case "site_name":
+            case "siteName":
                 tableColName = "Площадка";
                 site_name = tableColValue;
                 break;
             case "user_activity_name":
+            case "userActivityName":
                 tableColName = "Статус пользователя";
                 user_activity_name = tableColValue;
                 break;
             case "request_id":
+            case "requestId":
                 tableColName = "ID заявки";
                 request_id = tableColValue;
                 break;
             case "request_description":
+            case "requestDescription":
                 tableColName = "Описание заявки";
                 request_description = tableColValue;
                 break;
             case "task_unit_plan":
+            case "taskUnitPlan":
                 tableColName = "Ед. план";
                 task_unit_plan = tableColValue;
                 break;
             case "task_unit_fact":
+            case "taskUnitFact":
                 tableColName = "Ед. факт";
                 task_unit_fact = tableColValue;
                 break;
             case "task_uom_name":
+            case "taskUomName":
                 tableColName = "Ед. изм. задачи";
                 task_uom_name = tableColValue;
                 break;
             case "task_state":
+            case "taskState":
                 tableColName = "Состояние задач";
                 task_state = tableColValue;
                 break;
@@ -318,111 +350,14 @@ public class TableColumnController {
                 Заказчик = tableColValue;
                 break;
             case "site_id":
+            case "siteId":
                 tableColName = "ID площадки";
                 site_id = tableColValue;
                 break;
             case "site_code":
-                tableColName = "Код";
-                site_code = tableColValue;
-                break;
-            case "userIdNumber":
-                tableColName = "Таб. номер";
-                break;
-            case "taskName":
-                tableColName = "Наименование задачи";
-                break;
-            case "taskId":
-                tableColName = "ID задачи";
-                break;
-            case "customerName":
-                tableColName = "Заказчик";
-                break;
-            case "contractNumber":
-                tableColName = "Номер контракта";
-                break;
-            case "projectName":
-                tableColName = "Проект";
-                break;
-            case "requestNumber":
-                tableColName = "Номер заявки";
-                break;
-            case "taskNumber":
-                tableColName = "Номер задачи";
-                break;
-            case "taskIncomeDate":
-                tableColName = "Дата получения";
-                break;
-            case "taskPaIntensity":
-                tableColName = "Тр-ть план. внутр.";
-                break;
-            case "taskTzIntensity":
-                tableColName = "Тр-ть план. внешн.";
-                break;
-            case "taskOut":
-                tableColName = "Аутсорс";
-                break;
-            case "statusName":
-                tableColName = "Статус";
-                break;
-            case "projectId":
-                tableColName = "ID проекта";
-                break;
-            case "contractId":
-                tableColName = "ID контракта";
-                break;
-            case "contractName":
-                tableColName = "Название контракта";
-                break;
-            case "userFullname":
-                tableColName = "ФИО";
-                break;
-            case "userTel":
-                tableColName = "Телефон";
-                break;
-            case "userAdress":
-                tableColName = "Адрес";
-                break;
-            case "userEmail":
-                tableColName = "Email";
-                break;
-            case "customerId":
-                tableColName = "ID заказчика";
-                break;
-            case "customerFullName":
-                tableColName = "Полное наименование";
-                break;
-            case "userRoleName":
-                tableColName = "Роль";
-                break;
-            case "siteName":
-                tableColName = "Площадка";
-                break;
-            case "userActivityName":
-                tableColName = "Статус пользователя";
-                break;
-            case "requestId":
-                tableColName = "ID заявки";
-                break;
-            case "requestDescription":
-                tableColName = "Описание заявки";
-                break;
-            case "taskUnitPlan":
-                tableColName = "Ед. план";
-                break;
-            case "taskUnitFact":
-                tableColName = "Ед. факт";
-                break;
-            case "taskUomName":
-                tableColName = "Ед. изм. задачи";
-                break;
-            case "taskState":
-                tableColName = "Состояние задач";
-                break;
-            case "siteId":
-                tableColName = "ID площадки";
-                break;
             case "siteCode":
                 tableColName = "Код";
+                site_code = tableColValue;
                 break;
             case "percentage":
                 tableColName = "% заполн.";
@@ -567,6 +502,7 @@ public class TableColumnController {
         }
         return tableColName;
     }
+
 
     public void setTableColValue(String bdColName, String value) {
         tableColValue = value;

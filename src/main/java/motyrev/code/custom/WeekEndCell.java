@@ -30,6 +30,7 @@ public class WeekEndCell<S, T> extends TableCell<S, T> {
         setGraphic(textField);
         setContentDisplay(ContentDisplay.TEXT_ONLY);
         setStyle("-fx-alignment: CENTER;  -fx-background-color:#fff2cc;");
+
         setOnMousePressed(e -> {
 
             if (!getText().isEmpty()) {
@@ -39,6 +40,8 @@ public class WeekEndCell<S, T> extends TableCell<S, T> {
         focusedProperty().addListener((obs, wasFocused, isNowFocused) -> {
             if (!isNowFocused) {
                 setStyle("-fx-alignment: CENTER;  -fx-background-color:#fff2cc;");
+            }else{
+                setStyle("-fx-alignment: CENTER;");
             }
         });
         textField.setOnAction(evt -> {

@@ -213,12 +213,41 @@ public class ResourceReportController implements Controller {
     double countBoln = 0.0;
     double countStudy = 0.0;
     double countOtpusk = 0.0;
-    private double weight = 0.0;
-    private double weightInd = 0.0;
+    double weight = 0.0;
+    double weightInd = 0.0;
     boolean applicable = false;
     boolean hasIndPlan = false;
     Set<String> taskList = new HashSet<>();
 
+    private void resetAll() {
+        sumIntensityInd = 0.0;
+        countPaIntensity = 0.0;
+        countTzIntensity = 0.0;
+        countReceive = 0.0;
+        countExecute = 0.0;
+        countEscort = 0.0;
+        countCheck = 0.0;
+        countApprove = 0.0;
+        countSpent = 0.0;
+        countSpentOfApproved = 0.0;
+        countSpentOfApprovedInd = 0.0;
+        delta = 0.0;
+        planIntensityOut = 0.0;
+        planIntensity = 0.0;
+        countFullFact = 0.0;
+        countFullOutsource = 0.0;
+        countFullDelta = 0.0;
+        countAdm = 0.0;
+        count_idle = 0.0;
+        countBoln = 0.0;
+        countStudy = 0.0;
+        countOtpusk = 0.0;
+        weight = 0.0;
+        weightInd = 0.0;
+        applicable = false;
+        hasIndPlan = false;
+        taskList = null;
+    }
 
     @FXML
     private void initialize() {
@@ -355,7 +384,7 @@ public class ResourceReportController implements Controller {
 
                         if (approveSwitch.isSelected()) {
                             getDataApproved();
-                        //    alertController.show("Пустые табели", null, "По следующим сотрудникам не все данные заполнены в системе.\n\nДля просмотра деталей разверните форму ниже:", AlertController.AlertType.WARN, null);
+                            //    alertController.show("Пустые табели", null, "По следующим сотрудникам не все данные заполнены в системе.\n\nДля просмотра деталей разверните форму ниже:", AlertController.AlertType.WARN, null);
                         }
 
                         alertController.show(null, null, "Отчёт сохранён в каталоге 'Документы'", AlertController.AlertType.INFO, null);
@@ -544,7 +573,7 @@ public class ResourceReportController implements Controller {
                     setCellValueAndStyle(rowTask, 16, planIntensityOut, cellStyle2);
                 } else {
                     setCellValueAndStyle(rowTask, 15, "-", cellStyle3);
-                    setCellValueAndStyle(rowTask, 16, "_", cellStyle3);
+                    setCellValueAndStyle(rowTask, 16, "-", cellStyle3);
                     //   taskWoIndPlanExists = true;
                 }
 
@@ -1486,7 +1515,7 @@ public class ResourceReportController implements Controller {
         GridPane expContent = new GridPane();
         expContent.setMaxWidth(Double.MAX_VALUE);
         expContent.add(textArea, 0, 1);
-        if(!notApproved.isEmpty()) {
+        if (!notApproved.isEmpty()) {
             alertController.show("Неутвержденные данные", null, "В отчете присутствуют данные, не проверенные ответственным руководителем. Отчет будет открыт после закрытия данного окна.\n\nДля просмотра деталей разверните форму ниже:", AlertController.AlertType.WARN, expContent);
         }
         notApproved = "";
@@ -1633,7 +1662,7 @@ public class ResourceReportController implements Controller {
         }
 
         textArea.setText(notApproved);
-        if(!notApproved.isEmpty()) {
+        if (!notApproved.isEmpty()) {
             alertController.show("Пустые табели", null, "По следующим сотрудникам не все данные заполнены в системе.\n\nДля просмотра деталей разверните форму ниже:", AlertController.AlertType.WARN, null);
         }
 
@@ -2132,6 +2161,8 @@ public class ResourceReportController implements Controller {
     }
 
     private void formClear() {
+        resetAll();
+        resetProperties();
         dataProjects.clear();
         dataSelect.clear();
         dataApproved.clear();
@@ -2148,6 +2179,7 @@ public class ResourceReportController implements Controller {
     }
 
     public void actionClose(ActionEvent actionEvent) {
+        formClear();
         Node source = (Node) actionEvent.getSource();
         Stage stage = (Stage) source.getScene().getWindow();
         stage.hide();

@@ -44,6 +44,7 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import java.io.*;
+import java.lang.reflect.Method;
 import java.sql.SQLException;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
@@ -1206,7 +1207,7 @@ public class TimeSheetController implements Controller {
                 timeSheetView.setEditable(true);
                 fixedTimeSheetView.setEditable(true);
                 taskBox.getItems().add("[Не проектная]");
-                List<String> taskBoxItems = timesheetTaskViewRepository.findByUserIdNumberAndStatusNameNotIgnoreCase(user.substring(0, user.indexOf(",")), "утверждено").stream().map(TimesheetTaskViewEntity::getTaskNumber).collect(Collectors.toList());
+                List<String> taskBoxItems = timesheetTaskViewRepository.findByUserIdNumberAndStatusNameNotIgnoreCase(user.substring(0, user.indexOf(",")), "утверждено").stream().map(TimesheetTaskViewEntity::getTaskNumber).sorted(String::compareTo).collect(Collectors.toList());
                 taskBox.getItems().addAll(taskBoxItems);
                /* taskBox.getItems().addAll(data("SELECT task_number FROM timesheet_task_view " +
                         "WHERE u.user_id_number = '" + user.substring(0, user.indexOf(",")) + "' AND s.status_name != 'утверждено' " +
@@ -1967,7 +1968,7 @@ public class TimeSheetController implements Controller {
             fixedTimeSheetView.getColumns().addAll(tableCol1, tableCol2, tableCol3);
             timeSheetView.getColumns().addAll(tableCol4);
         } else {
-            timeSheetView.getColumns().addAll(tableCol1, tableCol2, tableCol4);
+            timeSheetView.getColumns().addAll(tableCol1, tableCol2, tableCol3, tableCol4);
         }
 
         List<CalendarEntity> calendarRs = calendarController.getCalendarData();
@@ -2398,169 +2399,30 @@ public class TimeSheetController implements Controller {
         String oldValue = "";
         if (event.getTablePosition().getColumn() > 2 & event.getTablePosition().getColumn() < timeSheetView.getColumns().size()) {
             try {
-                if (replace.equals("") || (Double.parseDouble(replace) > 0 && Double.parseDouble(replace) <= 16)) {
+                if (replace.isEmpty() || (Double.parseDouble(replace) > 0 && Double.parseDouble(replace) <= 16)) {
 
                     if (!checkIntensity(column, oldValue, replace, event.getRowValue()))
                         setAlertStage("Списание часов закрыто", null,
                                 "Статус задачи 'Утверждена'", INFO, null);
                     else {
-                        switch (event.getTablePosition().getColumn()) {
-                            case 3:
-                                oldValue = event.getRowValue().getDay1();
-                                event.getRowValue().setDay1(replace);
-                                column = "1";
-                                break;
-                            case 4:
-                                oldValue = event.getRowValue().getDay2();
-                                event.getRowValue().setDay2(replace);
-                                column = "2";
-                                break;
-                            case 5:
-                                oldValue = event.getRowValue().getDay3();
-                                event.getRowValue().setDay3(replace);
-                                column = "3";
-                                break;
-                            case 6:
-                                oldValue = event.getRowValue().getDay4();
-                                event.getRowValue().setDay4(replace);
-                                column = "4";
-                                break;
-                            case 7:
-                                oldValue = event.getRowValue().getDay5();
-                                event.getRowValue().setDay5(replace);
-                                column = "5";
-                                break;
-                            case 8:
-                                oldValue = event.getRowValue().getDay6();
-                                event.getRowValue().setDay6(replace);
-                                column = "6";
-                                break;
-                            case 9:
-                                oldValue = event.getRowValue().getDay7();
-                                event.getRowValue().setDay7(replace);
-                                column = "7";
-                                break;
-                            case 10:
-                                oldValue = event.getRowValue().getDay8();
-                                event.getRowValue().setDay8(replace);
-                                column = "8";
-                                break;
-                            case 11:
-                                oldValue = event.getRowValue().getDay9();
-                                event.getRowValue().setDay9(replace);
-                                column = "9";
-                                break;
-                            case 12:
-                                oldValue = event.getRowValue().getDay10();
-                                event.getRowValue().setDay10(replace);
-                                column = "10";
-                                break;
-                            case 13:
-                                oldValue = event.getRowValue().getDay11();
-                                event.getRowValue().setDay11(replace);
-                                column = "11";
-                                break;
-                            case 14:
-                                oldValue = event.getRowValue().getDay12();
-                                event.getRowValue().setDay12(replace);
-                                column = "12";
-                                break;
-                            case 15:
-                                oldValue = event.getRowValue().getDay13();
-                                event.getRowValue().setDay13(replace);
-                                column = "13";
-                                break;
-                            case 16:
-                                oldValue = event.getRowValue().getDay14();
-                                event.getRowValue().setDay14(replace);
-                                column = "14";
-                                break;
-                            case 17:
-                                oldValue = event.getRowValue().getDay15();
-                                event.getRowValue().setDay15(replace);
-                                column = "15";
-                                break;
-                            case 18:
-                                oldValue = event.getRowValue().getDay16();
-                                event.getRowValue().setDay16(replace);
-                                column = "16";
-                                break;
-                            case 19:
-                                oldValue = event.getRowValue().getDay17();
-                                event.getRowValue().setDay17(replace);
-                                column = "17";
-                                break;
-                            case 20:
-                                oldValue = event.getRowValue().getDay18();
-                                event.getRowValue().setDay18(replace);
-                                column = "18";
-                                break;
-                            case 21:
-                                oldValue = event.getRowValue().getDay19();
-                                event.getRowValue().setDay19(replace);
-                                column = "19";
-                                break;
-                            case 22:
-                                oldValue = event.getRowValue().getDay20();
-                                event.getRowValue().setDay20(replace);
-                                column = "20";
-                                break;
-                            case 23:
-                                oldValue = event.getRowValue().getDay21();
-                                event.getRowValue().setDay21(replace);
-                                column = "21";
-                                break;
-                            case 24:
-                                oldValue = event.getRowValue().getDay22();
-                                event.getRowValue().setDay22(replace);
-                                column = "22";
-                                break;
-                            case 25:
-                                oldValue = event.getRowValue().getDay23();
-                                event.getRowValue().setDay23(replace);
-                                column = "23";
-                                break;
-                            case 26:
-                                oldValue = event.getRowValue().getDay24();
-                                event.getRowValue().setDay24(replace);
-                                column = "24";
-                                break;
-                            case 27:
-                                oldValue = event.getRowValue().getDay25();
-                                event.getRowValue().setDay25(replace);
-                                column = "25";
-                                break;
-                            case 28:
-                                oldValue = event.getRowValue().getDay26();
-                                event.getRowValue().setDay26(replace);
-                                column = "26";
-                                break;
-                            case 29:
-                                oldValue = event.getRowValue().getDay27();
-                                event.getRowValue().setDay27(replace);
-                                column = "27";
-                                break;
-                            case 30:
-                                oldValue = event.getRowValue().getDay28();
-                                event.getRowValue().setDay28(replace);
-                                column = "28";
-                                break;
-                            case 31:
-                                oldValue = event.getRowValue().getDay29();
-                                event.getRowValue().setDay29(replace);
-                                column = "29";
-                                break;
-                            case 32:
-                                oldValue = event.getRowValue().getDay30();
-                                event.getRowValue().setDay30(replace);
-                                column = "30";
-                                break;
-                            case 33:
-                                oldValue = event.getRowValue().getDay31();
-                                event.getRowValue().setDay31(replace);
-                                column = "31";
-                                break;
+                        int columnIndex = event.getTablePosition().getColumn();
+                        if (columnIndex >= 4 && columnIndex <= 34) {
+                            int dayIndex = columnIndex - 3; // column 4 → day1, column 5 → day2, etc.
+                            String methodName = "Day" + dayIndex;
+                            try {
+                                Method getter = event.getRowValue().getClass().getMethod("get" + methodName);
+                                Method setter = event.getRowValue().getClass().getMethod("set" + methodName, String.class);
+
+                                oldValue = (String) getter.invoke(event.getRowValue());
+                                setter.invoke(event.getRowValue(), replace);
+
+                                column = String.valueOf(dayIndex);
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                            }
                         }
+
+
 
                         saveIntensity(column, oldValue, replace, event.getRowValue());
                     }

@@ -23,6 +23,7 @@ import motyrev.code.OpenFile;
 import motyrev.code.custom.TreeCell;
 
 import motyrev.code.custom.*;
+import motyrev.code.dto.tasks.all_pm.TasksAllPmDto;
 import motyrev.code.service.ControllerRegistry;
 import motyrev.domain.*;
 
@@ -33,7 +34,9 @@ import motyrev.domain.TaskEntity;
 import motyrev.domain.StatusEntity;
 import motyrev.domain.TaskUomEntity;
 
+import motyrev.domain.m_view.TasksAllPm;
 import motyrev.repo.*;
+import motyrev.repo.m_view.TasksAllPmRepository;
 import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
@@ -49,6 +52,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.sql.Date;
 import java.sql.SQLException;
 import java.text.DecimalFormat;
@@ -72,6 +76,7 @@ public class MainController {
     private final RequestViewRepository requestViewRepository;
     private final ControllerRegistry controllerRegistry;
     private final RequestRepository requestRepository;
+    private final TasksAllPmRepository tasksAllPmRepository;
 
 
     @Value("${version}")
@@ -1016,6 +1021,7 @@ public class MainController {
                         .collect(Collectors.toList())
         );
     }
+
     @FXML
     private void initialize() {
         stage = new Stage();
@@ -1622,6 +1628,59 @@ public class MainController {
         roleFilterLabel.setVisible(!isVisible);*/
     }
 
+    private void fillTaskList(List<TasksAllPmDto> tasksListPm) throws SQLException, IllegalAccessException {
+        System.out.println("fillTaskList start");
+        int y = 0;
+        for (TasksAllPmDto task : tasksListPm) {
+            int i = 1;
+
+            TableColumnController c = null;
+            Class<? extends TasksAllPmDto> taskClass = task.getClass();
+            Field[] fields = taskClass.getDeclaredFields();
+            for (Field field : fields) {
+                field.setAccessible(true); // allow access to private fields
+                String column = field.getName();
+                if (y == 1) {
+                    columnList.add(camelToSnake(column));
+                }
+                Object value = field.get(task) == null ? "" : field.get(task);
+                System.out.println(column + " = " + value);
+                if (i == 1) {
+                    c = new TableColumnController(column, value.toString());
+                }
+                if (i >= 1) {
+                    c.setTableColValue(column, value.toString());
+
+                }
+                i++;
+            }
+            y++;
+            data.add(c);
+
+        }
+
+        dataView.setItems(data);
+
+    }
+    public static String camelToSnake(String camelCase) {
+        if (camelCase == null || camelCase.isEmpty()) {
+            return camelCase;
+        }
+
+        StringBuilder snakeCase = new StringBuilder();
+        for (int i = 0; i < camelCase.length(); i++) {
+            char c = camelCase.charAt(i);
+            if (Character.isUpperCase(c)) {
+                if (i > 0) {
+                    snakeCase.append('_');
+                }
+                snakeCase.append(Character.toLowerCase(c));
+            } else {
+                snakeCase.append(c);
+            }
+        }
+        return snakeCase.toString();
+    }
     private void fillTableColumnList(int columnSize) throws SQLException {
         int count = 0;
         boolean added = false;
@@ -2474,12 +2533,12 @@ public class MainController {
 
     private void setRequestLinkStage() {
         fxWeaver.loadController(RequestLinkController.class).show(history, backCount, "Привязка задач", exemp);
-        clearSelectedItemAndUpdateView();
+        //  clearSelectedItemAndUpdateView();
     }
 
     private void setTechActLinkStage() {
         fxWeaver.loadController(TechActLinkController.class).show(history, backCount, "Привязка задач", "", exemp);
-        clearSelectedItemAndUpdateView();
+        //  clearSelectedItemAndUpdateView();
     }
 
     private void setPassChangeStage(String title) {
@@ -2488,17 +2547,17 @@ public class MainController {
 
     private void setRequestViewStage() {
         fxWeaver.loadController(RequestViewController.class).show(history, backCount, "Перспектива 'Заявка'", exemp);
-        clearSelectedItemAndUpdateView();
+        //  clearSelectedItemAndUpdateView();
     }
 
     private void setTaskViewStage() {
         fxWeaver.loadController(TaskViewController.class).show(history, backCount, "Перспектива 'Задача'", workNumber);
-        clearSelectedItemAndUpdateView();
+        //   clearSelectedItemAndUpdateView();
     }
 
     private void setUserViewStage() {
         fxWeaver.loadController(UserViewController.class).show(history, backCount, "Перспектива 'Сотрудник'", exemp);
-        clearSelectedItemAndUpdateView();
+        //  clearSelectedItemAndUpdateView();
     }
 
     private void clearSelectedItemAndUpdateView() {
@@ -2639,8 +2698,8 @@ public class MainController {
                                             "s.status_name, t.has_ind_plan " +
                                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
                         } else if (role.equalsIgnoreCase("Менеджер проекта")) {
-                            sql =
-                                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
+                            sql = "tasksAllPm";
+                                    /*"SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
                                             "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, " +
                                             "sum(dw.daily_intensity) as intensity, " +
                                             "(CASE WHEN t.task_out = false THEN 0 " +
@@ -2674,7 +2733,7 @@ public class MainController {
                                             "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
                                             "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, " +
                                             "t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name " +
-                                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
+                                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";*/
                         } else {
                             sql =
                                     "SELECT t.task_id, cr.customer_name, ta.tech_act_number, t.task_number, t.task_name, " +
@@ -3172,9 +3231,9 @@ public class MainController {
                             "WHERE (t.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
                             "OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
                             "OR u.user_id IN (SELECT us.user_sub_id FROM public.user_subordination us " +
-                            "join public.user usr on usr.user_id = us.user_id WHERE user_fullname = '" + who + "')) " +
-                            "OR t.user_id IN (SELECT us.user_sub_id FROM public.user_subordination us " +
                             "join public.user usr on usr.user_id = us.user_id WHERE user_fullname = '" + who + "') " +
+                            "OR t.user_id IN (SELECT us.user_sub_id FROM public.user_subordination us " +
+                            "join public.user usr on usr.user_id = us.user_id WHERE user_fullname = '" + who + "')) " +
                             "AND s.status_name = '" + status + "' " +
                             "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
                             "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, " +
@@ -3189,154 +3248,240 @@ public class MainController {
         dataView.getColumns().clear();
         dataView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
         data.clear();
-        dBconnection.openDB();
-        dBconnection.query(sql);
-        try {
-            TableColumnController tcc = new TableColumnController();
-            ControlController cc = new ControlController();
-            ObservableList<TableColumn<TableColumnController, ?>> columns = dataView.getColumns();
+
+        List<TasksAllPmDto> tasksList;
+        if (sql.equals("tasksAllPm")) {
+            System.out.println("tasksAllPm");
             columnList.clear();
-            columns.clear();
-            int columnSize = dBconnection.getRs().getMetaData().getColumnCount();
-            if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
-                columnSize = date.getActualMaximum(Calendar.DAY_OF_MONTH) + 9;
+            ObservableList<TableColumn<TableColumnController, ?>> columns = dataView.getColumns();
+            tasksList = tasksAllPmRepository.findByUserIdOrUteUserIdOrTaskUserId(who_id, who_id, who_id);
+            try {
+                fillTaskList(tasksList);
+            } catch (SQLException | IllegalAccessException e) {
+                throw new RuntimeException(e);
             }
-
-
-            fillTableColumnList(columnSize);
-            if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
-                resultSet = calendarRepository.findAll();
-                CalendarCell.setCalendarData(resultSet);
-                CalendarCell.year = date.get(Calendar.YEAR);
-            }
+            System.out.println("fillTaskList end");
+            System.out.println("columnList");
+            System.out.println(columnList);
             TableColumn<TableColumnController, String>[] tableColumns = new TableColumn[columnList.size()];
+            TableColumnController tcc = new TableColumnController();
+            //  ControlController cc = new ControlController();
             for (int i = 1; i <= columnList.size(); i++) {
                 tableColName = columnList.get(i - 1);
                 tableColNameRus = tcc.generateColName(tableColName);
-                tableColType = cc.defineColumnType(prevNode, tableColNameRus);
-                if (tableColNameRus.startsWith("Дата") || tableColNameRus.startsWith("Тр-ть") || tableColNameRus.startsWith("Ед.") ||
-                        tableColNameRus.contains("затраты")) {
-                    tableColNameRus = tableColNameRus.replaceAll(" ", " \n");
-                }
+                System.out.println("tableColName");
+                System.out.println(tableColName);
                 tableColumns[i - 1] = new TableColumn<>(tableColNameRus);
                 tableColumns[i - 1].setCellValueFactory(new PropertyValueFactory<>(columnList.get(i - 1)));
-                if (tableColType.equals("ComboBox")) {
-                    System.out.println("ComboBox 1");
-                    tableColumns[i - 1].setCellFactory(c ->
-                            new ComboBoxCell(treeView, dataView, currentApproveRepository, approveHistoryRepository, dialogController, userRepository, btnChangesApply, btnChangesCancel, changes, c, prevNode, statusRepository, taskUomRepository, date));
-                } else if (tableColType.equals("DatePicker")) {
-                    tableColumns[i - 1].setCellFactory(c -> new DatePickerCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode, alertController));
-                } else if (tableColType.equals("CheckBox")) {
-                    tableColumns[i - 1].setCellFactory(c -> new CheckBoxCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode));
-                } else if (tableColType.equals("TextField")) {
-                    tableColumns[i - 1].setCellFactory(c -> new TextFieldCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode, taskRepository));
-                } else {
-                    tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
-                }
+                tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
+            }
+            dataView.setRowFactory(row -> new TableRow<TableColumnController>() {
 
-                if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
-                    if (tableColNameRus.equals("Площадка") || tableColNameRus.equals("Роль")) {
-                        tableColumns[i - 1].setVisible(false);
-                    }
-                    if (i > columnSize - 3) {
-                        // tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode, date));
-                    }
-                    if (i == 5) {
-                        tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
-                    }
-                    if (i > 5 && i < columnSize - 3) {
-                        timeSheetController2.date = date;
-                        int d = i - 5;
-
-                        if (timeSheetController2.checkDateForCurrent(d)) {
-                            if ((timeSheetController2.checkDate(d) || CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), d)) &&
-                                    !CalendarCell.createCalendarCell(calendarRepository).checkDateForWorkday(date.get(Calendar.MONTH), d)) {
-                                tableColumns[i - 1].setCellFactory(column -> {
-
-                                    WeekEndCell w = WeekEndCell.createStringEditCell();
-                                    w.setStyle("-fx-alignment: CENTER;  -fx-background-color:#fce4d6;");
-                                    return w;
-                                });
-                            } else {
-                                tableColumns[i - 1].setCellFactory(column -> CurrentDateCell.createStringCurrentDateCell());
-                            }
-                        } else if (timeSheetController2.checkDate(d) && !CalendarCell.createCalendarCell(calendarRepository).checkDateForWorkday(date.get(Calendar.MONTH), d)) {
-                            tableColumns[i - 1].setCellFactory(column ->
-                            {
-                                WeekEndCell w = WeekEndCell.createStringEditCell();
-                                return w;
-                            });
-                        } else if (CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), d) &&
-                                !CalendarCell.createCalendarCell(calendarRepository).checkDateForWorkday(date.get(Calendar.MONTH), d)) {
-                            tableColumns[i - 1].setCellFactory(column -> {
-                                WeekEndCell w = WeekEndCell.createStringEditCell();
-                                return w;
-                            });
+                @Override
+                public void updateItem(TableColumnController item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (item == null || empty) {
+                        setStyle("");
+                    } else {
+                        if (item.toString().contains("утверждено")) {
+                            setStyle("-fx-background-color: lightgreen;");
+                        } else if (item.toString().contains("в ожидании")) {
+                            setStyle("-fx-background-color: orange;");
+                        } else if (item.toString().contains("проверено")) {
+                            setStyle("-fx-background-color: turquoise;");
+                        } else if (item.toString().contains("выполнено")) {
+                            setStyle("-fx-background-color: powderblue;");
+                        } else if (item.toString().contains("Уволен")) {
+                            setStyle("-fx-background-color: LAVENDERBLUSH;");
                         } else {
-                            tableColumns[i - 1].setCellFactory(column -> EditCell.createStringEditCell());
+                            setStyle("");
                         }
                     }
                 }
-                dataView.setRowFactory(row -> new TableRow<TableColumnController>() {
 
-                    @Override
-                    public void updateItem(TableColumnController item, boolean empty) {
-                        super.updateItem(item, empty);
-                        if (item == null || empty) {
+                @Override
+                public void updateSelected(boolean selected) {
+                    super.updateSelected(selected);
+                    try {
+                        if (selected) {
                             setStyle("");
                         } else {
-                            if (item.toString().contains("утверждено")) {
+                            if (getItem().toString().contains("утверждено")) {
                                 setStyle("-fx-background-color: lightgreen;");
-                            } else if (item.toString().contains("в ожидании")) {
+                            } else if (getItem().toString().contains("в ожидании")) {
                                 setStyle("-fx-background-color: orange;");
-                            } else if (item.toString().contains("проверено")) {
+                            } else if (getItem().toString().contains("проверено")) {
                                 setStyle("-fx-background-color: turquoise;");
-                            } else if (item.toString().contains("выполнено")) {
+                            } else if (getItem().toString().contains("выполнено")) {
                                 setStyle("-fx-background-color: powderblue;");
-                            } else if (item.toString().contains("Уволен")) {
+                            } else if (getItem().toString().contains("Уволен")) {
                                 setStyle("-fx-background-color: LAVENDERBLUSH;");
                             } else {
                                 setStyle("");
                             }
                         }
+                    } catch (NullPointerException nle) {
+
+                    }
+                }
+            });
+
+            if (!columnList.isEmpty()) {
+                Collections.addAll(columns, tableColumns);
+            }
+
+        } else {
+            dBconnection.openDB();
+            dBconnection.query(sql);
+
+            try {
+                TableColumnController tcc = new TableColumnController();
+                ControlController cc = new ControlController();
+                ObservableList<TableColumn<TableColumnController, ?>> columns = dataView.getColumns();
+                columnList.clear();
+                columns.clear();
+                int columnSize = 0;
+                columnSize = dBconnection.getRs().getMetaData().getColumnCount();
+
+                if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
+                    columnSize = date.getActualMaximum(Calendar.DAY_OF_MONTH) + 9;
+                }
+
+                // fillTableColumnList(columnSize);
+                if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
+                    resultSet = calendarRepository.findAll();
+                    CalendarCell.setCalendarData(resultSet);
+                    CalendarCell.year = date.get(Calendar.YEAR);
+                }
+                TableColumn<TableColumnController, String>[] tableColumns = new TableColumn[columnList.size()];
+                for (int i = 1; i <= columnList.size(); i++) {
+                    tableColName = columnList.get(i - 1);
+                    tableColNameRus = tcc.generateColName(tableColName);
+                    tableColType = cc.defineColumnType(prevNode, tableColNameRus);
+                    if (tableColNameRus.startsWith("Дата") || tableColNameRus.startsWith("Тр-ть") || tableColNameRus.startsWith("Ед.") ||
+                            tableColNameRus.contains("затраты")) {
+                        tableColNameRus = tableColNameRus.replaceAll(" ", " \n");
+                    }
+                    tableColumns[i - 1] = new TableColumn<>(tableColNameRus);
+                    tableColumns[i - 1].setCellValueFactory(new PropertyValueFactory<>(columnList.get(i - 1)));
+                    if (tableColType.equals("ComboBox")) {
+                        System.out.println("ComboBox 1");
+                        tableColumns[i - 1].setCellFactory(c ->
+                                new ComboBoxCell(treeView, dataView, currentApproveRepository, approveHistoryRepository, dialogController, userRepository, btnChangesApply, btnChangesCancel, changes, c, prevNode, statusRepository, taskUomRepository, date));
+                    } else if (tableColType.equals("DatePicker")) {
+                        tableColumns[i - 1].setCellFactory(c -> new DatePickerCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode, alertController));
+                    } else if (tableColType.equals("CheckBox")) {
+                        tableColumns[i - 1].setCellFactory(c -> new CheckBoxCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode));
+                    } else if (tableColType.equals("TextField")) {
+                        tableColumns[i - 1].setCellFactory(c -> new TextFieldCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode, taskRepository));
+                    } else {
+                        tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
                     }
 
-                    @Override
-                    public void updateSelected(boolean selected) {
-                        super.updateSelected(selected);
-                        try {
-                            if (selected) {
+                    if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
+                        if (tableColNameRus.equals("Площадка") || tableColNameRus.equals("Роль")) {
+                            tableColumns[i - 1].setVisible(false);
+                        }
+                        if (i > columnSize - 3) {
+                            // tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode, date));
+                        }
+                        if (i == 5) {
+                            tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
+                        }
+                        if (i > 5 && i < columnSize - 3) {
+                            timeSheetController2.date = date;
+                            int d = i - 5;
+
+                            if (timeSheetController2.checkDateForCurrent(d)) {
+                                if ((timeSheetController2.checkDate(d) || CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), d)) &&
+                                        !CalendarCell.createCalendarCell(calendarRepository).checkDateForWorkday(date.get(Calendar.MONTH), d)) {
+                                    tableColumns[i - 1].setCellFactory(column -> {
+
+                                        WeekEndCell w = WeekEndCell.createStringEditCell();
+                                        w.setStyle("-fx-alignment: CENTER;  -fx-background-color:#fce4d6;");
+                                        return w;
+                                    });
+                                } else {
+                                    tableColumns[i - 1].setCellFactory(column -> CurrentDateCell.createStringCurrentDateCell());
+                                }
+                            } else if (timeSheetController2.checkDate(d) && !CalendarCell.createCalendarCell(calendarRepository).checkDateForWorkday(date.get(Calendar.MONTH), d)) {
+                                tableColumns[i - 1].setCellFactory(column ->
+                                {
+                                    WeekEndCell w = WeekEndCell.createStringEditCell();
+                                    return w;
+                                });
+                            } else if (CalendarCell.createCalendarCell(calendarRepository).checkDateForHoliday(date.get(Calendar.MONTH), d) &&
+                                    !CalendarCell.createCalendarCell(calendarRepository).checkDateForWorkday(date.get(Calendar.MONTH), d)) {
+                                tableColumns[i - 1].setCellFactory(column -> {
+                                    WeekEndCell w = WeekEndCell.createStringEditCell();
+                                    return w;
+                                });
+                            } else {
+                                tableColumns[i - 1].setCellFactory(column -> EditCell.createStringEditCell());
+                            }
+                        }
+                    }
+                    dataView.setRowFactory(row -> new TableRow<TableColumnController>() {
+
+                        @Override
+                        public void updateItem(TableColumnController item, boolean empty) {
+                            super.updateItem(item, empty);
+                            if (item == null || empty) {
                                 setStyle("");
                             } else {
-                                if (getItem().toString().contains("утверждено")) {
+                                if (item.toString().contains("утверждено")) {
                                     setStyle("-fx-background-color: lightgreen;");
-                                } else if (getItem().toString().contains("в ожидании")) {
+                                } else if (item.toString().contains("в ожидании")) {
                                     setStyle("-fx-background-color: orange;");
-                                } else if (getItem().toString().contains("проверено")) {
+                                } else if (item.toString().contains("проверено")) {
                                     setStyle("-fx-background-color: turquoise;");
-                                } else if (getItem().toString().contains("выполнено")) {
+                                } else if (item.toString().contains("выполнено")) {
                                     setStyle("-fx-background-color: powderblue;");
-                                } else if (getItem().toString().contains("Уволен")) {
+                                } else if (item.toString().contains("Уволен")) {
                                     setStyle("-fx-background-color: LAVENDERBLUSH;");
                                 } else {
                                     setStyle("");
                                 }
                             }
-                        } catch (NullPointerException nle) {
-
                         }
-                    }
-                });
 
+                        @Override
+                        public void updateSelected(boolean selected) {
+                            super.updateSelected(selected);
+                            try {
+                                if (selected) {
+                                    setStyle("");
+                                } else {
+                                    if (getItem().toString().contains("утверждено")) {
+                                        setStyle("-fx-background-color: lightgreen;");
+                                    } else if (getItem().toString().contains("в ожидании")) {
+                                        setStyle("-fx-background-color: orange;");
+                                    } else if (getItem().toString().contains("проверено")) {
+                                        setStyle("-fx-background-color: turquoise;");
+                                    } else if (getItem().toString().contains("выполнено")) {
+                                        setStyle("-fx-background-color: powderblue;");
+                                    } else if (getItem().toString().contains("Уволен")) {
+                                        setStyle("-fx-background-color: LAVENDERBLUSH;");
+                                    } else {
+                                        setStyle("");
+                                    }
+                                }
+                            } catch (NullPointerException nle) {
+
+                            }
+                        }
+                    });
+
+                }
+                if (!columnList.isEmpty()) {
+                    Collections.addAll(columns, tableColumns);
+                }
+            } catch (Exception e) {
+                log.error(e.getMessage());
+                e.printStackTrace();
             }
-            if (!columnList.isEmpty()) {
-                Collections.addAll(columns, tableColumns);
-            }
-        } catch (Exception e) {
-            log.error(e.getMessage());
-            e.printStackTrace();
+            dBconnection.closeDB();
         }
-        dBconnection.closeDB();
     }
 
     public void actionChangeDate(ActionEvent actionEvent) {

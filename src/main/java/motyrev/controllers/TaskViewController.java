@@ -1115,6 +1115,7 @@ e.printStackTrace();
     }
 
     private void summaryViewTablesLoadHideEmpty(String task) {
+        System.out.println("summaryViewTablesLoadHideEmpty");
         taskNumber = task;
         Task<Integer> summaryTableCalculate = new Task<Integer>() {
             @Override
@@ -1185,7 +1186,7 @@ e.printStackTrace();
                                         " join public.daily_work dw on dw.daily_work_id = sd.daily_work_id\n" +
                                         " WHERE t.task_number = '" + task + "'" + " AND dw.daily_work_date >= '" + startDate.getValue() +
                                         "' AND dw.daily_work_date <= '" + endDate.getValue() + "' " +
-                                        " GROUP BY dw.daily_work_date");
+                                        " GROUP BY dw.daily_work_date order by dw.daily_work_date");
 
                         ArrayList<String> dates = new ArrayList<>();
                         if (!fixColumnsSwitch.isSelected()) {
@@ -1393,7 +1394,7 @@ e.printStackTrace();
                                             " WHERE st.stage_type_name = '" + stage_name +
                                             "' AND t.task_number = '" + task + "'" + " AND dw.daily_work_date >= '" + startDate.getValue() +
                                             "' AND dw.daily_work_date <= '" + endDate.getValue() + "' " +
-                                            "GROUP BY u.user_fullname,st.stage_type_name, dw.daily_work_date, dw.daily_intensity");
+                                            "GROUP BY u.user_fullname,st.stage_type_name, dw.daily_work_date, dw.daily_intensity order by dw.daily_work_date");
 
                             try {
                                 String sum = "";
@@ -1405,14 +1406,14 @@ e.printStackTrace();
                                 // boolean isAdded = false;
                                 if (!fixColumnsSwitch.isSelected()) {
                                     while (dBconnection.getRs().next()) {
-                                        if (user_fullname.equals("") || !user_fullname.equals(dBconnection.getRs().getString(1))) {
+                                        if (user_fullname.isEmpty() || !user_fullname.equals(dBconnection.getRs().getString(1))) {
                                             sum = dBconnection.getRs().getString(5);
                                             total = Double.parseDouble(sum) + total;
                                             ObservableList<String> r = FXCollections.observableArrayList(row);
                                             specDataSummary.add(number, r);
                                             specDataSummary.get(number).set(row.size() - 1, sum);
                                             user_fullname = dBconnection.getRs().getString(1);
-                                            if (!stageNameAdded.equals(dBconnection.getRs().getString(2)) || stageNameAdded.equals("")) {
+                                            if (!stageNameAdded.equals(dBconnection.getRs().getString(2)) || stageNameAdded.isEmpty()) {
                                                 stageNameAdded = stage_name;
                                                 specDataSummary.get(number).set(0, String.valueOf(stages.size() - s));
                                             }
@@ -1433,7 +1434,7 @@ e.printStackTrace();
                                                 double sumValueDbl = Double.parseDouble(specDataSummary.get(number).get(i));
                                                 double mainsumValueDbl = Double.parseDouble(mainsumr.get(i));
                                                 String sumValue = specDataSummary.get(number - 1).get(i);
-                                                if (sumValue.equals("")) {
+                                                if (sumValue.isEmpty()) {
                                                     sumValueDbl = 0;
                                                 } else {
                                                     sumValueDbl = Double.parseDouble(sumValue) + sumValueDbl;
@@ -1535,6 +1536,7 @@ e.printStackTrace();
     }
 
     private void summaryViewTablesLoad(String task) {
+        System.out.println("summaryViewTablesLoad");
         taskNumber = task;
 
         Task<Integer> summaryTableCalculate = new Task<Integer>() {
@@ -1590,11 +1592,13 @@ e.printStackTrace();
                         if (allTime.isSelected()) {
                             int yearscount = 0;
 
-                            dBconnection.query("SELECT  t.task_income_date FROM public.task t WHERE  t.task_number = '" + task + "'");
+                            dBconnection.query("SELECT  t.task_income_date FROM public.task t WHERE  t.task_number = '" + task + "' order by t.task_income_date");
                             try {
 
                                 while (dBconnection.getRs().next()) {
                                     String start_date = dBconnection.getRs().getString(1);
+                                    System.out.println("start_date");
+                                    System.out.println(start_date);
                                     String year = start_date.substring(0, 4);
                                     String month = start_date.substring(5, 7);
                                     String day = start_date.substring(8);
@@ -1609,6 +1613,8 @@ e.printStackTrace();
                             } catch (SQLException throwables) {
                                 throwables.printStackTrace();
                             }
+                            System.out.println("startDate.getValue()");
+                            System.out.println(startDate.getValue());
                             long dc = ChronoUnit.DAYS.between(startDate.getValue(), endDate.getValue());
                             if (fixColumnsSwitch.isSelected()) {
                                 fixedTableColumns = new TableColumn[3];
@@ -1628,7 +1634,7 @@ e.printStackTrace();
                                 tableColumnDays = new TableColumn[daycount + 4];
                             }
                         }
-                        if (fixColumnsSwitch.isSelected()) {
+                       /* if (fixColumnsSwitch.isSelected()) {
                             for (int i = 1; i <= fixedTableColumns.length; i++) {
                                 final int m = i;
                                 if (i == 1) {
@@ -1647,7 +1653,7 @@ e.printStackTrace();
                                 fixedTableColumns[i - 1].setCellValueFactory(param -> new SimpleStringProperty(
                                         param.getValue().get(m - 1)));
                             }
-                        }
+                        }*/
                         for (int i = 1; i <= tableColumnDays.length; i++) {
                             final int m = i;
                             if (i != tableColumnDays.length) {
@@ -1776,7 +1782,7 @@ e.printStackTrace();
                                 // boolean isAdded = false;
                                 if (!fixColumnsSwitch.isSelected()) {
                                     while (dBconnection.getRs().next()) {
-                                        if (user_fullname.equals("") || !user_fullname.equals(dBconnection.getRs().getString(1))) {
+                                        if (user_fullname.isEmpty() || !user_fullname.equals(dBconnection.getRs().getString(1))) {
                                             sum = dBconnection.getRs().getString(5);
                                             total = Double.parseDouble(sum) + total;
                                             ObservableList<String> r = FXCollections.observableArrayList(row);
@@ -1792,7 +1798,7 @@ e.printStackTrace();
                                             number++;
                                         }
                                         size += 1;
-                                        if (sum.equals("")) {
+                                        if (sum.isEmpty()) {
                                             sum = dBconnection.getRs().getString(5);
                                             total = Double.parseDouble(sum) + total;
                                         }
@@ -1806,7 +1812,7 @@ e.printStackTrace();
                                         double sumValueDbl = Double.parseDouble(specDataSummary.get(number).get((int) (p2 + 3)));
                                         double mainsumValueDbl = Double.parseDouble(mainsumr.get((int) (p2 + 3)));
                                         String sumValue = specDataSummary.get(number - 1).get((int) (p2 + 3));
-                                        if (sumValue.equals("")) {
+                                        if (sumValue.isEmpty()) {
                                             sumValueDbl = 0;
                                         } else {
                                             sumValueDbl = Double.parseDouble(sumValue) + sumValueDbl;
@@ -1823,7 +1829,7 @@ e.printStackTrace();
                                     mainsumr.set(mainsumr.size() - 1, String.valueOf(mainTotal));
                                 } else {
                                     while (dBconnection.getRs().next()) {
-                                        if (user_fullname.equals("") || !user_fullname.equals(dBconnection.getRs().getString(1))) {
+                                        if (user_fullname.isEmpty() || !user_fullname.equals(dBconnection.getRs().getString(1))) {
                                             sum = dBconnection.getRs().getString(5);
                                             total = Double.parseDouble(sum) + total;
                                             ObservableList<String> r = FXCollections.observableArrayList(row);
@@ -1901,6 +1907,7 @@ e.printStackTrace();
     }
 
     private void summaryViewTablesLoadByUsersHideEmpty(String task) {
+        System.out.println("summaryViewTablesLoadByUsersHideEmpty");
         taskNumber = task;
         Task<Integer> summaryTableCalculate = new Task<Integer>() {
             @Override
@@ -1970,7 +1977,7 @@ e.printStackTrace();
                                         " join public.daily_work dw on dw.daily_work_id = sd.daily_work_id\n" +
                                         " WHERE t.task_number = '" + task + "'" + " AND dw.daily_work_date >= '" + startDate.getValue() +
                                         "' AND dw.daily_work_date <= '" + endDate.getValue() + "' " +
-                                        " GROUP BY dw.daily_work_date");
+                                        " GROUP BY dw.daily_work_date order by dw.daily_work_date");
 
                         ArrayList<String> datesByUsers = new ArrayList<>();
                         if (!fixColumnsSwitch.isSelected()) {
@@ -2147,7 +2154,7 @@ e.printStackTrace();
                                             "                                                    WHERE u.user_fullname = '" + user_fullname +
                                             "' AND t.task_number = '" + task + "'" + " AND dw.daily_work_date >= '" + startDate.getValue() +
                                             "' AND dw.daily_work_date <= '" + endDate.getValue() + "' " +
-                                            "                                                    GROUP BY u.user_fullname, dw.daily_work_date, dw.daily_intensity");
+                                            "                                                    GROUP BY u.user_fullname, dw.daily_work_date, dw.daily_intensity order by dw.daily_work_date");
 
                             try {
                                 String sum = "";
@@ -2220,6 +2227,7 @@ e.printStackTrace();
     }
 
     private void summaryViewTablesLoadByUsers(String task) {
+        System.out.println("summaryViewTablesLoadByUsers");
 
         taskNumber = task;
         Task<Integer> summaryTableCalculate = new Task<Integer>() {
@@ -2279,11 +2287,13 @@ e.printStackTrace();
                                 int yearscount = 0;
 
                                 // LocalDate taskIncomeDate = LocalDate.now().withYear(curYear);
-                                dBconnection.query("SELECT  t.task_income_date FROM public.task t WHERE  t.task_number = '" + task + "'");
+                                dBconnection.query("SELECT  t.task_income_date FROM public.task t WHERE  t.task_number = '" + task + "' order by t.task_income_date");
                                 try {
 
                                     while (dBconnection.getRs().next()) {
                                         String start_date = dBconnection.getRs().getString(1);
+                                        System.out.println("start_date");
+                                        System.out.println(start_date);
                                         String year = start_date.substring(0, 4);
                                         String month = start_date.substring(5, 7);
                                         String day = start_date.substring(8);
@@ -2431,7 +2441,7 @@ e.printStackTrace();
                                                 "                                                    WHERE u.user_fullname = '" + user_fullname +
                                                 "' AND t.task_number = '" + task + "'" + " AND dw.daily_work_date >= '" + startDate.getValue() +
                                                 "' AND dw.daily_work_date <= '" + endDate.getValue() + "' " +
-                                                "                                                    GROUP BY u.user_fullname, dw.daily_work_date, dw.daily_intensity");
+                                                "                                                    GROUP BY u.user_fullname, dw.daily_work_date, dw.daily_intensity order by dw.daily_work_date");
 
                                 try {
                                     String sum = "";

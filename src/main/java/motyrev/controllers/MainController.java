@@ -1631,6 +1631,8 @@ public class MainController {
     private void fillTaskList(List<TasksAllPmDto> tasksListPm) throws SQLException, IllegalAccessException {
         System.out.println("fillTaskList start");
         int y = 0;
+        System.out.println("tasksListPm.size()");
+        System.out.println(tasksListPm.size());
         for (TasksAllPmDto task : tasksListPm) {
             int i = 1;
 
@@ -3256,7 +3258,7 @@ public class MainController {
             ObservableList<TableColumn<TableColumnController, ?>> columns = dataView.getColumns();
             tasksList = tasksAllPmRepository.findByUserIdOrUteUserIdOrTaskUserId(who_id, who_id, who_id);
             try {
-                fillTaskList(tasksList);
+                fillTaskList(tasksList.stream().distinct().collect(Collectors.toList()));
             } catch (SQLException | IllegalAccessException e) {
                 throw new RuntimeException(e);
             }

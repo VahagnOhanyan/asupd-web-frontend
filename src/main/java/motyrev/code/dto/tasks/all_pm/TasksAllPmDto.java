@@ -9,6 +9,7 @@ import org.hibernate.annotations.Type;
 import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Objects;
 
 /**
  * Mapping for DB view
@@ -60,4 +61,16 @@ public class TasksAllPmDto {
 
     private Boolean hasIndPlan;
 
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof TasksAllPmDto)) return false;
+        TasksAllPmDto that = (TasksAllPmDto) o;
+        return Objects.equals(taskId, that.taskId);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(taskId);
+    }
 }

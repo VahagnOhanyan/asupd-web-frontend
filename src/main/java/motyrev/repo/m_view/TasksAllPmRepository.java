@@ -10,7 +10,7 @@ import java.util.List;
 public interface TasksAllPmRepository extends JpaRepository<TasksAllPm, Long> {
 
 
-    @Query("select new motyrev.code.dto.tasks.all_pm.TasksAllPmDto(t.taskId" +
+    @Query("select new motyrev.code.dto.tasks.all_pm.TasksAllPmDto(t.userId, t.taskUserId, t.uteUserId, t.taskId" +
             ",t.customerName" +
             ",t.contractNumber" +
             ",t.projectName" +

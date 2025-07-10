@@ -23,7 +23,7 @@ import motyrev.code.OpenFile;
 import motyrev.code.custom.TreeCell;
 
 import motyrev.code.custom.*;
-import motyrev.code.dto.tasks.all_pm.TasksAllPmDto;
+
 import motyrev.code.service.ControllerRegistry;
 import motyrev.domain.*;
 
@@ -77,6 +77,7 @@ public class MainController {
     private final ControllerRegistry controllerRegistry;
     private final RequestRepository requestRepository;
     private final TasksAllPmRepository tasksAllPmRepository;
+    private final UserSubordinationEntityRepository userSubordinationEntityRepository;
 
 
     @Value("${version}")
@@ -194,7 +195,7 @@ public class MainController {
 
     private Integer count;
     Map<Integer, Map<String, String>> changes = new HashMap<>();
-
+    List<TasksAllPm> tasksList = new ArrayList<>();
     /* ArrayList<Integer> nodeChanges = new ArrayList<>();*/
     @FXML
     private TableView<TableColumnController> dataView;
@@ -319,6 +320,7 @@ public class MainController {
     private HSSFCellStyle cellStyle15;
     //   private List<String> requestListProject;
     private Map<String, String> requestCustomerMap;
+    private String tasksStatus = "";
 
     @FXML
    /* private void initialize() {
@@ -1628,42 +1630,49 @@ public class MainController {
         roleFilterLabel.setVisible(!isVisible);*/
     }
 
-    private void fillTaskList(List<TasksAllPmDto> tasksListPm) throws SQLException, IllegalAccessException {
+    private void fillTaskList(List<TasksAllPm> tasksListPm) throws SQLException, IllegalAccessException {
         System.out.println("fillTaskList start");
         int y = 0;
         System.out.println("tasksListPm.size()");
         System.out.println(tasksListPm.size());
-        for (TasksAllPmDto task : tasksListPm) {
-            int i = 1;
-
-            TableColumnController c = null;
-            Class<? extends TasksAllPmDto> taskClass = task.getClass();
+        for (TasksAllPm task : tasksListPm) {
+            TableColumnController columnController = new TableColumnController();
+            Class<? extends TasksAllPm> taskClass = task.getClass();
             Field[] fields = taskClass.getDeclaredFields();
+
+            int fieldIndex = 0;
             for (Field field : fields) {
-                field.setAccessible(true); // allow access to private fields
-                String column = field.getName();
-                if (y == 1) {
-                    columnList.add(camelToSnake(column));
-                }
-                Object value = field.get(task) == null ? "" : field.get(task);
-                System.out.println(column + " = " + value);
-                if (i == 1) {
-                    c = new TableColumnController(column, value.toString());
-                }
-                if (i >= 1) {
-                    c.setTableColValue(column, value.toString());
+                field.setAccessible(true);
+                String columnName = field.getName();
+
+
+                // Get field value, default to empty string if null
+                String value = Objects.toString(field.get(task), "");
+
+                // Set values starting from the 4th field
+                if (fieldIndex >= 4) {
+                    if (fieldIndex == 4) {
+                        columnController = new TableColumnController(columnName, value);
+                    } else {
+                        columnController.setTableColValue(columnName, value);
+                    }
+                    // Add column name to list only once, on first iteration
+                    if (y == 1) {
+                        columnList.add(camelToSnake(columnName));
+                    }
 
                 }
-                i++;
+                fieldIndex++;
             }
-            y++;
-            data.add(c);
 
+            data.add(columnController);
+            y++;
         }
 
         dataView.setItems(data);
 
     }
+
     public static String camelToSnake(String camelCase) {
         if (camelCase == null || camelCase.isEmpty()) {
             return camelCase;
@@ -1683,6 +1692,7 @@ public class MainController {
         }
         return snakeCase.toString();
     }
+
     private void fillTableColumnList(int columnSize) throws SQLException {
         int count = 0;
         boolean added = false;
@@ -2700,7 +2710,8 @@ public class MainController {
                                             "s.status_name, t.has_ind_plan " +
                                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
                         } else if (role.equalsIgnoreCase("Менеджер проекта")) {
-                            sql = "tasksAllPm";
+                            sql = "мои задачи";
+                            tasksStatus = "";
                                     /*"SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
                                             "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, " +
                                             "sum(dw.daily_intensity) as intensity, " +
@@ -3169,8 +3180,8 @@ public class MainController {
                             "s.status_name, t.has_ind_plan " +
                             "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
         } else if (role.equalsIgnoreCase("Менеджер проекта")) {
-            sql =
-                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
+            tasksStatus = status;
+                   /* "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
                             "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, " +
                             "sum(dw.daily_intensity) as intensity, " +
                             "(CASE WHEN t.task_out = false THEN 0 " +
@@ -3205,7 +3216,7 @@ public class MainController {
                             "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
                             "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, " +
                             "t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan " +
-                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
+                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";*/
         } else {
             sql =
                     "SELECT t.task_id, cr.customer_name, ta.tech_act_number, t.task_number, t.task_name, " +
@@ -3251,20 +3262,30 @@ public class MainController {
         dataView.setColumnResizePolicy(UNCONSTRAINED_RESIZE_POLICY);
         data.clear();
 
-        List<TasksAllPmDto> tasksList;
-        if (sql.equals("tasksAllPm")) {
+
+        if (sql.equals("мои задачи")) {
+
             System.out.println("tasksAllPm");
             columnList.clear();
             ObservableList<TableColumn<TableColumnController, ?>> columns = dataView.getColumns();
-            tasksList = tasksAllPmRepository.findByUserIdOrUteUserIdOrTaskUserId(who_id, who_id, who_id);
-            try {
-                fillTaskList(tasksList.stream().distinct().collect(Collectors.toList()));
-            } catch (SQLException | IllegalAccessException e) {
-                throw new RuntimeException(e);
+            columns.clear();
+            if (isManager) {
+                System.out.println("isManager");
+                if (tasksList.isEmpty()) {
+                    tasksList = tasksAllPmRepository.findAll();
+                }
             }
-            System.out.println("fillTaskList end");
-            System.out.println("columnList");
-            System.out.println(columnList);
+            Optional<UserEntity> userOpt = userRepository.findByUserId(who_id);
+            if (userOpt.isPresent()) {
+                Set<Integer> userSubList = userSubordinationEntityRepository.findByUserId(userOpt.get()).stream().map(v -> v.getUserSubId().getUserId()).collect(Collectors.toSet());
+                try {
+                    fillTaskList(tasksList.stream().filter(v -> userSubList.contains(v.getTaskUserId() == null ? "" : v.getTaskUserId()) || userSubList.contains(v.getUteUserId() == null ? "" : v.getUteUserId()) || (v.getUserId() != null && v.getUserId().equals(who_id))).filter(v -> tasksStatus.isEmpty() || v.getStatusName().equals(tasksStatus)).distinct().collect(Collectors.toList()));
+                } catch (SQLException | IllegalAccessException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+
+
             TableColumn<TableColumnController, String>[] tableColumns = new TableColumn[columnList.size()];
             TableColumnController tcc = new TableColumnController();
             //  ControlController cc = new ControlController();
@@ -3349,7 +3370,7 @@ public class MainController {
                     columnSize = date.getActualMaximum(Calendar.DAY_OF_MONTH) + 9;
                 }
 
-                // fillTableColumnList(columnSize);
+                fillTableColumnList(columnSize);
                 if (inDetails.isSelected() && prevNode.equalsIgnoreCase("Табель")) {
                     resultSet = calendarRepository.findAll();
                     CalendarCell.setCalendarData(resultSet);

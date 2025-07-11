@@ -28,6 +28,7 @@ public class ContextController {
     public static boolean isDepartmentHead;
     public static boolean isLeadSpecialist;
     public static boolean isAUP;
+    public static boolean isUser;
     public static Map<String, Integer> authorities;
     public static String who;
     public static String userIdNumber;

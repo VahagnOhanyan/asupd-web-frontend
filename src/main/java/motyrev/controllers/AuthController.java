@@ -59,6 +59,7 @@ public class AuthController {
     private static final String DEPARTMENT_HEAD = "Начальник отдела";
     private static final String LEAD_SPECIALIST = "Ведущий специалист";
     private static final String AUP = "АУП";
+    private static final String USER = "Сотрудник";
 
     @FXML
     private TextField fldLogin;
@@ -281,5 +282,6 @@ public class AuthController {
         ContextController.isDepartmentHead = role.equalsIgnoreCase(DEPARTMENT_HEAD);
         ContextController.isLeadSpecialist = role.equalsIgnoreCase(LEAD_SPECIALIST);
         ContextController.isAUP = role.equalsIgnoreCase(AUP);
+        ContextController.isUser = role.equalsIgnoreCase(USER);
     }
 }

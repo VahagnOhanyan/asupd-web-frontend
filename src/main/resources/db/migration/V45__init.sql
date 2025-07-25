@@ -1,8 +1,8 @@
 -- 1. Drop the old materialized view (if you are OK with deleting its data)
-DROP MATERIALIZED VIEW IF EXISTS tasks_all_user;
+DROP VIEW IF EXISTS tasks_all_user;
 
 -- 2. Recreate it with the new query
-CREATE MATERIALIZED VIEW tasks_all_user AS
+CREATE VIEW tasks_all_user AS
 SELECT row_number() OVER ()    AS                                         id,
        te.user_id              as                                         ute_user_id,
        t.user_id               as                                         t_user_id,

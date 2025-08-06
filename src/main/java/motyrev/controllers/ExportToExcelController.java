@@ -158,9 +158,9 @@ public class ExportToExcelController implements Controller {
                         row.createCell(3).setCellValue(Onec.getId().getMonthyear());
                         row.createCell(4).setCellValue(Onec.getWorked());
                         worked1C = Onec.getWorked();
-                        row.createCell(5).setCellValue(Onec.getVacation());
+                        row.createCell(5).setCellValue(Onec.getHospital());
                         vacation1C = Onec.getVacation();
-                        row.createCell(6).setCellValue(Onec.getHospital());
+                        row.createCell(6).setCellValue(Onec.getVacation());
                         hospital1C = Onec.getHospital();
                         row.createCell(7).setCellValue(Onec.getTotal());
                         String user = row.getCell(1).getStringCellValue();

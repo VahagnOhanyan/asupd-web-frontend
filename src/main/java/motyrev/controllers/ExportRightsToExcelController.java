@@ -123,14 +123,14 @@ public class ExportRightsToExcelController implements Controller {
         List<UserEntity> allUsers = userRepository.findAll();
         byRoles.selectedProperty().addListener(observable -> {
             if (byRoles.isSelected()) {
-                List<Item> roles = allRoles.stream().map(v -> new Item(v.getUserRoleName())).collect(Collectors.toList());
+                List<Item> roles = allRoles.stream().map(v -> new Item(v.getUserRoleName())).sorted().collect(Collectors.toList());
                 fillTable(FXCollections.observableArrayList(roles));
             }
         });
 
         byUser.selectedProperty().addListener(observable -> {
             if (byUser.isSelected()) {
-                List<Item> users = allUsers.stream().map(v -> new Item(v.getUserFullname())).collect(Collectors.toList());
+                List<Item> users = allUsers.stream().map(v -> new Item(v.getUserFullname())).sorted().collect(Collectors.toList());
                 fillTable(FXCollections.observableArrayList(users));
             }
         });
@@ -422,7 +422,7 @@ public class ExportRightsToExcelController implements Controller {
         tableView.getItems().clear();
     }
 
-    public class Item {
+    public class Item implements Comparable<Item> {
         private final javafx.beans.property.SimpleBooleanProperty selected;
 
 
@@ -445,5 +445,23 @@ public class ExportRightsToExcelController implements Controller {
             return name;
         }
 
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof Item)) return false;
+            Item item = (Item) o;
+            return Objects.equals(name, item.name);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hashCode(name);
+        }
+
+
+        @Override
+        public int compareTo(Item o) {
+            return this.name.compareTo(o.name);
+        }
     }
 }

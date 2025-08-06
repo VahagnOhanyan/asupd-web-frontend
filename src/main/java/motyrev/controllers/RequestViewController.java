@@ -34,6 +34,8 @@ import org.springframework.stereotype.Component;
 import java.io.*;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.GregorianCalendar;
@@ -91,8 +93,10 @@ public class RequestViewController implements Controller {
     private GregorianCalendar date = new GregorianCalendar();
 
     String userprofile = System.getenv("USERPROFILE");
-
-    private SimpleDateFormat sdf = new SimpleDateFormat("MMMM");
+    String inputDate = "27.07.2025";
+    DateTimeFormatter inputFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    DateTimeFormatter pgFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+     private SimpleDateFormat sdf = new SimpleDateFormat("MMMM");
     private SimpleDateFormat sdf2 = new SimpleDateFormat("yyyy-MM");
     private SimpleDateFormat sdf3 = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss");
     private SimpleDateFormat sdf4 = new SimpleDateFormat("yyyy");
@@ -308,7 +312,7 @@ public class RequestViewController implements Controller {
                 "rv.delta_end, rv.status_name, rv.task_unit_plan, rv.task_unit_fact, rv.vip, rv.task_pa_intensity, rv.task_tz_intensity, rv.kape, " +
                 "rv.sum, rv.outsource, (COALESCE(rv.sum, 0) + COALESCE(rv.outsource, 0)) as total_sum, rv.effect, rv.delta from request_view rv join task t on t.task_number = rv.task_number WHERE t.request_id = '" + request + "'";
 
-         sqlSum =
+        sqlSum =
                 "WITH task_data AS ( " +
                         "    SELECT " +
                         "        sum(task_unit_plan) AS sum_plan, " +
@@ -1370,10 +1374,11 @@ e.printStackTrace();
             String field = "";
 
             event.getRowValue().set(columnIndex, value);
-
-            if (columnIndex == 3) {
+            System.out.println("columnIndex");
+            System.out.println(columnIndex);
+            if (columnIndex == 4) {
                 field = "req_date_start";
-            } else {
+            } else if (columnIndex == 5) {
                 field = "req_date_end";
             }
             saveDate(taskNumber, field, value);
@@ -1392,8 +1397,11 @@ e.printStackTrace();
     private void saveDate(String taskNumber, String field, String value) {
         dBconnection.openDB();
         try {
-            if (!value.equals("")) {
-                dBconnection.getStmt().execute("UPDATE public.task SET " + field + " = '" + value + "' " +
+            if (!value.isEmpty()) {
+                String formattedDate = LocalDate.parse(value, inputFormatter).format(pgFormatter);
+                System.out.println("formattedDate");
+                System.out.println(formattedDate);
+                dBconnection.getStmt().execute("UPDATE public.task SET " + field + " = '" + formattedDate + "' " +
                         "WHERE task_number = '" + taskNumber + "'");
             } else {
                 dBconnection.getStmt().execute("UPDATE public.task SET " + field + " = null " +

@@ -24,15 +24,6 @@ public class TasksAllPm {
     @Column(name = "id", nullable = false)
     private Long id;
 
-    @Column(name = "u_user_id")
-    private Integer userId;
-
-    @Column(name = "ute_user_id")
-    private Integer uteUserId;
-
-    @Column(name = "t_user_id")
-    private Integer taskUserId;
-
     @Column(name = "task_id")
     private Integer taskId;
 

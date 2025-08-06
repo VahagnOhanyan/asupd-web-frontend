@@ -1,9 +1,6 @@
 package motyrev.code.dto.resource_report.rra;
 
-import lombok.AllArgsConstructor;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 /**
  * Mapping for DB view
@@ -12,6 +9,7 @@ import lombok.Setter;
 @Setter
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
+@ToString
 public class ResourceReportApprovedSuperDto extends ResourceReportApproved {
     private String userFullname;
     private String workMonthYear;

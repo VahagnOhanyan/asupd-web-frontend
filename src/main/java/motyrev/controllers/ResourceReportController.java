@@ -246,7 +246,7 @@ public class ResourceReportController implements Controller {
         weightInd = 0.0;
         applicable = false;
         hasIndPlan = false;
-        taskList = null;
+        taskList = new HashSet<>();
     }
 
     @FXML
@@ -461,21 +461,22 @@ public class ResourceReportController implements Controller {
             }
             System.out.println("rowTask");
             Row rowTask = nextSheet.createRow(ui);
-
+            System.out.println("rowTask1");
             // Column 1: Num
             setCellValueAndStyle(rowTask, 1, Integer.parseInt(work.getNum()), cellStyle);
-
+            System.out.println("rowTask2");
             // Column 2: User ID (formatted to 4 digits)
             int userId = Integer.parseInt(work.getUser_id());
             setCellValueAndStyle(rowTask, 2, String.format("%04d", userId), cellStyle);
-
+            System.out.println("rowTask3");
             // Column 3: User Fullname
             setCellValueAndStyle(rowTask, 3, work.getUser_fullname(), cellStyle5);
-
+            System.out.println("rowTask4");
             // Column 4: Designation
             setCellValueAndStyle(rowTask, 4, work.getDesignation(), cellStyle5);
+            System.out.println("rowTask5");
             taskList.add(work.getDesignation());
-
+            System.out.println("rowTask6");
             // Column 5: Stage Receive
             double stageReceive = handleNull(work.getStage_recieve(), "0.0");
             setCellValueAndStyle(rowTask, 5, stageReceive, cellStyle2);
@@ -488,6 +489,7 @@ public class ResourceReportController implements Controller {
             cell6.setCellValue(stageExecute);
             cell6.setCellStyle((paIntensity - stageExecute) >= 0 ? cellStyle2 : cellStyle13);
             // Column 7: Outsource / PA Intensity
+            System.out.println("rowTask5");
             isOutsourced = "true".equals(work.getOutsource());
             if (!isOutsourced) {
                 setCellValueAndStyle(rowTask, 7, "-", cellStyle3);
@@ -820,8 +822,12 @@ public class ResourceReportController implements Controller {
             Optional<UserEntity> user = userRepository.findByUserIdNumber(userNumberStr);
             Optional<TaskEntity> task = taskRepository.findByTaskNumber(work.getDesignation());
             if (user.isPresent() && task.isPresent()) {
+                System.out.println("task.get().getTaskId()");
+               // System.out.println(task.get().getTaskId());
                 BigDecimal total = taskIntensityRepository.findByUserIdAndTaskId(user.get().getUserId(), task.get().getTaskId()).stream().map(TaskIntensity::getTotalIntensity).filter(Objects::nonNull)             // ignore null values if any
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
+                System.out.println("total");
+               // System.out.println(total);
                 totalTaskIntensityInd = isOutsourced
                         ? handleNull(String.valueOf(total.doubleValue() + paIntensity), "0.0")
                         : handleNull(String.valueOf(total), "0.0");
@@ -829,10 +835,12 @@ public class ResourceReportController implements Controller {
                         ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity()) + paIntensity), "0.0")
                         : handleNull(work.getAll_time_intensity(), "0.0");
                 System.out.println("totalTaskIntensity");
+               // System.out.println(totalTaskIntensity);
                 totalTaskIntensityForPeriod = isOutsourced
                         ? handleNull(String.valueOf(Double.parseDouble(work.getAll_time_intensity_for_period()) + paIntensity), "0.0")
                         : handleNull(work.getAll_time_intensity_for_period(), "0.0");
                 System.out.println("totalTaskIntensityForPeriod");
+              //  System.out.println(totalTaskIntensityForPeriod);
                 if (totalTaskIntensityForPeriod != 0.0) {
                     percentageForPeriod = (100 / (totalTaskIntensity / totalTaskIntensityForPeriod)) / 100;
                 } else {
@@ -1490,6 +1498,8 @@ public class ResourceReportController implements Controller {
         StringBuilder notApprovedBuilder = new StringBuilder();
 
         for (ResourceReportApproved data : dataApproved) {
+            System.out.println("dataApproved");
+            System.out.println(data);
             if (data.getSheetMonth() == null
                     || !data.getLeadApprove()
                     || !data.getDepHeadApprove()
@@ -2179,7 +2189,6 @@ public class ResourceReportController implements Controller {
     }
 
     public void actionClose(ActionEvent actionEvent) {
-        formClear();
         Node source = (Node) actionEvent.getSource();
         Stage stage = (Stage) source.getScene().getWindow();
         stage.hide();

@@ -1,4 +1,4 @@
-version: "v 2.3.0"
+version: "v 2.3.1"
 spring:
   datasource:
     #url: jdbc:postgresql://10.230.5.243:5432/pm_db_alpha

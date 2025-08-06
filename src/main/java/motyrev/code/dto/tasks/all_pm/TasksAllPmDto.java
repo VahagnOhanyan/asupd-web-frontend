@@ -16,13 +16,7 @@ import java.util.Objects;
  */
 @Getter
 @Setter
-@AllArgsConstructor
 public class TasksAllPmDto {
-    private Integer userId;
-
-    private Integer taskUserId;
-
-    private Integer uteUserId;
 
     private Integer taskId;
 
@@ -65,29 +59,33 @@ public class TasksAllPmDto {
     private String statusName;
 
     private Boolean hasIndPlan;
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof TasksAllPmDto)) return false;
-        TasksAllPmDto that = (TasksAllPmDto) o;
-        return Objects.equals(taskId, that.taskId) && Objects.equals(customerName, that.customerName) && Objects.equals(contractNumber, that.contractNumber) && Objects.equals(projectName, that.projectName) && Objects.equals(requestNumber, that.requestNumber) && Objects.equals(techActNumber, that.techActNumber) && Objects.equals(taskNumber, that.taskNumber) && Objects.equals(taskName, that.taskName) && Objects.equals(taskIncomeDate, that.taskIncomeDate) && Objects.equals(intensity, that.intensity) && Objects.equals(outsource, that.outsource) && Objects.equals(startDate, that.startDate) && Objects.equals(endDate, that.endDate) && Objects.equals(taskPaIntensity, that.taskPaIntensity) && Objects.equals(taskTzIntensity, that.taskTzIntensity) && Objects.equals(taskUomName, that.taskUomName) && Objects.equals(taskUnitPlan, that.taskUnitPlan) && Objects.equals(taskUnitFact, that.taskUnitFact) && Objects.equals(taskOut, that.taskOut) && Objects.equals(statusName, that.statusName) && Objects.equals(hasIndPlan, that.hasIndPlan);
+    public TasksAllPmDto(Integer taskId, String customerName, String contractNumber, String projectName,
+                    String requestNumber, String techActNumber, String taskNumber, String taskName,
+                    LocalDate taskIncomeDate, BigDecimal intensity, BigDecimal outsource,
+                    LocalDate startDate, LocalDate endDate, BigDecimal taskPaIntensity,
+                    BigDecimal taskTzIntensity, String taskUomName, BigDecimal taskUnitPlan,
+                    BigDecimal taskUnitFact, Boolean taskOut, String statusName, Boolean hasIndPlan) {
+        this.taskId = taskId;
+        this.customerName = customerName;
+        this.contractNumber = contractNumber;
+        this.projectName = projectName;
+        this.requestNumber = requestNumber;
+        this.techActNumber = techActNumber;
+        this.taskNumber = taskNumber;
+        this.taskName = taskName;
+        this.taskIncomeDate = taskIncomeDate;
+        this.intensity = intensity;
+        this.outsource = outsource;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.taskPaIntensity = taskPaIntensity;
+        this.taskTzIntensity = taskTzIntensity;
+        this.taskUomName = taskUomName;
+        this.taskUnitPlan = taskUnitPlan;
+        this.taskUnitFact = taskUnitFact;
+        this.taskOut = taskOut;
+        this.statusName = statusName;
+        this.hasIndPlan = hasIndPlan;
     }
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(taskId, customerName, contractNumber, projectName, requestNumber, techActNumber, taskNumber, taskName, taskIncomeDate, intensity, outsource, startDate, endDate, taskPaIntensity, taskTzIntensity, taskUomName, taskUnitPlan, taskUnitFact, taskOut, statusName, hasIndPlan);
-    }
-/*   @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof TasksAllPmDto)) return false;
-        TasksAllPmDto that = (TasksAllPmDto) o;
-        return Objects.equals(taskId, that.taskId);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hashCode(taskId);
-    }*/
 }

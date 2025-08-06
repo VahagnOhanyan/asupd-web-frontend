@@ -24,6 +24,8 @@ import motyrev.code.custom.TreeCell;
 
 import motyrev.code.custom.*;
 
+import motyrev.code.dto.tasks.all_pm.TasksAllPmDto;
+import motyrev.code.dto.tasks.all_pm.TasksAllPmInterface;
 import motyrev.code.service.ControllerRegistry;
 import motyrev.domain.*;
 
@@ -1658,8 +1660,8 @@ public class MainController {
                 String value = Objects.toString(field.get(task), "");
 
                 // Set values starting from the 4th field
-                if (fieldIndex >= 4) {
-                    if (fieldIndex == 4) {
+                if (fieldIndex >= 1) {
+                    if (fieldIndex == 1) {
                         columnController = new TableColumnController(columnName, value);
                     } else {
                         columnController.setTableColValue(columnName, value);
@@ -3151,10 +3153,17 @@ public class MainController {
             columns.clear();
             if (isManager) {
                 System.out.println("isManager");
-                if (tasksListPm.isEmpty()) {
-                    tasksListPm = tasksAllPmRepository.findAll();
+                tasksListPm = tasksAllPmRepository.findTasksByUserId(who_id);
+                ArrayList<TasksAllPm> list = new ArrayList<>(tasksListPm);
+                System.out.println(list.stream().map(TasksAllPm::getTaskId));
+                System.out.println("tasksListPm");
+                System.out.println(tasksListPm);
+                try {
+                    fillTaskListPm(new ArrayList<>(tasksListPm));
+                } catch (SQLException | IllegalAccessException e) {
+                    throw new RuntimeException(e);
                 }
-                Optional<UserEntity> userOpt = userRepository.findByUserId(who_id);
+            /*    Optional<UserEntity> userOpt = userRepository.findByUserId(who_id);
                 if (userOpt.isPresent()) {
                     Set<Integer> userSubList = userSubordinationEntityRepository.findByUserId(userOpt.get()).stream().map(v -> v.getUserSubId().getUserId()).collect(Collectors.toSet());
                     try {
@@ -3162,7 +3171,7 @@ public class MainController {
                     } catch (SQLException | IllegalAccessException e) {
                         throw new RuntimeException(e);
                     }
-                }
+                }*/
 
             }
             if (isAUP || isAdmin || isSuperUser) {
@@ -3196,15 +3205,30 @@ public class MainController {
 
             TableColumn<TableColumnController, String>[] tableColumns = new TableColumn[columnList.size()];
             TableColumnController tcc = new TableColumnController();
-            //  ControlController cc = new ControlController();
+            ControlController cc = new ControlController();
+            System.out.println("columnList");
+            System.out.println(columnList);
             for (int i = 1; i <= columnList.size(); i++) {
                 tableColName = columnList.get(i - 1);
                 tableColNameRus = tcc.generateColName(tableColName);
+                tableColType = cc.defineColumnType(prevNode, tableColNameRus);
                 System.out.println("tableColName");
                 System.out.println(tableColName);
                 tableColumns[i - 1] = new TableColumn<>(tableColNameRus);
                 tableColumns[i - 1].setCellValueFactory(new PropertyValueFactory<>(columnList.get(i - 1)));
-                tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
+                if (tableColType.equals("ComboBox")) {
+                    System.out.println("ComboBox 1");
+                    tableColumns[i - 1].setCellFactory(c ->
+                            new ComboBoxCell(treeView, dataView, currentApproveRepository, approveHistoryRepository, dialogController, userRepository, btnChangesApply, btnChangesCancel, changes, c, prevNode, statusRepository, taskUomRepository, date));
+                } else if (tableColType.equals("DatePicker")) {
+                    tableColumns[i - 1].setCellFactory(c -> new DatePickerCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode, alertController));
+                } else if (tableColType.equals("CheckBox")) {
+                    tableColumns[i - 1].setCellFactory(c -> new CheckBoxCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode));
+                } else if (tableColType.equals("TextField")) {
+                    tableColumns[i - 1].setCellFactory(c -> new TextFieldCell(treeView, btnChangesApply, btnChangesCancel, changes, c, prevNode, taskRepository));
+                } else {
+                    tableColumns[i - 1].setCellFactory(c -> new TreeCell<>(c, prevNode));
+                }
             }
             dataView.setRowFactory(row -> new TableRow<TableColumnController>() {
 

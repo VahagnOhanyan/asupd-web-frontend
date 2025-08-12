@@ -21,35 +21,17 @@ import lombok.extern.slf4j.Slf4j;
 import motyrev.code.DBconnection;
 import motyrev.code.OpenFile;
 import motyrev.code.custom.TreeCell;
-
 import motyrev.code.custom.*;
-
-import motyrev.code.dto.tasks.all_pm.TasksAllPmDto;
-import motyrev.code.dto.tasks.all_pm.TasksAllPmInterface;
 import motyrev.code.service.ControllerRegistry;
 import motyrev.domain.*;
-
-import motyrev.domain.CalendarEntity;
-import motyrev.domain.UserEntity;
-import motyrev.domain.YearsRangeEntity;
-import motyrev.domain.TaskEntity;
-import motyrev.domain.StatusEntity;
-import motyrev.domain.TaskUomEntity;
-
-import motyrev.domain.m_view.TasksAllPm;
-import motyrev.domain.m_view.TasksAllSu;
-import motyrev.domain.m_view.TasksAllUser;
 import motyrev.repo.*;
-import motyrev.repo.m_view.TasksAllPmRepository;
-import motyrev.repo.m_view.TasksAllSuRepository;
-import motyrev.repo.m_view.TasksAllUserRepository;
 import net.rgielen.fxweaver.core.FxControllerAndView;
 import net.rgielen.fxweaver.core.FxWeaver;
 import net.rgielen.fxweaver.core.FxmlView;
 import org.apache.poi.hssf.usermodel.HSSFCellStyle;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
-import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.*;
 import org.controlsfx.control.CheckComboBox;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -58,7 +40,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.reflect.Field;
 import java.sql.Date;
 import java.sql.SQLException;
 import java.text.DecimalFormat;
@@ -82,10 +63,10 @@ public class MainController {
     private final RequestViewRepository requestViewRepository;
     private final ControllerRegistry controllerRegistry;
     private final RequestRepository requestRepository;
-    private final TasksAllPmRepository tasksAllPmRepository;
+    /*private final TasksAllPmRepository tasksAllPmRepository;*/
     private final UserSubordinationEntityRepository userSubordinationEntityRepository;
-    private final TasksAllSuRepository tasksAllSuRepository;
-    private final TasksAllUserRepository tasksAllUserRepository;
+   /* private final TasksAllSuRepository tasksAllSuRepository;
+    private final TasksAllUserRepository tasksAllUserRepository;*/
 
 
     @Value("${version}")
@@ -203,9 +184,9 @@ public class MainController {
 
     private Integer count;
     Map<Integer, Map<String, String>> changes = new HashMap<>();
-    List<TasksAllPm> tasksListPm = new ArrayList<>();
+/*    List<TasksAllPm> tasksListPm = new ArrayList<>();
     List<TasksAllSu> tasksListSu = new ArrayList<>();
-    List<TasksAllUser> tasksListUser = new ArrayList<>();
+    List<TasksAllUser> tasksListUser = new ArrayList<>();*/
     /* ArrayList<Integer> nodeChanges = new ArrayList<>();*/
     @FXML
     private TableView<TableColumnController> dataView;
@@ -1640,7 +1621,7 @@ public class MainController {
         roleFilterLabel.setVisible(!isVisible);*/
     }
 
-    private void fillTaskListPm(List<TasksAllPm> tasksListPm) throws SQLException, IllegalAccessException {
+   /* private void fillTaskListPm(List<TasksAllPm> tasksListPm) throws SQLException, IllegalAccessException {
         System.out.println("fillTaskList start");
         int y = 0;
         System.out.println("tasksListPm.size()");
@@ -1681,9 +1662,9 @@ public class MainController {
 
         dataView.setItems(data);
 
-    }
+    }*/
 
-    private void fillTaskListSu(List<TasksAllSu> tasksListSu) throws SQLException, IllegalAccessException {
+    /*private void fillTaskListSu(List<TasksAllSu> tasksListSu) throws SQLException, IllegalAccessException {
         int y = 0;
         for (TasksAllSu task : tasksListSu) {
             TableColumnController columnController = new TableColumnController();
@@ -1720,9 +1701,9 @@ public class MainController {
 
         dataView.setItems(data);
 
-    }
+    }*/
 
-    private void fillTaskListUser(List<TasksAllUser> tasksListUser) throws SQLException, IllegalAccessException {
+   /* private void fillTaskListUser(List<TasksAllUser> tasksListUser) throws SQLException, IllegalAccessException {
         int y = 0;
         for (TasksAllUser task : tasksListUser) {
             TableColumnController columnController = new TableColumnController();
@@ -1759,7 +1740,7 @@ public class MainController {
 
         dataView.setItems(data);
 
-    }
+    }*/
 
     public static String camelToSnake(String camelCase) {
         if (camelCase == null || camelCase.isEmpty()) {
@@ -3238,10 +3219,114 @@ public class MainController {
         }
     }
 
-    private void worksGen(String status) {
+   /* private void worksGen(String status) {
         //tasksStatus = status;
+    }*/
+    private void worksGen(String status) {
+        if (role.equalsIgnoreCase("ауп") || role.equalsIgnoreCase("admin") || role.equalsIgnoreCase("super_user")) {
+            sql =
+                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
+                            "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, " +
+                            "sum(dw.daily_intensity) as intensity, " +
+                            "(CASE WHEN t.task_out = false THEN 0 " +
+                            "ELSE t.task_pa_intensity " +
+                            "END) outsource, " +
+                            "min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, " +
+                            "t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, " +
+                            "s.status_name, t.has_ind_plan FROM public.task t " +
+                            "join public.project p on p.project_id = t.project_id " +
+                            "left join public.request r on r.request_id = t.request_id " +
+                            "join public.customer cr on cr.customer_id = p.customer_id " +
+                            "join public.contract_project cp on cp.project_id = p.project_id " +
+                            "join public.contract c on c.contract_id = cp.contract_id " +
+                            "join public.status s on s.status_id = t.status_id " +
+                            "left join public.stage stg on stg.task_id  = t.task_id " +
+                            "left join public.stage_daily sd on sd.stage_id = stg.stage_id " +
+                            "left join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
+                            "join public.status_type st on st.status_type_id = s.status_type " +
+                            "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                            "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
+                            "WHERE s.status_name = '" + status + "' " +
+                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
+                            "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, " +
+                            "t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, " +
+                            "s.status_name, t.has_ind_plan " +
+                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
+        } else if (role.equalsIgnoreCase("Менеджер проекта")) {
+            sql =
+                    "SELECT t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
+                            "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, " +
+                            "sum(dw.daily_intensity) as intensity, " +
+                            "(CASE WHEN t.task_out = false THEN 0 " +
+                            "ELSE t.task_pa_intensity " +
+                            "END) outsource, " +
+                            "min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, " +
+                            "t.task_tz_intensity, tu.task_uom_name, " +
+                            "t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan FROM public.task t " +
+                            "join public.project p on p.project_id = t.project_id " +
+                            "left join public.request r on r.request_id = t.request_id " +
+                            "join public.customer cr on cr.customer_id = p.customer_id " +
+                            "join public.contract_project cp on cp.project_id = p.project_id " +
+                            "join public.contract c on c.contract_id = cp.contract_id " +
+                            "join public.status s on s.status_id = t.status_id " +
+                            "left join public.stage st on st.task_id  = t.task_id " +
+                            "left join public.stage_daily sd on sd.stage_id = st.stage_id " +
+                            "left join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
+                            "left join public.project_manager pm on pm.project_id = p.project_id " +
+                            "left join public.user u on u.user_id = pm.user_id " +
+                            "left join public.task_executor te on te.task_id = t.task_id " +
+                            "left join public.user ute on ute.user_id = te.user_id " +
+                            "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                            "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
+                            "WHERE (u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
+                            "') OR ute.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who +
+                            "') OR ute.user_id IN (SELECT us_su.user_sub_id " +
+                            "FROM public.user_subordination us_su " +
+                            "join public.user usr on usr.user_id = us_su.user_id WHERE usr.user_fullname = '" + who + "') " +
+                            "OR t.user_id IN (SELECT us.user_sub_id FROM public.user_subordination us " +
+                            "join public.user usr on usr.user_id = us.user_id WHERE user_fullname = '" + who + "')) " +
+                            "AND s.status_name = '" + status + "' " +
+                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
+                            "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, " +
+                            "t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan " +
+                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
+        } else {
+            sql =
+                    "SELECT t.task_id, cr.customer_name, ta.tech_act_number, t.task_number, t.task_name, " +
+                            "sum(dw.daily_intensity) as intensity, " +
+                            "(CASE WHEN t.task_out = false THEN 0 " +
+                            "ELSE t.task_pa_intensity " +
+                            "END) outsource, " +
+                            "min(dw.daily_work_date) as start_date, max(dw.daily_work_date) as end_date, t.task_pa_intensity, " +
+                            "tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_income_date, " +
+                            "s.status_name, t.has_ind_plan FROM public.task t " +
+                            "join public.project p on p.project_id = t.project_id " +
+                            "left join public.request r on r.request_id = t.request_id " +
+                            "join public.customer cr on cr.customer_id = p.customer_id " +
+                            "join public.contract_project cp on cp.project_id = p.project_id " +
+                            "join public.contract c on c.contract_id = cp.contract_id " +
+                            "join public.status s on s.status_id = t.status_id " +
+                            "join public.status_type st on st.status_type_id = s.status_type " +
+                            "left join public.stage stg on stg.task_id  = t.task_id " +
+                            "left join public.stage_daily sd on sd.stage_id = stg.stage_id " +
+                            "left join public.daily_work dw on sd.daily_work_id = dw.daily_work_id " +
+                            "left join public.task_executor te on te.task_id = t.task_id " +
+                            "left join public.user u on u.user_id = te.user_id " +
+                            "left join public.task_uom tu on tu.task_uom_id = t.task_uom_id " +
+                            "left join public.tech_act ta on ta.tech_act_id = t.tech_act_id " +
+                            "WHERE (t.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
+                            "OR u.user_id = (SELECT user_id FROM public.user WHERE user_fullname = '" + who + "') " +
+                            "OR u.user_id IN (SELECT us.user_sub_id FROM public.user_subordination us " +
+                            "join public.user usr on usr.user_id = us.user_id WHERE user_fullname = '" + who + "') " +
+                            "OR t.user_id IN (SELECT us.user_sub_id FROM public.user_subordination us " +
+                            "join public.user usr on usr.user_id = us.user_id WHERE user_fullname = '" + who + "')) " +
+                            "AND s.status_name = '" + status + "' " +
+                            "GROUP BY t.task_id, cr.customer_name, c.contract_number, p.project_name, r.request_number, " +
+                            "ta.tech_act_number, t.task_number, t.task_name, t.task_income_date, t.task_pa_intensity, " +
+                            "t.task_tz_intensity, tu.task_uom_name, t.task_unit_plan, t.task_unit_fact, t.task_out, s.status_name, t.has_ind_plan " +
+                            "ORDER BY cr.customer_name, c.contract_number, p.project_name, t.task_number";
+        }
     }
-
     private void tableGenerator(String sql) {
         dataView.setEditable(true);
         dataView.getSelectionModel().clearSelection();
@@ -3250,7 +3335,7 @@ public class MainController {
         data.clear();
 
 
-        if (sql.equals("мои задачи")) {
+       /* if (sql.equals("мои задачи")) {
             columnList.clear();
             ObservableList<TableColumn<TableColumnController, ?>> columns = dataView.getColumns();
             columns.clear();
@@ -3266,7 +3351,7 @@ public class MainController {
                 } catch (SQLException | IllegalAccessException e) {
                     throw new RuntimeException(e);
                 }
-            /*    Optional<UserEntity> userOpt = userRepository.findByUserId(who_id);
+            *//*    Optional<UserEntity> userOpt = userRepository.findByUserId(who_id);
                 if (userOpt.isPresent()) {
                     Set<Integer> userSubList = userSubordinationEntityRepository.findByUserId(userOpt.get()).stream().map(v -> v.getUserSubId().getUserId()).collect(Collectors.toSet());
                     try {
@@ -3274,7 +3359,7 @@ public class MainController {
                     } catch (SQLException | IllegalAccessException e) {
                         throw new RuntimeException(e);
                     }
-                }*/
+                }*//*
 
             }
             if (isAUP || isAdmin || isSuperUser) {
@@ -3388,7 +3473,7 @@ public class MainController {
                 Collections.addAll(columns, tableColumns);
             }
 
-        } else {
+        } else {*/
             dBconnection.openDB();
             dBconnection.query(sql);
 
@@ -3539,7 +3624,7 @@ public class MainController {
                 e.printStackTrace();
             }
             dBconnection.closeDB();
-        }
+     //   }
     }
 
     public void actionChangeDate(ActionEvent actionEvent) {

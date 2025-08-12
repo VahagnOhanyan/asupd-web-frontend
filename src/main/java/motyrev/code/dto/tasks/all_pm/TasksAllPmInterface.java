@@ -1,3 +1,4 @@
+/*
 package motyrev.code.dto.tasks.all_pm;
 
 import java.math.BigDecimal;
@@ -26,3 +27,4 @@ public interface TasksAllPmInterface {
     String getStatusName();
     Boolean getHasIndPlan();
 }
+*/

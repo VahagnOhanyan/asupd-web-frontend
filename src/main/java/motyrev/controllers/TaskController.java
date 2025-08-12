@@ -458,7 +458,7 @@ public class TaskController implements Controller {
             statusBox.getItems().addAll(statusRepository.findAll().stream().filter(s -> s.getStatusHierarchy() != null).map(StatusEntity::getStatusName).collect(Collectors.toList()));
             Optional<StatusEntity> status = statusRepository.findByStatusHierarchy(2);
             status.ifPresent(statusEntity -> statusBox.setValue(statusEntity.getStatusName()));
-            btnSave.setText("Создать");
+            btnSave.setText("Клонировать");
         }
         /*Optional<ProjectEntity> project = projectRepository.findById(Integer.valueOf(data.get(0).get(10).toString()));
         project.ifPresent(projectEntity -> {
@@ -565,7 +565,8 @@ public class TaskController implements Controller {
 
                 dBconnection.getC().commit();
 
-            } else if (btnSave.getText().equals("Изменить")) {
+            }
+            else if (btnSave.getText().equals("Изменить")) {
 
                 setDialogStage("Подтвердите выбор", null, "Вы действительно хотите изменить параметры задачи? Это приведет к изменениям во всех связанных структурах системы.", DialogController.DialogType.QUESTION);
 
@@ -605,7 +606,9 @@ public class TaskController implements Controller {
 
                     dBconnection.getC().commit();
                 }
-            } else if(btnSave.getText().equals("Клонировать")){
+            }
+            else if(btnSave.getText().equals("Клонировать")){
+                System.out.println("Клонировать");
                 String newTasks = amount > 1 ? amount + " новых задач" : amount + " новую задачу";
                 newTasks = amount == 2 || amount == 3 || amount == 4 ? amount + " новые задачи" : newTasks;
                 setDialogStage("Подтвердите выбор", null, "Вы действительно хотите создать " + newTasks + " с текущими параметрами?", DialogController.DialogType.QUESTION);

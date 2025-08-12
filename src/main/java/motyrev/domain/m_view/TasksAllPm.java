@@ -1,3 +1,4 @@
+/*
 package motyrev.domain.m_view;
 
 import lombok.Getter;
@@ -10,9 +11,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Objects;
 
+*/
 /**
  * Mapping for DB view
- */
+ *//*
+
 @Getter
 @Setter
 @Entity
@@ -108,4 +111,4 @@ public class TasksAllPm {
     public int hashCode() {
         return Objects.hash(taskId, customerName, contractNumber, projectName, requestNumber, techActNumber, taskNumber, taskName, taskIncomeDate, intensity, outsource, startDate, endDate, taskPaIntensity, taskTzIntensity, taskUomName, taskUnitPlan, taskUnitFact, taskOut, statusName, hasIndPlan);
     }
-}
+}*/

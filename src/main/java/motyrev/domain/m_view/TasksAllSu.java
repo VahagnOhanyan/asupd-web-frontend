@@ -1,3 +1,4 @@
+/*
 package motyrev.domain.m_view;
 
 import lombok.Getter;
@@ -9,9 +10,11 @@ import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+*/
 /**
  * Mapping for DB view
- */
+ *//*
+
 @Getter
 @Setter
 @Entity
@@ -95,4 +98,4 @@ public class TasksAllSu {
     @Column(name = "has_ind_plan")
     private Boolean hasIndPlan;
 
-}
+}*/

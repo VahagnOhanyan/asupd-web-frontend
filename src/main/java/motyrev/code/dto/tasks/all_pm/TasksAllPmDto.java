@@ -1,3 +1,4 @@
+/*
 package motyrev.code.dto.tasks.all_pm;
 
 import lombok.AllArgsConstructor;
@@ -11,9 +12,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Objects;
 
+*/
 /**
  * Mapping for DB view
- */
+ *//*
+
 @Getter
 @Setter
 public class TasksAllPmDto {
@@ -88,4 +91,4 @@ public class TasksAllPmDto {
         this.hasIndPlan = hasIndPlan;
     }
 
-}
+}*/

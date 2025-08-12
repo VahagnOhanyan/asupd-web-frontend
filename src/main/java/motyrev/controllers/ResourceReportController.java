@@ -246,7 +246,7 @@ public class ResourceReportController implements Controller {
         weightInd = 0.0;
         applicable = false;
         hasIndPlan = false;
-        taskList = new HashSet<>();
+        taskList = null;
     }
 
     @FXML

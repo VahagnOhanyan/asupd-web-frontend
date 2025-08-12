@@ -10,6 +10,6 @@ import java.util.List;
 
 public interface ResourceReportApprovedActivePmRepository extends JpaRepository<ResourceReportApprovedActivePm, Long> {
 
-    @Query("select distinct new motyrev.code.dto.resource_report.rraa.ResourceReportApprovedActivePmDto(r.userFullname, r.workMonth, r.workYear)  from ResourceReportApprovedActivePm r where r.dailyWorkDate = ?1 and r.userId = ?2")
+    @Query("select distinct new motyrev.code.dto.resource_report.rraa.ResourceReportApprovedActivePmDto(r.userFullname, r.workMonth, r.workYear)  from ResourceReportApprovedActivePm r where (r.dailyWorkDate between ?1 and ?2) and r.userId = ?3")
     List<ResourceReportApprovedActive> findDistinctByDailyWorkDateBetweenAndUserId(LocalDate dailyWorkDateStart, LocalDate dailyWorkDateEnd, Integer userId);
 }

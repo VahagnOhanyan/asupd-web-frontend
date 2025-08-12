@@ -1,3 +1,4 @@
+/*
 package motyrev.repo.m_view;
 
 import motyrev.code.dto.tasks.all_pm.TasksAllPmDto;
@@ -15,4 +16,4 @@ public interface TasksAllPmRepository extends JpaRepository<TasksAllPm, Long> {
     @Query(value = "SELECT * FROM get_tasks_by_user_id(:userId)", nativeQuery = true)
     List<TasksAllPm> findTasksByUserId(@Param("userId") Integer userId);
 
-}
+}*/

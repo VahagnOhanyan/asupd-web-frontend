@@ -1,57 +1,116 @@
 <template>
   <div class="data-table-container">
     <!-- Table Controls -->
-    <div v-if="showExport || showColumnControls" class="table-controls">
-      <el-dropdown v-if="showColumnControls" @command="handleColumnVisibilityCommand">
-        <el-button size="small">
-          <el-icon><View /></el-icon>
-          Колонки
-          <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+    <div v-if="showExport || showColumnControls || showFilters" class="table-controls">
+      <!-- Filter Controls -->
+      <div v-if="showFilters" class="filter-controls">
+        <div 
+          v-for="column in visibleColumns" 
+          :key="column.prop" 
+          class="filter-item"
+        >
+          <label class="filter-label">{{ column.label }}:</label>
+          <el-input
+            v-if="getFilterType(column.prop) === 'text'"
+            v-model="columnFilters[column.prop]"
+            size="small"
+            placeholder="Фильтр..."
+            clearable
+            @input="handleFilterChange"
+            @clear="handleFilterClear(column.prop)"
+          />
+          <el-select
+            v-else-if="getFilterType(column.prop) === 'select'"
+            v-model="columnFilters[column.prop]"
+            size="small"
+            placeholder="Все"
+            clearable
+            @change="handleFilterChange"
+            @clear="handleFilterClear(column.prop)"
+          >
+            <el-option
+              v-for="option in getFilterOptions(column.prop)"
+              :key="option.value"
+              :label="option.label"
+              :value="option.value"
+            />
+          </el-select>
+          <el-input-number
+            v-else-if="getFilterType(column.prop) === 'number'"
+            v-model="columnFilters[column.prop]"
+            size="small"
+            placeholder="Число"
+            controls-position="right"
+            @change="handleFilterChange"
+          />
+        </div>
+        
+        <el-button 
+          v-if="hasActiveFilters" 
+          size="small" 
+          @click="clearAllFilters"
+        >
+          <el-icon><Close /></el-icon>
+          Очистить фильтры
         </el-button>
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item 
-              v-for="column in props.columns" 
-              :key="column.prop"
-              @click.native.stop
-            >
-              <div style="display: flex; align-items: center; gap: 8px; width: 100%;" @click.stop>
-                <el-checkbox
-                  :checked="isColumnVisible(column.prop)"
-                  @change="(checked) => handleColumnToggle(column.prop, checked)"
-                  @click.stop
-                />
-                <span>{{ column.label }}</span>
-              </div>
-            </el-dropdown-item>
-            <el-dropdown-item divided command="show-all">
-              <el-icon><Check /></el-icon>
-              Показать все
-            </el-dropdown-item>
-            <el-dropdown-item command="hide-all">
-              <el-icon><Close /></el-icon>
-              Скрыть все
-            </el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
+      </div>
 
-      <el-dropdown v-if="showExport" @command="handleExportCommand">
-        <el-button size="small">
-          <el-icon><Download /></el-icon>
-          Экспорт
-          <el-icon class="el-icon--right"><ArrowDown /></el-icon>
-        </el-button>
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item command="csv">CSV файл</el-dropdown-item>
-            <el-dropdown-item command="json">JSON файл</el-dropdown-item>
-            <el-dropdown-item command="excel">Excel файл</el-dropdown-item>
-            <el-dropdown-item divided />
-            <el-dropdown-item command="print">Печать</el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
+      <!-- Action Buttons -->
+      <div class="controls-row">
+        <div class="action-buttons">
+          <el-dropdown v-if="showColumnControls" @command="handleColumnVisibilityCommand">
+            <el-button size="small">
+              <el-icon><View /></el-icon>
+              Колонки
+              <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item 
+                  v-for="column in props.columns" 
+                  :key="column.prop"
+                  @click.native.stop
+                >
+                  <div style="display: flex; align-items: center; gap: 8px; width: 100%;" @click.stop>
+                    <el-checkbox
+                      :checked="isColumnVisible(column.prop)"
+                      @change="(checked) => handleColumnToggle(column.prop, checked)"
+                      @click.stop
+                    />
+                    <span>{{ column.label }}</span>
+                  </div>
+                </el-dropdown-item>
+                <el-dropdown-item divided command="show-all">
+                  <el-icon><Check /></el-icon>
+                  Показать все
+                </el-dropdown-item>
+                <el-dropdown-item command="hide-all">
+                  <el-icon><Close /></el-icon>
+                  Скрыть все
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+
+          <el-dropdown v-if="showExport" @command="handleExportCommand">
+            <el-button size="small">
+              <el-icon><Download /></el-icon>
+              Экспорт
+              <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="csv">CSV файл</el-dropdown-item>
+                <el-dropdown-item command="json">JSON файл</el-dropdown-item>
+                <el-dropdown-item command="excel">Excel файл</el-dropdown-item>
+                <el-dropdown-item divided />
+                <el-dropdown-item command="print">Печать</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
+        <div></div>
+      </div>
     </div>
 
     <!-- Table -->
@@ -69,8 +128,8 @@
       @sort-change="handleSortChange"
     >
       <!-- Selection Column -->
-      <el-table-column
-        v-if="selectable"
+      <el-table-column 
+        v-if="selectable" 
         type="selection" 
         width="55" 
         fixed="left"
@@ -82,7 +141,7 @@
         :prop="column.prop"
         :label="column.label"
         :width="column.width"
-        :min-width="column.minWidth"
+        :min-width="Math.min(column.width, column.minWidth || 80)"
         :fixed="column.fixed"
         :sortable="column.sortable !== false ? 'custom' : false"
         :resizable="column.resizable !== false"
@@ -109,33 +168,21 @@
       >
         <template #default="{ row, $index }">
           <div class="action-buttons">
-            <el-button
-              v-for="action in actions"
-              :key="action.key"
+          <el-button
+            v-for="action in actions"
+            :key="action.key"
               :type="action.type || 'default'"
-              :size="action.size || 'small'"
+            :size="action.size || 'small'"
               :disabled="action.disabled && action.disabled(row)"
-              @click="handleAction(action.key, row, $index)"
-            >
-              {{ action.label }}
-            </el-button>
+            @click="handleAction(action.key, row, $index)"
+          >
+            {{ action.label }}
+          </el-button>
           </div>
         </template>
       </el-table-column>
     </el-table>
-
-    <!-- Pagination -->
-    <div v-if="pagination" class="pagination-container">
-      <el-pagination
-        :current-page="currentPage"
-        :page-sizes="pageSizes"
-        :page-size="pageSize"
-        :total="total"
-        layout="total, sizes, prev, pager, next, jumper"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-      />
-    </div>
+    
   </div>
 </template>
 
@@ -144,6 +191,9 @@
   height: 100%;
   display: flex;
   flex-direction: column;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
 }
 
 .table-controls {
@@ -151,20 +201,103 @@
   background: #f8f9fa;
   border-bottom: 1px solid #e4e7ed;
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
   gap: 8px;
 }
 
-.pagination-container {
-  padding: 16px;
-  display: flex;
-  justify-content: center;
-  border-top: 1px solid #e4e7ed;
-  background: white;
+.filter-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 16px;
+  align-items: end;
+  margin-bottom: 8px;
 }
+
+.filter-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 140px;
+}
+
+.filter-label {
+  font-size: 12px;
+  color: #606266;
+  font-weight: 500;
+  white-space: nowrap;
+  margin-bottom: 2px;
+}
+
+.filter-item .el-input,
+.filter-item .el-select,
+.filter-item .el-input-number {
+  width: 100%;
+  min-width: 120px;
+  max-width: 200px;
+}
+
+/* Ensure consistent height for all filter inputs */
+.filter-item .el-input .el-input__wrapper,
+.filter-item .el-select .el-select__wrapper,
+.filter-item .el-input-number .el-input__wrapper {
+  height: 32px;
+}
+
+/* Align filter inputs vertically */
+.filter-item .el-input-number .el-input-number__decrease,
+.filter-item .el-input-number .el-input-number__increase {
+  height: 32px;
+}
+
+.controls-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.controls-row .action-buttons {
+  display: flex;
+  gap: 8px;
+}
+
 
 :deep(.el-table) {
   flex: 1;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+:deep(.el-table__body-wrapper) {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #c1c1c1 #f1f1f1;
+}
+
+:deep(.el-table__header-wrapper) {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+:deep(.el-table__body-wrapper::-webkit-scrollbar) {
+  height: 8px;
+}
+
+:deep(.el-table__body-wrapper::-webkit-scrollbar-track) {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+:deep(.el-table__body-wrapper::-webkit-scrollbar-thumb) {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+:deep(.el-table__body-wrapper::-webkit-scrollbar-thumb:hover) {
+  background: #a8a8a8;
 }
 
 :deep(.el-table__header) {
@@ -172,15 +305,54 @@
 }
 
 :deep(.el-table__header th) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background-color: #fafafa;
   color: #606266;
   font-weight: 600;
+}
+
+:deep(.el-table__header .cell) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .action-buttons {
   display: flex;
   gap: 4px;
   flex-wrap: wrap;
+}
+
+/* Column header styles */
+.column-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.column-title {
+  font-weight: bold;
+  font-size: 14px;
+  color: #606266;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.column-filter {
+  width: 100%;
+}
+
+.column-filter .el-input,
+.column-filter .el-select,
+.column-filter .el-input-number {
+  width: 100%;
+}
+
+.column-filter .el-input-number {
+  max-width: 120px;
 }
 
 /* Column visibility dropdown styles */
@@ -202,7 +374,7 @@
 </style>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { Download, ArrowDown, View, Check, Close } from '@element-plus/icons-vue'
 
 const props = defineProps({
@@ -234,26 +406,6 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
-  pagination: {
-    type: Boolean,
-    default: true
-  },
-  currentPage: {
-    type: Number,
-    default: 1
-  },
-  pageSize: {
-    type: Number,
-    default: 20
-  },
-  total: {
-    type: Number,
-    default: 0
-  },
-  pageSizes: {
-    type: Array,
-    default: () => [10, 20, 50, 100]
-  },
   defaultSort: {
     type: Object,
     default: null
@@ -273,6 +425,14 @@ const props = defineProps({
   showColumnControls: {
     type: Boolean,
     default: true
+  },
+  showFilters: {
+    type: Boolean,
+    default: true
+  },
+  searchQuery: {
+    type: String,
+    default: ''
   }
 })
 
@@ -281,10 +441,9 @@ const emit = defineEmits([
   'row-click',
   'sort-change',
   'action',
-  'page-change',
-  'size-change',
   'export',
-  'column-visibility-change'
+  'column-visibility-change',
+  'filter-change'
 ])
 
 const tableRef = ref()
@@ -293,12 +452,89 @@ const currentSort = ref(null)
 // Column visibility state
 const columnVisibility = ref({})
 
+// Column filters state
+const columnFilters = ref({})
+
+// Synchronized scrolling
+const isScrolling = ref(false)
+
 const visibleColumns = computed(() => {
-  return props.columns.filter(column => columnVisibility.value[column.prop] !== false)
+  return props.columns
+    .filter(column => columnVisibility.value[column.prop] !== false)
+    .map(column => ({
+      ...column,
+      width: calculateColumnWidth(column.label)
+    }))
 })
+
+// Calculate column width based on title length
+const calculateColumnWidth = (title) => {
+  if (!title) return 120
+  
+  // Base width for padding, icons, and filters
+  const baseWidth = 80
+  
+  // More accurate character width calculation
+  let totalCharWidth = 0
+  for (const char of title) {
+    // Different widths for different character types
+    if (/[A-Za-z0-9]/.test(char)) {
+      totalCharWidth += 7 // Narrow characters
+    } else if (/[А-Яа-я]/.test(char)) {
+      totalCharWidth += 9 // Cyrillic characters are wider
+    } else if (/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(char)) {
+      totalCharWidth += 6 // Special characters
+    } else {
+      totalCharWidth += 8 // Default width
+    }
+  }
+  
+  const calculatedWidth = baseWidth + totalCharWidth
+  
+  // Set reasonable limits
+  const minWidth = 80
+  const maxWidth = 350
+  
+  return Math.max(minWidth, Math.min(maxWidth, calculatedWidth))
+}
 
 const filteredData = computed(() => {
   let result = [...props.data]
+  
+  // Apply search query
+  if (props.searchQuery && props.searchQuery.trim()) {
+    const searchTerm = props.searchQuery.toLowerCase().trim()
+    result = result.filter(row => {
+      return props.columns.some(column => {
+        const cellValue = row[column.prop]
+        if (cellValue === null || cellValue === undefined) return false
+        return String(cellValue).toLowerCase().includes(searchTerm)
+      })
+    })
+  }
+  
+  // Apply filters
+  Object.keys(columnFilters.value).forEach(prop => {
+    const filterValue = columnFilters.value[prop]
+    if (filterValue !== null && filterValue !== undefined && filterValue !== '') {
+      result = result.filter(row => {
+        const cellValue = row[prop]
+        if (cellValue === null || cellValue === undefined) return false
+        
+        const filterType = getFilterType(prop)
+        
+        if (filterType === 'text') {
+          return String(cellValue).toLowerCase().includes(String(filterValue).toLowerCase())
+        } else if (filterType === 'select') {
+          return String(cellValue) === String(filterValue)
+        } else if (filterType === 'number') {
+          return Number(cellValue) === Number(filterValue)
+        }
+        
+        return true
+      })
+    }
+  })
   
   // Apply sorting
   if (currentSort.value && currentSort.value.prop && currentSort.value.order) {
@@ -323,6 +559,12 @@ const headerCellStyle = computed(() => ({
   fontWeight: 'bold'
 }))
 
+const hasActiveFilters = computed(() => {
+  return Object.values(columnFilters.value).some(value => 
+    value !== null && value !== undefined && value !== ''
+  )
+})
+
 const handleSelectionChange = (selection) => {
   emit('selection-change', selection)
 }
@@ -340,13 +582,6 @@ const handleAction = (actionKey, row, index) => {
   emit('action', actionKey, row, index)
 }
 
-const handleSizeChange = (size) => {
-  emit('size-change', size)
-}
-
-const handleCurrentChange = (page) => {
-  emit('page-change', page)
-}
 
 // Column visibility methods
 const isColumnVisible = (prop) => {
@@ -370,6 +605,99 @@ const handleColumnVisibilityCommand = (command) => {
       columnVisibility.value[column.prop] = false
     })
   }
+}
+
+// Filter methods
+const getFilterType = (prop) => {
+  // Auto-detect filter type based on data
+  const sampleData = props.data.slice(0, 10)
+  const values = sampleData.map(row => row[prop]).filter(v => v !== null && v !== undefined)
+  
+  if (values.length === 0) return 'text'
+  
+  const uniqueValues = [...new Set(values)]
+  
+  // For ID columns or columns with unique values ≤ 50, use select dropdown
+  const isIdColumn = prop.toLowerCase() === 'id' || prop.toLowerCase().endsWith('id')
+  if (isIdColumn || (uniqueValues.length <= 50)) {
+    return 'select'
+  }
+  
+  // If all values are numbers, use number input
+  if (uniqueValues.every(v => typeof v === 'number' || !isNaN(Number(v)))) {
+    return 'number'
+  }
+  
+  // Default to text input
+  return 'text'
+}
+
+const getFilterOptions = (prop) => {
+  const uniqueValues = [...new Set(props.data.map(row => row[prop]).filter(v => v !== null && v !== undefined))]
+  
+  // Sort values for better UX
+  const sortedValues = uniqueValues.sort((a, b) => {
+    const isIdColumn = prop.toLowerCase() === 'id' || prop.toLowerCase().endsWith('id')
+    
+    if (isIdColumn) {
+      // For ID columns, try numeric sort first, then string sort
+      const aNum = Number(a)
+      const bNum = Number(b)
+      if (!isNaN(aNum) && !isNaN(bNum)) {
+        return aNum - bNum
+      }
+    }
+    
+    return String(a).localeCompare(String(b))
+  })
+  
+  return sortedValues.map(value => ({
+    label: String(value),
+    value: value
+  }))
+}
+
+const handleFilterChange = () => {
+  emit('filter-change', { ...columnFilters.value })
+}
+
+const handleFilterClear = (prop) => {
+  columnFilters.value[prop] = ''
+  emit('filter-change', { ...columnFilters.value })
+}
+
+const clearAllFilters = () => {
+  columnFilters.value = {}
+  emit('filter-change', {})
+}
+
+// Synchronized scrolling methods
+const handleBodyScroll = (event) => {
+  if (isScrolling.value) return
+  
+  isScrolling.value = true
+  const headerWrapper = tableRef.value?.$el?.querySelector('.el-table__header-wrapper')
+  if (headerWrapper) {
+    headerWrapper.scrollLeft = event.target.scrollLeft
+  }
+  
+  setTimeout(() => {
+    isScrolling.value = false
+  }, 10)
+}
+
+const handleHeaderScroll = (event) => {
+  if (isScrolling.value) return
+  
+  isScrolling.value = true
+  const bodyWrapper = tableRef.value?.$el?.querySelector('.el-table__body-wrapper')
+  if (bodyWrapper) {
+    bodyWrapper.scrollLeft = event.target.scrollLeft
+  }
+  
+  setTimeout(() => {
+    isScrolling.value = false
+  }, 10)
 }
 
 // Export functionality
@@ -477,6 +805,63 @@ const downloadFile = (blob, filename) => {
   document.body.removeChild(link)
   URL.revokeObjectURL(url)
 }
+
+// Setup synchronized scrolling after component mounts
+onMounted(async () => {
+  await nextTick()
+  
+  const setupScrollSync = () => {
+    const tableElement = tableRef.value?.$el
+    if (!tableElement) return
+    
+    const headerWrapper = tableElement.querySelector('.el-table__header-wrapper')
+    const bodyWrapper = tableElement.querySelector('.el-table__body-wrapper')
+    
+    if (headerWrapper && bodyWrapper) {
+      // Remove existing listeners to avoid duplicates
+      headerWrapper.removeEventListener('scroll', handleHeaderScroll)
+      bodyWrapper.removeEventListener('scroll', handleBodyScroll)
+      
+      // Add synchronized scroll listeners
+      headerWrapper.addEventListener('scroll', handleHeaderScroll)
+      bodyWrapper.addEventListener('scroll', handleBodyScroll)
+    }
+  }
+  
+  // Setup immediately and also when data changes
+  setupScrollSync()
+  
+  // Also setup when table is re-rendered (e.g., when data changes)
+  const observer = new MutationObserver(() => {
+    setupScrollSync()
+  })
+  
+  observer.observe(tableElement, {
+    childList: true,
+    subtree: true
+  })
+})
+
+// Watch for data changes and re-setup scroll sync
+watch(() => props.data, () => {
+  nextTick(() => {
+    const tableElement = tableRef.value?.$el
+    if (!tableElement) return
+    
+    const headerWrapper = tableElement.querySelector('.el-table__header-wrapper')
+    const bodyWrapper = tableElement.querySelector('.el-table__body-wrapper')
+    
+    if (headerWrapper && bodyWrapper) {
+      // Remove existing listeners to avoid duplicates
+      headerWrapper.removeEventListener('scroll', handleHeaderScroll)
+      bodyWrapper.removeEventListener('scroll', handleBodyScroll)
+      
+      // Add synchronized scroll listeners
+      headerWrapper.addEventListener('scroll', handleHeaderScroll)
+      bodyWrapper.addEventListener('scroll', handleBodyScroll)
+    }
+  })
+}, { flush: 'post' })
 
 // Expose methods for parent component
 defineExpose({

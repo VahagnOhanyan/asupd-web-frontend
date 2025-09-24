@@ -279,8 +279,8 @@ function getFilterPlaceholder(fieldName) {
 export const COLUMN_SETS = {
     tasks: [
         'taskId', 'customerName', 'contractNumber', 'projectName', 'requestNumber', 'techActNumber', 'taskNumber', 'taskName',
-        'taskIncomeDate', 'endDate', 'taskPaIntensity', 'taskTzIntensity', 'taskUomName', 'taskUnitPlan',
-        'taskUnitFact', 'taskOut', 'taskState', 'hasIndPlan'
+        'startDate', 'endDate', 'taskPaIntensity', 'taskTzIntensity', 'taskUomName', 'taskUnitPlan',
+        'taskUnitFact', 'taskOut', 'statusName', 'hasIndPlan'
     ],
     contracts: [
         'contractId', 'customerName', 'contractNumber',
@@ -321,5 +321,17 @@ export const COLUMN_SETS = {
  * @returns {Array<string>} Array of field names
  */
 export function getColumnSet(viewName) {
-    return COLUMN_SETS[viewName] || COLUMN_SETS.tasks
+    // Map specific view names to column sets
+    const viewMapping = {
+        'myProjects': 'projects',
+        'myTasks': 'tasks',
+        'inWork': 'tasks',
+        'done': 'tasks',
+        'reviewed': 'tasks',
+        'approved': 'tasks',
+        'pending': 'tasks'
+    }
+    
+    const mappedView = viewMapping[viewName] || viewName
+    return COLUMN_SETS[mappedView] || COLUMN_SETS.tasks
 }

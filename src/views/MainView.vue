@@ -176,29 +176,18 @@
         
         <el-divider direction="vertical" />
         
-        <span class="search-label">Поиск в таблице:</span>
-        <el-input
-          v-model="appStore.searchQuery"
-          placeholder="Введите значение"
-          style="width: 230px"
-          @input="handleSearch"
-        />
+        <div v-if="showSearchField" class="search-container">
+          <span class="search-label">Поиск в таблице:</span>
+          <el-input
+            v-model="appStore.searchQuery"
+            placeholder="Введите значение"
+            style="width: 230px"
+            clearable
+            @input="handleSearch"
+            @clear="handleSearchClear"
+          />
+        </div>
         
-        <span class="system-label">{{ systemInfo }}</span>
-        
-        <el-button 
-          :disabled="!canNavigateBack" 
-          @click="handleNavigation('back')"
-        >
-          <el-icon><ArrowLeft /></el-icon>
-        </el-button>
-        
-        <el-button 
-          :disabled="!canNavigateForward" 
-          @click="handleNavigation('forward')"
-        >
-          <el-icon><ArrowRight /></el-icon>
-        </el-button>
       </div>
     </div>
     
@@ -212,6 +201,7 @@
           :props="treeProps"
           node-key="id"
           :default-expanded-keys="expandedKeys"
+          :expand-on-click-node="false"
           @node-click="handleTreeNodeClick"
           class="navigation-tree"
         />
@@ -220,52 +210,8 @@
       <!-- Main Content Area -->
       <div class="main-content">
         <!-- Filters Toolbar -->
-        <div class="filters-toolbar" v-if="showFilters">
+<!--        <div class="filters-toolbar" v-if="showFilters">
           <div class="filter-container">
-            <span class="filter-label">Заказчик</span>
-            <el-select
-              v-model="appStore.filters.customer"
-              multiple
-              placeholder="Выберите заказчиков"
-              style="width: 120px"
-            />
-            
-            <span class="filter-label">Контракт</span>
-            <el-select
-              v-model="appStore.filters.contract"
-              multiple
-              placeholder="Выберите контракты"
-              style="width: 120px"
-            />
-            
-            <span class="filter-label">Проект</span>
-            <el-select
-              v-model="appStore.filters.project"
-              multiple
-              placeholder="Выберите проекты"
-              style="width: 120px"
-            />
-            
-            <span class="filter-label">Заявка</span>
-            <el-select
-              v-model="appStore.filters.request"
-              multiple
-              placeholder="Выберите заявки"
-              style="width: 120px"
-            />
-            
-            <span class="filter-label">ТехАкт</span>
-            <el-select
-              v-model="appStore.filters.techAct"
-              multiple
-              placeholder="Выберите техакты"
-              style="width: 120px"
-            />
-            
-            <el-button type="primary" @click="applyFilters">
-              Применить
-            </el-button>
-            
             <el-button @click="clearFilters">
               Очистить
             </el-button>
@@ -304,10 +250,6 @@
               План
             </el-button>
             
-            <el-button @click="handleExport">
-              Экспорт
-            </el-button>
-            
             <div class="toggle-container">
               <span class="filter-label">Назначенные мне</span>
               <el-switch v-model="appStore.assignedToCurrentUser" />
@@ -318,12 +260,18 @@
               <el-switch v-model="appStore.showDetails" />
             </div>
           </div>
-        </div>
+        </div>-->
         
         <!-- Data Table -->
         <div class="data-table">
+          <!-- Loading State -->
+          <div v-if="isLoading" class="loading-state">
+            <el-skeleton :rows="8" animated />
+            <div class="loading-text">Загрузка данных...</div>
+          </div>
+          
           <!-- Error State -->
-          <div v-if="error && !isLoading" class="error-state">
+          <div v-else-if="error" class="error-state">
             <el-alert
               title="Ошибка загрузки данных"
               :description="error.response?.data?.message || error.message || 'Неизвестная ошибка'"
@@ -337,7 +285,7 @@
           </div>
           
           <!-- Empty State -->
-          <div v-else-if="!isLoading && tableData.length === 0 && !error" class="empty-state">
+          <div v-else-if="tableData.length === 0" class="empty-state">
             <el-empty 
               :description="isParentNode(appStore.currentView) && appStore.currentView !== 'myTasks' 
                 ? 'Выберите конкретный раздел для просмотра данных' 
@@ -351,12 +299,11 @@
             ref="tableRef"
             :data="tableData"
             :columns="tableColumns"
-            :loading="isLoading"
+            :loading="false"
             :selectable="true"
             :show-column-controls="true"
-            :enable-resizing="true"
-            :enable-sorting="true"
-            :enable-filtering="true"
+            :show-filters="true"
+            :search-query="appStore.searchQuery"
             :default-sort="{ prop: 'id', order: 'ascending' }"
             height="100%"
             stripe
@@ -386,9 +333,7 @@ import {
   ArrowDown, 
   Delete, 
   Edit, 
-  CopyDocument, 
-  ArrowLeft, 
-  ArrowRight 
+  CopyDocument
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '../stores/auth'
 import { useAppStore } from '../stores/app'
@@ -419,14 +364,18 @@ const isLoading = ref(false)
 const selectedItem = ref(null)
 const statusChange = ref('')
 const hasChanges = ref(false)
-const canNavigateBack = ref(false)
-const canNavigateForward = ref(false)
 const error = ref(null)
 
 // Computed
 const userRole = computed(() => authStore.user?.role || 'user')
-const systemInfo = computed(() => `Система: ${authStore.user?.site || 'Не определена'}`)
-const showFilters = computed(() => appStore.currentView !== 'references')
+const showFilters = computed(() => {
+  const currentView = appStore.currentView
+  const taskNodes = ['myTasks', 'inWork', 'done', 'reviewed', 'approved', 'pending']
+  return taskNodes.includes(currentView)
+})
+const showSearchField = computed(() => {
+  return tableData.value.length > 0 || isLoading.value
+})
 const isParentNode = computed(() => (nodeId) => !isLeafNode(nodeId))
 
 // Tree data
@@ -469,7 +418,7 @@ const treeProps = {
   label: 'label'
 }
 
-const expandedKeys = ref(['management', 'myTasks', 'references'])
+const expandedKeys = ref(['management', 'myTasks', 'references', 'contracts', 'requests', 'techActs', 'myProjects', 'inWork', 'done', 'reviewed', 'approved', 'pending', 'employees', 'customers', 'sites'])
 
 // Table data
 const tableData = ref([])
@@ -577,19 +526,27 @@ const handleSearch = () => {
   loadDataForView(appStore.currentView)
 }
 
-const handleNavigation = (direction) => {
-  ElMessage.info(`Навигация ${direction} в разработке`)
+const handleSearchClear = () => {
+  // Очищаем поисковый запрос и перезагружаем данные
+  appStore.searchQuery = ''
+  loadDataForView(appStore.currentView)
 }
+
 
 const handleTreeNodeClick = (data) => {
   // Обновляем текущий вид в store
   appStore.setCurrentView(data.id)
   
-  // Загружаем данные для выбранного узла
-  loadDataForView(data.id)
-  
   // Очищаем выбранный элемент при смене вида
   selectedItem.value = null
+  
+  // Очищаем таблицу и показываем loading
+  tableData.value = []
+  tableColumns.value = []
+  error.value = null
+  
+  // Загружаем данные для выбранного узла
+  loadDataForView(data.id)
 }
 
 const handleSelectionChange = (selection) => {
@@ -869,6 +826,59 @@ onMounted(() => {
   padding: 16px;
 }
 
+/* Hide expand/collapse arrows but keep hierarchical structure */
+:deep(.el-tree-node__expand-icon) {
+  display: none !important;
+}
+
+/* Adjust padding to maintain hierarchy without arrows */
+:deep(.el-tree-node__content) {
+  padding-left: 8px !important;
+}
+
+/* Maintain proper indentation for child nodes */
+:deep(.el-tree-node__children .el-tree-node__content) {
+  padding-left: 32px !important;
+  position: relative;
+}
+
+:deep(.el-tree-node__children .el-tree-node__children .el-tree-node__content) {
+  padding-left: 56px !important;
+  position: relative;
+}
+
+/* Add visual hierarchy indicators */
+:deep(.el-tree-node__children .el-tree-node__content::before) {
+  content: '├─';
+  position: absolute;
+  left: 16px;
+  color: #c0c4cc;
+  font-size: 12px;
+}
+
+:deep(.el-tree-node__children .el-tree-node__children .el-tree-node__content::before) {
+  content: '├─';
+  position: absolute;
+  left: 40px;
+  color: #c0c4cc;
+  font-size: 12px;
+}
+
+/* Style parent nodes differently */
+:deep(.el-tree-node:not(.el-tree-node__children) .el-tree-node__content) {
+  font-weight: 600;
+  color: #303133;
+}
+
+/* Ensure all nodes are always expanded */
+:deep(.el-tree-node__children) {
+  display: block !important;
+}
+
+:deep(.el-tree-node) {
+  display: block !important;
+}
+
 .main-content {
   flex: 1;
   display: flex;
@@ -907,6 +917,22 @@ onMounted(() => {
   overflow: auto;
 }
 
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 40px;
+}
+
+.loading-text {
+  margin-top: 16px;
+  font-size: 16px;
+  color: #909399;
+  font-weight: 500;
+}
+
 .error-state,
 .empty-state {
   display: flex;
@@ -925,8 +951,13 @@ onMounted(() => {
   color: #606266;
 }
 
-.search-label,
-.system-label {
+.search-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-label {
   font-weight: 600;
   color: #606266;
   white-space: nowrap;

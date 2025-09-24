@@ -1,1 +1,0 @@
-update public."system_build" set system_build_version='2.1.0' where system_build_id= 1;

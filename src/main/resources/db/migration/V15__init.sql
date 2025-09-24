@@ -1,1 +1,0 @@
-alter table public.task_plan add column fact_intensity numeric NULL;

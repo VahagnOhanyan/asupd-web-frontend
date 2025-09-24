@@ -1,1 +1,0 @@
-alter table public.task_plan add column plan_intensity_out numeric not null;

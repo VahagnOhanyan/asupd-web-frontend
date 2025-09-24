@@ -1,1 +1,0 @@
-ALTER TABLE public.tech_act add column intensity_tz numeric NULL;

@@ -1,1 +1,0 @@
-ALTER TABLE public.user_info add column has_ind_prvlg bool;

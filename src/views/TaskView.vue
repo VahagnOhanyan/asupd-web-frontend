@@ -3,7 +3,7 @@
     <el-card class="task-card">
       <template #header>
         <div class="card-header">
-          <h2>Создание задачи</h2>
+          <h2>{{ isEditMode ? 'Редактирование задачи' : 'Создание задачи' }}</h2>
         </div>
       </template>
       
@@ -250,7 +250,7 @@
             :disabled="!canSave"
             @click="handleSave"
           >
-            Сохранить
+            {{ isEditMode ? 'Изменить' : 'Создать' }}
           </el-button>
         </div>
       </el-form>
@@ -259,11 +259,28 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { createAPI, taskAPI } from '../api'
 
 const router = useRouter()
+
+// Props
+const props = defineProps({
+  // Edit mode props
+  isEditMode: {
+    type: Boolean,
+    default: false
+  },
+  selectedRecord: {
+    type: Object,
+    default: null
+  }
+})
+
+// Emits
+const emit = defineEmits(['close'])
 
 // Refs
 const taskFormRef = ref()
@@ -378,6 +395,30 @@ const handleProjectChange = (projectId) => {
   loadProjectDetails(projectId)
 }
 
+// Populate form for edit mode
+const populateForm = (record) => {
+  taskForm.customer = record.customerId || record.customerName || record['ID заказчика:'] || ''
+  taskForm.contract = record.contractId || record.contractNumber || record['ID контракта:'] || ''
+  taskForm.project = record.projectId || record.projectName || record['ID проекта:'] || ''
+  taskForm.taskNumber = record.taskNumber || record['Номер задачи:'] || ''
+  taskForm.taskName = record.taskName || record['Наименование задачи:'] || ''
+  taskForm.description = record.taskDescription || record['Описание:'] || ''
+  taskForm.startDate = record.taskIncomeDate ? new Date(record.taskIncomeDate) : null
+  taskForm.endDate = record.endDate ? new Date(record.endDate) : null
+  taskForm.planQuantity = record.taskUnitPlan || record['Ед. план:'] || 0
+  taskForm.factQuantity = record.taskUnitFact || record['Ед. факт:'] || 0
+  taskForm.status = record.taskState || record.statusName || record['Состояние задач:'] || ''
+  taskForm.count = record.count || 1
+  
+  // Load dependent data
+  if (taskForm.customer) {
+    loadContractsForCustomer(taskForm.customer)
+  }
+  if (taskForm.contract) {
+    loadProjectsForContract(taskForm.contract)
+  }
+}
+
 const loadContractsForCustomer = async (customerId) => {
   try {
     await new Promise(resolve => setTimeout(resolve, 500))
@@ -447,20 +488,68 @@ const handleSave = async () => {
     await taskFormRef.value.validate()
     isLoading.value = true
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    // Prepare data for API using columnMapping field names
+    const taskData = {
+      customerId: taskForm.customer,
+      contractId: taskForm.contract,
+      projectId: taskForm.project,
+      taskNumber: taskForm.taskNumber,
+      taskName: taskForm.name,
+      taskDescription: taskForm.description,
+      taskIncomeDate: taskForm.taskDate,
+      taskOut: taskForm.isOutsource,
+      hasIndPlan: taskForm.isIndividualPlan,
+      taskPaIntensity: taskForm.internalHours,
+      taskTzIntensity: taskForm.externalHours,
+      taskUomName: taskForm.unitOfMeasure,
+      taskUnitPlan: taskForm.planQuantity,
+      taskUnitFact: taskForm.factQuantity,
+      statusName: taskForm.status,
+      count: taskForm.count
+    }
     
-    ElMessage.success('Задача успешно создана')
-    router.back()
+    // Call API
+    if (props.isEditMode) {
+      // Update existing task
+      await taskAPI.updateTask(props.selectedRecord.id, taskData)
+      ElMessage.success('Задача успешно изменена')
+      emit('close')
+    } else {
+      // Create new task
+      await createAPI.createTask(taskData)
+      ElMessage.success('Задача успешно создана')
+      router.back()
+    }
   } catch (error) {
-    console.error('Validation error:', error)
+    console.error('Error creating task:', error)
+    const action = props.isEditMode ? 'изменения' : 'создания'
+    const errorMessage = error.response?.data?.message || error.message || `Ошибка ${action} задачи`
+    ElMessage.error(errorMessage)
   } finally {
     isLoading.value = false
   }
 }
 
 const handleCancel = () => {
-  router.back()
+  if (props.isEditMode) {
+    // Show confirmation dialog for edit mode
+    ElMessageBox.confirm(
+      'Вы уверены, что хотите закрыть форму? Несохраненные изменения будут потеряны.',
+      'Подтверждение',
+      {
+        confirmButtonText: 'Да, закрыть',
+        cancelButtonText: 'Отмена',
+        type: 'warning',
+      }
+    ).then(() => {
+      emit('close')
+    }).catch(() => {
+      // User cancelled, do nothing
+    })
+  } else {
+    // Navigate back for create mode
+    router.back()
+  }
 }
 
 const loadInitialData = async () => {
@@ -472,8 +561,19 @@ const loadInitialData = async () => {
   }
 }
 
+// Watch for selectedRecord changes in edit mode
+watch(() => props.selectedRecord, (newRecord) => {
+  if (newRecord && props.isEditMode) {
+    populateForm(newRecord)
+  }
+}, { immediate: true })
+
 onMounted(() => {
-  loadInitialData()
+  if (props.isEditMode && props.selectedRecord) {
+    populateForm(props.selectedRecord)
+  } else {
+    loadInitialData()
+  }
 })
 </script>
 

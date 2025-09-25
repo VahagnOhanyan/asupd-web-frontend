@@ -3,7 +3,7 @@
     <el-card class="project-card">
       <template #header>
         <div class="card-header">
-          <h2>Создание проекта</h2>
+          <h2>{{ isEditMode ? 'Редактирование проекта' : 'Проект' }}</h2>
         </div>
       </template>
       
@@ -11,56 +11,64 @@
         ref="projectFormRef"
         :model="projectForm"
         :rules="rules"
-        label-width="120px"
+        label-width="140px"
         class="project-form"
       >
-        <div class="form-row">
-          <el-form-item label="Заказчик" prop="customer" class="form-item">
-            <el-select
-              v-model="projectForm.customer"
-              placeholder="выберите заказчика"
-              style="width: 100%"
-              @change="handleCustomerChange"
-            >
-              <el-option
-                v-for="customer in customerOptions"
-                :key="customer.value"
-                :label="customer.label"
-                :value="customer.value"
+        <!-- Customer and Contract Section -->
+        <div class="form-section">
+          <div class="form-row">
+            <el-form-item label="Заказчик" prop="customer" class="form-item">
+              <el-select
+                v-model="projectForm.customer"
+                placeholder="выберите заказчика"
+                style="width: 100%"
+                @change="handleCustomerChange"
+              >
+                <el-option
+                  v-for="customer in customerOptions"
+                  :key="customer.value"
+                  :label="customer.label"
+                  :value="customer.value"
+                />
+              </el-select>
+            </el-form-item>
+          </div>
+          
+          <div class="form-row">
+            <el-form-item label="Контракт" prop="contract" class="form-item">
+              <el-select
+                v-model="projectForm.contract"
+                placeholder="выберите контракт"
+                style="width: 100%"
+                :disabled="!projectForm.customer"
+                @change="handleContractChange"
+              >
+                <el-option
+                  v-for="contract in contractOptions"
+                  :key="contract.value"
+                  :label="contract.label"
+                  :value="contract.value"
+                />
+              </el-select>
+            </el-form-item>
+          </div>
+        </div>
+        
+        <!-- Project Details Section -->
+        <div class="form-section">
+          <div class="form-row">
+            <el-form-item label="Название проекта" prop="projectName" class="form-item">
+              <el-input
+                v-model="projectForm.projectName"
+                placeholder="впишите название"
+                :disabled="!projectForm.contract"
+                style="width: 100%"
               />
-            </el-select>
-          </el-form-item>
+            </el-form-item>
+          </div>
         </div>
         
-        <div class="form-row">
-          <el-form-item label="Контракт" prop="contract" class="form-item">
-            <el-select
-              v-model="projectForm.contract"
-              placeholder="выберите контракт"
-              style="width: 100%"
-              :disabled="!projectForm.customer"
-              @change="handleContractChange"
-            >
-              <el-option
-                v-for="contract in contractOptions"
-                :key="contract.value"
-                :label="contract.label"
-                :value="contract.value"
-              />
-            </el-select>
-          </el-form-item>
-        </div>
-        
-        <div class="form-row">
-          <el-form-item label="Название проекта" prop="name" class="form-item">
-            <el-input
-              v-model="projectForm.name"
-              placeholder="впишите название"
-              :disabled="!projectForm.contract"
-            />
-          </el-form-item>
-        </div>
-        
+        <!-- Actions -->
         <div class="btn-group">
           <el-button @click="handleCancel">
             Отмена
@@ -71,7 +79,7 @@
             :disabled="!canSave"
             @click="handleSave"
           >
-            Сохранить
+            {{ isEditMode ? 'Изменить' : 'Создать' }}
           </el-button>
         </div>
       </el-form>
@@ -80,11 +88,28 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { createAPI, projectAPI } from '../api'
 
 const router = useRouter()
+
+// Props
+const props = defineProps({
+  // Edit mode props
+  isEditMode: {
+    type: Boolean,
+    default: false
+  },
+  selectedRecord: {
+    type: Object,
+    default: null
+  }
+})
+
+// Emits
+const emit = defineEmits(['close'])
 
 // Refs
 const projectFormRef = ref()
@@ -94,7 +119,7 @@ const isLoading = ref(false)
 const projectForm = reactive({
   customer: '',
   contract: '',
-  name: ''
+  projectName: ''
 })
 
 // Options
@@ -108,7 +133,9 @@ const contractOptions = ref([])
 
 // Computed
 const canSave = computed(() => {
-  return projectForm.customer && projectForm.contract && projectForm.name
+  return projectForm.customer && 
+         projectForm.contract && 
+         projectForm.projectName
 })
 
 // Validation rules
@@ -119,7 +146,7 @@ const rules = {
   contract: [
     { required: true, message: 'Выберите контракт', trigger: 'change' }
   ],
-  name: [
+  projectName: [
     { required: true, message: 'Введите название проекта', trigger: 'blur' }
   ]
 }
@@ -128,7 +155,7 @@ const rules = {
 const handleCustomerChange = (customerId) => {
   // Reset dependent fields
   projectForm.contract = ''
-  projectForm.name = ''
+  projectForm.projectName = ''
   
   // Load contracts for selected customer
   loadContractsForCustomer(customerId)
@@ -136,18 +163,16 @@ const handleCustomerChange = (customerId) => {
 
 const handleContractChange = (contractId) => {
   // Reset dependent fields
-  projectForm.name = ''
+  projectForm.projectName = ''
   
-  // Load project details if needed
-  loadProjectDetails(contractId)
+  // Load contract details if needed
+  loadContractDetails(contractId)
 }
 
 const loadContractsForCustomer = async (customerId) => {
   try {
-    // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 500))
     
-    // Mock data - in real app, this would come from API
     const contracts = {
       customer1: [
         { value: 'contract1', label: 'Контракт 1' },
@@ -168,15 +193,12 @@ const loadContractsForCustomer = async (customerId) => {
   }
 }
 
-const loadProjectDetails = async (contractId) => {
+const loadContractDetails = async (contractId) => {
   try {
-    // Simulate API call to get project details
     await new Promise(resolve => setTimeout(resolve, 300))
-    
-    // In real app, you might pre-fill some fields based on contract
-    console.log('Loading project details for contract:', contractId)
+    console.log('Loading contract details for:', contractId)
   } catch (error) {
-    console.error('Error loading project details:', error)
+    console.error('Error loading contract details:', error)
   }
 }
 
@@ -187,25 +209,51 @@ const handleSave = async () => {
     await projectFormRef.value.validate()
     isLoading.value = true
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    // Prepare data for API using columnMapping field names
+    const projectData = {
+      customerId: projectForm.customer,
+      contractId: projectForm.contract,
+      projectName: projectForm.projectName
+    }
+    
+    // Call API
+    await createAPI.createProject(projectData)
     
     ElMessage.success('Проект успешно создан')
     router.back()
   } catch (error) {
-    console.error('Validation error:', error)
+    console.error('Error creating project:', error)
+    const errorMessage = error.response?.data?.message || error.message || 'Ошибка создания проекта'
+    ElMessage.error(errorMessage)
   } finally {
     isLoading.value = false
   }
 }
 
 const handleCancel = () => {
-  router.back()
+  if (props.isEditMode) {
+    // Show confirmation dialog for edit mode
+    ElMessageBox.confirm(
+      'Вы уверены, что хотите закрыть форму? Несохраненные изменения будут потеряны.',
+      'Подтверждение',
+      {
+        confirmButtonText: 'Да, закрыть',
+        cancelButtonText: 'Отмена',
+        type: 'warning',
+      }
+    ).then(() => {
+      emit('close')
+    }).catch(() => {
+      // User cancelled, do nothing
+    })
+  } else {
+    // Navigate back for create mode
+    router.back()
+  }
 }
 
 const loadInitialData = async () => {
   try {
-    // Load initial data like customers
     await new Promise(resolve => setTimeout(resolve, 500))
     console.log('Initial data loaded')
   } catch (error) {
@@ -221,7 +269,7 @@ onMounted(() => {
 <style scoped>
 .project-container {
   padding: 20px;
-  max-width: 600px;
+  max-width: 800px;
   margin: 0 auto;
 }
 
@@ -241,8 +289,12 @@ onMounted(() => {
 }
 
 .project-form {
+  .form-section {
+    margin-bottom: 24px;
+  }
+  
   .form-row {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
     
     .form-item {
       width: 100%;

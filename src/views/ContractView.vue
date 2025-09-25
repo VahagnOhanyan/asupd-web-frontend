@@ -3,7 +3,7 @@
     <el-card class="contract-card">
       <template #header>
         <div class="card-header">
-          <h2>Создание контракта</h2>
+          <h2>{{ isEditMode ? 'Редактирование контракта' : 'Контракт' }}</h2>
         </div>
       </template>
       
@@ -11,49 +11,58 @@
         ref="contractFormRef"
         :model="contractForm"
         :rules="rules"
-        label-width="100px"
+        label-width="140px"
         class="contract-form"
       >
-        <div class="form-row">
-          <el-form-item label="Заказчик" prop="customer" class="form-item">
-            <el-select
-              v-model="contractForm.customer"
-              placeholder="выберите заказчика"
-              style="width: 100%"
-              @change="handleCustomerChange"
-            >
-              <el-option
-                v-for="customer in customerOptions"
-                :key="customer.value"
-                :label="customer.label"
-                :value="customer.value"
+        <!-- Customer Section -->
+        <div class="form-section">
+          <div class="form-row">
+            <el-form-item label="Заказчик" prop="customer" class="form-item">
+              <el-select
+                v-model="contractForm.customer"
+                placeholder="выберите заказчика"
+                style="width: 100%"
+                @change="handleCustomerChange"
+              >
+                <el-option
+                  v-for="customer in customerOptions"
+                  :key="customer.value"
+                  :label="customer.label"
+                  :value="customer.value"
+                />
+              </el-select>
+            </el-form-item>
+          </div>
+        </div>
+        
+        <!-- Contract Details Section -->
+        <div class="form-section">
+          <div class="form-row">
+            <el-form-item label="Номер" prop="number" class="form-item">
+              <el-input
+                v-model="contractForm.number"
+                placeholder="впишите номер"
+                :disabled="!contractForm.customer"
+                style="width: 100%"
               />
-            </el-select>
-          </el-form-item>
+            </el-form-item>
+          </div>
+          
+          <div class="form-row">
+            <el-form-item label="Название" prop="name" class="form-item">
+              <el-input
+                v-model="contractForm.name"
+                type="textarea"
+                :rows="3"
+                placeholder="впишите название контракта"
+                :disabled="!contractForm.customer"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </div>
         </div>
         
-        <div class="form-row">
-          <el-form-item label="Номер" prop="number" class="form-item">
-            <el-input
-              v-model="contractForm.number"
-              placeholder="впишите номер"
-              :disabled="!contractForm.customer"
-            />
-          </el-form-item>
-        </div>
-        
-        <div class="form-row">
-          <el-form-item label="Название" prop="name" class="form-item">
-            <el-input
-              v-model="contractForm.name"
-              type="textarea"
-              :rows="3"
-              placeholder="впишите название контракта"
-              :disabled="!contractForm.customer"
-            />
-          </el-form-item>
-        </div>
-        
+        <!-- Actions -->
         <div class="btn-group">
           <el-button @click="handleCancel">
             Отмена
@@ -64,7 +73,7 @@
             :disabled="!canSave"
             @click="handleSave"
           >
-            Сохранить
+            {{ isEditMode ? 'Изменить' : 'Создать' }}
           </el-button>
         </div>
       </el-form>
@@ -73,11 +82,28 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { createAPI, contractAPI } from '../api'
 
 const router = useRouter()
+
+// Props
+const props = defineProps({
+  // Edit mode props
+  isEditMode: {
+    type: Boolean,
+    default: false
+  },
+  selectedRecord: {
+    type: Object,
+    default: null
+  }
+})
+
+// Emits
+const emit = defineEmits(['close'])
 
 // Refs
 const contractFormRef = ref()
@@ -99,7 +125,9 @@ const customerOptions = ref([
 
 // Computed
 const canSave = computed(() => {
-  return contractForm.customer && contractForm.number && contractForm.name
+  return contractForm.customer && 
+         contractForm.number && 
+         contractForm.name
 })
 
 // Validation rules
@@ -134,6 +162,13 @@ const loadCustomerDetails = async (customerId) => {
   }
 }
 
+// Populate form for edit mode
+const populateForm = (record) => {
+  contractForm.customer = record.customerId || record.customerName || record['ID заказчика:'] || ''
+  contractForm.number = record.contractNumber || record['Номер контракта:'] || ''
+  contractForm.name = record.contractName || record['Название контракта:'] || ''
+}
+
 const handleSave = async () => {
   if (!contractFormRef.value) return
   
@@ -141,20 +176,55 @@ const handleSave = async () => {
     await contractFormRef.value.validate()
     isLoading.value = true
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    // Prepare data for API using columnMapping field names
+    const contractData = {
+      customerId: contractForm.customer,
+      contractNumber: contractForm.number,
+      contractName: contractForm.name
+    }
     
-    ElMessage.success('Контракт успешно создан')
-    router.back()
+    // Call API
+    if (props.isEditMode) {
+      // Update existing contract
+      await contractAPI.updateContract(props.selectedRecord.id, contractData)
+      ElMessage.success('Контракт успешно изменен')
+      emit('close')
+    } else {
+      // Create new contract
+      await createAPI.createContract(contractData)
+      ElMessage.success('Контракт успешно создан')
+      router.back()
+    }
   } catch (error) {
-    console.error('Validation error:', error)
+    console.error('Error creating contract:', error)
+    const action = props.isEditMode ? 'изменения' : 'создания'
+    const errorMessage = error.response?.data?.message || error.message || `Ошибка ${action} контракта`
+    ElMessage.error(errorMessage)
   } finally {
     isLoading.value = false
   }
 }
 
 const handleCancel = () => {
-  router.back()
+  if (props.isEditMode) {
+    // Show confirmation dialog for edit mode
+    ElMessageBox.confirm(
+      'Вы уверены, что хотите закрыть форму? Несохраненные изменения будут потеряны.',
+      'Подтверждение',
+      {
+        confirmButtonText: 'Да, закрыть',
+        cancelButtonText: 'Отмена',
+        type: 'warning',
+      }
+    ).then(() => {
+      emit('close')
+    }).catch(() => {
+      // User cancelled, do nothing
+    })
+  } else {
+    // Navigate back for create mode
+    router.back()
+  }
 }
 
 const loadInitialData = async () => {
@@ -166,15 +236,26 @@ const loadInitialData = async () => {
   }
 }
 
+// Watch for selectedRecord changes in edit mode
+watch(() => props.selectedRecord, (newRecord) => {
+  if (newRecord && props.isEditMode) {
+    populateForm(newRecord)
+  }
+}, { immediate: true })
+
 onMounted(() => {
-  loadInitialData()
+  if (props.isEditMode && props.selectedRecord) {
+    populateForm(props.selectedRecord)
+  } else {
+    loadInitialData()
+  }
 })
 </script>
 
 <style scoped>
 .contract-container {
   padding: 20px;
-  max-width: 600px;
+  max-width: 800px;
   margin: 0 auto;
 }
 
@@ -194,8 +275,12 @@ onMounted(() => {
 }
 
 .contract-form {
+  .form-section {
+    margin-bottom: 24px;
+  }
+  
   .form-row {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
     
     .form-item {
       width: 100%;

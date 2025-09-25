@@ -43,9 +43,15 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
-    path: '/timesheet',
-    name: 'TimeSheet',
-    component: () => import('../views/TimeSheetView.vue'),
+    path: '/customer',
+    name: 'Customer',
+    component: () => import('../views/CustomerView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/techact',
+    name: 'TechAct',
+    component: () => import('../views/TechActView.vue'),
     meta: { requiresAuth: true }
   },
   {
@@ -58,6 +64,18 @@ const routes = [
     path: '/reports',
     name: 'Reports',
     component: () => import('../views/ReportsView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/request',
+    name: 'Request',
+    component: () => import('../views/RequestView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/project',
+    name: 'Project',
+    component: () => import('../views/ProjectView.vue'),
     meta: { requiresAuth: true }
   }
 ]

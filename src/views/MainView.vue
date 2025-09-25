@@ -64,25 +64,21 @@
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item
-                  v-if="canCreate('contract')"
                   command="createContract"
               >
                 Контракт
               </el-dropdown-item>
               <el-dropdown-item
-                  v-if="canCreate('request')"
                   command="createRequest"
               >
                 Заявку
               </el-dropdown-item>
               <el-dropdown-item
-                  v-if="canCreate('techAct')"
                   command="createTechAct"
               >
                 ТехАкт
               </el-dropdown-item>
               <el-dropdown-item
-                  v-if="canCreate('project')"
                   command="createProject"
               >
                 Проект
@@ -95,7 +91,6 @@
               </el-dropdown-item>
               <el-dropdown-item divided/>
               <el-dropdown-item
-                  v-if="canCreate('customer')"
                   command="createCustomer"
               >
                 Заказчика
@@ -111,6 +106,11 @@
                   command="createSite"
               >
                 Площадку
+              </el-dropdown-item>
+              <el-dropdown-item
+                  command="createUser"
+              >
+                Сотрудника
               </el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -150,9 +150,14 @@
           </el-icon>
         </el-button>
 
-        <el-button @click="handleButtonAction('assign')">
+        <el-button 
+          @click="handleButtonAction('assign')"
+          :disabled="!selectedItem"
+        >
           Связи объекта
         </el-button>
+        
+        
 
         <el-dropdown @command="handleReportAction">
           <el-button>
@@ -220,7 +225,7 @@
       </div>
 
       <!-- Main Content Area -->
-      <div class="main-content">
+      <div v-if="!showEditDialog" class="main-content">
         <!-- Filters Toolbar -->
         <!--        <div class="filters-toolbar" v-if="showFilters">
                   <div class="filter-container">
@@ -317,10 +322,15 @@
               :show-filters="true"
               :search-query="appStore.searchQuery"
               :default-sort="{ prop: 'id', order: 'ascending' }"
+              :show-pagination="isTaskView(appStore.currentView)"
+              :pagination="paginationInfo"
+              @page-change="handlePageChange"
+              @page-size-change="handlePageSizeChange"
               height="100%"
               stripe
               @selection-change="handleSelectionChange"
               @row-click="handleRowClick"
+              @row-dblclick="handleRowDoubleClick"
               @sort-change="handleSortChange"
               @column-resize="handleColumnResize"
               @column-visibility-change="handleColumnVisibilityChange"
@@ -340,11 +350,77 @@
       v-model="showResourceReportDialog"
       @generate="handleResourceReportGeneration"
     />
+    
+    <!-- TimeSheet Dialog -->
+    <TimeSheetView
+      v-model="showTimeSheetDialog"
+      :selected-record="selectedTimeSheetRecord"
+    />
+    
+    <!-- Edit Views - Full Page -->
+    <div v-if="showEditDialog" class="edit-view-container">
+      <!-- Task Edit -->
+      <TaskView 
+        v-if="editDialogComponent === 'TaskEditView'"
+        :is-edit-mode="true"
+        :selected-record="selectedEditRecord"
+        @close="handleEditDialogClose"
+      />
+      
+      <!-- User Edit -->
+      <UserView 
+        v-if="editDialogComponent === 'UserEditView'"
+        :is-edit-mode="true"
+        :selected-record="selectedEditRecord"
+        @close="handleEditDialogClose"
+      />
+      
+      <!-- Request Edit -->
+      <RequestView 
+        v-if="editDialogComponent === 'RequestEditView'"
+        :is-edit-mode="true"
+        :selected-record="selectedEditRecord"
+        @close="handleEditDialogClose"
+      />
+      
+      <!-- Project Edit -->
+      <ProjectView 
+        v-if="editDialogComponent === 'ProjectEditView'"
+        :is-edit-mode="true"
+        :selected-record="selectedEditRecord"
+        @close="handleEditDialogClose"
+      />
+      
+      <!-- Contract Edit -->
+      <ContractView 
+        v-if="editDialogComponent === 'ContractEditView'"
+        :is-edit-mode="true"
+        :selected-record="selectedEditRecord"
+        @close="handleEditDialogClose"
+      />
+      
+      <!-- Customer Edit -->
+      <CustomerView 
+        v-if="editDialogComponent === 'CustomerEditView'"
+        :is-edit-mode="true"
+        :selected-record="selectedEditRecord"
+        @close="handleEditDialogClose"
+      />
+      
+      <!-- TechAct Edit -->
+      <TechActView 
+        v-if="editDialogComponent === 'TechActEditView'"
+        :is-edit-mode="true"
+        :selected-record="selectedEditRecord"
+        @close="handleEditDialogClose"
+      />
+    </div>
+    
   </div>
 </template>
 
 <script setup>
-import {ref, reactive, computed, onMounted} from 'vue'
+import {ref, reactive, computed, onMounted, onUnmounted, watch} from 'vue'
 import {useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import {
@@ -355,6 +431,7 @@ import {
 } from '@element-plus/icons-vue'
 import {useAuthStore} from '../stores/auth'
 import {useAppStore} from '../stores/app'
+import {PAGINATION_CONFIG, mapStatusToBackend, VALID_BACKEND_STATUSES, SORT_DIRECTIONS} from '../constants'
 import {
   contractAPI,
   requestAPI,
@@ -369,6 +446,19 @@ import {
 import {generateColumns, getColumnSet} from '../constants/columnMapping'
 import DataTable from '../components/DataTable.vue'
 import ResourceReportDialog from '../components/ResourceReportDialog.vue'
+import TimeSheetView from './TimeSheetView.vue'
+
+// Create components (used for both create and edit)
+import TaskView from './TaskView.vue'
+import UserView from './UserView.vue'
+import RequestView from './RequestView.vue'
+import ContractView from './ContractView.vue'
+import ProjectView from './ProjectView.vue'
+import CustomerView from './CustomerView.vue'
+import TechActView from './TechActView.vue'
+
+// All EditView components have been deleted - using unified approach
+
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -385,6 +475,14 @@ const statusChange = ref('')
 const hasChanges = ref(false)
 const error = ref(null)
 const showResourceReportDialog = ref(false)
+const showTimeSheetDialog = ref(false)
+const selectedTimeSheetRecord = ref({})
+
+// Edit dialogs
+const showEditDialog = ref(false)
+const editDialogComponent = ref('')
+const selectedEditRecord = ref({})
+
 
 // Computed
 const userRole = computed(() => authStore.user?.role || 'user')
@@ -444,6 +542,134 @@ const expandedKeys = ref(['management', 'myTasks', 'references', 'contracts', 'r
 const tableData = ref([])
 const tableColumns = ref([])
 
+// Request deduplication
+const activeRequests = ref(new Map())
+const requestTimeouts = ref(new Map())
+
+// Pagination state
+const pagination = ref({
+  currentPage: 1,
+  pageSize: PAGINATION_CONFIG.DEFAULT_PAGE_SIZE,
+  total: 0,
+  pageSizes: PAGINATION_CONFIG.PAGE_SIZES,
+  layout: PAGINATION_CONFIG.LAYOUT,
+  small: false,
+  background: true
+})
+
+// Computed pagination info
+const paginationInfo = computed(() => {
+  const start = (pagination.value.currentPage - 1) * pagination.value.pageSize + 1
+  const end = Math.min(pagination.value.currentPage * pagination.value.pageSize, pagination.value.total)
+  return { start, end, total: pagination.value.total }
+})
+
+// Request deduplication helpers
+const generateRequestKey = (viewId, params) => {
+  return `${viewId}_${JSON.stringify(params)}`
+}
+
+const isRequestActive = (requestKey) => {
+  return activeRequests.value.has(requestKey)
+}
+
+const setActiveRequest = (requestKey, promise) => {
+  activeRequests.value.set(requestKey, promise)
+}
+
+const clearActiveRequest = (requestKey) => {
+  activeRequests.value.delete(requestKey)
+}
+
+const getActiveRequest = (requestKey) => {
+  return activeRequests.value.get(requestKey)
+}
+
+const debounceRequest = (requestKey, delay = 300) => {
+  // Clear existing timeout
+  if (requestTimeouts.value.has(requestKey)) {
+    clearTimeout(requestTimeouts.value.get(requestKey))
+  }
+  
+  // Set new timeout
+  const timeoutId = setTimeout(() => {
+    requestTimeouts.value.delete(requestKey)
+  }, delay)
+  
+  requestTimeouts.value.set(requestKey, timeoutId)
+  return timeoutId
+}
+
+// Helper function to check if view is a task view
+const isTaskView = (viewId) => {
+  return ['myTasks', 'inWork', 'done', 'reviewed', 'approved', 'pending'].includes(viewId)
+}
+
+// Pagination event handlers
+const handlePageChange = (page) => {
+  pagination.value.currentPage = page
+  // Reload data with new page
+  if (appStore.currentView) {
+    loadDataForView(appStore.currentView)
+  }
+}
+
+const handlePageSizeChange = (size) => {
+  pagination.value.pageSize = size
+  pagination.value.currentPage = 1 // Reset to first page
+  // Reload data with new page size
+  if (appStore.currentView) {
+    loadDataForView(appStore.currentView)
+  }
+}
+
+// Edit dialog functions
+const openEditDialog = (viewId) => {
+  const editComponentMap = {
+    'myTasks': 'TaskEditView',
+    'inWork': 'TaskEditView',
+    'done': 'TaskEditView',
+    'reviewed': 'TaskEditView',
+    'approved': 'TaskEditView',
+    'pending': 'TaskEditView',
+    'employees': 'UserEditView',
+    'requests': 'RequestEditView',
+    'myProjects': 'ProjectEditView',
+    'contracts': 'ContractEditView',
+    'customers': 'CustomerEditView',
+    'techActs': 'TechActEditView'
+  }
+  
+  const componentName = editComponentMap[viewId]
+  
+  if (componentName) {
+    editDialogComponent.value = componentName
+    selectedEditRecord.value = selectedItem.value
+    showEditDialog.value = true
+  } else {
+    ElMessage.info('Функция редактирования недоступна для данного типа данных')
+  }
+}
+
+const getEditDialogTitle = () => {
+  const titleMap = {
+    'TaskEditView': 'задачи',
+    'UserEditView': 'сотрудника',
+    'RequestEditView': 'заявки',
+    'ProjectEditView': 'проекта',
+    'ContractEditView': 'контракта',
+    'CustomerEditView': 'заказчика',
+    'TechActEditView': 'техакта'
+  }
+  return titleMap[editDialogComponent.value] || 'записи'
+}
+
+const handleEditDialogClose = () => {
+  showEditDialog.value = false
+  editDialogComponent.value = ''
+  selectedEditRecord.value = {}
+}
+
 // Methods
 const canCreate = (type) => {
   const permissions = {
@@ -454,7 +680,8 @@ const canCreate = (type) => {
     task: ['admin', 'manager', 'user'],
     customer: ['admin'],
     employee: ['admin'],
-    site: ['admin']
+    site: ['admin'],
+    user: ['admin']
   }
   return permissions[type]?.includes(userRole.value) || false
 }
@@ -504,7 +731,8 @@ const handleCreateAction = (command) => {
     createTask: '/task',
     createCustomer: '/customer',
     createEmployee: '/employee',
-    createSite: '/site'
+    createSite: '/site',
+    createUser: '/user'
   }
 
   if (routes[command]) {
@@ -520,10 +748,22 @@ const handleButtonAction = (action) => {
       ElMessage.warning('Функция удаления в разработке')
       break
     case 'view':
-      ElMessage.info('Функция просмотра в разработке')
+      // Open TimeSheet dialog only for timeSheet node
+      if (appStore.currentView === 'timeSheet') {
+        selectedTimeSheetRecord.value = selectedItem.value
+        showTimeSheetDialog.value = true
+      } else {
+        ElMessage.info('Функция просмотра в разработке')
+      }
       break
     case 'edit':
-      ElMessage.info('Функция редактирования в разработке')
+      // Open appropriate edit dialog based on current view
+      if (appStore.currentView === 'timeSheet') {
+        selectedTimeSheetRecord.value = selectedItem.value
+        showTimeSheetDialog.value = true
+      } else {
+        openEditDialog(appStore.currentView)
+      }
       break
     case 'clone':
       ElMessage.info('Функция клонирования в разработке')
@@ -604,6 +844,10 @@ const handleTreeNodeClick = (data) => {
   // Очищаем выбранный элемент при смене вида
   selectedItem.value = null
 
+  // Reset pagination when switching views
+  pagination.value.currentPage = 1
+  pagination.value.total = 0
+
   // Очищаем таблицу и показываем loading
   tableData.value = []
   tableColumns.value = []
@@ -619,6 +863,15 @@ const handleSelectionChange = (selection) => {
 
 const handleRowClick = (row) => {
   selectedItem.value = row
+}
+
+const handleRowDoubleClick = (row) => {
+  selectedItem.value = row
+  // Open TimeSheet dialog only for timeSheet node
+  if (appStore.currentView === 'timeSheet') {
+    selectedTimeSheetRecord.value = row
+    showTimeSheetDialog.value = true
+  }
 }
 
 const handleSortChange = ({column, prop, order}) => {
@@ -678,6 +931,38 @@ const handleExport = () => {
 }
 
 const loadDataForView = async (viewId) => {
+  // Generate request key for deduplication
+  const params = {
+    ...appStore.filters,
+    search: appStore.searchQuery,
+    // Add pagination parameters for task views
+    ...(isTaskView(viewId) ? {
+      page: pagination.value.currentPage - 1, // Backend uses 0-based indexing
+      size: pagination.value.pageSize,
+      sort: PAGINATION_CONFIG.DEFAULT_SORT,
+      direction: PAGINATION_CONFIG.DEFAULT_DIRECTION
+    } : {})
+  }
+  const requestKey = generateRequestKey(viewId, params)
+  
+  // Check if request is already active
+  if (isRequestActive(requestKey)) {
+    console.log(`Request for ${viewId} is already in progress, waiting for existing request...`)
+    try {
+      const existingResponse = await getActiveRequest(requestKey)
+      // Use the existing response
+      tableData.value = existingResponse.data.data || existingResponse.data || []
+      tableColumns.value = generateColumnsForView(viewId)
+      return
+    } catch (err) {
+      console.error('Error with existing request:', err)
+      // Continue with new request if existing one failed
+    }
+  }
+
+  // Debounce rapid requests
+  debounceRequest(requestKey, 300)
+
   isLoading.value = true
   error.value = null
 
@@ -694,56 +979,54 @@ const loadDataForView = async (viewId) => {
     }
 
     let response
-    const params = {
-      ...appStore.filters,
-      search: appStore.searchQuery
-    }
 
-    // Для задач не добавляем параметр assignedToCurrentUser, так как пользователь уже в токене
+    // Create API call promise and track it
+    let apiCallPromise
     if (viewId === 'myTasks') {
-      // Загружаем все задачи для родительского узла "Мои задачи"
-      response = await taskAPI.getTasks(params)
+      // Загружаем все задачи для родительского узла "Мои задачи" с пагинацией
+      apiCallPromise = taskAPI.getTasksPaginated(params)
     } else {
       // Для дочерних узлов задач добавляем фильтр по статусу
       switch (viewId) {
         case 'contracts':
-          response = await contractAPI.getContracts(params)
+          apiCallPromise = contractAPI.getContracts(params)
           break
         case 'requests':
-          response = await requestAPI.getRequests(params)
+          apiCallPromise = requestAPI.getRequests(params)
           break
         case 'techActs':
-          response = await techActAPI.getTechActs(params)
+          apiCallPromise = techActAPI.getTechActs(params)
           break
         case 'myProjects':
-          response = await projectAPI.getProjects({...params, assignedToMe: true})
+          apiCallPromise = projectAPI.getProjects({...params, assignedToMe: true})
           break
         case 'inWork':
-          response = await taskAPI.getTasks({...params, status: 'in_work'})
+          // Use paginated API for task status views with correct English status
+          apiCallPromise = taskAPI.getTasksPaginated({...params, status: 'in_work'})
           break
         case 'done':
-          response = await taskAPI.getTasks({...params, status: 'done'})
+          apiCallPromise = taskAPI.getTasksPaginated({...params, status: 'done'})
           break
         case 'reviewed':
-          response = await taskAPI.getTasks({...params, status: 'reviewed'})
+          apiCallPromise = taskAPI.getTasksPaginated({...params, status: 'reviewed'})
           break
         case 'approved':
-          response = await taskAPI.getTasks({...params, status: 'approved'})
+          apiCallPromise = taskAPI.getTasksPaginated({...params, status: 'approved'})
           break
         case 'pending':
-          response = await taskAPI.getTasks({...params, status: 'pending'})
+          apiCallPromise = taskAPI.getTasksPaginated({...params, status: 'pending'})
           break
         case 'employees':
-          response = await employeeAPI.getEmployees(params)
+          apiCallPromise = employeeAPI.getEmployees(params)
           break
         case 'customers':
-          response = await customerAPI.getCustomers(params)
+          apiCallPromise = customerAPI.getCustomers(params)
           break
         case 'sites':
-          response = await siteAPI.getSites(params)
+          apiCallPromise = siteAPI.getSites(params)
           break
         case 'timeSheet':
-          response = await timeSheetAPI.getTimeSheets(params)
+          apiCallPromise = timeSheetAPI.getTimeSheets(params)
           break
         default:
           // Для неизвестных узлов показываем пустую таблицу
@@ -754,8 +1037,25 @@ const loadDataForView = async (viewId) => {
       }
     }
 
-    // Обновляем данные таблицы
-    tableData.value = response.data.data || response.data || []
+    // Track the active request
+    setActiveRequest(requestKey, apiCallPromise)
+    
+    // Execute the API call
+    response = await apiCallPromise
+
+    // Handle paginated response for task views
+    if (isTaskView(viewId)) {
+      // For paginated responses, data is in response.data.content
+      tableData.value = response.data.content || []
+      // Update pagination info from Spring Boot Page structure
+      pagination.value.total = response.data.totalElements || 0
+      pagination.value.currentPage = response.data.number + 1 // Convert from 0-based to 1-based
+      pagination.value.pageSize = response.data.size || PAGINATION_CONFIG.DEFAULT_PAGE_SIZE
+    } else {
+      // For non-paginated responses, use existing logic
+      tableData.value = response.data.data || response.data || []
+    }
+    
     tableColumns.value = generateColumnsForView(viewId)
 
     // Показываем сообщение только если данных нет
@@ -775,6 +1075,8 @@ const loadDataForView = async (viewId) => {
     tableData.value = []
     tableColumns.value = []
   } finally {
+    // Clear the active request
+    clearActiveRequest(requestKey)
     isLoading.value = false
   }
 }
@@ -932,6 +1234,13 @@ onMounted(() => {
   tableData.value = []
   tableColumns.value = []
 })
+
+onUnmounted(() => {
+  // Cleanup: clear all active requests and timeouts
+  activeRequests.value.clear()
+  requestTimeouts.value.forEach(timeoutId => clearTimeout(timeoutId))
+  requestTimeouts.value.clear()
+})
 </script>
 
 <style scoped>
@@ -1034,6 +1343,17 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.edit-view-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: white;
+  z-index: 1000;
+  overflow-y: auto;
 }
 
 .filters-toolbar {

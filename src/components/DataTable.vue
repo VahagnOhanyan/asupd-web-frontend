@@ -183,6 +183,24 @@
       </el-table-column>
     </el-table>
     
+    <!-- Pagination -->
+    <div v-if="showPagination && pagination" class="pagination-container">
+      <div class="pagination-info">
+        <span>Показано {{ pagination.start }}-{{ pagination.end }} из {{ pagination.total }} записей</span>
+      </div>
+      <el-pagination
+        v-model:current-page="pagination.currentPage"
+        v-model:page-size="pagination.pageSize"
+        :page-sizes="pagination.pageSizes"
+        :total="pagination.total"
+        :layout="pagination.layout"
+        :small="pagination.small"
+        :background="pagination.background"
+        @size-change="handlePageSizeChange"
+        @current-change="handlePageChange"
+      />
+    </div>
+    
   </div>
 </template>
 
@@ -433,6 +451,14 @@ const props = defineProps({
   searchQuery: {
     type: String,
     default: ''
+  },
+  showPagination: {
+    type: Boolean,
+    default: false
+  },
+  pagination: {
+    type: Object,
+    default: null
   }
 })
 
@@ -443,7 +469,9 @@ const emit = defineEmits([
   'action',
   'export',
   'column-visibility-change',
-  'filter-change'
+  'filter-change',
+  'page-change',
+  'page-size-change'
 ])
 
 const tableRef = ref()
@@ -836,10 +864,13 @@ onMounted(async () => {
     setupScrollSync()
   })
   
-  observer.observe(tableElement, {
-    childList: true,
-    subtree: true
-  })
+  const tableElement = tableRef.value?.$el
+  if (tableElement) {
+    observer.observe(tableElement, {
+      childList: true,
+      subtree: true
+    })
+  }
 })
 
 // Watch for data changes and re-setup scroll sync
@@ -863,6 +894,15 @@ watch(() => props.data, () => {
   })
 }, { flush: 'post' })
 
+// Pagination methods
+const handlePageChange = (page) => {
+  emit('page-change', page)
+}
+
+const handlePageSizeChange = (size) => {
+  emit('page-size-change', size)
+}
+
 // Expose methods for parent component
 defineExpose({
   clearSelection: () => tableRef.value?.clearSelection(),
@@ -874,3 +914,24 @@ defineExpose({
   doLayout: () => tableRef.value?.doLayout()
 })
 </script>
+
+<style scoped>
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  background: #fafafa;
+  border-top: 1px solid #e4e7ed;
+  margin-top: auto;
+}
+
+.pagination-info {
+  color: #606266;
+  font-size: 14px;
+}
+
+.pagination-container .el-pagination {
+  margin: 0;
+}
+</style>

@@ -71,7 +71,11 @@ export const taskAPI = {
   createTask: (data) => api.post('/tasks', data),
   updateTask: (id, data) => api.put(`/tasks/${id}`, data),
   deleteTask: (id) => api.delete(`/tasks/${id}`),
-  changeStatus: (id, status) => api.post(`/tasks/${id}/status`, { status })
+  changeStatus: (id, status) => api.post(`/tasks/${id}/status`, { status }),
+  
+  // Paginated APIs
+  getTasksPaginated: (params) => api.get('/tasks/paginated', { params }),
+  getAssignedTasksPaginated: (params) => api.get('/tasks/assigned/paginated', { params })
 }
 
 // Contract API
@@ -147,6 +151,17 @@ export const reportAPI = {
     params, 
     responseType: 'blob' 
   })
+}
+
+// Create API - for form submissions
+export const createAPI = {
+  createTask: (data) => api.post('/tasks', data),
+  createUser: (data) => api.post('/users', data),
+  createRequest: (data) => api.post('/requests', data),
+  createProject: (data) => api.post('/projects', data),
+  createContract: (data) => api.post('/contracts', data),
+  createCustomer: (data) => api.post('/customers', data),
+  createTechAct: (data) => api.post('/techacts', data)
 }
 
 export default api

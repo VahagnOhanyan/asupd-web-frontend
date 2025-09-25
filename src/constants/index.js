@@ -9,7 +9,11 @@ export const TASK_STATUS = {
   REVIEW: 'review',
   COMPLETED: 'completed',
   APPROVED: 'approved',
-  CANCELLED: 'cancelled'
+  CANCELLED: 'cancelled',
+  // Backend statuses (English)
+  IN_WORK: 'in_work',
+  DONE: 'done',
+  REVIEWED: 'reviewed'
 }
 
 export const TASK_STATUS_LABELS = {
@@ -292,4 +296,64 @@ export const UPLOAD_CONFIG = {
   MAX_FILES: 10,
   CHUNK_SIZE: 1024 * 1024, // 1MB
   RETRY_ATTEMPTS: 3
+}
+
+// Status mapping between frontend and backend
+export const STATUS_MAPPING = {
+  // Frontend to Backend (English)
+  [TASK_STATUS.PENDING]: TASK_STATUS.PENDING,
+  [TASK_STATUS.IN_PROGRESS]: TASK_STATUS.IN_WORK,
+  [TASK_STATUS.REVIEW]: TASK_STATUS.REVIEWED,
+  [TASK_STATUS.COMPLETED]: TASK_STATUS.DONE,
+  [TASK_STATUS.APPROVED]: TASK_STATUS.APPROVED,
+  [TASK_STATUS.CANCELLED]: TASK_STATUS.CANCELLED,
+  
+  // Backend to Frontend
+  [TASK_STATUS.IN_WORK]: TASK_STATUS.IN_PROGRESS,
+  [TASK_STATUS.DONE]: TASK_STATUS.COMPLETED,
+  [TASK_STATUS.REVIEWED]: TASK_STATUS.REVIEW
+}
+
+// Status mapping functions
+export const mapStatusToBackend = (frontendStatus) => {
+  return STATUS_MAPPING[frontendStatus] || frontendStatus
+}
+
+export const mapStatusFromBackend = (backendStatus) => {
+  const mapping = Object.entries(STATUS_MAPPING).find(([_, backend]) => backend === backendStatus)
+  return mapping ? mapping[0] : backendStatus
+}
+
+// Valid backend statuses for API calls
+export const VALID_BACKEND_STATUSES = [
+  TASK_STATUS.PENDING,
+  TASK_STATUS.IN_WORK,
+  TASK_STATUS.DONE,
+  TASK_STATUS.REVIEWED,
+  TASK_STATUS.APPROVED
+]
+
+// Pagination configuration
+export const PAGINATION_CONFIG = {
+  DEFAULT_PAGE_SIZE: 20,
+  PAGE_SIZES: [10, 20, 50, 100],
+  DEFAULT_SORT: 'taskName',
+  DEFAULT_DIRECTION: 'asc',
+  LAYOUT: 'total, sizes, prev, pager, next, jumper'
+}
+
+// Supported sort fields for tasks API
+export const TASK_SORT_FIELDS = {
+  TASK_NAME: 'taskName',
+  START_DATE: 'startDate', 
+  END_DATE: 'endDate',
+  STATUS_NAME: 'statusName',
+  CUSTOMER_NAME: 'customerName',
+  PROJECT_NAME: 'projectName'
+}
+
+// Sort directions
+export const SORT_DIRECTIONS = {
+  ASC: 'asc',
+  DESC: 'desc'
 }

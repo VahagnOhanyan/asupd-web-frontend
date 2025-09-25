@@ -167,6 +167,7 @@
             stripe
             height="500"
             @click="disableAllEditing"
+            @sort-change.stop="handleSortChange"
             :class="{ 
               'fixed-project': fixProject, 
               'fixed-task': fixTask,
@@ -175,10 +176,10 @@
               'fixed-all': fixProject && fixTask && fixStage
             }"
           >
-            <el-table-column prop="employee" label="Сотрудник" width="150" fixed="left" />
-            <el-table-column prop="project" label="Проект" width="120" />
-            <el-table-column prop="task" label="Задача" width="200" />
-            <el-table-column prop="stage" label="Этап" width="120" />
+            <el-table-column prop="employee" label="Сотрудник" width="150" fixed="left" sortable="custom" />
+            <el-table-column prop="project" label="Проект" width="120" sortable="custom" />
+            <el-table-column prop="task" label="Задача" width="200" sortable="custom" />
+            <el-table-column prop="stage" label="Этап" width="120" sortable="custom" />
             <el-table-column 
               v-for="dayCol in dayColumns" 
               :key="dayCol.prop"
@@ -218,7 +219,7 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column prop="totalHours" label="Итого" width="80" align="center" />
+            <el-table-column prop="totalHours" label="Итого" width="80" align="center" sortable="custom" />
             <el-table-column label="Действия" width="180" align="center" fixed="right">
               <template #default="{ row }">
                 <el-button 
@@ -490,6 +491,7 @@ const isEditMode = ref(false) // Track edit mode state
 const confirmDialogVisible = ref(false)
 const confirmAction = ref(null)
 const confirmMessage = ref('')
+const currentSort = ref({ prop: null, order: null, column: null }) // Track current sorting state
 
 // Data
 const timeSheetData = ref([])
@@ -792,6 +794,20 @@ const handleFilterChange = () => {
   // Filtering is handled by computed property
 }
 
+const handleSortChange = ({ column, prop, order }, event) => {
+  // Stop event bubbling to prevent MainView from handling this event
+  if (event) {
+    event.stopPropagation()
+  }
+  
+  if (order === null) {
+    // Reset sorting
+    currentSort.value = { prop: null, order: null, column: null }
+  } else {
+    currentSort.value = { prop, order, column }
+  }
+}
+
 const handleFilterClear = (filterName) => {
   filters[filterName] = ''
 }
@@ -990,6 +1006,48 @@ const filteredTimeSheetData = computed(() => {
     filtered = filtered.filter(row => 
       row.stageValue === filters.stage
     )
+  }
+
+  // Apply sorting
+  if (currentSort.value.prop && currentSort.value.order) {
+    filtered = filtered.sort((a, b) => {
+      const aVal = a[currentSort.value.prop]
+      const bVal = b[currentSort.value.prop]
+      
+      // Handle null/undefined values
+      if (aVal === null || aVal === undefined) return 1
+      if (bVal === null || bVal === undefined) return -1
+      
+      // Try to convert to numbers for numeric comparison
+      const aNum = Number(aVal)
+      const bNum = Number(bVal)
+      
+      let comparison = 0
+      
+      // If both values are valid numbers, compare numerically
+      if (!isNaN(aNum) && !isNaN(bNum) && aVal !== '' && bVal !== '') {
+        comparison = aNum - bNum
+      } else {
+        // Try to parse as dates
+        const aDate = new Date(aVal)
+        const bDate = new Date(bVal)
+        
+        if (!isNaN(aDate.getTime()) && !isNaN(bDate.getTime())) {
+          // Both are valid dates
+          comparison = aDate.getTime() - bDate.getTime()
+        } else {
+          // String comparison (case-insensitive)
+          const aStr = String(aVal).toLowerCase()
+          const bStr = String(bVal).toLowerCase()
+          
+          if (aStr < bStr) comparison = -1
+          else if (aStr > bStr) comparison = 1
+          else comparison = 0
+        }
+      }
+      
+      return currentSort.value.order === 'ascending' ? comparison : -comparison
+    })
   }
 
   return filtered

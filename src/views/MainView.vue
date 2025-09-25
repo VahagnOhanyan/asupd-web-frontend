@@ -324,6 +324,7 @@
               :default-sort="{ prop: 'id', order: 'ascending' }"
               :show-pagination="isTaskView(appStore.currentView)"
               :pagination="paginationInfo"
+              :show-clear-sort="false"
               @page-change="handlePageChange"
               @page-size-change="handlePageSizeChange"
               height="100%"
@@ -427,7 +428,8 @@ import {
   ArrowDown,
   Delete,
   Edit,
-  CopyDocument
+  CopyDocument,
+  Refresh
 } from '@element-plus/icons-vue'
 import {useAuthStore} from '../stores/auth'
 import {useAppStore} from '../stores/app'
@@ -477,6 +479,7 @@ const error = ref(null)
 const showResourceReportDialog = ref(false)
 const showTimeSheetDialog = ref(false)
 const selectedTimeSheetRecord = ref({})
+
 
 // Edit dialogs
 const showEditDialog = ref(false)
@@ -541,6 +544,7 @@ const expandedKeys = ref(['management', 'myTasks', 'references', 'contracts', 'r
 // Table data
 const tableData = ref([])
 const tableColumns = ref([])
+
 
 // Request deduplication
 const activeRequests = ref(new Map())
@@ -908,9 +912,17 @@ const handleRowDoubleClick = (row) => {
 
 const handleSortChange = ({column, prop, order}) => {
   console.log('Sort changed:', {column, prop, order})
-  // Implement server-side sorting if needed
-  loadDataForView(appStore.currentView)
+  
+  // Don't handle sorting if TimeSheet dialog is open
+  if (showTimeSheetDialog.value) {
+    console.log('TimeSheet dialog is open, ignoring sort change')
+    return
+  }
+  
+  // Sorting is now handled locally by DataTable component
+  // No need to reload data from server
 }
+
 
 const handleColumnResize = ({prop, newWidth, oldWidth}) => {
   console.log('Column resized:', {prop, newWidth, oldWidth})

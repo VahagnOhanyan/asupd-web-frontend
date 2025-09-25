@@ -92,6 +92,18 @@
             </template>
           </el-dropdown>
 
+          <el-button 
+            v-if="showClearSort"
+            @click="clearSorting"
+            :disabled="!(props.externalSort?.prop || currentSort.value.prop)"
+            size="small"
+            type="info"
+            plain
+          >
+            <el-icon><Refresh /></el-icon>
+            Сбросить сортировку
+          </el-button>
+
           <el-dropdown v-if="showExport" @command="handleExportCommand">
             <el-button size="small">
               <el-icon><Download /></el-icon>
@@ -429,7 +441,7 @@
 
 <script setup>
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
-import { Download, ArrowDown, View, Check, Close } from '@element-plus/icons-vue'
+import { Download, ArrowDown, View, Check, Close, Refresh } from '@element-plus/icons-vue'
 
 const props = defineProps({
   data: {
@@ -495,6 +507,14 @@ const props = defineProps({
   pagination: {
     type: Object,
     default: null
+  },
+  showClearSort: {
+    type: Boolean,
+    default: false
+  },
+  externalSort: {
+    type: Object,
+    default: null
   }
 })
 
@@ -507,11 +527,12 @@ const emit = defineEmits([
   'column-visibility-change',
   'filter-change',
   'page-change',
-  'page-size-change'
+  'page-size-change',
+  'clear-sort'
 ])
 
 const tableRef = ref()
-const currentSort = ref(null)
+const currentSort = ref({ prop: null, order: null, column: null })
 
 // Column visibility state
 const columnVisibility = ref({})
@@ -601,16 +622,17 @@ const filteredData = computed(() => {
   })
   
   // Apply sorting
-  if (currentSort.value && currentSort.value.prop && currentSort.value.order) {
+  const sortInfo = props.externalSort || currentSort.value
+  if (sortInfo && sortInfo.prop && sortInfo.order) {
     result = result.sort((a, b) => {
-      const aVal = a[currentSort.value.prop] || ''
-      const bVal = b[currentSort.value.prop] || ''
+      const aVal = a[sortInfo.prop] || ''
+      const bVal = b[sortInfo.prop] || ''
       
       let comparison = 0
       if (aVal > bVal) comparison = 1
       if (aVal < bVal) comparison = -1
       
-      return currentSort.value.order === 'ascending' ? comparison : -comparison
+      return sortInfo.order === 'ascending' ? comparison : -comparison
     })
   }
   
@@ -972,6 +994,11 @@ const handlePageChange = (page) => {
 
 const handlePageSizeChange = (size) => {
   emit('page-size-change', size)
+}
+
+const clearSorting = () => {
+  currentSort.value = { prop: null, order: null, column: null }
+  emit('clear-sort')
 }
 
 // Expose methods for parent component

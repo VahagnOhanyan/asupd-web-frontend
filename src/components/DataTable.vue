@@ -123,17 +123,28 @@
       :border="border"
       :default-sort="defaultSort"
       :header-cell-style="headerCellStyle"
-      @selection-change="handleSelectionChange"
+      :show-header="true"
       @row-click="handleRowClick"
       @sort-change="handleSortChange"
     >
-      <!-- Selection Column -->
+      <!-- Custom Selection Column -->
       <el-table-column 
         v-if="selectable" 
-        type="selection" 
         width="55" 
         fixed="left"
-      />
+        align="center"
+      >
+        <template #header>
+          <!-- Empty header -->
+        </template>
+        <template #default="{ row, $index }">
+          <el-checkbox 
+            :model-value="isRowSelected(row)"
+            @change="(checked) => toggleRowSelection(row, checked)"
+            @click.stop
+          />
+        </template>
+      </el-table-column>
       
       <el-table-column
         v-for="column in visibleColumns"
@@ -389,6 +400,31 @@
 :deep(.el-dropdown-menu__item .el-checkbox .el-checkbox__input) {
   margin-right: 0;
 }
+
+/* Hide header checkbox in selection column */
+:deep(.el-table__header-wrapper .el-table__header .el-table__header-row .el-table-column--selection .el-checkbox) {
+  display: none !important;
+}
+
+:deep(.el-table__header-wrapper .el-table__header .el-table__header-row .el-table-column--selection .el-checkbox__input) {
+  display: none !important;
+}
+
+:deep(.el-table__header-wrapper .el-table__header .el-table__header-row .el-table-column--selection .el-checkbox__inner) {
+  display: none !important;
+}
+
+:deep(.el-table__header-wrapper .el-table__header .el-table__header-row .el-table-column--selection) {
+  text-align: center;
+}
+
+:deep(.el-table__header-wrapper .el-table__header .el-table__header-row .el-table-column--selection .cell) {
+  display: none !important;
+}
+
+.hidden-checkbox-header {
+  display: none !important;
+}
 </style>
 
 <script setup>
@@ -593,11 +629,22 @@ const hasActiveFilters = computed(() => {
   )
 })
 
-const handleSelectionChange = (selection) => {
-  emit('selection-change', selection)
-}
 
 const handleRowClick = (row, column, event) => {
+  // Don't handle clicks on the selection column (checkboxes handle their own clicks)
+  if (column && column.type === 'selection') {
+    return
+  }
+  
+  // Don't handle clicks if the target is a checkbox
+  if (event.target && (event.target.classList.contains('el-checkbox') || event.target.closest('.el-checkbox'))) {
+    return
+  }
+  
+  // Toggle selection for row clicks
+  const isSelected = isRowSelected(row)
+  toggleRowSelection(row, !isSelected)
+  
   emit('row-click', row, column, event)
 }
 
@@ -697,6 +744,30 @@ const handleFilterClear = (prop) => {
 const clearAllFilters = () => {
   columnFilters.value = {}
   emit('filter-change', {})
+}
+
+// Custom selection methods
+const selectedRows = ref([])
+
+const isRowSelected = (row) => {
+  return selectedRows.value.some(selectedRow => selectedRow === row)
+}
+
+const toggleRowSelection = (row, checked) => {
+  console.log('Toggle row selection:', row, checked)
+  
+  if (checked) {
+    // Single selection: clear all others and select only this row
+    selectedRows.value = [row]
+  } else {
+    // Deselect the row
+    selectedRows.value = selectedRows.value.filter(selectedRow => selectedRow !== row)
+  }
+  
+  console.log('Selected rows after toggle:', selectedRows.value)
+  
+  // Emit selection change
+  emit('selection-change', selectedRows.value)
 }
 
 // Synchronized scrolling methods

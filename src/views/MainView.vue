@@ -420,7 +420,7 @@
 </template>
 
 <script setup>
-import {ref, reactive, computed, onMounted, onUnmounted, watch} from 'vue'
+import {ref, reactive, computed, onMounted, onUnmounted, watch, nextTick} from 'vue'
 import {useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import {
@@ -858,15 +858,47 @@ const handleTreeNodeClick = (data) => {
 }
 
 const handleSelectionChange = (selection) => {
-  selectedItem.value = selection.length > 0 ? selection[0] : null
+  // Implement single selection: if more than 1 item is selected, keep only the last one
+  if (selection.length > 1) {
+    // Clear all selections and select only the last selected item
+    const lastSelected = selection[selection.length - 1]
+    if (tableRef.value) {
+      tableRef.value.clearSelection()
+      nextTick(() => {
+        tableRef.value.toggleRowSelection(lastSelected, true)
+      })
+    }
+    selectedItem.value = lastSelected
+  } else {
+    selectedItem.value = selection.length > 0 ? selection[0] : null
+  }
 }
 
 const handleRowClick = (row) => {
+  // Simply update the selected item - let the table handle visual selection
   selectedItem.value = row
+  
+  // Clear all previous selections and select only this row
+  if (tableRef.value) {
+    tableRef.value.clearSelection()
+    nextTick(() => {
+      tableRef.value.toggleRowSelection(row, true)
+    })
+  }
 }
 
 const handleRowDoubleClick = (row) => {
+  // Simply update the selected item - let the table handle visual selection
   selectedItem.value = row
+  
+  // Clear all previous selections and select only this row
+  if (tableRef.value) {
+    tableRef.value.clearSelection()
+    nextTick(() => {
+      tableRef.value.toggleRowSelection(row, true)
+    })
+  }
+  
   // Open TimeSheet dialog only for timeSheet node
   if (appStore.currentView === 'timeSheet') {
     selectedTimeSheetRecord.value = row

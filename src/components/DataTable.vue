@@ -495,6 +495,24 @@
 :deep(.el-table-v2__row:hover) {
   background-color: #f5f7fa;
 }
+
+/* Virtual table header styles */
+.virtual-table-header {
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.virtual-table-header:hover {
+  color: #409eff;
+}
+
+.sort-indicator {
+  font-weight: bold;
+  color: #409eff;
+}
 </style>
 
 <script setup>
@@ -608,9 +626,9 @@ const pageSize = ref(props.defaultPageSize)
 const savedPaginationState = localStorage.getItem('datatable_pagination_enabled')
 const paginationEnabled = ref(savedPaginationState !== null ? savedPaginationState === 'true' : props.showPagination)
 
-// Use virtual scrolling for large datasets (>100 rows) when pagination is disabled
+// Use virtual scrolling always (for all tables)
 const useVirtualScroll = computed(() => {
-  return !paginationEnabled.value && filteredData.value.length > 100
+  return true
 })
 
 const visibleColumns = computed(() => {
@@ -629,12 +647,28 @@ const virtualColumns = computed(() => {
     dataKey: column.prop,
     title: column.label,
     width: column.width || 150,
+    sortable: column.sortable !== false,
     cellRenderer: ({ rowData }) => {
       const value = rowData[column.prop]
       if (column.formatter) {
         return column.formatter(rowData, column, value)
       }
       return value || ''
+    },
+    // Add header cell renderer for sorting indicator
+    headerCellRenderer: ({ column: col }) => {
+      const isSorted = currentSort.value.prop === col.dataKey
+      const sortOrder = isSorted ? currentSort.value.order : null
+      
+      return h('div', { 
+        class: 'virtual-table-header',
+        onClick: () => handleVirtualSort(col.dataKey)
+      }, [
+        h('span', col.title),
+        isSorted && h('span', { class: `sort-indicator ${sortOrder}` }, 
+          sortOrder === 'ascending' ? ' ↑' : ' ↓'
+        )
+      ])
     }
   }))
 })
@@ -807,6 +841,28 @@ const handleRowClick = (row, column, event) => {
 const handleSortChange = ({ column, prop, order }) => {
   currentSort.value = { prop, order, column }
   emit('sort-change', { column, prop, order })
+}
+
+// Handle sorting for virtual table
+const handleVirtualSort = (prop) => {
+  const currentProp = currentSort.value.prop
+  const currentOrder = currentSort.value.order
+  
+  let newOrder = 'ascending'
+  
+  if (currentProp === prop) {
+    // Same column - toggle order
+    if (currentOrder === 'ascending') {
+      newOrder = 'descending'
+    } else if (currentOrder === 'descending') {
+      newOrder = null // Clear sort
+      currentSort.value = { prop: null, order: null, column: null }
+      return
+    }
+  }
+  
+  currentSort.value = { prop, order: newOrder, column: null }
+  emit('sort-change', { column: null, prop, order: newOrder })
 }
 
 // Handle row click for virtual table

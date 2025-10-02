@@ -3,7 +3,6 @@ import { generateColumns, getColumnSet, getColumnLabel } from '../constants/colu
 
 export function useTable(options = {}) {
   const {
-    defaultPageSize = 10,
     defaultSort = null,
     defaultFilters = {}
   } = options
@@ -11,15 +10,11 @@ export function useTable(options = {}) {
   // State
   const loading = ref(false)
   const data = ref([])
-  const total = ref(0)
-  const currentPage = ref(1)
-  const pageSize = ref(defaultPageSize)
   const sort = reactive(defaultSort || { prop: null, order: null })
   const filters = reactive({ ...defaultFilters })
   const selectedRows = ref([])
 
   // Computed
-  const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
   const hasData = computed(() => data.value.length > 0)
   const isEmpty = computed(() => !loading.value && data.value.length === 0)
 
@@ -28,11 +23,8 @@ export function useTable(options = {}) {
     loading.value = value
   }
 
-  const setData = (newData, newTotal = null) => {
+  const setData = (newData) => {
     data.value = newData
-    if (newTotal !== null) {
-      total.value = newTotal
-    }
   }
 
   const addData = (newData) => {
@@ -48,23 +40,11 @@ export function useTable(options = {}) {
   const removeRow = (index) => {
     if (index >= 0 && index < data.value.length) {
       data.value.splice(index, 1)
-      total.value = Math.max(0, total.value - 1)
     }
   }
 
   const clearData = () => {
     data.value = []
-    total.value = 0
-    currentPage.value = 1
-  }
-
-  const setPage = (page) => {
-    currentPage.value = page
-  }
-
-  const setPageSize = (size) => {
-    pageSize.value = size
-    currentPage.value = 1
   }
 
   const setSort = (newSort) => {
@@ -73,7 +53,6 @@ export function useTable(options = {}) {
 
   const setFilters = (newFilters) => {
     Object.assign(filters, newFilters)
-    currentPage.value = 1
   }
 
   const clearFilters = () => {
@@ -84,7 +63,6 @@ export function useTable(options = {}) {
         filters[key] = ''
       }
     })
-    currentPage.value = 1
   }
 
   const setSelectedRows = (rows) => {
@@ -121,20 +99,6 @@ export function useTable(options = {}) {
     }
   }
 
-  // Pagination helpers
-  const goToFirstPage = () => setPage(1)
-  const goToLastPage = () => setPage(totalPages.value)
-  const goToPrevPage = () => {
-    if (currentPage.value > 1) {
-      setPage(currentPage.value - 1)
-    }
-  }
-  const goToNextPage = () => {
-    if (currentPage.value < totalPages.value) {
-      setPage(currentPage.value + 1)
-    }
-  }
-
   // Search helpers
   const searchInData = (query, fields = []) => {
     if (!query) return data.value
@@ -157,12 +121,6 @@ export function useTable(options = {}) {
   }
 
   // Export helpers
-  const getVisibleData = () => {
-    const start = (currentPage.value - 1) * pageSize.value
-    const end = start + pageSize.value
-    return data.value.slice(start, end)
-  }
-
   const getExportData = () => {
     return data.value
   }
@@ -226,15 +184,11 @@ export function useTable(options = {}) {
     // State
     loading,
     data,
-    total,
-    currentPage,
-    pageSize,
     sort,
     filters,
     selectedRows,
     
     // Computed
-    totalPages,
     hasData,
     isEmpty,
     hasSelection,
@@ -247,8 +201,6 @@ export function useTable(options = {}) {
     updateRow,
     removeRow,
     clearData,
-    setPage,
-    setPageSize,
     setSort,
     setFilters,
     clearFilters,
@@ -258,17 +210,10 @@ export function useTable(options = {}) {
     toggleAllSelection,
     toggleRowSelection,
     
-    // Pagination
-    goToFirstPage,
-    goToLastPage,
-    goToPrevPage,
-    goToNextPage,
-    
     // Search
     searchInData,
     
     // Export
-    getVisibleData,
     getExportData,
     
     // Column helpers

@@ -157,7 +157,15 @@
           Связи объекта
         </el-button>
         
-        
+        <el-button 
+          @click="handleRefresh"
+          :loading="isRefreshing"
+          title="Обновить данные (принудительная синхронизация)"
+        >
+          <el-icon>
+            <Refresh/>
+          </el-icon>
+        </el-button>
 
         <el-dropdown @command="handleReportAction">
           <el-button>
@@ -204,6 +212,7 @@
               @clear="handleSearchClear"
           />
         </div>
+        
 
       </div>
     </div>
@@ -322,11 +331,7 @@
               :show-filters="true"
               :search-query="appStore.searchQuery"
               :default-sort="{ prop: 'id', order: 'ascending' }"
-              :show-pagination="isTaskView(appStore.currentView)"
-              :pagination="paginationInfo"
               :show-clear-sort="false"
-              @page-change="handlePageChange"
-              @page-size-change="handlePageSizeChange"
               height="100%"
               stripe
               @selection-change="handleSelectionChange"
@@ -433,7 +438,7 @@ import {
 } from '@element-plus/icons-vue'
 import {useAuthStore} from '../stores/auth'
 import {useAppStore} from '../stores/app'
-import {PAGINATION_CONFIG, mapStatusToBackend, VALID_BACKEND_STATUSES, SORT_DIRECTIONS} from '../constants'
+import {mapStatusToBackend, VALID_BACKEND_STATUSES, SORT_DIRECTIONS} from '../constants'
 import {
   contractAPI,
   requestAPI,
@@ -445,6 +450,7 @@ import {
   siteAPI,
   timeSheetAPI
 } from '../api'
+import taskCacheService from '../services/taskCacheService'
 import {generateColumns, getColumnSet} from '../constants/columnMapping'
 import DataTable from '../components/DataTable.vue'
 import ResourceReportDialog from '../components/ResourceReportDialog.vue'
@@ -472,6 +478,7 @@ const tableRef = ref()
 
 // State
 const isLoading = ref(false)
+const isRefreshing = ref(false)
 const selectedItem = ref(null)
 const statusChange = ref('')
 const hasChanges = ref(false)
@@ -485,6 +492,9 @@ const selectedTimeSheetRecord = ref({})
 const showEditDialog = ref(false)
 const editDialogComponent = ref('')
 const selectedEditRecord = ref({})
+
+// Flag to prevent selection change during restoration
+const isRestoringSelection = ref(false)
 
 
 // Computed
@@ -550,24 +560,6 @@ const tableColumns = ref([])
 const activeRequests = ref(new Map())
 const requestTimeouts = ref(new Map())
 
-// Pagination state
-const pagination = ref({
-  currentPage: 1,
-  pageSize: PAGINATION_CONFIG.DEFAULT_PAGE_SIZE,
-  total: 0,
-  pageSizes: PAGINATION_CONFIG.PAGE_SIZES,
-  layout: PAGINATION_CONFIG.LAYOUT,
-  small: false,
-  background: true
-})
-
-// Computed pagination info
-const paginationInfo = computed(() => {
-  const start = (pagination.value.currentPage - 1) * pagination.value.pageSize + 1
-  const end = Math.min(pagination.value.currentPage * pagination.value.pageSize, pagination.value.total)
-  return { start, end, total: pagination.value.total }
-})
-
 // Request deduplication helpers
 const generateRequestKey = (viewId, params) => {
   return `${viewId}_${JSON.stringify(params)}`
@@ -609,23 +601,6 @@ const isTaskView = (viewId) => {
   return ['myTasks', 'inWork', 'done', 'reviewed', 'approved', 'pending'].includes(viewId)
 }
 
-// Pagination event handlers
-const handlePageChange = (page) => {
-  pagination.value.currentPage = page
-  // Reload data with new page
-  if (appStore.currentView) {
-    loadDataForView(appStore.currentView)
-  }
-}
-
-const handlePageSizeChange = (size) => {
-  pagination.value.pageSize = size
-  pagination.value.currentPage = 1 // Reset to first page
-  // Reload data with new page size
-  if (appStore.currentView) {
-    loadDataForView(appStore.currentView)
-  }
-}
 
 // Edit dialog functions
 const openEditDialog = (viewId) => {
@@ -669,9 +644,59 @@ const getEditDialogTitle = () => {
 }
 
 const handleEditDialogClose = () => {
+  console.log('=== CLOSING EDIT DIALOG ===')
+  console.log('selectedItem:', selectedItem.value)
+  
   showEditDialog.value = false
   editDialogComponent.value = ''
   selectedEditRecord.value = {}
+  
+  // The table will be re-rendered when showEditDialog becomes false
+  // We'll restore selection after the table is visible again
+  if (selectedItem.value) {
+    console.log('Will restore selection after table is re-rendered')
+    // Use a longer timeout to ensure the table is fully rendered
+    setTimeout(() => {
+      restoreTableSelection()
+    }, 200)
+  }
+}
+
+const restoreTableSelection = () => {
+  console.log('=== RESTORING TABLE SELECTION ===')
+  console.log('selectedItem:', selectedItem.value)
+  console.log('tableRef exists:', !!tableRef.value)
+  console.log('tableData length:', tableData.value.length)
+  
+  if (selectedItem.value && tableRef.value) {
+    console.log('Attempting to restore selection for:', selectedItem.value)
+    
+    // Set flag to prevent selection change events during restoration
+    isRestoringSelection.value = true
+    
+    // Clear all selections first
+    tableRef.value.clearSelection()
+    
+    // Wait a bit for the clear to take effect, then select the row
+    setTimeout(() => {
+      console.log('Selecting row:', selectedItem.value)
+      tableRef.value.toggleRowSelection(selectedItem.value, true)
+      
+      // Clear the restoration flag after a short delay
+      setTimeout(() => {
+        isRestoringSelection.value = false
+        console.log('Selection restoration completed')
+      }, 100)
+    }, 50)
+  } else {
+    console.log('Cannot restore selection - selectedItem:', selectedItem.value, 'tableRef:', !!tableRef.value)
+    // If tableRef is still not available, try again after a short delay
+    if (selectedItem.value && !tableRef.value) {
+      setTimeout(() => {
+        restoreTableSelection()
+      }, 100)
+    }
+  }
 }
 
 // Methods
@@ -781,6 +806,26 @@ const handleButtonAction = (action) => {
   }
 }
 
+const handleRefresh = async () => {
+  try {
+    isRefreshing.value = true
+    
+    // Force refresh cache (clears cache and reloads all data)
+    // userId and role are obtained from ContextController on backend
+    await taskCacheService.forceRefresh()
+    
+    // Reload current view
+    await loadDataForView(appStore.currentView)
+    
+    ElMessage.success('Данные успешно обновлены')
+  } catch (error) {
+    console.error('Error refreshing data:', error)
+    ElMessage.error('Ошибка при обновлении данных')
+  } finally {
+    isRefreshing.value = false
+  }
+}
+
 const handleReportAction = (command) => {
   switch (command) {
     case 'resourceReport':
@@ -848,10 +893,6 @@ const handleTreeNodeClick = (data) => {
   // Очищаем выбранный элемент при смене вида
   selectedItem.value = null
 
-  // Reset pagination when switching views
-  pagination.value.currentPage = 1
-  pagination.value.total = 0
-
   // Очищаем таблицу и показываем loading
   tableData.value = []
   tableColumns.value = []
@@ -862,6 +903,12 @@ const handleTreeNodeClick = (data) => {
 }
 
 const handleSelectionChange = (selection) => {
+  // Ignore selection changes during restoration
+  if (isRestoringSelection.value) {
+    console.log('Ignoring selection change during restoration')
+    return
+  }
+  
   // Implement single selection: if more than 1 item is selected, keep only the last one
   if (selection.length > 1) {
     // Clear all selections and select only the last selected item
@@ -978,14 +1025,7 @@ const loadDataForView = async (viewId) => {
   // Generate request key for deduplication
   const params = {
     ...appStore.filters,
-    search: appStore.searchQuery,
-    // Add pagination parameters for task views
-    ...(isTaskView(viewId) ? {
-      page: pagination.value.currentPage - 1, // Backend uses 0-based indexing
-      size: pagination.value.pageSize,
-      sort: PAGINATION_CONFIG.DEFAULT_SORT,
-      direction: PAGINATION_CONFIG.DEFAULT_DIRECTION
-    } : {})
+    search: appStore.searchQuery
   }
   const requestKey = generateRequestKey(viewId, params)
   
@@ -1022,15 +1062,38 @@ const loadDataForView = async (viewId) => {
       return
     }
 
-    let response
-
-    // Create API call promise and track it
-    let apiCallPromise
-    if (viewId === 'myTasks') {
-      // Загружаем все задачи для родительского узла "Мои задачи" с пагинацией
-      apiCallPromise = taskAPI.getTasksPaginated(params)
+    // Task-related views - use smart caching with delta sync
+    const taskViews = ['myTasks', 'inWork', 'done', 'reviewed', 'approved', 'pending']
+    
+    if (taskViews.includes(viewId)) {
+      // Map view to status filter
+      const statusMap = {
+        'myTasks': null,      // All tasks
+        'inWork': 'in_work',
+        'done': 'done',
+        'reviewed': 'reviewed',
+        'approved': 'approved',
+        'pending': 'pending'
+      }
+      
+      const statusFilter = statusMap[viewId]
+      
+      // Use cache service for tasks
+      // userId and role are obtained from ContextController on backend
+      const tasks = await taskCacheService.syncTasks(statusFilter)
+      tableData.value = tasks || []
+      
+      // Wait for browser to actually render the table
+      await nextTick()
+      await new Promise(resolve => requestAnimationFrame(() => {
+        requestAnimationFrame(resolve)
+      }))
+      
     } else {
-      // Для дочерних узлов задач добавляем фильтр по статусу
+      // Non-task views - use regular API calls
+      let response
+      let apiCallPromise
+      
       switch (viewId) {
         case 'contracts':
           apiCallPromise = contractAPI.getContracts(params)
@@ -1043,22 +1106,6 @@ const loadDataForView = async (viewId) => {
           break
         case 'myProjects':
           apiCallPromise = projectAPI.getProjects({...params, assignedToMe: true})
-          break
-        case 'inWork':
-          // Use paginated API for task status views with correct English status
-          apiCallPromise = taskAPI.getTasksPaginated({...params, status: 'in_work'})
-          break
-        case 'done':
-          apiCallPromise = taskAPI.getTasksPaginated({...params, status: 'done'})
-          break
-        case 'reviewed':
-          apiCallPromise = taskAPI.getTasksPaginated({...params, status: 'reviewed'})
-          break
-        case 'approved':
-          apiCallPromise = taskAPI.getTasksPaginated({...params, status: 'approved'})
-          break
-        case 'pending':
-          apiCallPromise = taskAPI.getTasksPaginated({...params, status: 'pending'})
           break
         case 'employees':
           apiCallPromise = employeeAPI.getEmployees(params)
@@ -1079,24 +1126,14 @@ const loadDataForView = async (viewId) => {
           isLoading.value = false
           return
       }
-    }
 
-    // Track the active request
-    setActiveRequest(requestKey, apiCallPromise)
-    
-    // Execute the API call
-    response = await apiCallPromise
+      // Track the active request
+      setActiveRequest(requestKey, apiCallPromise)
+      
+      // Execute the API call
+      response = await apiCallPromise
 
-    // Handle paginated response for task views
-    if (isTaskView(viewId)) {
-      // For paginated responses, data is in response.data.content
-      tableData.value = response.data.content || []
-      // Update pagination info from Spring Boot Page structure
-      pagination.value.total = response.data.totalElements || 0
-      pagination.value.currentPage = response.data.number + 1 // Convert from 0-based to 1-based
-      pagination.value.pageSize = response.data.size || PAGINATION_CONFIG.DEFAULT_PAGE_SIZE
-    } else {
-      // For non-paginated responses, use existing logic
+      // Handle response data
       tableData.value = response.data.data || response.data || []
     }
     
@@ -1277,6 +1314,18 @@ onMounted(() => {
   // По умолчанию не загружаем данные, пока пользователь не выберет конкретный узел
   tableData.value = []
   tableColumns.value = []
+})
+
+// Watch for when the edit dialog closes and table becomes visible
+watch(() => showEditDialog.value, (newValue, oldValue) => {
+  // When edit dialog closes (goes from true to false)
+  if (oldValue === true && newValue === false) {
+    console.log('Edit dialog closed, table should be visible now')
+    // Give the table time to render, then restore selection
+    setTimeout(() => {
+      restoreTableSelection()
+    }, 100)
+  }
 })
 
 onUnmounted(() => {
@@ -1476,4 +1525,5 @@ onUnmounted(() => {
   color: #606266;
   white-space: nowrap;
 }
+
 </style>

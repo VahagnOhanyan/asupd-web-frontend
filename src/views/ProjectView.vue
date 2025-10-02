@@ -13,6 +13,8 @@
         :rules="rules"
         label-width="140px"
         class="project-form"
+        v-loading="isDataLoading"
+        element-loading-text="Загрузка данных..."
       >
         <!-- Customer and Contract Section -->
         <div class="form-section">
@@ -75,8 +77,8 @@
           </el-button>
           <el-button 
             type="primary" 
-            :loading="isLoading"
-            :disabled="!canSave"
+            :loading="isLoading || isDataLoading"
+            :disabled="!canSave || isDataLoading"
             @click="handleSave"
           >
             {{ isEditMode ? 'Изменить' : 'Создать' }}
@@ -91,7 +93,7 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createAPI, projectAPI } from '../api'
+import { createAPI, projectAPI, projectManagementAPI } from '../api'
 
 const router = useRouter()
 
@@ -114,6 +116,7 @@ const emit = defineEmits(['close'])
 // Refs
 const projectFormRef = ref()
 const isLoading = ref(false)
+const isDataLoading = ref(false)
 
 // Form data
 const projectForm = reactive({
@@ -123,13 +126,11 @@ const projectForm = reactive({
 })
 
 // Options
-const customerOptions = ref([
-  { value: 'customer1', label: 'Заказчик 1' },
-  { value: 'customer2', label: 'Заказчик 2' },
-  { value: 'customer3', label: 'Заказчик 3' }
-])
-
+const customerOptions = ref([])
 const contractOptions = ref([])
+
+// Raw data storage for filtering
+const rawCustomers = ref([])
 
 // Computed
 const canSave = computed(() => {
@@ -152,6 +153,51 @@ const rules = {
 }
 
 // Methods
+// Load project data for editing
+const loadProjectForEdit = async (projectId) => {
+  try {
+    isDataLoading.value = true
+    const response = await projectManagementAPI.getProject(projectId)
+    const project = response.data
+    
+    // Populate form with project data
+    projectForm.customer = project.customerId || ''
+    projectForm.contract = project.contractId || ''
+    projectForm.projectName = project.projectName || ''
+    
+    // Load contracts for the customer
+    if (project.customerId) {
+      await loadContractsForCustomer(project.customerId)
+    }
+  } catch (error) {
+    console.error('Error loading project for edit:', error)
+    
+    // Handle 404 error - API endpoint not implemented yet
+    if (error.response?.status === 404) {
+      ElMessage.warning('API endpoint не реализован. Используется резервный режим.')
+      // Fall back to legacy mode - don't load project data from API
+      return
+    }
+    
+    ElMessage.error('Ошибка загрузки данных проекта')
+  } finally {
+    isDataLoading.value = false
+  }
+}
+
+// Populate form for edit mode (legacy support)
+const populateForm = (record) => {
+  if (record.projectId && props.isEditMode) {
+    // Load project data from API
+    loadProjectForEdit(record.projectId)
+  } else {
+    // Fallback to direct property mapping
+    projectForm.customer = record.customerId || record['ID заказчика:'] || ''
+    projectForm.contract = record.contractId || record['ID контракта:'] || ''
+    projectForm.projectName = record.projectName || record['Название проекта:'] || ''
+  }
+}
+
 const handleCustomerChange = (customerId) => {
   // Reset dependent fields
   projectForm.contract = ''
@@ -171,25 +217,28 @@ const handleContractChange = (contractId) => {
 
 const loadContractsForCustomer = async (customerId) => {
   try {
-    await new Promise(resolve => setTimeout(resolve, 500))
+    isDataLoading.value = true
     
-    const contracts = {
-      customer1: [
-        { value: 'contract1', label: 'Контракт 1' },
-        { value: 'contract2', label: 'Контракт 2' }
-      ],
-      customer2: [
-        { value: 'contract3', label: 'Контракт 3' },
-        { value: 'contract4', label: 'Контракт 4' }
-      ],
-      customer3: [
-        { value: 'contract5', label: 'Контракт 5' }
-      ]
-    }
+    // Use the dedicated endpoint for getting contracts by customer
+    const response = await projectManagementAPI.getContractsByCustomer(customerId)
+    const contracts = response.data || []
     
-    contractOptions.value = contracts[customerId] || []
+    contractOptions.value = contracts.map(contract => ({
+      value: contract.contractId || contract.id,
+      label: `${contract.customerName || contract.customer?.customerName || ''} / ${contract.contractNumber || contract.number || ''}`
+    }))
   } catch (error) {
-    ElMessage.error('Ошибка загрузки контрактов')
+    console.error('Error loading contracts for customer:', error)
+    
+    // Handle 404 error - API endpoint not implemented yet
+    if (error.response?.status === 404) {
+      ElMessage.warning('API endpoint для загрузки контрактов не реализован.')
+      contractOptions.value = []
+    } else {
+      ElMessage.error('Ошибка загрузки контрактов')
+    }
+  } finally {
+    isDataLoading.value = false
   }
 }
 
@@ -209,7 +258,7 @@ const handleSave = async () => {
     await projectFormRef.value.validate()
     isLoading.value = true
     
-    // Prepare data for API using columnMapping field names
+    // Prepare data for API based on the Java controller structure
     const projectData = {
       customerId: projectForm.customer,
       contractId: projectForm.contract,
@@ -217,13 +266,61 @@ const handleSave = async () => {
     }
     
     // Call API
-    await createAPI.createProject(projectData)
-    
-    ElMessage.success('Проект успешно создан')
-    router.back()
+    if (props.isEditMode) {
+      // Show confirmation dialog for edit mode (based on JavaFX controller logic)
+      try {
+        await ElMessageBox.confirm(
+          'Вы действительно хотите изменить параметры проекта? Это приведет к изменениям во всех связанных структурах системы.',
+          'Подтвердите выбор',
+          {
+            confirmButtonText: 'Да, изменить',
+            cancelButtonText: 'Отмена',
+            type: 'warning',
+          }
+        )
+        
+        // Update existing project
+        try {
+          const success = await projectManagementAPI.updateProject(props.selectedRecord.projectId, projectData)
+          if (success) {
+            ElMessage.success('Проект успешно изменен')
+            emit('close')
+          } else {
+            ElMessage.error('Ошибка изменения проекта')
+          }
+        } catch (updateError) {
+          if (updateError.response?.status === 404) {
+            ElMessage.warning('API endpoint для обновления проекта не реализован.')
+          } else {
+            throw updateError
+          }
+        }
+      } catch (confirmError) {
+        // User cancelled confirmation, do nothing
+        return
+      }
+    } else {
+      // Create new project
+      try {
+        const response = await projectManagementAPI.createProject(projectData)
+        if (response.data) {
+          ElMessage.success('Проект успешно создан')
+          router.back()
+        } else {
+          ElMessage.error('Проект с таким названием уже зарегистрирован в системе')
+        }
+      } catch (createError) {
+        if (createError.response?.status === 404) {
+          ElMessage.warning('API endpoint для создания проекта не реализован.')
+        } else {
+          throw createError
+        }
+      }
+    }
   } catch (error) {
-    console.error('Error creating project:', error)
-    const errorMessage = error.response?.data?.message || error.message || 'Ошибка создания проекта'
+    console.error('Error saving project:', error)
+    const action = props.isEditMode ? 'изменения' : 'создания'
+    const errorMessage = error.response?.data?.message || error.message || `Ошибка ${action} проекта`
     ElMessage.error(errorMessage)
   } finally {
     isLoading.value = false
@@ -254,15 +351,76 @@ const handleCancel = () => {
 
 const loadInitialData = async () => {
   try {
-    await new Promise(resolve => setTimeout(resolve, 500))
-    console.log('Initial data loaded')
+    isDataLoading.value = true
+    
+    // Load customers using the dedicated project management endpoint
+    const customersResponse = await projectManagementAPI.getCustomersForProject()
+    const customers = customersResponse.data || []
+    
+    // Handle customers
+    if (customers && customers.length > 0) {
+      rawCustomers.value = customers
+      customerOptions.value = customers.map(customer => ({
+        value: customer.customerId || customer.id,
+        label: customer.customerName || customer.name || ''
+      }))
+    } else {
+      // Fallback to mock data if API is not available
+      console.warn('Customers API not available, using mock data')
+      rawCustomers.value = [
+        { customerId: 'customer1', customerName: 'Заказчик 1' },
+        { customerId: 'customer2', customerName: 'Заказчик 2' },
+        { customerId: 'customer3', customerName: 'Заказчик 3' }
+      ]
+      customerOptions.value = rawCustomers.value.map(customer => ({
+        value: customer.customerId,
+        label: customer.customerName
+      }))
+    }
+    
+    // Clear contracts data since we'll load them dynamically when customer is selected
+    contractOptions.value = []
+    
+    console.log('Initial data loaded successfully')
   } catch (error) {
-    ElMessage.error('Ошибка загрузки данных')
+    console.error('Error loading initial data:', error)
+    
+    // Handle 404 error - API endpoint not implemented yet
+    if (error.response?.status === 404) {
+      ElMessage.warning('API endpoint для загрузки заказчиков не реализован.')
+      // Fallback to mock data
+      rawCustomers.value = [
+        { customerId: 'customer1', customerName: 'Заказчик 1' },
+        { customerId: 'customer2', customerName: 'Заказчик 2' },
+        { customerId: 'customer3', customerName: 'Заказчик 3' }
+      ]
+      customerOptions.value = rawCustomers.value.map(customer => ({
+        value: customer.customerId,
+        label: customer.customerName
+      }))
+    } else {
+      ElMessage.error('Ошибка загрузки данных')
+    }
+  } finally {
+    isDataLoading.value = false
   }
 }
 
-onMounted(() => {
-  loadInitialData()
+// Watch for selectedRecord changes in edit mode
+watch(() => props.selectedRecord, (newRecord) => {
+  if (newRecord && props.isEditMode) {
+    populateForm(newRecord)
+  }
+}, { immediate: true })
+
+onMounted(async () => {
+  // Load initial data if needed
+  await loadInitialData()
+  
+  // Then populate form if in edit mode
+  if (props.isEditMode && props.selectedRecord) {
+    populateForm(props.selectedRecord)
+  }
 })
 </script>
 

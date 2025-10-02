@@ -78,6 +78,7 @@
                 clearable
                 @change="handleFilterChange"
                 @clear="handleFilterClear('task')"
+                :loading="tasksLoading"
               >
                 <el-option
                   v-for="task in taskOptions"
@@ -87,6 +88,7 @@
                 />
               </el-select>
             </div>
+            
             
             <div class="filter-item">
               <label class="filter-label">Этап</label>
@@ -117,6 +119,7 @@
               </el-button>
             </div>
           </div>
+          
         </div>
         
         <!-- Таблица табеля -->
@@ -457,6 +460,7 @@
 import { ref, reactive, onMounted, computed, watch, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Download, ArrowLeft, ArrowRight, Edit, Document, Plus, Delete, Warning } from '@element-plus/icons-vue'
+import { taskAPI } from '@/api'
 
 const props = defineProps({
   modelValue: {
@@ -492,6 +496,9 @@ const confirmDialogVisible = ref(false)
 const confirmAction = ref(null)
 const confirmMessage = ref('')
 const currentSort = ref({ prop: null, order: null, column: null }) // Track current sorting state
+
+// Task loading
+const tasksLoading = ref(false)
 
 // Data
 const timeSheetData = ref([])
@@ -612,6 +619,36 @@ const addRules = {
 const handleDateChange = (dateRange) => {
   console.log('Date range changed:', dateRange)
 }
+
+// Load tasks from API
+const loadTasks = async () => {
+  tasksLoading.value = true
+  try {
+    // Load all tasks at once
+    const response = await taskAPI.getTasks({})
+    const tasks = response.data.data || response.data || []
+    
+    // Convert to options format
+    taskOptions.value = tasks.map(task => ({
+      value: task.taskId,
+      label: `${task.taskId} - ${task.taskName || 'Без названия'}`
+    }))
+    
+    console.log(`Загружено всех задач: ${tasks.length}`)
+  } catch (error) {
+    console.error('Ошибка загрузки задач:', error)
+    ElMessage.error('Ошибка загрузки задач из API')
+    // Fallback to default static data
+    taskOptions.value = [
+      { value: 'task1', label: 'Задача Проект 1' },
+      { value: 'task2', label: 'Задача Проект 2' },
+      { value: 'task3', label: 'Задача Проект 3' }
+    ]
+  } finally {
+    tasksLoading.value = false
+  }
+}
+
 
 
 const loadTimeSheet = async () => {
@@ -965,6 +1002,8 @@ const prePopulateForm = () => {
 watch(() => props.modelValue, (newValue) => {
   if (newValue) {
     prePopulateForm()
+    // Load tasks when dialog opens
+    loadTasks()
   }
 })
 
@@ -1268,6 +1307,7 @@ onMounted(() => {
   height: 32px;
   font-size: 12px;
 }
+
 
 .table-section {
   margin-top: 20px;

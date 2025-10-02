@@ -13,6 +13,8 @@
         :rules="rules"
         label-width="140px"
         class="techact-form"
+        v-loading="isDataLoading"
+        element-loading-text="Загрузка данных..."
       >
         <!-- Contract Section -->
         <div class="form-section">
@@ -146,8 +148,8 @@
           </el-button>
           <el-button 
             type="primary" 
-            :loading="isLoading"
-            :disabled="!canSave"
+            :loading="isLoading || isDataLoading"
+            :disabled="!canSave || isDataLoading"
             @click="handleSave"
           >
             {{ isEditMode ? 'Изменить' : 'Создать' }}
@@ -162,7 +164,7 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createAPI, techActAPI } from '../api'
+import { createAPI, techActAPI, techActManagementAPI } from '../api'
 
 const router = useRouter()
 
@@ -185,6 +187,7 @@ const emit = defineEmits(['close'])
 // Refs
 const techActFormRef = ref()
 const isLoading = ref(false)
+const isDataLoading = ref(false)
 
 // Form data
 const techActForm = reactive({
@@ -200,18 +203,12 @@ const techActForm = reactive({
 })
 
 // Options
-const contractOptions = ref([
-  { value: 'contract1', label: 'Контракт 1' },
-  { value: 'contract2', label: 'Контракт 2' },
-  { value: 'contract3', label: 'Контракт 3' }
-])
+const contractOptions = ref([])
+const statusOptions = ref([])
 
-const statusOptions = ref([
-  { value: 'draft', label: 'Черновик' },
-  { value: 'pending', label: 'На рассмотрении' },
-  { value: 'approved', label: 'Утвержден' },
-  { value: 'rejected', label: 'Отклонен' }
-])
+// Raw data storage for filtering
+const rawContracts = ref([])
+const rawStatuses = ref([])
 
 // Computed
 const canSave = computed(() => {
@@ -234,6 +231,54 @@ const rules = {
 }
 
 // Methods
+// Load techact data for editing
+const loadTechActForEdit = async (techActId) => {
+  try {
+    isDataLoading.value = true
+    const response = await techActManagementAPI.getTechAct(techActId)
+    const techAct = response.data
+    
+    // Populate form with techact data
+    techActForm.contract = techAct.contractId || ''
+    techActForm.techActNumber = techAct.techActNumber || ''
+    techActForm.description = techAct.techActDescription || ''
+    techActForm.periodStart = techAct.periodStart ? new Date(techAct.periodStart) : null
+    techActForm.periodEnd = techAct.periodEnd ? new Date(techAct.periodEnd) : null
+    techActForm.approvedDate = techAct.approved ? new Date(techAct.approved) : null
+    techActForm.intensity = techAct.intensityTz || 0
+    techActForm.inheritFromTasks = techAct.inherited || false
+    techActForm.status = techAct.statusId || ''
+  } catch (error) {
+    console.error('Error loading techact for edit:', error)
+    
+    // Handle 404 error - API endpoint not implemented yet
+    if (error.response?.status === 404) {
+      ElMessage.warning('API endpoint не реализован. Используется резервный режим.')
+      // Fall back to legacy mode - don't load techact data from API
+      return
+    }
+    
+    ElMessage.error('Ошибка загрузки данных техакта')
+  } finally {
+    isDataLoading.value = false
+  }
+}
+
+// Populate form for edit mode (legacy support)
+const populateForm = (record) => {
+  if (record.techActId && props.isEditMode) {
+    // Load techact data from API
+    loadTechActForEdit(record.techActId)
+  } else {
+    // Fallback to direct property mapping
+    techActForm.contract = record.contractId || record['Контракт:'] || ''
+    techActForm.techActNumber = record.techActNumber || record['Номер техакта:'] || ''
+    techActForm.description = record.description || record['Описание:'] || ''
+    techActForm.periodStart = record.periodStart || record['Период с:'] || null
+    techActForm.periodEnd = record.periodEnd || record['Период по:'] || null
+  }
+}
+
 const handleContractChange = (contractId) => {
   // Reset dependent fields
   techActForm.techActNumber = ''
@@ -258,14 +303,6 @@ const loadContractDetails = async (contractId) => {
   }
 }
 
-// Methods
-const populateForm = (record) => {
-  techActForm.contract = record.contractId || record['Контракт:'] || ''
-  techActForm.techActNumber = record.techActNumber || record['Номер техакта:'] || ''
-  techActForm.description = record.description || record['Описание:'] || ''
-  techActForm.periodStart = record.periodStart || record['Период с:'] || null
-  techActForm.periodEnd = record.periodEnd || record['Период по:'] || null
-}
 
 const handleSave = async () => {
   if (!techActFormRef.value) return
@@ -274,7 +311,13 @@ const handleSave = async () => {
     await techActFormRef.value.validate()
     isLoading.value = true
     
-    // Prepare data for API using columnMapping field names
+    // Validate period dates (based on JavaFX controller logic)
+    if (techActForm.periodEnd && techActForm.periodStart && techActForm.periodEnd < techActForm.periodStart) {
+      ElMessage.error('Вы ввели не корректное значения для периода: дата начала периода не должна превышать дату конца периода')
+      return
+    }
+    
+    // Prepare data for API based on the Java controller structure
     const techActData = {
       contractId: techActForm.contract,
       techActNumber: techActForm.techActNumber,
@@ -284,24 +327,65 @@ const handleSave = async () => {
       approved: techActForm.approvedDate,
       intensityTz: techActForm.intensity,
       inherited: techActForm.inheritFromTasks,
-      techActState: techActForm.status
+      statusId: techActForm.status
     }
     
     // Call API
     if (props.isEditMode) {
-      // Update existing tech act
-      await techActAPI.updateTechAct(props.selectedRecord.id, techActData)
-      ElMessage.success('ТехАкт успешно изменен')
-      emit('close')
+      // Show confirmation dialog for edit mode
+      try {
+        await ElMessageBox.confirm(
+          'Вы действительно хотите изменить параметры техакта? Это приведет к изменениям во всех связанных структурах системы.',
+          'Подтвердите выбор',
+          {
+            confirmButtonText: 'Да, изменить',
+            cancelButtonText: 'Отмена',
+            type: 'warning',
+          }
+        )
+        
+        // Update existing techact
+        try {
+          const success = await techActManagementAPI.updateTechAct(props.selectedRecord.techActId, techActData)
+          if (success) {
+            ElMessage.success('ТехАкт успешно изменен')
+            emit('close')
+          } else {
+            ElMessage.error('Ошибка изменения техакта')
+          }
+        } catch (updateError) {
+          if (updateError.response?.status === 404) {
+            ElMessage.warning('API endpoint для обновления техакта не реализован.')
+          } else {
+            throw updateError
+          }
+        }
+      } catch (confirmError) {
+        // User cancelled confirmation, do nothing
+        return
+      }
     } else {
-      // Create new tech act
-      await createAPI.createTechAct(techActData)
-      ElMessage.success('ТехАкт успешно создан')
-      router.back()
+      // Create new techact
+      try {
+        const response = await techActManagementAPI.createTechAct(techActData)
+        if (response.data) {
+          ElMessage.success('ТехАкт успешно создан')
+          router.back()
+        } else {
+          ElMessage.error('Технический акт с таким номером уже существует')
+        }
+      } catch (createError) {
+        if (createError.response?.status === 404) {
+          ElMessage.warning('API endpoint для создания техакта не реализован.')
+        } else {
+          throw createError
+        }
+      }
     }
   } catch (error) {
-    console.error('Error creating techact:', error)
-    const errorMessage = error.response?.data?.message || error.message || 'Ошибка создания техакта'
+    console.error('Error saving techact:', error)
+    const action = props.isEditMode ? 'изменения' : 'создания'
+    const errorMessage = error.response?.data?.message || error.message || `Ошибка ${action} техакта`
     ElMessage.error(errorMessage)
   } finally {
     isLoading.value = false
@@ -332,10 +416,83 @@ const handleCancel = () => {
 
 const loadInitialData = async () => {
   try {
-    await new Promise(resolve => setTimeout(resolve, 500))
-    console.log('Initial data loaded')
+    isDataLoading.value = true
+    
+    // Load contracts and statuses in parallel
+    const [contractsResponse, statusesResponse] = await Promise.allSettled([
+      techActManagementAPI.getContracts(),
+      techActManagementAPI.getStatuses()
+    ])
+    
+    // Handle contracts
+    if (contractsResponse.status === 'fulfilled' && contractsResponse.value.data) {
+      rawContracts.value = contractsResponse.value.data
+      contractOptions.value = contractsResponse.value.data.map(contract => ({
+        value: contract.contractId || contract.id,
+        label: `${contract.contractNumber || contract.number || ''}`
+      }))
+    } else {
+      // Fallback to mock data if API is not available
+      console.warn('Contracts API not available, using mock data')
+      rawContracts.value = [
+        { contractId: 'contract1', contractNumber: 'Контракт 1' },
+        { contractId: 'contract2', contractNumber: 'Контракт 2' },
+        { contractId: 'contract3', contractNumber: 'Контракт 3' }
+      ]
+      contractOptions.value = rawContracts.value.map(contract => ({
+        value: contract.contractId,
+        label: contract.contractNumber
+      }))
+    }
+    
+    // Handle statuses
+    if (statusesResponse.status === 'fulfilled' && statusesResponse.value.data) {
+      rawStatuses.value = statusesResponse.value.data
+      statusOptions.value = statusesResponse.value.data
+        .filter(status => status.statusHierarchy != null) // Filter statuses with hierarchy (based on JavaFX logic)
+        .map(status => ({
+          value: status.statusId || status.id,
+          label: status.statusName || status.name || ''
+        }))
+    } else {
+      // Fallback to mock data if API is not available
+      console.warn('Statuses API not available, using mock data')
+      rawStatuses.value = [
+        { statusId: 'status1', statusName: 'Черновик', statusHierarchy: 'hierarchy1' },
+        { statusId: 'status2', statusName: 'На рассмотрении', statusHierarchy: 'hierarchy2' },
+        { statusId: 'status3', statusName: 'Утвержден', statusHierarchy: 'hierarchy3' },
+        { statusId: 'status4', statusName: 'Отклонен', statusHierarchy: 'hierarchy4' }
+      ]
+      statusOptions.value = rawStatuses.value.map(status => ({
+        value: status.statusId,
+        label: status.statusName
+      }))
+    }
+    
+    console.log('Initial data loaded successfully')
   } catch (error) {
-    ElMessage.error('Ошибка загрузки данных')
+    console.error('Error loading initial data:', error)
+    
+    // Handle 404 error - API endpoint not implemented yet
+    if (error.response?.status === 404) {
+      ElMessage.warning('API endpoint для загрузки данных не реализован.')
+      // Fallback to mock data
+      contractOptions.value = [
+        { value: 'contract1', label: 'Контракт 1' },
+        { value: 'contract2', label: 'Контракт 2' },
+        { value: 'contract3', label: 'Контракт 3' }
+      ]
+      statusOptions.value = [
+        { value: 'status1', label: 'Черновик' },
+        { value: 'status2', label: 'На рассмотрении' },
+        { value: 'status3', label: 'Утвержден' },
+        { value: 'status4', label: 'Отклонен' }
+      ]
+    } else {
+      ElMessage.error('Ошибка загрузки данных')
+    }
+  } finally {
+    isDataLoading.value = false
   }
 }
 
@@ -346,11 +503,13 @@ watch(() => props.selectedRecord, (newRecord) => {
   }
 }, { immediate: true })
 
-onMounted(() => {
+onMounted(async () => {
+  // Load initial data if needed
+  await loadInitialData()
+  
+  // Then populate form if in edit mode
   if (props.isEditMode && props.selectedRecord) {
     populateForm(props.selectedRecord)
-  } else {
-    loadInitialData()
   }
 })
 </script>

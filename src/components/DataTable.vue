@@ -58,6 +58,21 @@
       <!-- Action Buttons -->
       <div class="controls-row">
         <div class="action-buttons">
+          <!-- Pagination Toggle -->
+          <el-tooltip 
+            :content="paginationEnabled ? 'Отключить пагинацию (показать все)' : 'Включить пагинацию'"
+            placement="top"
+          >
+            <el-button 
+              size="small"
+              :type="paginationEnabled ? 'primary' : 'default'"
+              @click="togglePagination"
+            >
+              <el-icon><Document /></el-icon>
+              {{ paginationEnabled ? `Страницы (${pageSize})` : 'Все строки' }}
+            </el-button>
+          </el-tooltip>
+
           <el-dropdown v-if="showColumnControls" @command="handleColumnVisibilityCommand">
             <el-button size="small">
               <el-icon><View /></el-icon>
@@ -125,10 +140,43 @@
       </div>
     </div>
 
-    <!-- Table -->
+    <!-- Pagination controls (top) -->
+    <div v-if="paginationEnabled && paginatedData.total > pageSize" class="pagination-container">
+      <el-pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :page-sizes="[50, 100, 200, 500]"
+        :total="paginatedData.total"
+        :background="true"
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
+    </div>
+
+    <!-- Table with Virtual Scrolling for large datasets -->
+    <el-auto-resizer v-if="useVirtualScroll">
+      <template #default="{ height: autoHeight, width }">
+        <el-table-v2
+          ref="tableRef"
+          :columns="virtualColumns"
+          :data="displayData"
+          :width="width"
+          :height="autoHeight || height || 600"
+          :row-height="48"
+          :header-height="56"
+          :estimated-row-height="48"
+          :fixed="true"
+          @row-click="handleVirtualRowClick"
+        />
+      </template>
+    </el-auto-resizer>
+
+    <!-- Regular Table for small datasets -->
     <el-table
+      v-else
       ref="tableRef"
-      :data="filteredData"
+      :data="displayData"
       :loading="loading"
       :height="height"
       :stripe="stripe"
@@ -206,23 +254,6 @@
       </el-table-column>
     </el-table>
     
-    <!-- Pagination -->
-    <div v-if="showPagination && pagination" class="pagination-container">
-      <div class="pagination-info">
-        <span>Показано {{ pagination.start }}-{{ pagination.end }} из {{ pagination.total }} записей</span>
-      </div>
-      <el-pagination
-        v-model:current-page="pagination.currentPage"
-        v-model:page-size="pagination.pageSize"
-        :page-sizes="pagination.pageSizes"
-        :total="pagination.total"
-        :layout="pagination.layout"
-        :small="pagination.small"
-        :background="pagination.background"
-        @size-change="handlePageSizeChange"
-        @current-change="handlePageChange"
-      />
-    </div>
     
   </div>
 </template>
@@ -260,6 +291,14 @@
   align-items: flex-start;
   gap: 4px;
   min-width: 140px;
+}
+
+.pagination-container {
+  padding: 12px;
+  display: flex;
+  justify-content: center;
+  background: #fff;
+  border-bottom: 1px solid #e4e7ed;
 }
 
 .filter-label {
@@ -437,11 +476,31 @@
 .hidden-checkbox-header {
   display: none !important;
 }
+
+/* Virtual scrolling table styles */
+:deep(.el-table-v2) {
+  border: 1px solid #e4e7ed;
+}
+
+:deep(.el-table-v2__header-row) {
+  background-color: #f5f7fa;
+  font-weight: bold;
+}
+
+:deep(.el-table-v2__row) {
+  border-bottom: 1px solid #ebeef5;
+  cursor: pointer;
+}
+
+:deep(.el-table-v2__row:hover) {
+  background-color: #f5f7fa;
+}
 </style>
 
 <script setup>
-import { ref, computed, onMounted, nextTick, watch } from 'vue'
-import { Download, ArrowDown, View, Check, Close, Refresh } from '@element-plus/icons-vue'
+import { ref, computed, onMounted, nextTick, watch, h } from 'vue'
+import { Download, ArrowDown, View, Check, Close, Refresh, Document } from '@element-plus/icons-vue'
+import { ElAutoResizer, ElTableV2 } from 'element-plus'
 
 const props = defineProps({
   data: {
@@ -500,14 +559,6 @@ const props = defineProps({
     type: String,
     default: ''
   },
-  showPagination: {
-    type: Boolean,
-    default: false
-  },
-  pagination: {
-    type: Object,
-    default: null
-  },
   showClearSort: {
     type: Boolean,
     default: false
@@ -515,6 +566,14 @@ const props = defineProps({
   externalSort: {
     type: Object,
     default: null
+  },
+  showPagination: {
+    type: Boolean,
+    default: false
+  },
+  defaultPageSize: {
+    type: Number,
+    default: 100
   }
 })
 
@@ -526,8 +585,6 @@ const emit = defineEmits([
   'export',
   'column-visibility-change',
   'filter-change',
-  'page-change',
-  'page-size-change',
   'clear-sort'
 ])
 
@@ -543,6 +600,19 @@ const columnFilters = ref({})
 // Synchronized scrolling
 const isScrolling = ref(false)
 
+// Pagination state - persist across view changes
+const currentPage = ref(1)
+const pageSize = ref(props.defaultPageSize)
+
+// Load pagination state from localStorage (persists across view switches)
+const savedPaginationState = localStorage.getItem('datatable_pagination_enabled')
+const paginationEnabled = ref(savedPaginationState !== null ? savedPaginationState === 'true' : props.showPagination)
+
+// Use virtual scrolling for large datasets (>100 rows) when pagination is disabled
+const useVirtualScroll = computed(() => {
+  return !paginationEnabled.value && filteredData.value.length > 100
+})
+
 const visibleColumns = computed(() => {
   return props.columns
     .filter(column => columnVisibility.value[column.prop] !== false)
@@ -550,6 +620,23 @@ const visibleColumns = computed(() => {
       ...column,
       width: calculateColumnWidth(column.label)
     }))
+})
+
+// Convert columns to el-table-v2 format for virtual scrolling
+const virtualColumns = computed(() => {
+  return visibleColumns.value.map(column => ({
+    key: column.prop,
+    dataKey: column.prop,
+    title: column.label,
+    width: column.width || 150,
+    cellRenderer: ({ rowData }) => {
+      const value = rowData[column.prop]
+      if (column.formatter) {
+        return column.formatter(rowData, column, value)
+      }
+      return value || ''
+    }
+  }))
 })
 
 // Calculate column width based on title length
@@ -651,6 +738,53 @@ const hasActiveFilters = computed(() => {
   )
 })
 
+// Pagination computed properties
+const paginatedData = computed(() => {
+  const total = filteredData.value.length
+  const start = (currentPage.value - 1) * pageSize.value
+  const end = start + pageSize.value
+  const items = filteredData.value.slice(start, end)
+  
+  return {
+    total,
+    items,
+    currentPage: currentPage.value,
+    pageSize: pageSize.value,
+    totalPages: Math.ceil(total / pageSize.value)
+  }
+})
+
+// Display data - use pagination if enabled, otherwise show all
+const displayData = computed(() => {
+  if (!paginationEnabled.value) {
+    return filteredData.value
+  }
+  return paginatedData.value.items
+})
+
+// Pagination handlers
+const handleSizeChange = (newSize) => {
+  pageSize.value = newSize
+  currentPage.value = 1 // Reset to first page when page size changes
+}
+
+const handleCurrentChange = (newPage) => {
+  currentPage.value = newPage
+}
+
+// Toggle pagination on/off
+const togglePagination = () => {
+  paginationEnabled.value = !paginationEnabled.value
+  currentPage.value = 1
+  
+  // Save state to localStorage
+  localStorage.setItem('datatable_pagination_enabled', paginationEnabled.value.toString())
+}
+
+// Watch for search query changes and reset page
+watch(() => props.searchQuery, () => {
+  currentPage.value = 1
+})
 
 const handleRowClick = (row, column, event) => {
   // Don't handle clicks on the selection column (checkboxes handle their own clicks)
@@ -673,6 +807,11 @@ const handleRowClick = (row, column, event) => {
 const handleSortChange = ({ column, prop, order }) => {
   currentSort.value = { prop, order, column }
   emit('sort-change', { column, prop, order })
+}
+
+// Handle row click for virtual table
+const handleVirtualRowClick = ({ rowData }) => {
+  emit('row-click', rowData)
 }
 
 const handleAction = (actionKey, row, index) => {
@@ -755,6 +894,8 @@ const getFilterOptions = (prop) => {
 }
 
 const handleFilterChange = () => {
+  // Reset to first page when filter changes
+  currentPage.value = 1
   emit('filter-change', { ...columnFilters.value })
 }
 
@@ -765,6 +906,8 @@ const handleFilterClear = (prop) => {
 
 const clearAllFilters = () => {
   columnFilters.value = {}
+  // Reset to first page when filters are cleared
+  currentPage.value = 1
   emit('filter-change', {})
 }
 
@@ -987,14 +1130,6 @@ watch(() => props.data, () => {
   })
 }, { flush: 'post' })
 
-// Pagination methods
-const handlePageChange = (page) => {
-  emit('page-change', page)
-}
-
-const handlePageSizeChange = (size) => {
-  emit('page-size-change', size)
-}
 
 const clearSorting = () => {
   currentSort.value = { prop: null, order: null, column: null }
@@ -1003,9 +1138,18 @@ const clearSorting = () => {
 
 // Expose methods for parent component
 defineExpose({
-  clearSelection: () => tableRef.value?.clearSelection(),
-  toggleRowSelection: (row, selected) => tableRef.value?.toggleRowSelection(row, selected),
-  toggleAllSelection: () => tableRef.value?.toggleAllSelection(),
+  clearSelection: () => {
+    console.log('DataTable clearSelection called')
+    selectedRows.value = []
+    emit('selection-change', [])
+  },
+  toggleRowSelection: (row, selected) => {
+    console.log('DataTable toggleRowSelection called with:', row, selected)
+    toggleRowSelection(row, selected)
+  },
+  toggleAllSelection: () => {
+    // Not implemented for single selection mode
+  },
   setCurrentRow: (row) => tableRef.value?.setCurrentRow(row),
   clearSort: () => tableRef.value?.clearSort(),
   clearFilter: (columnKey) => tableRef.value?.clearFilter(columnKey),
@@ -1014,22 +1158,4 @@ defineExpose({
 </script>
 
 <style scoped>
-.pagination-container {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px;
-  background: #fafafa;
-  border-top: 1px solid #e4e7ed;
-  margin-top: auto;
-}
-
-.pagination-info {
-  color: #606266;
-  font-size: 14px;
-}
-
-.pagination-container .el-pagination {
-  margin: 0;
-}
 </style>

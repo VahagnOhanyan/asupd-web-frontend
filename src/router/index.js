@@ -71,12 +71,6 @@ const routes = [
     name: 'Request',
     component: () => import('../views/RequestView.vue'),
     meta: { requiresAuth: true }
-  },
-  {
-    path: '/project',
-    name: 'Project',
-    component: () => import('../views/ProjectView.vue'),
-    meta: { requiresAuth: true }
   }
 ]
 

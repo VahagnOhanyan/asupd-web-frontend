@@ -13,6 +13,8 @@
         :rules="rules"
         label-width="180px"
         class="customer-form"
+        v-loading="isDataLoading"
+        element-loading-text="Загрузка данных..."
       >
         <!-- Customer Details Section -->
         <div class="form-section">
@@ -46,8 +48,8 @@
           </el-button>
           <el-button 
             type="primary" 
-            :loading="isLoading"
-            :disabled="!canSave"
+            :loading="isLoading || isDataLoading"
+            :disabled="!canSave || isDataLoading"
             @click="handleSave"
           >
             {{ isEditMode ? 'Изменить' : 'Создать' }}
@@ -62,7 +64,7 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createAPI, customerAPI } from '../api'
+import { createAPI, customerAPI, customerManagementAPI } from '../api'
 
 const router = useRouter()
 
@@ -85,6 +87,7 @@ const emit = defineEmits(['close'])
 // Refs
 const customerFormRef = ref()
 const isLoading = ref(false)
+const isDataLoading = ref(false)
 
 // Form data
 const customerForm = reactive({
@@ -105,9 +108,42 @@ const rules = {
 }
 
 // Methods
+// Load customer data for editing
+const loadCustomerForEdit = async (customerId) => {
+  try {
+    isDataLoading.value = true
+    const response = await customerManagementAPI.getCustomer(customerId)
+    const customer = response.data
+    
+    // Populate form with customer data
+    customerForm.customerName = customer.customerName || ''
+    customerForm.fullName = customer.customerFullName || ''
+  } catch (error) {
+    console.error('Error loading customer for edit:', error)
+    
+    // Handle 404 error - API endpoint not implemented yet
+    if (error.response?.status === 404) {
+      ElMessage.warning('API endpoint не реализован. Используется резервный режим.')
+      // Fall back to legacy mode - don't load customer data from API
+      return
+    }
+    
+    ElMessage.error('Ошибка загрузки данных заказчика')
+  } finally {
+    isDataLoading.value = false
+  }
+}
+
+// Populate form for edit mode (legacy support)
 const populateForm = (record) => {
-  customerForm.customerName = record.customerName || record['Краткое наименование:'] || ''
-  customerForm.fullName = record.customerFullName || record.fullName || record['Полное наименование:'] || ''
+  if (record.customerId && props.isEditMode) {
+    // Load customer data from API
+    loadCustomerForEdit(record.customerId)
+  } else {
+    // Fallback to direct property mapping
+    customerForm.customerName = record.customerName || record['Краткое наименование:'] || ''
+    customerForm.fullName = record.customerFullName || record.fullName || record['Полное наименование:'] || ''
+  }
 }
 
 const handleSave = async () => {
@@ -117,7 +153,7 @@ const handleSave = async () => {
     await customerFormRef.value.validate()
     isLoading.value = true
     
-    // Prepare data for API using columnMapping field names
+    // Prepare data for API based on the Java controller structure
     const customerData = {
       customerName: customerForm.customerName,
       customerFullName: customerForm.fullName
@@ -125,18 +161,58 @@ const handleSave = async () => {
     
     // Call API
     if (props.isEditMode) {
-      // Update existing customer
-      await customerAPI.updateCustomer(props.selectedRecord.id, customerData)
-      ElMessage.success('Заказчик успешно изменен')
-      emit('close')
+      // Show confirmation dialog for edit mode (based on JavaFX controller logic)
+      try {
+        await ElMessageBox.confirm(
+          'Вы действительно хотите изменить наименование заказчика? Это приведет к изменениям во всех связанных структурах системы.',
+          'Подтвердите выбор',
+          {
+            confirmButtonText: 'Да, изменить',
+            cancelButtonText: 'Отмена',
+            type: 'warning',
+          }
+        )
+        
+        // Update existing customer
+        try {
+          const success = await customerManagementAPI.updateCustomer(props.selectedRecord.customerId, customerData)
+          if (success) {
+            ElMessage.success('Заказчик успешно изменен')
+            emit('close')
+          } else {
+            ElMessage.error('Ошибка изменения заказчика')
+          }
+        } catch (updateError) {
+          if (updateError.response?.status === 404) {
+            ElMessage.warning('API endpoint для обновления заказчика не реализован.')
+          } else {
+            throw updateError
+          }
+        }
+      } catch (confirmError) {
+        // User cancelled confirmation, do nothing
+        return
+      }
     } else {
       // Create new customer
-      await createAPI.createCustomer(customerData)
-      ElMessage.success('Заказчик успешно создан')
-      router.back()
+      try {
+        const response = await customerManagementAPI.createCustomer(customerData)
+        if (response.data) {
+          ElMessage.success('Заказчик успешно создан')
+          router.back()
+        } else {
+          ElMessage.error('Заказчик с таким наименованием уже есть в базе')
+        }
+      } catch (createError) {
+        if (createError.response?.status === 404) {
+          ElMessage.warning('API endpoint для создания заказчика не реализован.')
+        } else {
+          throw createError
+        }
+      }
     }
   } catch (error) {
-    console.error('Error creating customer:', error)
+    console.error('Error saving customer:', error)
     const action = props.isEditMode ? 'изменения' : 'создания'
     const errorMessage = error.response?.data?.message || error.message || `Ошибка ${action} заказчика`
     ElMessage.error(errorMessage)
@@ -183,11 +259,13 @@ watch(() => props.selectedRecord, (newRecord) => {
   }
 }, { immediate: true })
 
-onMounted(() => {
+onMounted(async () => {
+  // Load initial data if needed
+  await loadInitialData()
+  
+  // Then populate form if in edit mode
   if (props.isEditMode && props.selectedRecord) {
     populateForm(props.selectedRecord)
-  } else {
-    loadInitialData()
   }
 })
 </script>

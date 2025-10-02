@@ -4,6 +4,14 @@
       <template #header>
         <div class="card-header">
           <h2>{{ isEditMode ? 'Редактирование задачи' : 'Создание задачи' }}</h2>
+          <el-button 
+            v-if="isEditMode"
+            type="text" 
+            @click="handleCancel"
+            class="close-button"
+          >
+            <el-icon size="18"><Close /></el-icon>
+          </el-button>
         </div>
       </template>
       
@@ -13,6 +21,8 @@
         :rules="rules"
         label-width="140px"
         class="task-form"
+        v-loading="isDataLoading"
+        element-loading-text="Загрузка данных..."
       >
         <!-- Основная информация -->
         <div class="form-section">
@@ -246,11 +256,11 @@
           </el-button>
           <el-button 
             type="primary" 
-            :loading="isLoading"
-            :disabled="!canSave"
+            :loading="isLoading || isDataLoading"
+            :disabled="!canSave || isDataLoading"
             @click="handleSave"
           >
-            {{ isEditMode ? 'Изменить' : 'Создать' }}
+            {{ isEditMode ? 'Изменить' : (selectedRecord && selectedRecord.id ? 'Клонировать' : 'Создать') }}
           </el-button>
         </div>
       </el-form>
@@ -262,7 +272,8 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createAPI, taskAPI } from '../api'
+import { Close } from '@element-plus/icons-vue'
+import { createAPI, taskAPI, taskManagementAPI } from '../api'
 
 const router = useRouter()
 
@@ -285,6 +296,8 @@ const emit = defineEmits(['close'])
 // Refs
 const taskFormRef = ref()
 const isLoading = ref(false)
+const isDataLoading = ref(false)
+const userContext = ref(null)
 
 // Form data
 const taskForm = reactive({
@@ -307,22 +320,10 @@ const taskForm = reactive({
 })
 
 // Options
-const customerOptions = ref([
-  { value: 'customer1', label: 'Заказчик 1' },
-  { value: 'customer2', label: 'Заказчик 2' },
-  { value: 'customer3', label: 'Заказчик 3' }
-])
-
+const customerOptions = ref([])
 const contractOptions = ref([])
 const projectOptions = ref([])
-
-const unitOptions = ref([
-  { value: 'hours', label: 'Часы' },
-  { value: 'days', label: 'Дни' },
-  { value: 'pieces', label: 'Штуки' },
-  { value: 'meters', label: 'Метры' }
-])
-
+const unitOptions = ref([])
 const statusOptions = ref([
   { value: 'pending', label: 'В ожидании' },
   { value: 'in_progress', label: 'В работе' },
@@ -330,6 +331,11 @@ const statusOptions = ref([
   { value: 'completed', label: 'Выполнено' },
   { value: 'approved', label: 'Утверждено' }
 ])
+
+// Raw data from API
+const rawCustomers = ref([])
+const rawContracts = ref([])
+const rawProjects = ref([]) // ProjectTaskDto objects from /task-management/projects endpoint (uses contractNumber field)
 
 // Computed
 const canSave = computed(() => {
@@ -379,7 +385,7 @@ const handleCustomerChange = (customerId) => {
   loadContractsForCustomer(customerId)
 }
 
-const handleContractChange = (contractId) => {
+const handleContractChange = (contractNumber) => {
   // Reset dependent fields
   taskForm.project = ''
   taskForm.taskNumber = ''
@@ -387,7 +393,7 @@ const handleContractChange = (contractId) => {
   taskForm.description = ''
   
   // Load projects for selected contract
-  loadProjectsForContract(contractId)
+  loadProjectsForContract(contractNumber)
 }
 
 const handleProjectChange = (projectId) => {
@@ -395,16 +401,61 @@ const handleProjectChange = (projectId) => {
   loadProjectDetails(projectId)
 }
 
-// Populate form for edit mode
+// Load task data for editing
+const loadTaskForEdit = async (taskId) => {
+  try {
+    isDataLoading.value = true
+    const response = await taskManagementAPI.getTask(taskId)
+    const task = response.data
+    
+    // Populate form with task data
+    taskForm.project = task.projectId
+    taskForm.taskNumber = task.taskNumber
+    taskForm.name = task.taskName
+    taskForm.description = task.taskDescription
+    taskForm.taskDate = task.taskIncomeDate ? new Date(task.taskIncomeDate) : null
+    taskForm.isOutsource = task.taskOut || false
+    taskForm.isIndividualPlan = task.hasIndPlan || false
+    taskForm.internalHours = task.taskPaIntensity || 0
+    taskForm.externalHours = task.taskTzIntensity || 0
+    taskForm.unitOfMeasure = task.taskUomId
+    taskForm.planQuantity = task.taskUnitPlan || 0
+    taskForm.factQuantity = task.taskUnitFact || 0
+    taskForm.status = task.statusName || ''
+    taskForm.count = 1
+    
+    // Find and set customer and contract based on project
+    const project = rawProjects.value.find(p => p.projectId === task.projectId)
+    if (project) {
+      taskForm.customer = project.customerId
+      taskForm.contract = project.contractNumber
+      
+      // Load dependent options
+      await loadContractsForCustomer(project.customerId)
+      await loadProjectsForContract(project.contractNumber)
+    }
+  } catch (error) {
+    console.error('Error loading task for edit:', error)
+    ElMessage.error('Ошибка загрузки данных задачи')
+  } finally {
+    isDataLoading.value = false
+  }
+}
+
+// Populate form for edit mode (legacy support)
 const populateForm = (record) => {
+  if (record.id && props.isEditMode) {
+    // Load task data from API
+    loadTaskForEdit(record.id)
+  } else {
+    // Fallback to direct property mapping
   taskForm.customer = record.customerId || record.customerName || record['ID заказчика:'] || ''
   taskForm.contract = record.contractId || record.contractNumber || record['ID контракта:'] || ''
   taskForm.project = record.projectId || record.projectName || record['ID проекта:'] || ''
   taskForm.taskNumber = record.taskNumber || record['Номер задачи:'] || ''
-  taskForm.taskName = record.taskName || record['Наименование задачи:'] || ''
+    taskForm.name = record.taskName || record['Наименование задачи:'] || ''
   taskForm.description = record.taskDescription || record['Описание:'] || ''
-  taskForm.startDate = record.taskIncomeDate ? new Date(record.taskIncomeDate) : null
-  taskForm.endDate = record.endDate ? new Date(record.endDate) : null
+    taskForm.taskDate = record.taskIncomeDate ? new Date(record.taskIncomeDate) : null
   taskForm.planQuantity = record.taskUnitPlan || record['Ед. план:'] || 0
   taskForm.factQuantity = record.taskUnitFact || record['Ед. факт:'] || 0
   taskForm.status = record.taskState || record.statusName || record['Состояние задач:'] || ''
@@ -416,59 +467,40 @@ const populateForm = (record) => {
   }
   if (taskForm.contract) {
     loadProjectsForContract(taskForm.contract)
+    }
   }
 }
 
 const loadContractsForCustomer = async (customerId) => {
   try {
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    const contracts = {
-      customer1: [
-        { value: 'contract1', label: 'Контракт 1' },
-        { value: 'contract2', label: 'Контракт 2' }
-      ],
-      customer2: [
-        { value: 'contract3', label: 'Контракт 3' },
-        { value: 'contract4', label: 'Контракт 4' }
-      ],
-      customer3: [
-        { value: 'contract5', label: 'Контракт 5' }
-      ]
-    }
-    
-    contractOptions.value = contracts[customerId] || []
+    isDataLoading.value = true
+    const contracts = rawContracts.value.filter(contract => contract.customerId === customerId)
+    contractOptions.value = contracts.map(contract => ({
+      value: contract.contractNumber, // Use contractNumber as value instead of contractId
+      label: contract.contractNumber
+    }))
   } catch (error) {
+    console.error('Error loading contracts:', error)
     ElMessage.error('Ошибка загрузки контрактов')
+  } finally {
+    isDataLoading.value = false
   }
 }
 
-const loadProjectsForContract = async (contractId) => {
+const loadProjectsForContract = async (contractNumber) => {
   try {
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    const projects = {
-      contract1: [
-        { value: 'project1', label: 'Проект 1' },
-        { value: 'project2', label: 'Проект 2' }
-      ],
-      contract2: [
-        { value: 'project3', label: 'Проект 3' }
-      ],
-      contract3: [
-        { value: 'project4', label: 'Проект 4' }
-      ],
-      contract4: [
-        { value: 'project5', label: 'Проект 5' }
-      ],
-      contract5: [
-        { value: 'project6', label: 'Проект 6' }
-      ]
-    }
-    
-    projectOptions.value = projects[contractId] || []
+    isDataLoading.value = true
+    // Filter projects by contract number - comparing contractNumber to contractNumber
+    const projects = rawProjects.value.filter(project => project.contractNumber === contractNumber)
+    projectOptions.value = projects.map(project => ({
+      value: project.projectId,
+      label: `${project.customerName} / ${project.contractNumber} / ${project.projectName}`
+    }))
   } catch (error) {
+    console.error('Error loading projects:', error)
     ElMessage.error('Ошибка загрузки проектов')
+  } finally {
+    isDataLoading.value = false
   }
 }
 
@@ -488,10 +520,8 @@ const handleSave = async () => {
     await taskFormRef.value.validate()
     isLoading.value = true
     
-    // Prepare data for API using columnMapping field names
+    // Prepare data for API based on the Java controller structure
     const taskData = {
-      customerId: taskForm.customer,
-      contractId: taskForm.contract,
       projectId: taskForm.project,
       taskNumber: taskForm.taskNumber,
       taskName: taskForm.name,
@@ -501,27 +531,31 @@ const handleSave = async () => {
       hasIndPlan: taskForm.isIndividualPlan,
       taskPaIntensity: taskForm.internalHours,
       taskTzIntensity: taskForm.externalHours,
-      taskUomName: taskForm.unitOfMeasure,
+      taskUomId: taskForm.unitOfMeasure,
       taskUnitPlan: taskForm.planQuantity,
       taskUnitFact: taskForm.factQuantity,
-      statusName: taskForm.status,
-      count: taskForm.count
+      amount: taskForm.count
     }
     
     // Call API
     if (props.isEditMode) {
       // Update existing task
-      await taskAPI.updateTask(props.selectedRecord.id, taskData)
+      await taskManagementAPI.updateTask(props.selectedRecord.id, taskData)
       ElMessage.success('Задача успешно изменена')
+      emit('close')
+    } else if (props.selectedRecord && props.selectedRecord.id) {
+      // Clone task
+      await taskManagementAPI.cloneTask(props.selectedRecord.id, taskData)
+      ElMessage.success(`Создано ${taskForm.count} задач`)
       emit('close')
     } else {
       // Create new task
-      await createAPI.createTask(taskData)
+      await taskManagementAPI.createTask(taskData)
       ElMessage.success('Задача успешно создана')
       router.back()
     }
   } catch (error) {
-    console.error('Error creating task:', error)
+    console.error('Error saving task:', error)
     const action = props.isEditMode ? 'изменения' : 'создания'
     const errorMessage = error.response?.data?.message || error.message || `Ошибка ${action} задачи`
     ElMessage.error(errorMessage)
@@ -554,10 +588,46 @@ const handleCancel = () => {
 
 const loadInitialData = async () => {
   try {
-    await new Promise(resolve => setTimeout(resolve, 500))
-    console.log('Initial data loaded')
+    isDataLoading.value = true
+    
+    // Load all required data in parallel
+    const [customersResponse, contractsResponse, projectsResponse, uomsResponse, contextResponse] = await Promise.all([
+      taskManagementAPI.getCustomers(),
+      taskManagementAPI.getContracts(),
+      taskManagementAPI.getProjects(),
+      taskManagementAPI.getTaskUoms(),
+      taskManagementAPI.getContext()
+    ])
+    
+    // Store raw data
+    rawCustomers.value = customersResponse.data || []
+    rawContracts.value = contractsResponse.data || []
+    rawProjects.value = projectsResponse.data || []
+    userContext.value = contextResponse.data
+    
+    // Populate customer options
+    customerOptions.value = rawCustomers.value.map(customer => ({
+      value: customer.customerId,
+      label: customer.customerName
+    }))
+    
+    // Populate unit options
+    unitOptions.value = uomsResponse.data.map(uom => ({
+      value: uom.taskUomId,
+      label: uom.taskUomName
+    }))
+    
+    console.log('Initial data loaded successfully', {
+      customers: rawCustomers.value.length,
+      contracts: rawContracts.value.length,
+      projects: rawProjects.value.length,
+      uoms: unitOptions.value.length
+    })
   } catch (error) {
-    ElMessage.error('Ошибка загрузки данных')
+    console.error('Error loading initial data:', error)
+    ElMessage.error(`Ошибка загрузки данных: ${error.response?.data?.message || error.message}`)
+  } finally {
+    isDataLoading.value = false
   }
 }
 
@@ -568,11 +638,13 @@ watch(() => props.selectedRecord, (newRecord) => {
   }
 }, { immediate: true })
 
-onMounted(() => {
+onMounted(async () => {
+  // Always load initial data first
+  await loadInitialData()
+  
+  // Then populate form if in edit mode
   if (props.isEditMode && props.selectedRecord) {
     populateForm(props.selectedRecord)
-  } else {
-    loadInitialData()
   }
 })
 </script>
@@ -597,6 +669,16 @@ onMounted(() => {
 .card-header h2 {
   margin: 0;
   color: #2c3e50;
+}
+
+.close-button {
+  color: #6c757d !important;
+  padding: 4px !important;
+}
+
+.close-button:hover {
+  background-color: #e9ecef !important;
+  color: #495057 !important;
 }
 
 .task-form {

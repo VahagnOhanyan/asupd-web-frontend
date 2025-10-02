@@ -4,6 +4,14 @@
       <template #header>
         <div class="card-header">
           <h2>{{ isEditMode ? 'Редактирование сотрудника' : 'Пользователь' }}</h2>
+          <el-button 
+            v-if="isEditMode"
+            type="text" 
+            @click="handleCancel"
+            class="close-button"
+          >
+            <el-icon size="18"><Close /></el-icon>
+          </el-button>
         </div>
       </template>
       
@@ -13,6 +21,8 @@
         :rules="rules"
         label-width="140px"
         class="user-form"
+        v-loading="isDataLoading"
+        element-loading-text="Загрузка данных..."
       >
         <!-- Personal Information Section -->
         <div class="form-section">
@@ -127,22 +137,19 @@
           </div>
           
           <div class="form-row">
-            <div class="form-item">
-              <el-button
-                type="primary"
-                @click="editAccess"
-                class="edit-access-button"
-              >
-                Редактировать доступ
-              </el-button>
-            </div>
-            
             <el-form-item label="Роль" prop="role" class="form-item">
-              <el-input
+              <el-select
                 v-model="userForm.role"
-                readonly
+                placeholder="Выберите роль"
                 style="width: 100%"
-              />
+              >
+                <el-option
+                  v-for="role in roleOptions"
+                  :key="role.value"
+                  :label="role.label"
+                  :value="role.value"
+                />
+              </el-select>
             </el-form-item>
           </div>
         </div>
@@ -154,8 +161,8 @@
           </el-button>
           <el-button 
             type="primary" 
-            :loading="isLoading"
-            :disabled="!canSave"
+            :loading="isLoading || isDataLoading"
+            :disabled="!canSave || isDataLoading"
             @click="handleSave"
           >
             {{ isEditMode ? 'Изменить' : 'Создать' }}
@@ -170,7 +177,8 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createAPI, userAPI } from '../api'
+import { Close } from '@element-plus/icons-vue'
+import { createAPI, userAPI, userManagementAPI } from '../api'
 
 const router = useRouter()
 
@@ -193,6 +201,7 @@ const emit = defineEmits(['close'])
 // Refs
 const userFormRef = ref()
 const isLoading = ref(false)
+const isDataLoading = ref(false)
 
 // Form data
 const userForm = reactive({
@@ -211,17 +220,9 @@ const userForm = reactive({
 })
 
 // Options
-const siteOptions = ref([
-  { value: 'site1', label: 'Площадка 1' },
-  { value: 'site2', label: 'Площадка 2' },
-  { value: 'site3', label: 'Площадка 3' }
-])
-
-const statusOptions = ref([
-  { value: 'active', label: 'Активный' },
-  { value: 'inactive', label: 'Неактивный' },
-  { value: 'blocked', label: 'Заблокирован' }
-])
+const siteOptions = ref([])
+const statusOptions = ref([])
+const roleOptions = ref([])
 
 // Computed
 const canSave = computed(() => {
@@ -230,7 +231,8 @@ const canSave = computed(() => {
          userForm.login && 
          userForm.password && 
          userForm.site && 
-         userForm.status
+         userForm.status &&
+         userForm.role
 })
 
 // Validation rules
@@ -252,28 +254,62 @@ const rules = {
   ],
   status: [
     { required: true, message: 'Выберите статус', trigger: 'change' }
+  ],
+  role: [
+    { required: true, message: 'Выберите роль', trigger: 'change' }
   ]
 }
 
 // Methods
-const editAccess = () => {
-  ElMessage.info('Функция редактирования доступа будет реализована')
+
+// Load user data for editing
+const loadUserForEdit = async (userIdNumber) => {
+  try {
+    isDataLoading.value = true
+    const response = await userManagementAPI.getUser(userIdNumber)
+    const user = response.data
+    
+    // Populate form with user data
+    userForm.tabel = user.userIdNumber || ''
+    userForm.surname = user.userSurname || ''
+    userForm.name = user.userName || ''
+    userForm.midname = user.userMidname || ''
+    userForm.telephone = user.userTel || ''
+    userForm.address = user.userAdress || ''
+    userForm.email = user.userEmail || ''
+    userForm.login = user.userLogin || ''
+    userForm.password = user.userPassword || ''
+    userForm.site = user.siteId || ''
+    userForm.status = user.userActivityId || ''
+    userForm.role = user.userRoleId || ''
+  } catch (error) {
+    console.error('Error loading user for edit:', error)
+    ElMessage.error('Ошибка загрузки данных пользователя')
+  } finally {
+    isDataLoading.value = false
+  }
 }
 
-// Populate form for edit mode
+// Populate form for edit mode (legacy support)
 const populateForm = (record) => {
-  userForm.tabel = record.userIdNumber || record['Таб. номер:'] || ''
-  userForm.surname = record.userSurname || record['Фамилия:'] || ''
-  userForm.name = record.userName || record['Имя:'] || ''
-  userForm.midname = record.userMidname || record['Отчество:'] || ''
-  userForm.telephone = record.userTel || record['Телефон:'] || ''
-  userForm.address = record.userAdress || record['Адрес:'] || ''
-  userForm.email = record.userEmail || record['Email:'] || ''
-  userForm.login = record.userLogin || record['Login:'] || ''
-  userForm.password = record.userPassword || record['Password:'] || ''
-  userForm.site = record.siteId || record['Площадка:'] || ''
-  userForm.status = record.userActivityName || record['Статус пользователя:'] || ''
-  userForm.role = record.userRoleName || record['Роль:'] || ''
+  if (record.userIdNumber && props.isEditMode) {
+    // Load user data from API
+    loadUserForEdit(record.userIdNumber)
+  } else {
+    // Fallback to direct property mapping
+    userForm.tabel = record.userIdNumber || record['Таб. номер:'] || ''
+    userForm.surname = record.userSurname || record['Фамилия:'] || ''
+    userForm.name = record.userName || record['Имя:'] || ''
+    userForm.midname = record.userMidname || record['Отчество:'] || ''
+    userForm.telephone = record.userTel || record['Телефон:'] || ''
+    userForm.address = record.userAdress || record['Адрес:'] || ''
+    userForm.email = record.userEmail || record['Email:'] || ''
+    userForm.login = record.userLogin || record['Login:'] || ''
+    userForm.password = record.userPassword || record['Password:'] || ''
+    userForm.site = record.siteId || record['Площадка:'] || ''
+    userForm.status = record.userActivityName || record['Статус пользователя:'] || ''
+    userForm.role = record.userRoleName || record['Роль:'] || ''
+  }
 }
 
 const handleSave = async () => {
@@ -283,36 +319,43 @@ const handleSave = async () => {
     await userFormRef.value.validate()
     isLoading.value = true
     
-    // Prepare data for API using columnMapping field names
+    // Set default values for empty fields (based on JavaFX controller logic)
+    const address = userForm.address || 'нет'
+    const email = userForm.email || 'нет'
+    const telephone = userForm.telephone || 'нет'
+    
+    // Prepare data for API based on the Java controller structure
     const userData = {
       userIdNumber: userForm.tabel,
       userSurname: userForm.surname,
       userName: userForm.name,
       userMidname: userForm.midname,
-      userTel: userForm.telephone,
-      userAdress: userForm.address,
-      userEmail: userForm.email,
+      userTel: telephone,
+      userAdress: address,
+      userEmail: email,
       userLogin: userForm.login,
       userPassword: userForm.password,
       siteId: userForm.site,
-      userActivityName: userForm.status,
-      userRoleName: userForm.role
+      userActivityId: userForm.status,
+      userRoleId: userForm.role
     }
     
     // Call API
     if (props.isEditMode) {
       // Update existing user
-      await userAPI.updateUser(props.selectedRecord.id, userData)
+      await userManagementAPI.updateUser(userForm.tabel, userData)
       ElMessage.success('Сотрудник успешно изменен')
       emit('close')
     } else {
       // Create new user
-      await createAPI.createUser(userData)
-      ElMessage.success('Пользователь успешно сохранен')
-      router.back()
+      const response = await userManagementAPI.createUser(userData)
+      if (response.data) {
+        ElMessage.success('Пользователь успешно создан')
+        router.back()
+      }
     }
   } catch (error) {
-    console.error('Error creating user:', error)
+    console.error('Error saving user:', error)
     const action = props.isEditMode ? 'изменения' : 'создания'
     const errorMessage = error.response?.data?.message || error.message || `Ошибка ${action} пользователя`
     ElMessage.error(errorMessage)
@@ -345,10 +388,43 @@ const handleCancel = () => {
 
 const loadInitialData = async () => {
   try {
-    await new Promise(resolve => setTimeout(resolve, 500))
-    console.log('Initial data loaded')
+    isDataLoading.value = true
+    
+    // Load all required data in parallel
+    const [sitesResponse, activitiesResponse, rolesResponse] = await Promise.all([
+      userManagementAPI.getSites(),
+      userManagementAPI.getUserActivities(),
+      userManagementAPI.getUserRoles()
+    ])
+    
+    // Populate site options
+    siteOptions.value = sitesResponse.data.map(site => ({
+      value: site.siteId,
+      label: site.siteName
+    }))
+    
+    // Populate status options
+    statusOptions.value = activitiesResponse.data.map(activity => ({
+      value: activity.userActivityId,
+      label: activity.userActivityName
+    }))
+    
+    // Populate role options
+    roleOptions.value = rolesResponse.data.map(role => ({
+      value: role.userRoleId,
+      label: role.userRoleName
+    }))
+    
+    console.log('Initial data loaded successfully', {
+      sites: siteOptions.value.length,
+      activities: statusOptions.value.length,
+      roles: roleOptions.value.length
+    })
   } catch (error) {
-    ElMessage.error('Ошибка загрузки данных')
+    console.error('Error loading initial data:', error)
+    ElMessage.error(`Ошибка загрузки данных: ${error.response?.data?.message || error.message}`)
+  } finally {
+    isDataLoading.value = false
   }
 }
 
@@ -359,11 +435,13 @@ watch(() => props.selectedRecord, (newRecord) => {
   }
 }, { immediate: true })
 
-onMounted(() => {
+onMounted(async () => {
+  // Always load initial data first
+  await loadInitialData()
+  
+  // Then populate form if in edit mode
   if (props.isEditMode && props.selectedRecord) {
     populateForm(props.selectedRecord)
-  } else {
-    loadInitialData()
   }
 })
 </script>
@@ -390,6 +468,16 @@ onMounted(() => {
   color: #2c3e50;
 }
 
+.close-button {
+  color: #6c757d !important;
+  padding: 4px !important;
+}
+
+.close-button:hover {
+  background-color: #e9ecef !important;
+  color: #495057 !important;
+}
+
 .user-form {
   .form-section {
     margin-bottom: 24px;
@@ -403,10 +491,6 @@ onMounted(() => {
     }
   }
   
-  .edit-access-button {
-    width: 100%;
-    margin-bottom: 0;
-  }
 }
 
 .btn-group {

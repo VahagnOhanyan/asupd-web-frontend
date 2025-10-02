@@ -13,6 +13,8 @@
         :rules="rules"
         label-width="140px"
         class="contract-form"
+        v-loading="isDataLoading"
+        element-loading-text="Загрузка данных..."
       >
         <!-- Customer Section -->
         <div class="form-section">
@@ -69,8 +71,8 @@
           </el-button>
           <el-button 
             type="primary" 
-            :loading="isLoading"
-            :disabled="!canSave"
+            :loading="isLoading || isDataLoading"
+            :disabled="!canSave || isDataLoading"
             @click="handleSave"
           >
             {{ isEditMode ? 'Изменить' : 'Создать' }}
@@ -85,7 +87,7 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createAPI, contractAPI } from '../api'
+import { createAPI, contractAPI, contractManagementAPI } from '../api'
 
 const router = useRouter()
 
@@ -108,6 +110,7 @@ const emit = defineEmits(['close'])
 // Refs
 const contractFormRef = ref()
 const isLoading = ref(false)
+const isDataLoading = ref(false)
 
 // Form data
 const contractForm = reactive({
@@ -117,17 +120,12 @@ const contractForm = reactive({
 })
 
 // Options
-const customerOptions = ref([
-  { value: 'customer1', label: 'Заказчик 1' },
-  { value: 'customer2', label: 'Заказчик 2' },
-  { value: 'customer3', label: 'Заказчик 3' }
-])
+const customerOptions = ref([])
 
 // Computed
 const canSave = computed(() => {
   return contractForm.customer && 
-         contractForm.number && 
-         contractForm.name
+         contractForm.number
 })
 
 // Validation rules
@@ -137,9 +135,6 @@ const rules = {
   ],
   number: [
     { required: true, message: 'Введите номер контракта', trigger: 'blur' }
-  ],
-  name: [
-    { required: true, message: 'Введите название контракта', trigger: 'blur' }
   ]
 }
 
@@ -162,11 +157,44 @@ const loadCustomerDetails = async (customerId) => {
   }
 }
 
-// Populate form for edit mode
+// Load contract data for editing
+const loadContractForEdit = async (contractId) => {
+  try {
+    isDataLoading.value = true
+    const response = await contractManagementAPI.getContract(contractId)
+    const contract = response.data
+    
+    // Populate form with contract data
+    contractForm.customer = contract.customerId || ''
+    contractForm.number = contract.contractNumber || ''
+    contractForm.name = contract.contractName || ''
+  } catch (error) {
+    console.error('Error loading contract for edit:', error)
+    
+    // Handle 404 error - API endpoint not implemented yet
+    if (error.response?.status === 404) {
+      ElMessage.warning('API endpoint не реализован. Используется резервный режим.')
+      // Fall back to legacy mode - don't load contract data from API
+      return
+    }
+    
+    ElMessage.error('Ошибка загрузки данных контракта')
+  } finally {
+    isDataLoading.value = false
+  }
+}
+
+// Populate form for edit mode (legacy support)
 const populateForm = (record) => {
-  contractForm.customer = record.customerId || record.customerName || record['ID заказчика:'] || ''
-  contractForm.number = record.contractNumber || record['Номер контракта:'] || ''
-  contractForm.name = record.contractName || record['Название контракта:'] || ''
+  if (record.contractId && props.isEditMode) {
+    // Load contract data from API
+    loadContractForEdit(record.contractId)
+  } else {
+    // Fallback to direct property mapping
+    contractForm.customer = record.customerId || record.customerName || record['ID заказчика:'] || ''
+    contractForm.number = record.contractNumber || record['Номер контракта:'] || ''
+    contractForm.name = record.contractName || record['Название контракта:'] || ''
+  }
 }
 
 const handleSave = async () => {
@@ -176,27 +204,70 @@ const handleSave = async () => {
     await contractFormRef.value.validate()
     isLoading.value = true
     
-    // Prepare data for API using columnMapping field names
+    // Set default value for empty contract name (based on JavaFX controller logic)
+    const contractName = contractForm.name || 'нет'
+    
+    // Prepare data for API based on the Java controller structure
     const contractData = {
       customerId: contractForm.customer,
       contractNumber: contractForm.number,
-      contractName: contractForm.name
+      contractName: contractName
     }
     
     // Call API
     if (props.isEditMode) {
-      // Update existing contract
-      await contractAPI.updateContract(props.selectedRecord.id, contractData)
-      ElMessage.success('Контракт успешно изменен')
-      emit('close')
+      // Show confirmation dialog for edit mode (based on JavaFX controller logic)
+      try {
+        await ElMessageBox.confirm(
+          'Вы действительно хотите изменить параметры контракта? Это приведет к изменениям во всех связанных структурах системы.',
+          'Подтвердите выбор',
+          {
+            confirmButtonText: 'Да, изменить',
+            cancelButtonText: 'Отмена',
+            type: 'warning',
+          }
+        )
+        
+        // Update existing contract
+        try {
+          const success = await contractManagementAPI.updateContract(props.selectedRecord.contractId, contractData)
+          if (success) {
+            ElMessage.success('Контракт успешно изменен')
+            emit('close')
+          } else {
+            ElMessage.error('Ошибка изменения контракта')
+          }
+        } catch (updateError) {
+          if (updateError.response?.status === 404) {
+            ElMessage.warning('API endpoint для обновления контракта не реализован.')
+          } else {
+            throw updateError
+          }
+        }
+      } catch (confirmError) {
+        // User cancelled confirmation, do nothing
+        return
+      }
     } else {
       // Create new contract
-      await createAPI.createContract(contractData)
-      ElMessage.success('Контракт успешно создан')
-      router.back()
+      try {
+        const response = await contractManagementAPI.createContract(contractData)
+        if (response.data) {
+          ElMessage.success('Контракт успешно создан')
+          router.back()
+        } else {
+          ElMessage.error('Контракт уже существует в базе')
+        }
+      } catch (createError) {
+        if (createError.response?.status === 404) {
+          ElMessage.warning('API endpoint для создания контракта не реализован.')
+        } else {
+          throw createError
+        }
+      }
     }
   } catch (error) {
-    console.error('Error creating contract:', error)
+    console.error('Error saving contract:', error)
     const action = props.isEditMode ? 'изменения' : 'создания'
     const errorMessage = error.response?.data?.message || error.message || `Ошибка ${action} контракта`
     ElMessage.error(errorMessage)
@@ -229,10 +300,37 @@ const handleCancel = () => {
 
 const loadInitialData = async () => {
   try {
-    await new Promise(resolve => setTimeout(resolve, 500))
-    console.log('Initial data loaded')
+    isDataLoading.value = true
+    
+    // Load customers from API
+    const customersResponse = await contractManagementAPI.getCustomers()
+    
+    // Populate customer options
+    customerOptions.value = customersResponse.data.map(customer => ({
+      value: customer.customerId,
+      label: customer.customerName
+    }))
+    
+    console.log('Initial data loaded successfully', {
+      customers: customerOptions.value.length
+    })
   } catch (error) {
-    ElMessage.error('Ошибка загрузки данных')
+    console.error('Error loading initial data:', error)
+    
+    // Handle 404 error - API endpoint not implemented yet
+    if (error.response?.status === 404) {
+      ElMessage.warning('API endpoint для загрузки заказчиков не реализован. Используются тестовые данные.')
+      // Fall back to mock data
+      customerOptions.value = [
+        { value: 1, label: 'Заказчик 1' },
+        { value: 2, label: 'Заказчик 2' },
+        { value: 3, label: 'Заказчик 3' }
+      ]
+    } else {
+      ElMessage.error(`Ошибка загрузки данных: ${error.response?.data?.message || error.message}`)
+    }
+  } finally {
+    isDataLoading.value = false
   }
 }
 
@@ -243,11 +341,13 @@ watch(() => props.selectedRecord, (newRecord) => {
   }
 }, { immediate: true })
 
-onMounted(() => {
+onMounted(async () => {
+  // Always load initial data first
+  await loadInitialData()
+  
+  // Then populate form if in edit mode
   if (props.isEditMode && props.selectedRecord) {
     populateForm(props.selectedRecord)
-  } else {
-    loadInitialData()
   }
 })
 </script>

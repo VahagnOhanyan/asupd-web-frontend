@@ -72,10 +72,101 @@ export const taskAPI = {
   updateTask: (id, data) => api.put(`/tasks/${id}`, data),
   deleteTask: (id) => api.delete(`/tasks/${id}`),
   changeStatus: (id, status) => api.post(`/tasks/${id}/status`, { status }),
+  // Cache-related endpoints
+  checkChanges: (params) => api.get('/tasks/changes', { params }),
+  getDelta: (params) => api.get('/tasks/delta', { params }),
+  getServerTime: () => api.get('/tasks/server-time')
+}
+
+// Task Management API (new REST controller endpoints)
+export const taskManagementAPI = {
+  // Task CRUD operations
+  createTask: (data) => api.post('/task-management/tasks', data),
+  updateTask: (taskId, data) => api.put(`/task-management/tasks/${taskId}`, data),
+  getTask: (taskId) => api.get(`/task-management/tasks/${taskId}`),
+  deleteTask: (taskId) => api.delete(`/task-management/tasks/${taskId}`),
+  cloneTask: (sourceTaskId, data) => api.post(`/task-management/tasks/${sourceTaskId}/clone`, data),
   
-  // Paginated APIs
-  getTasksPaginated: (params) => api.get('/tasks/paginated', { params }),
-  getAssignedTasksPaginated: (params) => api.get('/tasks/assigned/paginated', { params })
+  // Supporting data endpoints
+  getCustomers: () => api.get('/task-management/customers'),
+  getContracts: () => api.get('/task-management/contracts'),
+  getProjects: () => api.get('/task-management/projects'),
+  getTaskUoms: () => api.get('/task-management/task-uoms'),
+  getContext: () => api.get('/task-management/context')
+}
+
+// User Management API (new REST controller endpoints)
+export const userManagementAPI = {
+  // User CRUD operations
+  createUser: (data) => api.post('/user-management/users', data),
+  updateUser: (userIdNumber, data) => api.put(`/user-management/users/${userIdNumber}`, data),
+  getUser: (userIdNumber) => api.get(`/user-management/users/${userIdNumber}`),
+  deleteUser: (userIdNumber) => api.delete(`/user-management/users/${userIdNumber}`),
+  
+  // Supporting data endpoints
+  getSites: () => api.get('/user-management/sites'),
+  getUserActivities: () => api.get('/user-management/user-activities'),
+  getUserRoles: () => api.get('/user-management/user-roles')
+}
+
+// Contract Management API (new REST controller endpoints)
+export const contractManagementAPI = {
+  // Contract CRUD operations
+  createContract: (data) => api.post('/contract-management/contracts', data),
+  updateContract: (contractId, data) => api.put(`/contract-management/contracts/${contractId}`, data),
+  getContract: (contractId) => api.get(`/contract-management/contracts/${contractId}`),
+  deleteContract: (contractId) => api.delete(`/contract-management/contracts/${contractId}`),
+  
+  // Supporting data endpoints
+  getCustomers: () => api.get('/contract-management/customers')
+}
+
+// Customer Management API (new REST controller endpoints)
+export const customerManagementAPI = {
+  // Customer CRUD operations
+  createCustomer: (data) => api.post('/customer-management/customers', data),
+  updateCustomer: (customerId, data) => api.put(`/customer-management/customers/${customerId}`, data),
+  getCustomer: (customerId) => api.get(`/customer-management/customers/${customerId}`),
+  deleteCustomer: (customerId) => api.delete(`/customer-management/customers/${customerId}`)
+}
+
+// Project Management API (new REST controller endpoints)
+export const projectManagementAPI = {
+  // Project CRUD operations
+  createProject: (data) => api.post('/project-management/projects', data),
+  updateProject: (projectId, data) => api.put(`/project-management/projects/${projectId}`, data),
+  getProject: (projectId) => api.get(`/project-management/projects/${projectId}`),
+  deleteProject: (projectId) => api.delete(`/project-management/projects/${projectId}`),
+  
+  // Supporting data endpoints for project creation
+  getCustomersForProject: () => api.get('/project-management/customers'),
+  getContractsByCustomer: (customerId) => api.get(`/project-management/contracts/customer/${customerId}`)
+}
+
+// Request Management API (new REST controller endpoints)
+export const requestManagementAPI = {
+  // Request CRUD operations
+  createRequest: (data) => api.post('/request-management/requests', data),
+  updateRequest: (requestId, data) => api.put(`/request-management/requests/${requestId}`, data),
+  getRequest: (requestId) => api.get(`/request-management/requests/${requestId}`),
+  deleteRequest: (requestId) => api.delete(`/request-management/requests/${requestId}`),
+  
+  // Supporting data endpoints for request creation
+  getCustomersForRequest: () => api.get('/request-management/customers'),
+  getContractsByCustomer: (customerId) => api.get(`/request-management/contracts/customer/${customerId}`)
+}
+
+// TechAct Management API (new REST controller endpoints)
+export const techActManagementAPI = {
+  // TechAct CRUD operations
+  createTechAct: (data) => api.post('/techact-management/techacts', data),
+  updateTechAct: (techActId, data) => api.put(`/techact-management/techacts/${techActId}`, data),
+  getTechAct: (techActId) => api.get(`/techact-management/techacts/${techActId}`),
+  deleteTechAct: (techActId) => api.delete(`/techact-management/techacts/${techActId}`),
+  
+  // Supporting data endpoints for techact creation
+  getStatuses: () => api.get('/techact-management/statuses'),
+  getContracts: () => api.get('/techact-management/contracts')
 }
 
 // Contract API

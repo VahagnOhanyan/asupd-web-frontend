@@ -153,8 +153,6 @@ export const REPORT_TYPE_LABELS = {
   [REPORT_TYPES.ASUPD1C]: 'Отчёт табелей АСУ ПД vs 1С'
 }
 
-// Размеры страниц для пагинации
-export const PAGE_SIZES = [10, 20, 50, 100]
 
 // Максимальные размеры файлов
 export const MAX_FILE_SIZES = {
@@ -333,14 +331,6 @@ export const VALID_BACKEND_STATUSES = [
   TASK_STATUS.APPROVED
 ]
 
-// Pagination configuration
-export const PAGINATION_CONFIG = {
-  DEFAULT_PAGE_SIZE: 20,
-  PAGE_SIZES: [10, 20, 50, 100],
-  DEFAULT_SORT: 'taskName',
-  DEFAULT_DIRECTION: 'asc',
-  LAYOUT: 'total, sizes, prev, pager, next, jumper'
-}
 
 // Supported sort fields for tasks API
 export const TASK_SORT_FIELDS = {

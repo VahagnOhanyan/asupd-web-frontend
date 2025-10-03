@@ -143,24 +143,39 @@ export function truncateText(text, maxLength, suffix = '...') {
   return text.substring(0, maxLength - suffix.length) + suffix
 }
 
+// Constant maps - defined once, reused (huge performance improvement)
+const STATUS_MAP = Object.freeze({
+  active: Object.freeze({ text: 'Активный', color: 'success' }),
+  inactive: Object.freeze({ text: 'Неактивный', color: 'info' }),
+  pending: Object.freeze({ text: 'В ожидании', color: 'warning' }),
+  completed: Object.freeze({ text: 'Завершен', color: 'success' }),
+  cancelled: Object.freeze({ text: 'Отменен', color: 'danger' }),
+  in_progress: Object.freeze({ text: 'В работе', color: 'primary' }),
+  approved: Object.freeze({ text: 'Утвержден', color: 'success' }),
+  rejected: Object.freeze({ text: 'Отклонен', color: 'danger' })
+})
+
+const PRIORITY_MAP = Object.freeze({
+  low: Object.freeze({ text: 'Низкий', color: 'info' }),
+  medium: Object.freeze({ text: 'Средний', color: 'warning' }),
+  high: Object.freeze({ text: 'Высокий', color: 'danger' }),
+  critical: Object.freeze({ text: 'Критический', color: 'danger' })
+})
+
+const ROLE_MAP = Object.freeze({
+  admin: 'Администратор',
+  manager: 'Менеджер',
+  user: 'Пользователь',
+  guest: 'Гость'
+})
+
 /**
  * Форматирует статус
  * @param {string} status - Статус
  * @returns {object} Объект с текстом и цветом статуса
  */
 export function formatStatus(status) {
-  const statusMap = {
-    active: { text: 'Активный', color: 'success' },
-    inactive: { text: 'Неактивный', color: 'info' },
-    pending: { text: 'В ожидании', color: 'warning' },
-    completed: { text: 'Завершен', color: 'success' },
-    cancelled: { text: 'Отменен', color: 'danger' },
-    in_progress: { text: 'В работе', color: 'primary' },
-    approved: { text: 'Утвержден', color: 'success' },
-    rejected: { text: 'Отклонен', color: 'danger' }
-  }
-  
-  return statusMap[status] || { text: status, color: 'info' }
+  return STATUS_MAP[status] || { text: status, color: 'info' }
 }
 
 /**
@@ -169,14 +184,7 @@ export function formatStatus(status) {
  * @returns {object} Объект с текстом и цветом приоритета
  */
 export function formatPriority(priority) {
-  const priorityMap = {
-    low: { text: 'Низкий', color: 'info' },
-    medium: { text: 'Средний', color: 'warning' },
-    high: { text: 'Высокий', color: 'danger' },
-    critical: { text: 'Критический', color: 'danger' }
-  }
-  
-  return priorityMap[priority] || { text: priority, color: 'info' }
+  return PRIORITY_MAP[priority] || { text: priority, color: 'info' }
 }
 
 /**
@@ -185,14 +193,7 @@ export function formatPriority(priority) {
  * @returns {string} Отформатированная роль
  */
 export function formatRole(role) {
-  const roleMap = {
-    admin: 'Администратор',
-    manager: 'Менеджер',
-    user: 'Пользователь',
-    guest: 'Гость'
-  }
-  
-  return roleMap[role] || role
+  return ROLE_MAP[role] || role
 }
 
 /**

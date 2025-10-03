@@ -5,15 +5,8 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
-import { useAuthStore } from './stores/auth'
-
-const authStore = useAuthStore()
-
-onMounted(() => {
-  // Инициализация приложения
-  authStore.checkAuthStatus()
-})
+// Auth check is now handled in main.js before router initialization
+// This ensures token is validated before any routing occurs
 </script>
 
 <style>

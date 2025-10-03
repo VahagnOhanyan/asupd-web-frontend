@@ -436,7 +436,7 @@ const loadTaskForEdit = async (taskId) => {
     }
   } catch (error) {
     console.error('Error loading task for edit:', error)
-    ElMessage.error('Ошибка загрузки данных задачи')
+    // ElMessage.error('Ошибка загрузки данных задачи')
   } finally {
     isDataLoading.value = false
   }
@@ -481,7 +481,7 @@ const loadContractsForCustomer = async (customerId) => {
     }))
   } catch (error) {
     console.error('Error loading contracts:', error)
-    ElMessage.error('Ошибка загрузки контрактов')
+    // ElMessage.error('Ошибка загрузки контрактов')
   } finally {
     isDataLoading.value = false
   }
@@ -498,7 +498,7 @@ const loadProjectsForContract = async (contractNumber) => {
     }))
   } catch (error) {
     console.error('Error loading projects:', error)
-    ElMessage.error('Ошибка загрузки проектов')
+    // ElMessage.error('Ошибка загрузки проектов')
   } finally {
     isDataLoading.value = false
   }
@@ -541,24 +541,24 @@ const handleSave = async () => {
     if (props.isEditMode) {
       // Update existing task
       await taskManagementAPI.updateTask(props.selectedRecord.id, taskData)
-      ElMessage.success('Задача успешно изменена')
+      // ElMessage.success('Задача успешно изменена')
       emit('close')
     } else if (props.selectedRecord && props.selectedRecord.id) {
       // Clone task
       await taskManagementAPI.cloneTask(props.selectedRecord.id, taskData)
-      ElMessage.success(`Создано ${taskForm.count} задач`)
+      // ElMessage.success(`Создано ${taskForm.count} задач`)
       emit('close')
     } else {
       // Create new task
       await taskManagementAPI.createTask(taskData)
-      ElMessage.success('Задача успешно создана')
+      // ElMessage.success('Задача успешно создана')
       router.back()
     }
   } catch (error) {
     console.error('Error saving task:', error)
-    const action = props.isEditMode ? 'изменения' : 'создания'
-    const errorMessage = error.response?.data?.message || error.message || `Ошибка ${action} задачи`
-    ElMessage.error(errorMessage)
+    // const action = props.isEditMode ? 'изменения' : 'создания'
+    // const errorMessage = error.response?.data?.message || error.message || `Ошибка ${action} задачи`
+    // ElMessage.error(errorMessage)
   } finally {
     isLoading.value = false
   }
@@ -625,7 +625,7 @@ const loadInitialData = async () => {
     })
   } catch (error) {
     console.error('Error loading initial data:', error)
-    ElMessage.error(`Ошибка загрузки данных: ${error.response?.data?.message || error.message}`)
+    // ElMessage.error(`Ошибка загрузки данных: ${error.response?.data?.message || error.message}`)
   } finally {
     isDataLoading.value = false
   }

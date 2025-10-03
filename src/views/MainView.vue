@@ -11,11 +11,12 @@
           </el-menu-item>
         </el-sub-menu>
 
-        <el-sub-menu index="service">
+        <el-sub-menu index="service" disabled>
           <template #title>Сервис</template>
           <el-menu-item
               v-if="userRole === 'admin'"
               index="service-calendar"
+              disabled
               @click="handleMenuAction('calendar')"
           >
             Календарь
@@ -23,6 +24,7 @@
           <el-menu-item
               v-if="userRole === 'admin'"
               index="service-access"
+              disabled
               @click="handleMenuAction('access')"
           >
             Права доступа
@@ -31,22 +33,22 @@
           <el-menu-item disabled>Импорт листов ежемесячной отчетности (.xls)</el-menu-item>
         </el-sub-menu>
 
-        <el-sub-menu index="settings">
+        <el-sub-menu index="settings" disabled>
           <template #title>Настройки</template>
-          <el-menu-item index="settings-password" @click="handleMenuAction('changePassword')">
+          <el-menu-item index="settings-password" disabled @click="handleMenuAction('changePassword')">
             Изменить пароль
           </el-menu-item>
         </el-sub-menu>
 
-        <el-sub-menu index="help">
+        <el-sub-menu index="help" disabled>
           <template #title>Справка</template>
-          <el-menu-item index="help-about" @click="handleMenuAction('about')">
+          <el-menu-item index="help-about" disabled @click="handleMenuAction('about')">
             О программе
           </el-menu-item>
-          <el-menu-item index="help-help" @click="handleMenuAction('help')">
+          <el-menu-item index="help-help" disabled @click="handleMenuAction('help')">
             Вызов справки
           </el-menu-item>
-          <el-menu-item index="help-whatsnew" @click="handleMenuAction('whatsnew')">
+          <el-menu-item index="help-whatsnew" disabled @click="handleMenuAction('whatsnew')">
             Что нового
           </el-menu-item>
         </el-sub-menu>
@@ -54,70 +56,16 @@
 
       <!-- Toolbar -->
       <div class="toolbar">
-        <el-dropdown @command="handleCreateAction">
-          <el-button type="primary">
-            Создать
-            <el-icon>
-              <ArrowDown/>
-            </el-icon>
-          </el-button>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item
-                  command="createContract"
-              >
-                Контракт
-              </el-dropdown-item>
-              <el-dropdown-item
-                  command="createRequest"
-              >
-                Заявку
-              </el-dropdown-item>
-              <el-dropdown-item
-                  command="createTechAct"
-              >
-                ТехАкт
-              </el-dropdown-item>
-              <el-dropdown-item
-                  command="createProject"
-              >
-                Проект
-              </el-dropdown-item>
-              <el-dropdown-item
-                  v-if="canCreate('task')"
-                  command="createTask"
-              >
-                Задачу
-              </el-dropdown-item>
-              <el-dropdown-item divided/>
-              <el-dropdown-item
-                  command="createCustomer"
-              >
-                Заказчика
-              </el-dropdown-item>
-              <el-dropdown-item
-                  v-if="canCreate('employee')"
-                  command="createEmployee"
-              >
-                Сотрудника
-              </el-dropdown-item>
-              <el-dropdown-item
-                  v-if="canCreate('site')"
-                  command="createSite"
-              >
-                Площадку
-              </el-dropdown-item>
-              <el-dropdown-item
-                  command="createUser"
-              >
-                Сотрудника
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
+        <el-button
+            v-if="canCreate('task')"
+            type="primary"
+            @click="handleCreateAction('createTask')"
+        >
+          Создать задачу
+        </el-button>
 
         <el-button
-            :disabled="!selectedItem"
+            disabled
             @click="handleButtonAction('delete')"
         >
           <el-icon>
@@ -126,7 +74,7 @@
         </el-button>
 
         <el-button
-            :disabled="!selectedItem"
+            disabled
             @click="handleButtonAction('view')"
         >
           Вид
@@ -142,7 +90,7 @@
         </el-button>
 
         <el-button
-            :disabled="!selectedItem"
+            disabled
             @click="handleButtonAction('clone')"
         >
           <el-icon>
@@ -151,53 +99,18 @@
         </el-button>
 
         <el-button 
+          disabled
           @click="handleButtonAction('assign')"
-          :disabled="!selectedItem"
         >
           Связи объекта
         </el-button>
-        
-        <el-button 
-          @click="handleRefresh"
-          :loading="isRefreshing"
-          title="Обновить данные (принудительная синхронизация)"
-        >
+
+        <el-button disabled>
+          Отчеты
           <el-icon>
-            <Refresh/>
+            <ArrowDown/>
           </el-icon>
         </el-button>
-
-        <el-dropdown @command="handleReportAction">
-          <el-button>
-            Отчеты
-            <el-icon>
-              <ArrowDown/>
-            </el-icon>
-          </el-button>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item v-if="canViewReport('period')" command="periodReport">Отчет по проекту
-              </el-dropdown-item>
-              <el-dropdown-item
-                  command="resourceReport"
-              >
-                Ресурсный отчет
-              </el-dropdown-item>
-              <el-dropdown-item
-                  v-if="canViewReport('efficiency')"
-                  command="efficiencyReport"
-              >
-                Эффективность сотрудников
-              </el-dropdown-item>
-              <el-dropdown-item
-                  v-if="canViewReport('asupd1c')"
-                  command="asupd1cReport"
-              >
-                Отчёт табелей АСУ ПД vs 1С
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
 
         <el-divider direction="vertical"/>
 
@@ -330,7 +243,6 @@
               :show-column-controls="true"
               :show-filters="true"
               :search-query="appStore.searchQuery"
-              :default-sort="{ prop: 'id', order: 'ascending' }"
               :show-clear-sort="false"
               height="100%"
               stripe
@@ -351,71 +263,10 @@
       <span>Количество записей: {{ tableData.length }}</span>
     </div>
 
-    <!-- Resource Report Dialog -->
-    <ResourceReportDialog
-      v-model="showResourceReportDialog"
-      @generate="handleResourceReportGeneration"
-    />
-    
-    <!-- TimeSheet Dialog -->
-    <TimeSheetView
-      v-model="showTimeSheetDialog"
-      :selected-record="selectedTimeSheetRecord"
-    />
-    
-    <!-- Edit Views - Full Page -->
+    <!-- Edit Views - Full Page (Task Only) -->
     <div v-if="showEditDialog" class="edit-view-container">
-      <!-- Task Edit -->
       <TaskView 
         v-if="editDialogComponent === 'TaskEditView'"
-        :is-edit-mode="true"
-        :selected-record="selectedEditRecord"
-        @close="handleEditDialogClose"
-      />
-      
-      <!-- User Edit -->
-      <UserView 
-        v-if="editDialogComponent === 'UserEditView'"
-        :is-edit-mode="true"
-        :selected-record="selectedEditRecord"
-        @close="handleEditDialogClose"
-      />
-      
-      <!-- Request Edit -->
-      <RequestView 
-        v-if="editDialogComponent === 'RequestEditView'"
-        :is-edit-mode="true"
-        :selected-record="selectedEditRecord"
-        @close="handleEditDialogClose"
-      />
-      
-      <!-- Project Edit -->
-      <ProjectView 
-        v-if="editDialogComponent === 'ProjectEditView'"
-        :is-edit-mode="true"
-        :selected-record="selectedEditRecord"
-        @close="handleEditDialogClose"
-      />
-      
-      <!-- Contract Edit -->
-      <ContractView 
-        v-if="editDialogComponent === 'ContractEditView'"
-        :is-edit-mode="true"
-        :selected-record="selectedEditRecord"
-        @close="handleEditDialogClose"
-      />
-      
-      <!-- Customer Edit -->
-      <CustomerView 
-        v-if="editDialogComponent === 'CustomerEditView'"
-        :is-edit-mode="true"
-        :selected-record="selectedEditRecord"
-        @close="handleEditDialogClose"
-      />
-      
-      <!-- TechAct Edit -->
-      <TechActView 
-        v-if="editDialogComponent === 'TechActEditView'"
         :is-edit-mode="true"
         :selected-record="selectedEditRecord"
         @close="handleEditDialogClose"
@@ -453,19 +304,9 @@ import {
 import taskCacheService from '../services/taskCacheService'
 import {generateColumns, getColumnSet} from '../constants/columnMapping'
 import DataTable from '../components/DataTable.vue'
-import ResourceReportDialog from '../components/ResourceReportDialog.vue'
-import TimeSheetView from './TimeSheetView.vue'
 
-// Create components (used for both create and edit)
+// Only Task editing is supported
 import TaskView from './TaskView.vue'
-import UserView from './UserView.vue'
-import RequestView from './RequestView.vue'
-import ContractView from './ContractView.vue'
-import ProjectView from './ProjectView.vue'
-import CustomerView from './CustomerView.vue'
-import TechActView from './TechActView.vue'
-
-// All EditView components have been deleted - using unified approach
 
 
 const router = useRouter()
@@ -483,9 +324,6 @@ const selectedItem = ref(null)
 const statusChange = ref('')
 const hasChanges = ref(false)
 const error = ref(null)
-const showResourceReportDialog = ref(false)
-const showTimeSheetDialog = ref(false)
-const selectedTimeSheetRecord = ref({})
 
 
 // Edit dialogs
@@ -555,6 +393,9 @@ const expandedKeys = ref(['management', 'myTasks', 'references', 'contracts', 'r
 const tableData = ref([])
 const tableColumns = ref([])
 
+// Cache generated columns to avoid regeneration
+const columnCache = ref(new Map())
+
 
 // Request deduplication
 const activeRequests = ref(new Map())
@@ -602,51 +443,21 @@ const isTaskView = (viewId) => {
 }
 
 
-// Edit dialog functions
+// Edit dialog functions - Only tasks can be edited
 const openEditDialog = (viewId) => {
-  const editComponentMap = {
-    'myTasks': 'TaskEditView',
-    'inWork': 'TaskEditView',
-    'done': 'TaskEditView',
-    'reviewed': 'TaskEditView',
-    'approved': 'TaskEditView',
-    'pending': 'TaskEditView',
-    'employees': 'UserEditView',
-    'requests': 'RequestEditView',
-    'myProjects': 'ProjectEditView',
-    'contracts': 'ContractEditView',
-    'customers': 'CustomerEditView',
-    'techActs': 'TechActEditView'
-  }
-  
-  const componentName = editComponentMap[viewId]
-  
-  if (componentName) {
-    editDialogComponent.value = componentName
+  // Only allow editing for task views
+  if (isTaskView(viewId)) {
+    editDialogComponent.value = 'TaskEditView'
     selectedEditRecord.value = selectedItem.value
     showEditDialog.value = true
-  } else {
-    ElMessage.info('Функция редактирования недоступна для данного типа данных')
   }
 }
 
 const getEditDialogTitle = () => {
-  const titleMap = {
-    'TaskEditView': 'задачи',
-    'UserEditView': 'сотрудника',
-    'RequestEditView': 'заявки',
-    'ProjectEditView': 'проекта',
-    'ContractEditView': 'контракта',
-    'CustomerEditView': 'заказчика',
-    'TechActEditView': 'техакта'
-  }
-  return titleMap[editDialogComponent.value] || 'записи'
+  return 'задачи'
 }
 
 const handleEditDialogClose = () => {
-  console.log('=== CLOSING EDIT DIALOG ===')
-  console.log('selectedItem:', selectedItem.value)
-  
   showEditDialog.value = false
   editDialogComponent.value = ''
   selectedEditRecord.value = {}
@@ -654,7 +465,6 @@ const handleEditDialogClose = () => {
   // The table will be re-rendered when showEditDialog becomes false
   // We'll restore selection after the table is visible again
   if (selectedItem.value) {
-    console.log('Will restore selection after table is re-rendered')
     // Use a longer timeout to ensure the table is fully rendered
     setTimeout(() => {
       restoreTableSelection()
@@ -663,33 +473,37 @@ const handleEditDialogClose = () => {
 }
 
 const restoreTableSelection = () => {
-  console.log('=== RESTORING TABLE SELECTION ===')
-  console.log('selectedItem:', selectedItem.value)
-  console.log('tableRef exists:', !!tableRef.value)
-  console.log('tableData length:', tableData.value.length)
-  
-  if (selectedItem.value && tableRef.value) {
-    console.log('Attempting to restore selection for:', selectedItem.value)
+  if (selectedItem.value && tableRef.value && tableData.value.length > 0) {
+    // Find the row in current table data by ID
+    const rowToSelect = tableData.value.find(row => row.id === selectedItem.value.id)
+    
+    if (!rowToSelect) {
+      return
+    }
     
     // Set flag to prevent selection change events during restoration
     isRestoringSelection.value = true
     
-    // Clear all selections first
-    tableRef.value.clearSelection()
-    
-    // Wait a bit for the clear to take effect, then select the row
+    // Set current row for highlighting (no manual selection needed)
     setTimeout(() => {
-      console.log('Selecting row:', selectedItem.value)
-      tableRef.value.toggleRowSelection(selectedItem.value, true)
+      if (tableRef.value?.setCurrentRow) {
+        tableRef.value.setCurrentRow(rowToSelect)
+      }
+      
+      // Emit selection change to sync internal state
+      if (tableRef.value?.toggleRowSelection) {
+        tableRef.value.toggleRowSelection(rowToSelect, true)
+      }
+      
+      // Update selectedItem to the new row object
+      selectedItem.value = rowToSelect
       
       // Clear the restoration flag after a short delay
       setTimeout(() => {
         isRestoringSelection.value = false
-        console.log('Selection restoration completed')
       }, 100)
     }, 50)
   } else {
-    console.log('Cannot restore selection - selectedItem:', selectedItem.value, 'tableRef:', !!tableRef.value)
     // If tableRef is still not available, try again after a short delay
     if (selectedItem.value && !tableRef.value) {
       setTimeout(() => {
@@ -715,57 +529,37 @@ const canCreate = (type) => {
   return permissions[type]?.includes(userRole.value) || false
 }
 
-const canViewReport = (type) => {
-  const permissions = {
-    resource: ['admin', 'manager'],
-    efficiency: ['admin', 'manager'],
-    asupd1c: ['admin']
-  }
-  return permissions[type]?.includes(userRole.value) || false
-}
 
-const handleMenuAction = (action) => {
+const handleMenuAction = async (action) => {
   switch (action) {
     case 'exit':
-      authStore.logout()
+      await authStore.logout()
       router.push('/login')
       break
     case 'calendar':
-      ElMessage.info('Функция календаря в разработке')
+      // ElMessage.info('Функция календаря в разработке')
       break
     case 'access':
-      ElMessage.info('Функция прав доступа в разработке')
+      // ElMessage.info('Функция прав доступа в разработке')
       break
     case 'changePassword':
-      ElMessage.info('Функция смены пароля в разработке')
+      // ElMessage.info('Функция смены пароля в разработке')
       break
     case 'about':
-      ElMessage.info('АСУ ПД v2.3.1 - Система управления проектами')
+      // ElMessage.info('АСУ ПД v2.3.1 - Система управления проектами')
       break
     case 'help':
-      ElMessage.info('Справка в разработке')
+      // ElMessage.info('Справка в разработке')
       break
     case 'whatsnew':
-      ElMessage.info('Что нового в разработке')
+      // ElMessage.info('Что нового в разработке')
       break
   }
 }
 
 const handleCreateAction = (command) => {
-  const routes = {
-    createContract: '/contract',
-    createRequest: '/request',
-    createTechAct: '/techact',
-    createProject: '/project',
-    createTask: '/task',
-    createCustomer: '/customer',
-    createEmployee: '/employee',
-    createSite: '/site',
-    createUser: '/user'
-  }
-
-  if (routes[command]) {
-    router.push(routes[command])
+  if (command === 'createTask') {
+    router.push('/task')
   }
 }
 
@@ -774,34 +568,18 @@ const handleButtonAction = (action) => {
 
   switch (action) {
     case 'delete':
-      ElMessage.warning('Функция удаления в разработке')
       break
     case 'view':
-      // Open TimeSheet dialog only for timeSheet node
-      if (appStore.currentView === 'timeSheet') {
-        selectedTimeSheetRecord.value = selectedItem.value
-        showTimeSheetDialog.value = true
-      } else {
-        ElMessage.info('Функция просмотра в разработке')
-      }
       break
     case 'edit':
-      // Open appropriate edit dialog based on current view
-      if (appStore.currentView === 'timeSheet') {
-        selectedTimeSheetRecord.value = selectedItem.value
-        showTimeSheetDialog.value = true
-      } else {
-        openEditDialog(appStore.currentView)
-      }
+      // Only allow editing for tasks
+      openEditDialog(appStore.currentView)
       break
     case 'clone':
-      ElMessage.info('Функция клонирования в разработке')
       break
     case 'assign':
-      ElMessage.info('Функция связей объекта в разработке')
       break
     case 'plan':
-      ElMessage.info('Функция планирования в разработке')
       break
   }
 }
@@ -810,35 +588,37 @@ const handleRefresh = async () => {
   try {
     isRefreshing.value = true
     
+    // Get current user ID
+    const currentUserId = authStore.user?.userLogin || authStore.user?.username || authStore.user?.id || 'guest'
+    
     // Force refresh cache (clears cache and reloads all data)
-    // userId and role are obtained from ContextController on backend
-    await taskCacheService.forceRefresh()
+    await taskCacheService.forceRefresh(currentUserId)
     
     // Reload current view
     await loadDataForView(appStore.currentView)
     
-    ElMessage.success('Данные успешно обновлены')
+    // ElMessage.success('Данные успешно обновлены')
   } catch (error) {
     console.error('Error refreshing data:', error)
-    ElMessage.error('Ошибка при обновлении данных')
+    // ElMessage.error('Ошибка при обновлении данных')
   } finally {
     isRefreshing.value = false
   }
 }
 
-const handleReportAction = (command) => {
-  switch (command) {
-    case 'resourceReport':
-      showResourceReportDialog.value = true
-      break
-    default:
-      ElMessage.info(`Функция отчета ${command} в разработке`)
-  }
-}
 
+// Debounce search to prevent API spam on every keystroke
+let searchDebounceTimer = null
 const handleSearch = () => {
-  // Перезагружаем данные с новым поисковым запросом
-  loadDataForView(appStore.currentView)
+  // Clear previous timer
+  if (searchDebounceTimer) {
+    clearTimeout(searchDebounceTimer)
+  }
+  
+  // Set new timer - only fire after 300ms of no typing
+  searchDebounceTimer = setTimeout(() => {
+    loadDataForView(appStore.currentView)
+  }, 300)
 }
 
 const handleSearchClear = () => {
@@ -847,51 +627,17 @@ const handleSearchClear = () => {
   loadDataForView(appStore.currentView)
 }
 
-const handleResourceReportGeneration = (reportData) => {
-  console.log('Resource report generated:', reportData)
-  
-  // Handle the API response
-  if (reportData.apiResponse) {
-    console.log('API Response:', reportData.apiResponse)
-    
-    // Check if the response contains file download information
-    if (reportData.apiResponse.downloadUrl) {
-      // Create download link
-      const link = document.createElement('a')
-      link.href = reportData.apiResponse.downloadUrl
-      link.download = reportData.apiResponse.filename || 'resource-report.xlsx'
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-    }
-    
-    // Check if the response contains report data to display
-    if (reportData.apiResponse.data) {
-      console.log('Report data received:', reportData.apiResponse.data)
-      // You could show the data in a modal or navigate to a report view
-    }
-  }
-  
-  // Log the report parameters for debugging
-  console.log('Report parameters sent to API:', {
-    type: reportData.type,
-    startDate: reportData.startDate,
-    endDate: reportData.endDate,
-    month: reportData.month,
-    quarter: reportData.quarter,
-    halfYear: reportData.halfYear,
-    year: reportData.year,
-    approvalCheck: reportData.approvalCheck
-  })
-}
-
-
 const handleTreeNodeClick = (data) => {
   // Обновляем текущий вид в store
   appStore.setCurrentView(data.id)
 
   // Очищаем выбранный элемент при смене вида
   selectedItem.value = null
+  
+  // Очищаем выбор в таблице
+  if (tableRef.value?.clearSelection) {
+    tableRef.value.clearSelection()
+  }
 
   // Очищаем таблицу и показываем loading
   tableData.value = []
@@ -905,74 +651,33 @@ const handleTreeNodeClick = (data) => {
 const handleSelectionChange = (selection) => {
   // Ignore selection changes during restoration
   if (isRestoringSelection.value) {
-    console.log('Ignoring selection change during restoration')
     return
   }
   
-  // Implement single selection: if more than 1 item is selected, keep only the last one
-  if (selection.length > 1) {
-    // Clear all selections and select only the last selected item
-    const lastSelected = selection[selection.length - 1]
-    if (tableRef.value) {
-      tableRef.value.clearSelection()
-      nextTick(() => {
-        tableRef.value.toggleRowSelection(lastSelected, true)
-      })
-    }
-    selectedItem.value = lastSelected
-  } else {
-    selectedItem.value = selection.length > 0 ? selection[0] : null
-  }
+  // Single selection - DataTable already handles this
+  selectedItem.value = selection.length > 0 ? selection[0] : null
 }
 
 const handleRowClick = (row) => {
-  // Simply update the selected item - let the table handle visual selection
+  // Update the selected item - DataTable handles visual highlighting
   selectedItem.value = row
-  
-  // Clear all previous selections and select only this row
-  if (tableRef.value) {
-    tableRef.value.clearSelection()
-    nextTick(() => {
-      tableRef.value.toggleRowSelection(row, true)
-    })
-  }
 }
 
 const handleRowDoubleClick = (row) => {
-  // Simply update the selected item - let the table handle visual selection
+  // Update the selected item - DataTable handles visual highlighting
   selectedItem.value = row
   
-  // Clear all previous selections and select only this row
-  if (tableRef.value) {
-    tableRef.value.clearSelection()
-    nextTick(() => {
-      tableRef.value.toggleRowSelection(row, true)
-    })
-  }
-  
-  // Open TimeSheet dialog only for timeSheet node
-  if (appStore.currentView === 'timeSheet') {
-    selectedTimeSheetRecord.value = row
-    showTimeSheetDialog.value = true
-  }
+  // Double click no longer opens edit dialog
+  // Use the Edit button in toolbar instead
 }
 
 const handleSortChange = ({column, prop, order}) => {
-  console.log('Sort changed:', {column, prop, order})
-  
-  // Don't handle sorting if TimeSheet dialog is open
-  if (showTimeSheetDialog.value) {
-    console.log('TimeSheet dialog is open, ignoring sort change')
-    return
-  }
-  
   // Sorting is now handled locally by DataTable component
   // No need to reload data from server
 }
 
 
 const handleColumnResize = ({prop, newWidth, oldWidth}) => {
-  console.log('Column resized:', {prop, newWidth, oldWidth})
   // Save column width preferences to localStorage
   const savedWidths = JSON.parse(localStorage.getItem('columnWidths') || '{}')
   savedWidths[prop] = newWidth
@@ -980,7 +685,6 @@ const handleColumnResize = ({prop, newWidth, oldWidth}) => {
 }
 
 const handleColumnVisibilityChange = ({prop, visible}) => {
-  console.log('Column visibility changed:', {prop, visible})
   // Save column visibility preferences to localStorage
   const savedVisibility = JSON.parse(localStorage.getItem('columnVisibility') || '{}')
   savedVisibility[prop] = visible
@@ -988,7 +692,6 @@ const handleColumnVisibilityChange = ({prop, visible}) => {
 }
 
 const handleTableExport = ({data, columns}) => {
-  console.log('Export table:', {data, columns})
   // Export functionality is handled by the DataTable component
 }
 
@@ -1031,7 +734,6 @@ const loadDataForView = async (viewId) => {
   
   // Check if request is already active
   if (isRequestActive(requestKey)) {
-    console.log(`Request for ${viewId} is already in progress, waiting for existing request...`)
     try {
       const existingResponse = await getActiveRequest(requestKey)
       // Use the existing response
@@ -1039,7 +741,6 @@ const loadDataForView = async (viewId) => {
       tableColumns.value = generateColumnsForView(viewId)
       return
     } catch (err) {
-      console.error('Error with existing request:', err)
       // Continue with new request if existing one failed
     }
   }
@@ -1078,16 +779,16 @@ const loadDataForView = async (viewId) => {
       
       const statusFilter = statusMap[viewId]
       
-      // Use cache service for tasks
-      // userId and role are obtained from ContextController on backend
-      const tasks = await taskCacheService.syncTasks(statusFilter)
-      tableData.value = tasks || []
+      // Get current user ID for cache separation
+      const currentUserId = authStore.user?.userLogin || authStore.user?.username || authStore.user?.id || 'guest'
       
-      // Wait for browser to actually render the table
-      await nextTick()
-      await new Promise(resolve => requestAnimationFrame(() => {
-        requestAnimationFrame(resolve)
-      }))
+      // Use cache service for tasks (returns immediately with cached data)
+      // Each user has separate cache in IndexedDB
+      const tasks = await taskCacheService.syncTasks(currentUserId, statusFilter)
+      
+      // Set all data at once - virtual scroll will handle rendering optimization
+      // Virtual scroll only renders ~30 visible rows regardless of total count
+      tableData.value = tasks || []
       
     } else {
       // Non-task views - use regular API calls
@@ -1134,23 +835,26 @@ const loadDataForView = async (viewId) => {
       response = await apiCallPromise
 
       // Handle response data
-      tableData.value = response.data.data || response.data || []
+      const responseData = response.data.data || response.data || []
+      
+      // Set all data at once - virtual scroll will handle rendering optimization
+      tableData.value = responseData
     }
     
     tableColumns.value = generateColumnsForView(viewId)
 
     // Показываем сообщение только если данных нет
-    if (tableData.value.length === 0) {
-      ElMessage.info('Данные не найдены')
-    }
+    // if (tableData.value.length === 0) {
+    //   ElMessage.info('Данные не найдены')
+    // }
 
   } catch (err) {
     console.error('Ошибка загрузки данных:', err)
     error.value = err
 
     // Показываем пользователю понятное сообщение об ошибке
-    const errorMessage = err.response?.data?.message || err.message || 'Неизвестная ошибка'
-    ElMessage.error(`Ошибка загрузки данных: ${errorMessage}`)
+    // const errorMessage = err.response?.data?.message || err.message || 'Неизвестная ошибка'
+    // ElMessage.error(`Ошибка загрузки данных: ${errorMessage}`)
 
     // Очищаем таблицу при ошибке
     tableData.value = []
@@ -1183,6 +887,11 @@ const isLeafNode = (nodeId) => {
 
 
 const generateColumnsForView = (viewId) => {
+  // Check cache first - avoid regenerating columns
+  if (columnCache.value.has(viewId)) {
+    return columnCache.value.get(viewId)
+  }
+  
   // Get the appropriate field names for the view
   const fieldNames = getColumnSet(viewId)
 
@@ -1195,104 +904,104 @@ const generateColumnsForView = (viewId) => {
   // View-specific width configurations
   const widthConfigs = {
     myTasks: {
-      taskName: {minWidth: 200},
-      projectName: {width: 150},
-      customerName: {width: 150},
-      contractNumber: {width: 120},
-      startDate: {width: 120},
-      endDate: {width: 120},
-      intensity: {width: 120},
-      statusName: {width: 100}
+      taskName: {minWidth: 250},
+      projectName: {width: 180},
+      customerName: {width: 180},
+      contractNumber: {width: 140},
+      startDate: {width: 130},
+      endDate: {width: 130},
+      intensity: {width: 130},
+      statusName: {width: 120}
     },
     contracts: {
-      contractNumber: {width: 120},
-      customerName: {width: 150},
-      projectName: {width: 150},
-      statusName: {width: 100},
-      startDate: {width: 120},
-      endDate: {width: 120},
-      intensity: {width: 120}
+      contractNumber: {width: 140},
+      customerName: {width: 180},
+      projectName: {width: 180},
+      statusName: {width: 120},
+      startDate: {width: 130},
+      endDate: {width: 130},
+      intensity: {width: 130}
     },
     requests: {
-      requestNumber: {width: 120},
-      taskName: {minWidth: 200},
-      customerName: {width: 150},
-      statusName: {width: 100},
-      taskIncomeDate: {width: 120},
-      intensity: {width: 120}
+      requestNumber: {width: 140},
+      taskName: {minWidth: 250},
+      customerName: {width: 180},
+      statusName: {width: 120},
+      taskIncomeDate: {width: 130},
+      intensity: {width: 130}
     },
     techActs: {
-      techActNumber: {width: 120},
-      taskName: {minWidth: 200},
-      projectName: {width: 150},
-      statusName: {width: 100},
-      taskIncomeDate: {width: 120}
+      techActNumber: {width: 140},
+      taskName: {minWidth: 250},
+      projectName: {width: 180},
+      statusName: {width: 120},
+      taskIncomeDate: {width: 130}
     },
     myProjects: {
-      projectName: {minWidth: 200},
-      customerName: {width: 150},
-      statusName: {width: 100},
-      startDate: {width: 120},
-      endDate: {width: 120},
-      intensity: {width: 120}
+      projectName: {minWidth: 250},
+      customerName: {width: 180},
+      statusName: {width: 120},
+      startDate: {width: 130},
+      endDate: {width: 130},
+      intensity: {width: 130}
     },
     inWork: {
-      taskName: {minWidth: 200},
-      projectName: {width: 150},
-      customerName: {width: 150},
-      startDate: {width: 120},
-      endDate: {width: 120},
-      intensity: {width: 120}
+      taskName: {minWidth: 250},
+      projectName: {width: 180},
+      customerName: {width: 180},
+      startDate: {width: 130},
+      endDate: {width: 130},
+      intensity: {width: 130}
     },
     done: {
-      taskName: {minWidth: 200},
-      projectName: {width: 150},
-      customerName: {width: 150},
-      endDate: {width: 120},
-      intensity: {width: 120}
+      taskName: {minWidth: 250},
+      projectName: {width: 180},
+      customerName: {width: 180},
+      endDate: {width: 130},
+      intensity: {width: 130}
     },
     reviewed: {
-      taskName: {minWidth: 200},
-      projectName: {width: 150},
-      customerName: {width: 150},
-      endDate: {width: 120},
-      intensity: {width: 120}
+      taskName: {minWidth: 250},
+      projectName: {width: 180},
+      customerName: {width: 180},
+      endDate: {width: 130},
+      intensity: {width: 130}
     },
     approved: {
-      taskName: {minWidth: 200},
-      projectName: {width: 150},
-      customerName: {width: 150},
-      endDate: {width: 120},
-      intensity: {width: 120}
+      taskName: {minWidth: 250},
+      projectName: {width: 180},
+      customerName: {width: 180},
+      endDate: {width: 130},
+      intensity: {width: 130}
     },
     pending: {
-      taskName: {minWidth: 200},
-      projectName: {width: 150},
-      customerName: {width: 150},
-      taskIncomeDate: {width: 120},
-      intensity: {width: 120}
+      taskName: {minWidth: 250},
+      projectName: {width: 180},
+      customerName: {width: 180},
+      taskIncomeDate: {width: 130},
+      intensity: {width: 130}
     },
     employees: {
-      userFullname: {minWidth: 200},
-      userTel: {width: 120},
-      userEmail: {width: 200},
-      userRoleName: {width: 150},
-      userActivityName: {width: 150}
+      userFullname: {minWidth: 250},
+      userTel: {width: 140},
+      userEmail: {width: 220},
+      userRoleName: {width: 170},
+      userActivityName: {width: 170}
     },
     customers: {
-      customerName: {minWidth: 200},
-      customerFullName: {width: 150},
-      userEmail: {width: 200},
-      userTel: {width: 120},
-      userAdress: {minWidth: 200}
+      customerName: {minWidth: 250},
+      customerFullName: {width: 180},
+      userEmail: {width: 220},
+      userTel: {width: 140},
+      userAdress: {minWidth: 250}
     },
-    sites: {siteName: {minWidth: 200}, userAdress: {minWidth: 200}, userTel: {width: 120}, statusName: {width: 100}},
+    sites: {siteName: {minWidth: 250}, userAdress: {minWidth: 250}, userTel: {width: 140}, statusName: {width: 120}},
     timeSheet: {
-      userFullname: {minWidth: 200},
-      projectName: {width: 150},
-      startDate: {width: 120},
-      intensity: {width: 120},
-      taskState: {width: 150}
+      userFullname: {minWidth: 250},
+      projectName: {width: 180},
+      startDate: {width: 130},
+      intensity: {width: 130},
+      taskState: {width: 170}
     }
   }
 
@@ -1307,24 +1016,80 @@ const generateColumnsForView = (viewId) => {
     }
   })
 
+  // Cache the generated columns to avoid regeneration
+  columnCache.value.set(viewId, columns)
+
   return columns
 }
+
+// Store unsubscribe function for cleanup
+let unsubscribeFromCacheUpdates = null
 
 onMounted(() => {
   // По умолчанию не загружаем данные, пока пользователь не выберет конкретный узел
   tableData.value = []
   tableColumns.value = []
+  
+  // Subscribe to task cache updates for automatic UI refresh
+  unsubscribeFromCacheUpdates = taskCacheService.onUpdate((updateInfo) => {
+    // Get current user ID
+    const currentUserId = authStore.user?.userLogin || authStore.user?.username || authStore.user?.id || 'guest'
+    
+    // Only update if this notification is for current user
+    if (updateInfo.userId && updateInfo.userId !== currentUserId) {
+      return
+    }
+    
+    // Only update if we're currently viewing tasks
+    if (isTaskView(appStore.currentView)) {
+      const currentStatusFilter = {
+        'myTasks': null,
+        'inWork': 'in_work',
+        'done': 'done',
+        'reviewed': 'reviewed',
+        'approved': 'approved',
+        'pending': 'pending'
+      }[appStore.currentView]
+      
+      // Update table data if the filter matches or if viewing all tasks
+      if (currentStatusFilter === updateInfo.statusFilter || 
+          (appStore.currentView === 'myTasks' && updateInfo.statusFilter === null)) {
+        
+        // Store current selection
+        const currentSelectedId = selectedItem.value?.id
+        
+        // Update table data
+        tableData.value = updateInfo.data
+        
+        // Show notification
+        // ElMessage.success(`Обновлено ${updateInfo.changeCount} задач(и)`)
+        
+        // Restore selection if possible
+        if (currentSelectedId) {
+          nextTick(() => {
+            const selectedRow = tableData.value.find(row => row.id === currentSelectedId)
+            if (selectedRow) {
+              selectedItem.value = selectedRow
+              restoreTableSelection()
+            }
+          })
+        }
+      }
+    }
+  })
 })
 
 // Watch for when the edit dialog closes and table becomes visible
 watch(() => showEditDialog.value, (newValue, oldValue) => {
   // When edit dialog closes (goes from true to false)
   if (oldValue === true && newValue === false) {
-    console.log('Edit dialog closed, table should be visible now')
-    // Give the table time to render, then restore selection
-    setTimeout(() => {
-      restoreTableSelection()
-    }, 100)
+    // Reload data to get latest from cache
+    loadDataForView(appStore.currentView).then(() => {
+      // Restore selection after data is loaded
+      setTimeout(() => {
+        restoreTableSelection()
+      }, 100)
+    })
   }
 })
 
@@ -1333,6 +1098,11 @@ onUnmounted(() => {
   activeRequests.value.clear()
   requestTimeouts.value.forEach(timeoutId => clearTimeout(timeoutId))
   requestTimeouts.value.clear()
+  
+  // Unsubscribe from cache updates
+  if (unsubscribeFromCacheUpdates) {
+    unsubscribeFromCacheUpdates()
+  }
 })
 </script>
 

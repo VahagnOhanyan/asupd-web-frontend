@@ -60,6 +60,7 @@
         <div class="action-buttons">
           <!-- Pagination Toggle -->
           <el-tooltip 
+            v-if="!useVirtualScroll"
             :content="paginationEnabled ? 'Отключить пагинацию (показать все)' : 'Включить пагинацию'"
             placement="top"
           >
@@ -73,7 +74,12 @@
             </el-button>
           </el-tooltip>
 
-          <el-dropdown v-if="showColumnControls" @command="handleColumnVisibilityCommand">
+          <el-dropdown 
+            v-if="showColumnControls" 
+            @command="handleColumnVisibilityCommand"
+            :teleported="true"
+            :popper-options="{ strategy: 'fixed' }"
+          >
             <el-button size="small">
               <el-icon><View /></el-icon>
               Колонки
@@ -119,7 +125,12 @@
             Сбросить сортировку
           </el-button>
 
-          <el-dropdown v-if="showExport" @command="handleExportCommand">
+          <el-dropdown 
+            v-if="showExport" 
+            @command="handleExportCommand"
+            :teleported="true"
+            :popper-options="{ strategy: 'fixed' }"
+          >
             <el-button size="small">
               <el-icon><Download /></el-icon>
               Экспорт
@@ -140,8 +151,8 @@
       </div>
     </div>
 
-    <!-- Pagination controls (top) -->
-    <div v-if="paginationEnabled && paginatedData.total > pageSize" class="pagination-container">
+    <!-- Pagination controls (top) - only for regular table -->
+    <div v-if="!useVirtualScroll && paginationEnabled && paginatedData.total > pageSize" class="pagination-container">
       <el-pagination
         v-model:current-page="currentPage"
         v-model:page-size="pageSize"
@@ -153,21 +164,24 @@
         @current-change="handleCurrentChange"
       />
     </div>
-
+    
     <!-- Table with Virtual Scrolling for large datasets -->
+    <!-- Renders only ~20-30 visible rows for instant performance with 7700+ rows -->
     <el-auto-resizer v-if="useVirtualScroll">
       <template #default="{ height: autoHeight, width }">
         <el-table-v2
           ref="tableRef"
+          :key="virtualTableKey"
           :columns="virtualColumns"
           :data="displayData"
           :width="width"
-          :height="autoHeight || height || 600"
-          :row-height="48"
-          :header-height="56"
-          :estimated-row-height="48"
+          :height="autoHeight || 600"
+          :row-height="36"
+          :header-height="44"
+          :estimated-row-height="36"
           :fixed="true"
-          @row-click="handleVirtualRowClick"
+          :row-key="getRowKey"
+          :row-props="getRowProps"
         />
       </template>
     </el-auto-resizer>
@@ -184,28 +198,13 @@
       :default-sort="defaultSort"
       :header-cell-style="headerCellStyle"
       :show-header="true"
+      :highlight-current-row="selectable"
+      :row-key="getRowKey"
       @row-click="handleRowClick"
+      @row-dblclick="handleRowDoubleClick"
       @sort-change="handleSortChange"
+      @current-change="handleRowCurrentChange"
     >
-      <!-- Custom Selection Column -->
-      <el-table-column 
-        v-if="selectable" 
-        width="55" 
-        fixed="left"
-        align="center"
-      >
-        <template #header>
-          <!-- Empty header -->
-        </template>
-        <template #default="{ row, $index }">
-          <el-checkbox 
-            :model-value="isRowSelected(row)"
-            @change="(checked) => toggleRowSelection(row, checked)"
-            @click.stop
-          />
-        </template>
-      </el-table-column>
-      
       <el-table-column
         v-for="column in visibleColumns"
         :key="column.prop"
@@ -275,6 +274,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  position: relative;
+  overflow: visible;
 }
 
 .filter-controls {
@@ -335,11 +336,15 @@
   justify-content: space-between;
   align-items: center;
   width: 100%;
+  min-height: 32px;
+  position: relative;
 }
 
 .controls-row .action-buttons {
   display: flex;
   gap: 8px;
+  align-items: center;
+  flex-wrap: nowrap;
 }
 
 
@@ -391,12 +396,29 @@
   background-color: #fafafa;
   color: #606266;
   font-weight: 600;
+  font-size: 13px;
+  padding: 8px 0 !important;
+}
+
+:deep(.el-table__header th .cell) {
+  padding: 0 8px;
 }
 
 :deep(.el-table__header .cell) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Compact table body cells */
+:deep(.el-table__body td) {
+  padding: 6px 0 !important;
+  font-size: 13px;
+}
+
+:deep(.el-table__body td .cell) {
+  padding: 0 8px;
+  line-height: 1.4;
 }
 
 .action-buttons {
@@ -452,31 +474,6 @@
   margin-right: 0;
 }
 
-/* Hide header checkbox in selection column */
-:deep(.el-table__header-wrapper .el-table__header .el-table__header-row .el-table-column--selection .el-checkbox) {
-  display: none !important;
-}
-
-:deep(.el-table__header-wrapper .el-table__header .el-table__header-row .el-table-column--selection .el-checkbox__input) {
-  display: none !important;
-}
-
-:deep(.el-table__header-wrapper .el-table__header .el-table__header-row .el-table-column--selection .el-checkbox__inner) {
-  display: none !important;
-}
-
-:deep(.el-table__header-wrapper .el-table__header .el-table__header-row .el-table-column--selection) {
-  text-align: center;
-}
-
-:deep(.el-table__header-wrapper .el-table__header .el-table__header-row .el-table-column--selection .cell) {
-  display: none !important;
-}
-
-.hidden-checkbox-header {
-  display: none !important;
-}
-
 /* Virtual scrolling table styles */
 :deep(.el-table-v2) {
   border: 1px solid #e4e7ed;
@@ -492,8 +489,33 @@
   cursor: pointer;
 }
 
-:deep(.el-table-v2__row:hover) {
-  background-color: #f5f7fa;
+/* Remove gaps between cells */
+:deep(.el-table-v2__row-cell) {
+  padding: 0 !important;
+  border: none !important;
+  background-color: transparent !important;
+}
+
+/* Hover effect - apply to cell content divs */
+:deep(.el-table-v2__row:hover .cell-selected) {
+  background-color: #d9ecff !important;
+}
+
+:deep(.el-table-v2__row:hover div:not(.cell-selected)) {
+  background-color: #f5f7fa !important;
+}
+
+/* Highlight selected row */
+:deep(.el-table__body tr.current-row > td) {
+  background-color: #ecf5ff !important;
+}
+
+:deep(.el-table__body tr:hover > td) {
+  background-color: #f5f7fa !important;
+}
+
+:deep(.el-table__body tr.current-row:hover > td) {
+  background-color: #d9ecff !important;
 }
 
 /* Virtual table header styles */
@@ -512,6 +534,18 @@
 .sort-indicator {
   font-weight: bold;
   color: #409eff;
+}
+
+
+/* Smooth transitions for virtual scroll */
+:deep(.el-table-v2__row) {
+  will-change: transform;
+}
+
+:deep(.el-table-v2) {
+  /* Enable hardware acceleration */
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
 }
 </style>
 
@@ -598,6 +632,7 @@ const props = defineProps({
 const emit = defineEmits([
   'selection-change',
   'row-click',
+  'row-dblclick',
   'sort-change',
   'action',
   'export',
@@ -626,9 +661,20 @@ const pageSize = ref(props.defaultPageSize)
 const savedPaginationState = localStorage.getItem('datatable_pagination_enabled')
 const paginationEnabled = ref(savedPaginationState !== null ? savedPaginationState === 'true' : props.showPagination)
 
-// Use virtual scrolling always (for all tables)
+// Use virtual scrolling for large datasets to maintain performance
+// Virtual scroll renders only visible rows (~20-30) for instant display
 const useVirtualScroll = computed(() => {
-  return true
+  // Use raw props.data to avoid circular dependency with filteredData
+  const rowCount = props.data?.length || 0
+  // Use virtual scroll for datasets larger than 100 rows
+  // This renders only ~20 visible rows instead of all 7700 → INSTANT! ⚡
+  return rowCount > 100
+})
+
+// Key for virtual table to force re-render when selection changes
+const virtualTableKey = computed(() => {
+  const selectedId = selectedRows.value.length > 0 ? selectedRows.value[0]?.id : 'none'
+  return `virtual-table-${selectedId}`
 })
 
 const visibleColumns = computed(() => {
@@ -640,38 +686,102 @@ const visibleColumns = computed(() => {
     }))
 })
 
+// Static cell styles for reuse (performance optimization)
+const CELL_STYLE_BASE = {
+  padding: '6px 8px',
+  fontSize: '13px',
+  cursor: 'pointer',
+  height: '100%',
+  display: 'flex',
+  alignItems: 'center',
+  width: '100%',
+  boxSizing: 'border-box',
+  margin: '0',
+  marginLeft: '-1px',
+  marginRight: '-1px'
+}
+
+const CELL_STYLE_NORMAL = Object.freeze({
+  ...CELL_STYLE_BASE,
+  backgroundColor: 'white'
+})
+
+const CELL_STYLE_SELECTED = Object.freeze({
+  ...CELL_STYLE_BASE,
+  backgroundColor: '#ecf5ff'
+})
+
+// Stable cell renderer factory - create once, reuse
+const createCellRenderer = (column) => {
+  return ({ rowData, rowIndex }) => {
+    const value = rowData[column.prop]
+    // O(1) lookup instead of O(n) with selectedRows.some()
+    const selected = selectedRowsSet.value.has(rowData?.id)
+    
+    // Reuse static style objects instead of creating new ones
+    const cellStyle = selected ? CELL_STYLE_SELECTED : CELL_STYLE_NORMAL
+    
+    let displayValue = value || ''
+    if (column.formatter) {
+      displayValue = column.formatter(rowData, column, value)
+    }
+    
+    return h('div', { 
+      style: cellStyle,
+      onClick: (event) => handleVirtualCellClick(rowData, event),
+      class: selected ? 'cell-selected' : ''
+    }, String(displayValue))
+  }
+}
+
+// Stable header renderer factory
+const createHeaderRenderer = (columnProp, columnTitle) => {
+  return () => {
+    const isSorted = currentSort.value.prop === columnProp
+    const sortOrder = isSorted ? currentSort.value.order : null
+    
+    return h('div', { 
+      class: 'virtual-table-header',
+      onClick: () => handleVirtualSort(columnProp)
+    }, [
+      h('span', columnTitle),
+      isSorted && h('span', { class: `sort-indicator ${sortOrder}` }, 
+        sortOrder === 'ascending' ? ' ↑' : ' ↓'
+      )
+    ])
+  }
+}
+
 // Convert columns to el-table-v2 format for virtual scrolling
+// OPTIMIZED: Minimal recreation, stable function references
 const virtualColumns = computed(() => {
-  return visibleColumns.value.map(column => ({
-    key: column.prop,
+  // Only recreate when columns change or selection changes
+  const selectedId = selectedRows.value.length > 0 ? selectedRows.value[0]?.id : null
+  
+  return visibleColumns.value.map((column) => ({
+    key: `${column.prop}_${selectedId || 'none'}`,
     dataKey: column.prop,
     title: column.label,
     width: column.width || 150,
     sortable: column.sortable !== false,
-    cellRenderer: ({ rowData }) => {
-      const value = rowData[column.prop]
-      if (column.formatter) {
-        return column.formatter(rowData, column, value)
-      }
-      return value || ''
-    },
-    // Add header cell renderer for sorting indicator
-    headerCellRenderer: ({ column: col }) => {
-      const isSorted = currentSort.value.prop === col.dataKey
-      const sortOrder = isSorted ? currentSort.value.order : null
-      
-      return h('div', { 
-        class: 'virtual-table-header',
-        onClick: () => handleVirtualSort(col.dataKey)
-      }, [
-        h('span', col.title),
-        isSorted && h('span', { class: `sort-indicator ${sortOrder}` }, 
-          sortOrder === 'ascending' ? ' ↑' : ' ↓'
-        )
-      ])
-    }
+    cellRenderer: createCellRenderer(column),
+    headerCellRenderer: createHeaderRenderer(column.prop, column.label)
   }))
 })
+
+// Row props for virtual table
+const getRowProps = ({ rowData, rowIndex }) => {
+  // O(1) lookup instead of O(n)
+  const selected = selectedRowsSet.value.has(rowData?.id)
+  
+  return {
+    style: {
+      cursor: 'pointer'
+    },
+    class: selected ? 'is-selected' : '',
+    onClick: (event) => handleVirtualRowClick({ rowData, event })
+  }
+}
 
 // Calculate column width based on title length
 const calculateColumnWidth = (title) => {
@@ -704,11 +814,25 @@ const calculateColumnWidth = (title) => {
   return Math.max(minWidth, Math.min(maxWidth, calculatedWidth))
 }
 
+// Optimize filteredData with minimal recalculation
 const filteredData = computed(() => {
-  let result = [...props.data]
+  // If no filters/search/sort, return data as-is (no copy needed)
+  const hasSearch = props.searchQuery && props.searchQuery.trim()
+  const hasFilters = Object.keys(columnFilters.value).some(key => {
+    const val = columnFilters.value[key]
+    return val !== null && val !== undefined && val !== ''
+  })
+  const sortInfo = props.externalSort || currentSort.value
+  const hasSort = sortInfo && sortInfo.prop && sortInfo.order
+  
+  if (!hasSearch && !hasFilters && !hasSort) {
+    return props.data
+  }
+  
+  let result = props.data
   
   // Apply search query
-  if (props.searchQuery && props.searchQuery.trim()) {
+  if (hasSearch) {
     const searchTerm = props.searchQuery.toLowerCase().trim()
     result = result.filter(row => {
       return props.columns.some(column => {
@@ -720,32 +844,33 @@ const filteredData = computed(() => {
   }
   
   // Apply filters
-  Object.keys(columnFilters.value).forEach(prop => {
-    const filterValue = columnFilters.value[prop]
-    if (filterValue !== null && filterValue !== undefined && filterValue !== '') {
-      result = result.filter(row => {
-        const cellValue = row[prop]
-        if (cellValue === null || cellValue === undefined) return false
-        
-        const filterType = getFilterType(prop)
-        
-        if (filterType === 'text') {
-          return String(cellValue).toLowerCase().includes(String(filterValue).toLowerCase())
-        } else if (filterType === 'select') {
-          return String(cellValue) === String(filterValue)
-        } else if (filterType === 'number') {
-          return Number(cellValue) === Number(filterValue)
-        }
-        
-        return true
-      })
-    }
-  })
+  if (hasFilters) {
+    Object.keys(columnFilters.value).forEach(prop => {
+      const filterValue = columnFilters.value[prop]
+      if (filterValue !== null && filterValue !== undefined && filterValue !== '') {
+        result = result.filter(row => {
+          const cellValue = row[prop]
+          if (cellValue === null || cellValue === undefined) return false
+          
+          const filterType = getFilterType(prop)
+          
+          if (filterType === 'text') {
+            return String(cellValue).toLowerCase().includes(String(filterValue).toLowerCase())
+          } else if (filterType === 'select') {
+            return String(cellValue) === String(filterValue)
+          } else if (filterType === 'number') {
+            return Number(cellValue) === Number(filterValue)
+          }
+          
+          return true
+        })
+      }
+    })
+  }
   
-  // Apply sorting
-  const sortInfo = props.externalSort || currentSort.value
-  if (sortInfo && sortInfo.prop && sortInfo.order) {
-    result = result.sort((a, b) => {
+  // Apply sorting - IMPORTANT: create copy only when sorting
+  if (hasSort) {
+    result = [...result].sort((a, b) => {
       const aVal = a[sortInfo.prop] || ''
       const bVal = b[sortInfo.prop] || ''
       
@@ -788,8 +913,14 @@ const paginatedData = computed(() => {
   }
 })
 
-// Display data - use pagination if enabled, otherwise show all
+// Display data - virtual scroll always needs all data, pagination only for regular table
 const displayData = computed(() => {
+  // Virtual scroll handles its own "pagination" - give it all data
+  if (useVirtualScroll.value) {
+    return filteredData.value
+  }
+  
+  // Regular table uses pagination if enabled
   if (!paginationEnabled.value) {
     return filteredData.value
   }
@@ -815,27 +946,54 @@ const togglePagination = () => {
   localStorage.setItem('datatable_pagination_enabled', paginationEnabled.value.toString())
 }
 
+// Row key getter for proper row identification
+const getRowKey = (row) => {
+  return row.id !== undefined ? row.id : row
+}
+
+
 // Watch for search query changes and reset page
 watch(() => props.searchQuery, () => {
   currentPage.value = 1
 })
 
 const handleRowClick = (row, column, event) => {
-  // Don't handle clicks on the selection column (checkboxes handle their own clicks)
-  if (column && column.type === 'selection') {
-    return
+  // Select row on click (single selection)
+  if (props.selectable) {
+    toggleRowSelection(row, true)
+    
+    // Set current row for highlighting
+    if (tableRef.value?.setCurrentRow) {
+      nextTick(() => {
+        tableRef.value.setCurrentRow(row)
+      })
+    }
   }
-  
-  // Don't handle clicks if the target is a checkbox
-  if (event.target && (event.target.classList.contains('el-checkbox') || event.target.closest('.el-checkbox'))) {
-    return
-  }
-  
-  // Toggle selection for row clicks
-  const isSelected = isRowSelected(row)
-  toggleRowSelection(row, !isSelected)
   
   emit('row-click', row, column, event)
+}
+
+const handleRowDoubleClick = (row, column, event) => {
+  // Select row on double click
+  if (props.selectable) {
+    toggleRowSelection(row, true)
+    
+    // Set current row for highlighting
+    if (tableRef.value?.setCurrentRow) {
+      nextTick(() => {
+        tableRef.value.setCurrentRow(row)
+      })
+    }
+  }
+  
+  emit('row-dblclick', row, column, event)
+}
+
+const handleRowCurrentChange = (currentRow, oldCurrentRow) => {
+  // Sync selection with current row when user clicks
+  if (props.selectable && currentRow) {
+    toggleRowSelection(currentRow, true)
+  }
 }
 
 const handleSortChange = ({ column, prop, order }) => {
@@ -865,9 +1023,82 @@ const handleVirtualSort = (prop) => {
   emit('sort-change', { column: null, prop, order: newOrder })
 }
 
-// Handle row click for virtual table
-const handleVirtualRowClick = ({ rowData }) => {
-  emit('row-click', rowData)
+// Handle cell click for virtual table (prevent event bubbling to avoid double handling)
+const handleVirtualCellClick = (rowData, event) => {
+  // Stop propagation to prevent row click handler from firing
+  event.stopPropagation()
+  
+  const now = Date.now()
+  const lastClickTime = lastVirtualClickTime.value
+  const lastClickRow = lastVirtualClickRow.value
+  
+  // Check for double click first (within 400ms window)
+  const isDoubleClick = lastClickTime && 
+                        lastClickRow && 
+                        isSameRow(lastClickRow, rowData) && 
+                        (now - lastClickTime) < 400
+  
+  if (isDoubleClick) {
+    // Double click detected
+    if (props.selectable) {
+      toggleRowSelection(rowData, true)
+    }
+    
+    emit('row-dblclick', rowData, null, event)
+    
+    // Reset click tracking
+    lastVirtualClickTime.value = 0
+    lastVirtualClickRow.value = null
+  } else {
+    // Single click
+    if (props.selectable) {
+      toggleRowSelection(rowData, true)
+    }
+    
+    emit('row-click', rowData, null, event)
+    
+    // Track this click for potential double click
+    lastVirtualClickTime.value = now
+    lastVirtualClickRow.value = rowData
+  }
+}
+
+// Handle row click for virtual table (fallback if cell click is not triggered)
+const handleVirtualRowClick = ({ rowData, event }) => {
+  // This is now a fallback handler in case cell click doesn't fire
+  const now = Date.now()
+  const lastClickTime = lastVirtualClickTime.value
+  const lastClickRow = lastVirtualClickRow.value
+  
+  // Check for double click first (within 400ms window)
+  const isDoubleClick = lastClickTime && 
+                        lastClickRow && 
+                        isSameRow(lastClickRow, rowData) && 
+                        (now - lastClickTime) < 400
+  
+  if (isDoubleClick) {
+    // Double click detected
+    if (props.selectable) {
+      toggleRowSelection(rowData, true)
+    }
+    
+    emit('row-dblclick', rowData, null, event)
+    
+    // Reset click tracking
+    lastVirtualClickTime.value = 0
+    lastVirtualClickRow.value = null
+  } else {
+    // Single click
+    if (props.selectable) {
+      toggleRowSelection(rowData, true)
+    }
+    
+    emit('row-click', rowData, null, event)
+    
+    // Track this click for potential double click
+    lastVirtualClickTime.value = now
+    lastVirtualClickRow.value = rowData
+  }
 }
 
 const handleAction = (actionKey, row, index) => {
@@ -970,22 +1201,39 @@ const clearAllFilters = () => {
 // Custom selection methods
 const selectedRows = ref([])
 
+// Optimized Set for O(1) lookup instead of O(n) with .some()
+const selectedRowsSet = computed(() => {
+  return new Set(selectedRows.value.map(r => r?.id).filter(Boolean))
+})
+
+// For virtual table double click detection
+const lastVirtualClickTime = ref(0)
+const lastVirtualClickRow = ref(null)
+
+// Helper to compare rows by ID (handles case when objects are recreated)
+const isSameRow = (row1, row2) => {
+  if (row1 === row2) return true
+  if (!row1 || !row2) return false
+  // Compare by id if available
+  if (row1.id !== undefined && row2.id !== undefined) {
+    return row1.id === row2.id
+  }
+  // Fallback to reference equality
+  return row1 === row2
+}
+
 const isRowSelected = (row) => {
-  return selectedRows.value.some(selectedRow => selectedRow === row)
+  return selectedRows.value.some(selectedRow => isSameRow(selectedRow, row))
 }
 
 const toggleRowSelection = (row, checked) => {
-  console.log('Toggle row selection:', row, checked)
-  
   if (checked) {
     // Single selection: clear all others and select only this row
     selectedRows.value = [row]
   } else {
     // Deselect the row
-    selectedRows.value = selectedRows.value.filter(selectedRow => selectedRow !== row)
+    selectedRows.value = selectedRows.value.filter(selectedRow => !isSameRow(selectedRow, row))
   }
-  
-  console.log('Selected rows after toggle:', selectedRows.value)
   
   // Emit selection change
   emit('selection-change', selectedRows.value)
@@ -1187,6 +1435,7 @@ watch(() => props.data, () => {
 }, { flush: 'post' })
 
 
+
 const clearSorting = () => {
   currentSort.value = { prop: null, order: null, column: null }
   emit('clear-sort')
@@ -1195,18 +1444,28 @@ const clearSorting = () => {
 // Expose methods for parent component
 defineExpose({
   clearSelection: () => {
-    console.log('DataTable clearSelection called')
     selectedRows.value = []
+    if (tableRef.value?.setCurrentRow) {
+      tableRef.value.setCurrentRow(null)
+    }
     emit('selection-change', [])
   },
   toggleRowSelection: (row, selected) => {
-    console.log('DataTable toggleRowSelection called with:', row, selected)
     toggleRowSelection(row, selected)
+    if (selected && tableRef.value?.setCurrentRow) {
+      nextTick(() => {
+        tableRef.value.setCurrentRow(row)
+      })
+    }
   },
   toggleAllSelection: () => {
     // Not implemented for single selection mode
   },
-  setCurrentRow: (row) => tableRef.value?.setCurrentRow(row),
+  setCurrentRow: (row) => {
+    if (tableRef.value?.setCurrentRow) {
+      tableRef.value.setCurrentRow(row)
+    }
+  },
   clearSort: () => tableRef.value?.clearSort(),
   clearFilter: (columnKey) => tableRef.value?.clearFilter(columnKey),
   doLayout: () => tableRef.value?.doLayout()

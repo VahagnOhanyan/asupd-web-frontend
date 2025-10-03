@@ -1,4 +1,21 @@
 import axios from 'axios'
+import logger from '../utils/logger'
+
+// Cache token in memory to avoid blocking localStorage reads
+let cachedToken = localStorage.getItem('token')
+
+/**
+ * Update the cached token and sync with localStorage
+ * Call this instead of directly accessing localStorage
+ */
+export const updateTokenCache = (newToken) => {
+  cachedToken = newToken
+  if (newToken) {
+    localStorage.setItem('token', newToken)
+  } else {
+    localStorage.removeItem('token')
+  }
+}
 
 // Create axios instance
 const api = axios.create({
@@ -12,9 +29,11 @@ const api = axios.create({
 // Request interceptor
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token')
-    if (token) {
-      config.headers.Authorization = `${token}`
+    if (cachedToken) {
+      config.headers.Authorization = `${cachedToken}`
+      logger.debug(`[API] Request to ${config.url} with token`)
+    } else {
+      logger.debug(`[API] Request to ${config.url} without token`)
     }
     return config
   },
@@ -30,9 +49,32 @@ api.interceptors.response.use(
   },
   (error) => {
     if (error.response?.status === 401) {
-      // Handle unauthorized access
-      localStorage.removeItem('token')
-      window.location.href = '/login'
+      // Handle unauthorized access - token expired or invalid
+      logger.warn('[API] 401 Unauthorized: Token expired or invalid')
+      
+      // Clear token from cache and localStorage
+      const hadToken = !!cachedToken
+      updateTokenCache(null)
+      
+      // Only show alert and redirect if we're not already on login page
+      // and if we actually had a token (to avoid duplicate notifications)
+      if (window.location.pathname !== '/login' && hadToken) {
+        logger.warn('[API] Redirecting to login page')
+        // Use a more user-friendly notification
+        const message = 'Срок действия сессии истек. Необходимо войти заново.'
+        
+        // Try to use Element Plus notification if available, otherwise use alert
+        if (window.__ELEMENT_PLUS_MESSAGE__) {
+          window.__ELEMENT_PLUS_MESSAGE__.warning(message)
+        } else {
+          alert(message)
+        }
+        
+        // Small delay before redirect to ensure message is shown
+        setTimeout(() => {
+          window.location.href = '/login'
+        }, 500)
+      }
     }
     return Promise.reject(error)
   }

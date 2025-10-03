@@ -277,7 +277,7 @@
 </template>
 
 <script setup>
-import {ref, reactive, computed, onMounted, onUnmounted, watch, nextTick} from 'vue'
+import {ref, reactive, computed, onMounted, onUnmounted, watch, nextTick, markRaw} from 'vue'
 import {useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import {
@@ -786,9 +786,10 @@ const loadDataForView = async (viewId) => {
       // Each user has separate cache in IndexedDB
       const tasks = await taskCacheService.syncTasks(currentUserId, statusFilter)
       
-      // Set all data at once - virtual scroll will handle rendering optimization
-      // Virtual scroll only renders ~30 visible rows regardless of total count
-      tableData.value = tasks || []
+      // CRITICAL: Use markRaw to prevent deep reactivity for 7770 objects
+      // This prevents Vue from creating Proxy for each task (huge performance gain!)
+      const nonReactiveTasks = tasks?.map(task => markRaw(task)) || []
+      tableData.value = nonReactiveTasks
       
     } else {
       // Non-task views - use regular API calls
@@ -837,8 +838,9 @@ const loadDataForView = async (viewId) => {
       // Handle response data
       const responseData = response.data.data || response.data || []
       
-      // Set all data at once - virtual scroll will handle rendering optimization
-      tableData.value = responseData
+      // Use markRaw to prevent deep reactivity for large datasets (performance boost!)
+      const nonReactiveData = responseData?.map(item => markRaw(item)) || []
+      tableData.value = nonReactiveData
     }
     
     tableColumns.value = generateColumnsForView(viewId)
@@ -1206,6 +1208,8 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  height: 100%;
+  min-height: 0;
 }
 
 .edit-view-container {
@@ -1247,7 +1251,11 @@ onUnmounted(() => {
 
 .data-table {
   flex: 1;
-  overflow: auto;
+  overflow: hidden;
+  height: 100%;
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
 }
 
 .loading-state {

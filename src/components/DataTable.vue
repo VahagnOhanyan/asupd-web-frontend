@@ -3,7 +3,7 @@
     <!-- Table Controls -->
     <div v-if="showExport || showColumnControls || showFilters" class="table-controls">
       <!-- Filter Controls -->
-      <div v-if="showFilters" class="filter-controls">
+      <div v-if="showFilters && props.data.length < 2000" class="filter-controls">
         <div 
           v-for="column in visibleColumns" 
           :key="column.prop" 
@@ -58,22 +58,6 @@
       <!-- Action Buttons -->
       <div class="controls-row">
         <div class="action-buttons">
-          <!-- Pagination Toggle -->
-          <el-tooltip 
-            v-if="!useVirtualScroll"
-            :content="paginationEnabled ? 'Отключить пагинацию (показать все)' : 'Включить пагинацию'"
-            placement="top"
-          >
-            <el-button 
-              size="small"
-              :type="paginationEnabled ? 'primary' : 'default'"
-              @click="togglePagination"
-            >
-              <el-icon><Document /></el-icon>
-              {{ paginationEnabled ? `Страницы (${pageSize})` : 'Все строки' }}
-            </el-button>
-          </el-tooltip>
-
           <el-dropdown 
             v-if="showColumnControls" 
             @command="handleColumnVisibilityCommand"
@@ -151,40 +135,26 @@
       </div>
     </div>
 
-    <!-- Pagination controls (top) - only for regular table -->
-    <div v-if="!useVirtualScroll && paginationEnabled && paginatedData.total > pageSize" class="pagination-container">
-      <el-pagination
-        v-model:current-page="currentPage"
-        v-model:page-size="pageSize"
-        :page-sizes="[50, 100, 200, 500]"
-        :total="paginatedData.total"
-        :background="true"
-        layout="total, sizes, prev, pager, next, jumper"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-      />
-    </div>
     
     <!-- Table with Virtual Scrolling for large datasets -->
     <!-- Renders only ~20-30 visible rows for instant performance with 7700+ rows -->
-    <el-auto-resizer v-if="useVirtualScroll">
-      <template #default="{ height: autoHeight, width }">
-        <el-table-v2
-          ref="tableRef"
-          :key="virtualTableKey"
-          :columns="virtualColumns"
-          :data="displayData"
-          :width="width"
-          :height="autoHeight || 600"
-          :row-height="36"
-          :header-height="44"
-          :estimated-row-height="36"
-          :fixed="true"
-          :row-key="getRowKey"
-          :row-props="getRowProps"
-        />
-      </template>
-    </el-auto-resizer>
+    <div v-if="useVirtualScroll" ref="virtualTableContainerRef" class="virtual-table-container">
+      <el-table-v2
+        v-if="tableContainerSize.width > 0 && tableContainerSize.height > 0"
+        ref="tableRef"
+        :key="virtualTableKey"
+        :columns="virtualColumns"
+        :data="displayData"
+        :width="tableContainerSize.width"
+        :height="tableContainerSize.height"
+        :row-height="36"
+        :header-height="44"
+        :estimated-row-height="36"
+        :fixed="true"
+        row-key="id"
+        :row-props="getRowProps"
+      />
+    </div>
 
     <!-- Regular Table for small datasets -->
     <el-table
@@ -294,14 +264,6 @@
   min-width: 140px;
 }
 
-.pagination-container {
-  padding: 12px;
-  display: flex;
-  justify-content: center;
-  background: #fff;
-  border-bottom: 1px solid #e4e7ed;
-}
-
 .filter-label {
   font-size: 12px;
   color: #606266;
@@ -345,6 +307,26 @@
   gap: 8px;
   align-items: center;
   flex-wrap: nowrap;
+}
+
+.display-mode-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mode-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #606266;
+  white-space: nowrap;
+}
+
+.mode-hint {
+  font-size: 12px;
+  color: #909399;
+  margin-left: 4px;
+  white-space: nowrap;
 }
 
 
@@ -474,9 +456,20 @@
   margin-right: 0;
 }
 
+/* Virtual table container - must have explicit height for el-table-v2 */
+.virtual-table-container {
+  flex: 1;
+  height: 100%;
+  width: 100%;
+  min-height: 400px;
+  position: relative;
+}
+
 /* Virtual scrolling table styles */
 :deep(.el-table-v2) {
   border: 1px solid #e4e7ed;
+  width: 100% !important;
+  height: 100% !important;
 }
 
 :deep(.el-table-v2__header-row) {
@@ -551,7 +544,7 @@
 
 <script setup>
 import { ref, computed, onMounted, nextTick, watch, h } from 'vue'
-import { Download, ArrowDown, View, Check, Close, Refresh, Document } from '@element-plus/icons-vue'
+import { Download, ArrowDown, View, Check, Close, Refresh } from '@element-plus/icons-vue'
 import { ElAutoResizer, ElTableV2 } from 'element-plus'
 
 const props = defineProps({
@@ -618,14 +611,6 @@ const props = defineProps({
   externalSort: {
     type: Object,
     default: null
-  },
-  showPagination: {
-    type: Boolean,
-    default: false
-  },
-  defaultPageSize: {
-    type: Number,
-    default: 100
   }
 })
 
@@ -642,7 +627,11 @@ const emit = defineEmits([
 ])
 
 const tableRef = ref()
+const virtualTableContainerRef = ref()
 const currentSort = ref({ prop: null, order: null, column: null })
+
+// Track container size for el-table-v2 (requires number in pixels, not percentages)
+const tableContainerSize = ref({ width: 0, height: 0 })
 
 // Column visibility state
 const columnVisibility = ref({})
@@ -653,29 +642,17 @@ const columnFilters = ref({})
 // Synchronized scrolling
 const isScrolling = ref(false)
 
-// Pagination state - persist across view changes
-const currentPage = ref(1)
-const pageSize = ref(props.defaultPageSize)
-
-// Load pagination state from localStorage (persists across view switches)
-const savedPaginationState = localStorage.getItem('datatable_pagination_enabled')
-const paginationEnabled = ref(savedPaginationState !== null ? savedPaginationState === 'true' : props.showPagination)
-
-// Use virtual scrolling for large datasets to maintain performance
-// Virtual scroll renders only visible rows (~20-30) for instant display
+// Use virtual scrolling for large datasets
 const useVirtualScroll = computed(() => {
-  // Use raw props.data to avoid circular dependency with filteredData
   const rowCount = props.data?.length || 0
+  
   // Use virtual scroll for datasets larger than 100 rows
-  // This renders only ~20 visible rows instead of all 7700 → INSTANT! ⚡
   return rowCount > 100
 })
 
-// Key for virtual table to force re-render when selection changes
-const virtualTableKey = computed(() => {
-  const selectedId = selectedRows.value.length > 0 ? selectedRows.value[0]?.id : 'none'
-  return `virtual-table-${selectedId}`
-})
+// Key for virtual table - use static key to avoid re-creating entire table
+// Selection highlighting is handled by cellRenderer, not by re-rendering table
+const virtualTableKey = ref('virtual-table-static')
 
 const visibleColumns = computed(() => {
   return props.columns
@@ -754,12 +731,10 @@ const createHeaderRenderer = (columnProp, columnTitle) => {
 
 // Convert columns to el-table-v2 format for virtual scrolling
 // OPTIMIZED: Minimal recreation, stable function references
+// DO NOT depend on selection - cellRenderer handles selection highlighting
 const virtualColumns = computed(() => {
-  // Only recreate when columns change or selection changes
-  const selectedId = selectedRows.value.length > 0 ? selectedRows.value[0]?.id : null
-  
   return visibleColumns.value.map((column) => ({
-    key: `${column.prop}_${selectedId || 'none'}`,
+    key: column.prop,  // Static key - don't change on selection
     dataKey: column.prop,
     title: column.label,
     width: column.width || 150,
@@ -897,65 +872,15 @@ const hasActiveFilters = computed(() => {
   )
 })
 
-// Pagination computed properties
-const paginatedData = computed(() => {
-  const total = filteredData.value.length
-  const start = (currentPage.value - 1) * pageSize.value
-  const end = start + pageSize.value
-  const items = filteredData.value.slice(start, end)
-  
-  return {
-    total,
-    items,
-    currentPage: currentPage.value,
-    pageSize: pageSize.value,
-    totalPages: Math.ceil(total / pageSize.value)
-  }
-})
-
-// Display data - virtual scroll always needs all data, pagination only for regular table
+// Display data - show all filtered data
 const displayData = computed(() => {
-  // Virtual scroll handles its own "pagination" - give it all data
-  if (useVirtualScroll.value) {
-    return filteredData.value
-  }
-  
-  // Regular table uses pagination if enabled
-  if (!paginationEnabled.value) {
-    return filteredData.value
-  }
-  return paginatedData.value.items
+  return filteredData.value
 })
-
-// Pagination handlers
-const handleSizeChange = (newSize) => {
-  pageSize.value = newSize
-  currentPage.value = 1 // Reset to first page when page size changes
-}
-
-const handleCurrentChange = (newPage) => {
-  currentPage.value = newPage
-}
-
-// Toggle pagination on/off
-const togglePagination = () => {
-  paginationEnabled.value = !paginationEnabled.value
-  currentPage.value = 1
-  
-  // Save state to localStorage
-  localStorage.setItem('datatable_pagination_enabled', paginationEnabled.value.toString())
-}
 
 // Row key getter for proper row identification
 const getRowKey = (row) => {
   return row.id !== undefined ? row.id : row
 }
-
-
-// Watch for search query changes and reset page
-watch(() => props.searchQuery, () => {
-  currentPage.value = 1
-})
 
 const handleRowClick = (row, column, event) => {
   // Select row on click (single selection)
@@ -1130,32 +1055,53 @@ const handleColumnVisibilityCommand = (command) => {
   }
 }
 
-// Filter methods
+// Filter methods - with caching to avoid recalculation
+const filterTypeCache = new Map()
+
 const getFilterType = (prop) => {
+  // Use cache to avoid recalculating on every render
+  if (filterTypeCache.has(prop)) {
+    return filterTypeCache.get(prop)
+  }
+  
   // Auto-detect filter type based on data
   const sampleData = props.data.slice(0, 10)
   const values = sampleData.map(row => row[prop]).filter(v => v !== null && v !== undefined)
   
-  if (values.length === 0) return 'text'
+  if (values.length === 0) {
+    filterTypeCache.set(prop, 'text')
+    return 'text'
+  }
   
   const uniqueValues = [...new Set(values)]
   
   // For ID columns or columns with unique values ≤ 50, use select dropdown
   const isIdColumn = prop.toLowerCase() === 'id' || prop.toLowerCase().endsWith('id')
+  let type
   if (isIdColumn || (uniqueValues.length <= 50)) {
-    return 'select'
+    type = 'select'
+  } else if (uniqueValues.every(v => typeof v === 'number' || !isNaN(Number(v)))) {
+    // If all values are numbers, use number input
+    type = 'number'
+  } else {
+    // Default to text input
+    type = 'text'
   }
   
-  // If all values are numbers, use number input
-  if (uniqueValues.every(v => typeof v === 'number' || !isNaN(Number(v)))) {
-    return 'number'
-  }
-  
-  // Default to text input
-  return 'text'
+  filterTypeCache.set(prop, type)
+  return type
 }
 
+// Cache for filter options to avoid recalculating on every render
+const filterOptionsCache = new Map()
+
 const getFilterOptions = (prop) => {
+  // Use cache - only recalculate if data changes
+  const cacheKey = `${prop}_${props.data.length}`
+  if (filterOptionsCache.has(cacheKey)) {
+    return filterOptionsCache.get(cacheKey)
+  }
+  
   const uniqueValues = [...new Set(props.data.map(row => row[prop]).filter(v => v !== null && v !== undefined))]
   
   // Sort values for better UX
@@ -1174,15 +1120,23 @@ const getFilterOptions = (prop) => {
     return String(a).localeCompare(String(b))
   })
   
-  return sortedValues.map(value => ({
+  const result = sortedValues.map(value => ({
     label: String(value),
     value: value
   }))
+  
+  // Cache the result
+  filterOptionsCache.set(cacheKey, result)
+  
+  return result
 }
 
+// Clear filter cache when data changes
+watch(() => props.data, () => {
+  filterOptionsCache.clear()
+})
+
 const handleFilterChange = () => {
-  // Reset to first page when filter changes
-  currentPage.value = 1
   emit('filter-change', { ...columnFilters.value })
 }
 
@@ -1193,8 +1147,6 @@ const handleFilterClear = (prop) => {
 
 const clearAllFilters = () => {
   columnFilters.value = {}
-  // Reset to first page when filters are cleared
-  currentPage.value = 1
   emit('filter-change', {})
 }
 
@@ -1377,6 +1329,41 @@ const downloadFile = (blob, filename) => {
 // Setup synchronized scrolling after component mounts
 onMounted(async () => {
   await nextTick()
+  
+  // Measure container size for el-table-v2 (only once to avoid loops)
+  const measureContainer = () => {
+    if (virtualTableContainerRef.value) {
+      const rect = virtualTableContainerRef.value.getBoundingClientRect()
+      const newWidth = Math.floor(rect.width)
+      const newHeight = Math.floor(rect.height)
+      
+      if (newWidth > 0 && newHeight > 0) {
+        // Only update if size actually changed (prevent loops)
+        if (tableContainerSize.value.width !== newWidth || tableContainerSize.value.height !== newHeight) {
+          tableContainerSize.value = { width: newWidth, height: newHeight }
+        }
+      } else {
+        // Fallback if measurement fails
+        if (tableContainerSize.value.width === 0) {
+          tableContainerSize.value = { width: 1200, height: 600 }
+        }
+      }
+    }
+  }
+  
+  // Measure initially with delay to ensure DOM is ready
+  setTimeout(() => {
+    measureContainer()
+  }, 50)
+  
+  // Re-measure on window resize only (not on container resize to avoid loops)
+  let resizeTimeout
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimeout)
+    resizeTimeout = setTimeout(() => {
+      measureContainer()
+    }, 200)
+  })
   
   const setupScrollSync = () => {
     const tableElement = tableRef.value?.$el

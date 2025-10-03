@@ -396,11 +396,15 @@
 :deep(.el-table__body td) {
   padding: 6px 0 !important;
   font-size: 13px;
+  height: 36px !important;
 }
 
 :deep(.el-table__body td .cell) {
   padding: 0 8px;
   line-height: 1.4;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 
 .action-buttons {
@@ -487,6 +491,13 @@
   padding: 0 !important;
   border: none !important;
   background-color: transparent !important;
+}
+
+/* Ensure virtual table cells don't wrap text */
+:deep(.el-table-v2__row-cell > div) {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 
 /* Hover effect - apply to cell content divs */
@@ -675,7 +686,10 @@ const CELL_STYLE_BASE = {
   boxSizing: 'border-box',
   margin: '0',
   marginLeft: '-1px',
-  marginRight: '-1px'
+  marginRight: '-1px',
+  whiteSpace: 'nowrap',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis'
 }
 
 const CELL_STYLE_NORMAL = Object.freeze({

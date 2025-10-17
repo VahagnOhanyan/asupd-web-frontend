@@ -1,8 +1,17 @@
 import axios from 'axios'
 import logger from '../utils/logger'
+import router from '../router'
+import { useAuthStore } from '../stores/auth'
 
 // Cache token in memory to avoid blocking localStorage reads
 let cachedToken = localStorage.getItem('token')
+
+// Log initial token load
+if (cachedToken) {
+  logger.debug('[API] Loaded token from localStorage:', cachedToken.substring(0, 20) + '...', 'Length:', cachedToken.length)
+} else {
+  logger.debug('[API] No token found in localStorage')
+}
 
 /**
  * Update the cached token and sync with localStorage
@@ -11,8 +20,10 @@ let cachedToken = localStorage.getItem('token')
 export const updateTokenCache = (newToken) => {
   cachedToken = newToken
   if (newToken) {
+    logger.debug('[API] Saving token to localStorage:', newToken.substring(0, 20) + '...', 'Length:', newToken.length)
     localStorage.setItem('token', newToken)
   } else {
+    logger.debug('[API] Removing token from localStorage')
     localStorage.removeItem('token')
   }
 }
@@ -47,33 +58,50 @@ api.interceptors.response.use(
   (response) => {
     return response
   },
-  (error) => {
-    if (error.response?.status === 401) {
+  async (error) => {
+    // Handle both 401 (Unauthorized) and 403 (Forbidden) as auth errors
+    if (error.response?.status === 401 || error.response?.status === 403) {
       // Handle unauthorized access - token expired or invalid
-      logger.warn('[API] 401 Unauthorized: Token expired or invalid')
+      logger.warn(`[API] ${error.response?.status} ${error.response?.status === 401 ? 'Unauthorized' : 'Forbidden'}: Token expired or invalid`)
+      logger.debug('[API] Request URL that failed:', error.config?.url)
+      logger.debug('[API] Request method:', error.config?.method)
       
       // Clear token from cache and localStorage
       const hadToken = !!cachedToken
       updateTokenCache(null)
       
-      // Only show alert and redirect if we're not already on login page
+      // Only redirect if we're not already on login page
       // and if we actually had a token (to avoid duplicate notifications)
-      if (window.location.pathname !== '/login' && hadToken) {
-        logger.warn('[API] Redirecting to login page')
-        // Use a more user-friendly notification
-        const message = 'Срок действия сессии истек. Необходимо войти заново.'
+      if (router.currentRoute.value.path !== '/login' && hadToken) {
+        logger.warn('[API] Redirecting to login page due to token expiry')
         
-        // Try to use Element Plus notification if available, otherwise use alert
-        if (window.__ELEMENT_PLUS_MESSAGE__) {
-          window.__ELEMENT_PLUS_MESSAGE__.warning(message)
-        } else {
-          alert(message)
-        }
+        // Force logout to clear auth store and cache
+        const authStore = useAuthStore()
+        await authStore.forceLogout()
         
-        // Small delay before redirect to ensure message is shown
-        setTimeout(() => {
+        // Use router.push for proper Vue Router navigation
+        router.push('/login').then(() => {
+          // Show notification after navigation
+          const message = 'Срок действия сессии истек. Необходимо войти заново.'
+          
+          // Try to use Element Plus notification if available
+          if (window.__ELEMENT_PLUS_MESSAGE__) {
+            window.__ELEMENT_PLUS_MESSAGE__.warning({
+              message,
+              duration: 5000,
+              showClose: true
+            })
+          } else {
+            // Fallback to alert
+            setTimeout(() => {
+              alert(message)
+            }, 100)
+          }
+        }).catch(err => {
+          logger.error('[API] Failed to redirect to login:', err)
+          // Fallback to window.location if router fails
           window.location.href = '/login'
-        }, 500)
+        })
       }
     }
     return Promise.reject(error)
@@ -84,7 +112,6 @@ api.interceptors.response.use(
 export const authAPI = {
   login: (credentials) => api.post('/auth/login', credentials),
   logout: () => api.post('/auth/logout'),
-  me: () => api.get('/auth/me'),
   changePassword: (data) => api.post('/auth/change-password', data)
 }
 

@@ -37,16 +37,71 @@ const router = createRouter({
   routes
 })
 
-router.beforeEach((to, from, next) => {
+// Track redirect attempts to prevent infinite loops
+let redirectAttempts = 0
+const MAX_REDIRECT_ATTEMPTS = 3
+let lastRedirectTime = 0
+
+router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
   
-  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
-    next('/login')
-  } else if (to.meta.requiresGuest && authStore.isAuthenticated) {
-    next('/main')
-  } else {
-    next()
+  // Reset redirect counter if enough time has passed
+  const now = Date.now()
+  if (now - lastRedirectTime > 5000) {
+    redirectAttempts = 0
   }
+  
+  // Prevent infinite redirect loops
+  if (redirectAttempts >= MAX_REDIRECT_ATTEMPTS) {
+    console.error('[Router] Too many redirect attempts, breaking loop')
+    redirectAttempts = 0
+    // Allow navigation without checks
+    next()
+    return
+  }
+  
+  // If route requires authentication
+  if (to.meta.requiresAuth) {
+    if (!authStore.isAuthenticated) {
+      // No token at all, redirect to login
+      console.warn('[Router] No authentication token, redirecting to login')
+      redirectAttempts++
+      lastRedirectTime = now
+      next('/login')
+      return
+    }
+    
+    // Have token, but check if it's still valid (only once per session)
+    try {
+      const isValid = await authStore.checkAuthStatus()
+      if (!isValid) {
+        // Token expired or invalid, redirect to login
+        console.warn('[Router] Token validation failed, redirecting to login')
+        redirectAttempts++
+        lastRedirectTime = now
+        next('/login')
+        return
+      }
+    } catch (error) {
+      // Error checking auth status, redirect to login for safety
+      console.error('[Router] Auth check failed:', error)
+      console.warn('[Router] Redirecting to login due to auth check error')
+      redirectAttempts++
+      lastRedirectTime = now
+      next('/login')
+      return
+    }
+  }
+  
+  // If route is for guests only and user is authenticated, redirect to main
+  if (to.meta.requiresGuest && authStore.isAuthenticated) {
+    next('/main')
+    return
+  }
+  
+  // All checks passed, reset redirect counter
+  redirectAttempts = 0
+  next()
 })
 
 export default router

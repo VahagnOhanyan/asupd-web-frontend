@@ -7,6 +7,7 @@ import App from './App.vue'
 import router from './router'
 import { useAuthStore } from './stores/auth'
 import './styles/main.scss'
+import { ElMessage } from 'element-plus'
 
 const app = createApp(App)
 
@@ -33,6 +34,11 @@ async function initApp() {
   // Now mount router and app
   app.use(router)
   app.use(ElementPlus)
+  
+  // Make ElMessage available globally for token expiry notifications
+  app.config.globalProperties.$message = ElMessage
+  window.__ELEMENT_PLUS_MESSAGE__ = ElMessage
+  
   app.mount('#app')
   
   console.log('[App] Application initialized')
@@ -44,5 +50,10 @@ initApp().catch(error => {
   // Mount anyway to show login screen
   app.use(router)
   app.use(ElementPlus)
+  
+  // Make ElMessage available globally for token expiry notifications
+  app.config.globalProperties.$message = ElMessage
+  window.__ELEMENT_PLUS_MESSAGE__ = ElMessage
+  
   app.mount('#app')
 })

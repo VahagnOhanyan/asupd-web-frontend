@@ -57,7 +57,6 @@
       <!-- Toolbar -->
       <div class="toolbar">
         <el-button
-            v-if="canCreate('task')"
             type="primary"
             @click="handleCreateAction('createTask')"
         >
@@ -147,7 +146,7 @@
       </div>
 
       <!-- Main Content Area -->
-      <div v-if="!showEditDialog" class="main-content">
+      <div class="main-content">
         <!-- Filters Toolbar -->
         <!--        <div class="filters-toolbar" v-if="showFilters">
                   <div class="filter-container">
@@ -263,14 +262,71 @@
       <span>Количество записей: {{ tableData.length }}</span>
     </div>
 
-    <!-- Edit Views - Full Page (Task Only) -->
-    <div v-if="showEditDialog" class="edit-view-container">
-      <TaskView 
-        v-if="editDialogComponent === 'TaskEditView'"
-        :is-edit-mode="true"
-        :selected-record="selectedEditRecord"
-        @close="handleEditDialogClose"
-      />
+    <!-- Edit Views - Multiple Non-Modal Floating Windows (Task Only) -->
+    <div class="edit-dialog-backdrop">
+      <transition-group name="edit-dialog-fade">
+        <div 
+          v-for="dialog in openDialogs"
+          :key="dialog.id"
+          class="edit-view-container"
+          :class="{ 
+            'minimized': dialog.isMinimized,
+            'dragging': isDragging && draggingDialogId === dialog.id
+          }"
+          :style="{ ...dialog.position, zIndex: dialog.zIndex }"
+          @mousedown="bringDialogToFront(dialog.id)"
+        >
+          <!-- Window Title Bar (draggable) -->
+          <div 
+            class="edit-dialog-titlebar"
+            @mousedown="(e) => startDrag(e, dialog.id)"
+          >
+            <div class="titlebar-content">
+              <div class="titlebar-info">
+                <span class="titlebar-title">
+                  {{ dialog.record?.taskNumber 
+                     ? `Редактирование: Задача №${dialog.record.taskNumber}` 
+                     : (dialog.record?.id ? 'Редактирование: Задача' : 'Создание новой задачи') }}
+                </span>
+                <span v-if="dialog.record?.taskName" class="titlebar-subtitle">
+                  {{ dialog.record.taskName }}
+                </span>
+              </div>
+            </div>
+            <div class="titlebar-buttons">
+              <el-button 
+                class="titlebar-btn minimize-btn"
+                circle
+                size="small"
+                @click.stop="toggleMinimize(dialog.id)"
+                :title="dialog.isMinimized ? 'Развернуть' : 'Свернуть'"
+              >
+                <el-icon v-if="dialog.isMinimized"><ArrowUp /></el-icon>
+                <span v-else class="minimize-icon">−</span>
+              </el-button>
+              <el-button 
+                class="titlebar-btn close-btn"
+                circle
+                size="small"
+                @click.stop="handleEditDialogClose(dialog.id, false)"
+                title="Закрыть окно"
+              >
+                <el-icon><Close /></el-icon>
+              </el-button>
+            </div>
+          </div>
+          
+          <!-- Window Content -->
+          <div v-show="!dialog.isMinimized" class="edit-dialog-content">
+            <TaskView 
+              v-if="dialog.component === 'TaskEditView'"
+              :is-edit-mode="!!dialog.record.id"
+              :selected-record="dialog.record"
+              @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
+            />
+          </div>
+        </div>
+      </transition-group>
     </div>
     
   </div>
@@ -282,10 +338,12 @@ import {useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import {
   ArrowDown,
+  ArrowUp,
   Delete,
   Edit,
   CopyDocument,
-  Refresh
+  Refresh,
+  Close
 } from '@element-plus/icons-vue'
 import {useAuthStore} from '../stores/auth'
 import {useAppStore} from '../stores/app'
@@ -323,13 +381,20 @@ const isRefreshing = ref(false)
 const selectedItem = ref(null)
 const statusChange = ref('')
 const hasChanges = ref(false)
+
 const error = ref(null)
 
 
-// Edit dialogs
-const showEditDialog = ref(false)
-const editDialogComponent = ref('')
-const selectedEditRecord = ref({})
+// Edit dialogs - Support multiple windows
+const openDialogs = ref([])
+let nextDialogId = 1
+
+// Dialog dragging state
+const isDragging = ref(false)
+const dragStart = reactive({ x: 0, y: 0 })
+const dialogStart = reactive({ top: 0, left: 0 })
+const draggingDialogId = ref(null)
+let animationFrameId = null
 
 // Flag to prevent selection change during restoration
 const isRestoringSelection = ref(false)
@@ -447,9 +512,38 @@ const isTaskView = (viewId) => {
 const openEditDialog = (viewId) => {
   // Only allow editing for task views
   if (isTaskView(viewId)) {
-    editDialogComponent.value = 'TaskEditView'
-    selectedEditRecord.value = selectedItem.value
-    showEditDialog.value = true
+    if (!selectedItem.value) {
+      return
+    }
+    
+    // Check if this task is already open
+    const existingDialog = openDialogs.value.find(d => d.record.id === selectedItem.value.id)
+    if (existingDialog) {
+      // Bring to front by updating z-index
+      bringDialogToFront(existingDialog.id)
+      return
+    }
+    
+    // Calculate staggered position for new window
+    const offset = (openDialogs.value.length * 30) % 150
+    
+    const newDialog = {
+      id: nextDialogId++,
+      component: 'TaskEditView',
+      record: { ...selectedItem.value },
+      isMinimized: false,
+      position: {
+        position: 'fixed',
+        top: `calc(50% + ${offset}px)`,
+        left: `calc(50% + ${offset}px)`,
+        transform: 'translate(-50%, -50%)',
+        right: 'auto',
+        bottom: 'auto'
+      },
+      zIndex: 10000 + openDialogs.value.length
+    }
+    
+    openDialogs.value.push(newDialog)
   }
 }
 
@@ -457,19 +551,121 @@ const getEditDialogTitle = () => {
   return 'задачи'
 }
 
-const handleEditDialogClose = () => {
-  showEditDialog.value = false
-  editDialogComponent.value = ''
-  selectedEditRecord.value = {}
-  
-  // The table will be re-rendered when showEditDialog becomes false
-  // We'll restore selection after the table is visible again
-  if (selectedItem.value) {
-    // Use a longer timeout to ensure the table is fully rendered
-    setTimeout(() => {
-      restoreTableSelection()
-    }, 200)
+const handleEditDialogClose = (dialogId, shouldReload = false) => {
+  const index = openDialogs.value.findIndex(d => d.id === dialogId)
+  if (index !== -1) {
+    openDialogs.value.splice(index, 1)
   }
+  
+  // Reload data only if changes were saved
+  if (shouldReload) {
+    loadDataForView(appStore.currentView).then(() => {
+      // Restore selection after data is loaded
+      setTimeout(() => {
+        restoreTableSelection()
+      }, 100)
+    })
+  }
+}
+
+// Toggle minimize/maximize dialog
+const toggleMinimize = (dialogId) => {
+  const dialog = openDialogs.value.find(d => d.id === dialogId)
+  if (dialog) {
+    dialog.isMinimized = !dialog.isMinimized
+  }
+}
+
+// Bring dialog to front
+const bringDialogToFront = (dialogId) => {
+  const maxZ = Math.max(...openDialogs.value.map(d => d.zIndex), 10000)
+  const dialog = openDialogs.value.find(d => d.id === dialogId)
+  if (dialog && dialog.zIndex < maxZ) {
+    dialog.zIndex = maxZ + 1
+  }
+}
+
+// Start dragging the dialog
+const startDrag = (e, dialogId) => {
+  if (e.target.closest('.titlebar-btn')) {
+    // Don't drag if clicking on buttons
+    return
+  }
+  
+  isDragging.value = true
+  draggingDialogId.value = dialogId
+  dragStart.x = e.clientX
+  dragStart.y = e.clientY
+  
+  // Get current position (calculate from center if using transform)
+  const dialogEl = e.currentTarget.parentElement
+  const rect = dialogEl.getBoundingClientRect()
+  
+  dialogStart.top = rect.top
+  dialogStart.left = rect.left
+  
+  // Bring dialog to front
+  bringDialogToFront(dialogId)
+  
+  // Add event listeners for drag
+  document.addEventListener('mousemove', onDrag)
+  document.addEventListener('mouseup', stopDrag)
+  
+  // Prevent text selection during drag
+  e.preventDefault()
+}
+
+// Handle dragging with smooth animation
+const onDrag = (e) => {
+  if (!isDragging.value || !draggingDialogId.value) return
+  
+  // Cancel previous animation frame if exists
+  if (animationFrameId) {
+    cancelAnimationFrame(animationFrameId)
+  }
+  
+  // Use requestAnimationFrame for smooth 60fps updates
+  animationFrameId = requestAnimationFrame(() => {
+    const deltaX = e.clientX - dragStart.x
+    const deltaY = e.clientY - dragStart.y
+    
+    // Update position
+    const newTop = dialogStart.top + deltaY
+    const newLeft = dialogStart.left + deltaX
+    
+    // Keep dialog within viewport bounds (with margins)
+    const minTop = 0
+    const maxTop = window.innerHeight - 100
+    const minLeft = 0
+    const maxLeft = window.innerWidth - 200
+    
+    const dialog = openDialogs.value.find(d => d.id === draggingDialogId.value)
+    if (dialog) {
+      dialog.position = {
+        position: 'fixed',
+        top: `${Math.max(minTop, Math.min(maxTop, newTop))}px`,
+        left: `${Math.max(minLeft, Math.min(maxLeft, newLeft))}px`,
+        transform: 'none',
+        right: 'auto',
+        bottom: 'auto'
+      }
+    }
+  })
+}
+
+// Stop dragging
+const stopDrag = () => {
+  isDragging.value = false
+  draggingDialogId.value = null
+  
+  // Cancel any pending animation frame
+  if (animationFrameId) {
+    cancelAnimationFrame(animationFrameId)
+    animationFrameId = null
+  }
+  
+  document.removeEventListener('mousemove', onDrag)
+  document.removeEventListener('mouseup', stopDrag)
 }
 
 const restoreTableSelection = () => {
@@ -533,7 +729,8 @@ const canCreate = (type) => {
 const handleMenuAction = async (action) => {
   switch (action) {
     case 'exit':
-      await authStore.logout()
+      // Manual logout: show message and clear cache
+      await authStore.logout(true, true)
       router.push('/login')
       break
     case 'calendar':
@@ -559,8 +756,32 @@ const handleMenuAction = async (action) => {
 
 const handleCreateAction = (command) => {
   if (command === 'createTask') {
-    router.push('/task')
+    // Open create task in floating window instead of navigating
+    openCreateDialog()
   }
+}
+
+const openCreateDialog = () => {
+  // Calculate staggered position for new window
+  const offset = (openDialogs.value.length * 30) % 150
+  
+  const newDialog = {
+    id: nextDialogId++,
+    component: 'TaskEditView',
+    record: {}, // Empty record for create mode
+    isMinimized: false,
+    position: {
+      position: 'fixed',
+      top: `calc(50% + ${offset}px)`,
+      left: `calc(50% + ${offset}px)`,
+      transform: 'translate(-50%, -50%)',
+      right: 'auto',
+      bottom: 'auto'
+    },
+    zIndex: 10000 + openDialogs.value.length
+  }
+  
+  openDialogs.value.push(newDialog)
 }
 
 const handleButtonAction = (action) => {
@@ -1081,25 +1302,20 @@ onMounted(() => {
   })
 })
 
-// Watch for when the edit dialog closes and table becomes visible
-watch(() => showEditDialog.value, (newValue, oldValue) => {
-  // When edit dialog closes (goes from true to false)
-  if (oldValue === true && newValue === false) {
-    // Reload data to get latest from cache
-    loadDataForView(appStore.currentView).then(() => {
-      // Restore selection after data is loaded
-      setTimeout(() => {
-        restoreTableSelection()
-      }, 100)
-    })
-  }
-})
-
 onUnmounted(() => {
   // Cleanup: clear all active requests and timeouts
   activeRequests.value.clear()
   requestTimeouts.value.forEach(timeoutId => clearTimeout(timeoutId))
   requestTimeouts.value.clear()
+  
+  // Cancel any active dragging animation
+  if (animationFrameId) {
+    cancelAnimationFrame(animationFrameId)
+  }
+  
+  // Remove drag event listeners if still attached
+  document.removeEventListener('mousemove', onDrag)
+  document.removeEventListener('mouseup', stopDrag)
   
   // Unsubscribe from cache updates
   if (unsubscribeFromCacheUpdates) {
@@ -1212,15 +1428,200 @@ onUnmounted(() => {
   min-height: 0;
 }
 
-.edit-view-container {
+/* Non-modal backdrop - no visual backdrop, just positioning container */
+.edit-dialog-backdrop {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
+  z-index: 9999;
+  pointer-events: none; /* Allow clicking through to main UI */
+}
+
+.edit-view-container {
+  position: fixed;
+  width: 750px;
+  max-width: 90vw;
+  height: auto;
+  max-height: calc(100vh - 40px);
   background: white;
-  z-index: 1000;
-  overflow-y: auto;
+  overflow: hidden; /* No scrolling on container itself */
+  border-radius: 8px;
+  box-shadow: 
+    0 30px 80px rgba(0, 0, 0, 0.4),
+    0 10px 25px rgba(0, 0, 0, 0.25),
+    0 0 0 1px rgba(0, 0, 0, 0.1);
+  border: none;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto; /* Dialog itself captures events */
+  z-index: 10000;
+  
+  /* Floating window appearance */
+  min-width: 650px;
+  min-height: 60px;
+  
+  /* Smooth transitions */
+  transition: height 0.3s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+  will-change: transform, top, left;
+  
+  /* Hardware acceleration for smooth movement */
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  perspective: 1000px;
+}
+
+.edit-view-container:not(.dragging) {
+  transition: 
+    height 0.3s ease, 
+    opacity 0.2s ease, 
+    box-shadow 0.2s ease, 
+    top 0.15s cubic-bezier(0.2, 0.8, 0.2, 1),
+    left 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.edit-view-container.dragging {
+  transition: box-shadow 0.15s ease;
+  box-shadow: 
+    0 40px 100px rgba(0, 0, 0, 0.5),
+    0 15px 35px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(0, 0, 0, 0.15);
+  cursor: grabbing !important;
+  opacity: 0.98;
+}
+
+.edit-view-container.minimized {
+  height: 60px !important;
+  min-height: 60px;
+}
+
+/* Title bar (draggable area) */
+.edit-dialog-titlebar {
+  padding: 12px 16px;
+  background: linear-gradient(to bottom, #f8f9fa, #e9ecef);
+  border-bottom: 1px solid #dee2e6;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: move;
+  user-select: none;
+  flex-shrink: 0;
+  border-radius: 8px 8px 0 0;
+  transition: background 0.2s ease;
+}
+
+.edit-dialog-titlebar:hover {
+  background: linear-gradient(to bottom, #ffffff, #f0f2f5);
+}
+
+.dragging .edit-dialog-titlebar {
+  cursor: grabbing;
+  background: linear-gradient(to bottom, #e9ecef, #dee2e6);
+}
+
+.titlebar-content {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.titlebar-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.titlebar-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.titlebar-subtitle {
+  font-size: 12px;
+  font-weight: normal;
+  color: #909399;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+.titlebar-buttons {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.titlebar-btn {
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  background: white !important;
+  border: 1px solid #ced4da !important;
+  transition: all 0.2s ease;
+}
+
+.titlebar-btn:hover {
+  background: #f8f9fa !important;
+  transform: scale(1.05);
+}
+
+.minimize-btn:hover {
+  border-color: #0d6efd !important;
+  color: #0d6efd;
+}
+
+.minimize-icon {
+  font-size: 18px;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.close-btn:hover {
+  border-color: #dc3545 !important;
+  color: #dc3545;
+  background: #ffe5e7 !important;
+}
+
+/* Content area */
+.edit-dialog-content {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.1s ease;
+}
+
+.dragging .edit-dialog-content {
+  pointer-events: none; /* Prevent interaction during drag */
+  opacity: 0.95;
+}
+
+/* Animation for dialog appearance */
+.edit-dialog-fade-enter-active,
+.edit-dialog-fade-leave-active {
+  transition: all 0.3s ease;
+}
+
+.edit-dialog-fade-enter-from {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+.edit-dialog-fade-leave-to {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+.edit-dialog-fade-move {
+  transition: transform 0.3s ease;
 }
 
 .filters-toolbar {

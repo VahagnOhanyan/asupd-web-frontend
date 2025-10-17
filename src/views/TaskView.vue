@@ -1,28 +1,16 @@
 <template>
   <div class="task-container">
-    <el-card class="task-card">
-      <template #header>
-        <div class="card-header">
-          <h2>{{ isEditMode ? 'Редактирование задачи' : 'Создание задачи' }}</h2>
-          <el-button 
-            v-if="isEditMode"
-            type="text" 
-            @click="handleCancel"
-            class="close-button"
-          >
-            <el-icon size="18"><Close /></el-icon>
-          </el-button>
-        </div>
-      </template>
+    <!-- Content -->
       
       <el-form
         ref="taskFormRef"
         :model="taskForm"
         :rules="rules"
-        label-width="140px"
+        label-width="110px"
         class="task-form"
         v-loading="isDataLoading"
         element-loading-text="Загрузка данных..."
+        size="small"
       >
         <!-- Основная информация -->
         <div class="form-section">
@@ -174,7 +162,7 @@
             </el-form-item>
           </div>
           
-          <div class="form-row">
+          <div class="form-row quantity-row">
             <el-form-item label="Ед. изм." prop="unitOfMeasure" class="form-item">
               <el-select
                 v-model="taskForm.unitOfMeasure"
@@ -191,30 +179,25 @@
               </el-select>
             </el-form-item>
             
-            <div class="form-item">
-              <div class="uom-inputs">
-                <div class="uom-input">
-                  <label>план</label>
-                  <el-input-number
-                    v-model="taskForm.planQuantity"
-                    :min="0"
-                    :precision="1"
-                    :disabled="!taskForm.project"
-                    style="width: 100%"
-                  />
-                </div>
-                <div class="uom-input">
-                  <label>факт</label>
-                  <el-input-number
-                    v-model="taskForm.factQuantity"
-                    :min="0"
-                    :precision="1"
-                    :disabled="!taskForm.project"
-                    style="width: 100%"
-                  />
-                </div>
-              </div>
-            </div>
+            <el-form-item label="План" prop="planQuantity" class="form-item">
+              <el-input-number
+                v-model="taskForm.planQuantity"
+                :min="0"
+                :precision="1"
+                :disabled="!taskForm.project"
+                style="width: 100%"
+              />
+            </el-form-item>
+            
+            <el-form-item label="Факт" prop="factQuantity" class="form-item">
+              <el-input-number
+                v-model="taskForm.factQuantity"
+                :min="0"
+                :precision="1"
+                :disabled="!taskForm.project"
+                style="width: 100%"
+              />
+            </el-form-item>
           </div>
         </div>
         
@@ -248,31 +231,30 @@
             </el-form-item>
           </div>
         </div>
-        
-        <!-- Actions -->
-        <div class="btn-group">
-          <el-button @click="handleCancel">
-            Отмена
-          </el-button>
-          <el-button 
-            type="primary" 
-            :loading="isLoading || isDataLoading"
-            :disabled="!canSave || isDataLoading"
-            @click="handleSave"
-          >
-            {{ isEditMode ? 'Изменить' : (selectedRecord && selectedRecord.id ? 'Клонировать' : 'Создать') }}
-          </el-button>
-        </div>
       </el-form>
-    </el-card>
+    
+    <!-- Actions Footer -->
+    <div class="task-footer">
+      <el-button @click="handleCancel" size="large">
+        Отмена
+      </el-button>
+      <el-button 
+        type="primary" 
+        size="large"
+        :loading="isLoading || isDataLoading"
+        :disabled="!canSave || isDataLoading"
+        @click="handleSave"
+      >
+        {{ isEditMode ? 'Изменить' : (selectedRecord && selectedRecord.id ? 'Клонировать' : 'Создать') }}
+      </el-button>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Close } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 import { createAPI, taskAPI, taskManagementAPI } from '../api'
 
 const router = useRouter()
@@ -542,17 +524,23 @@ const handleSave = async () => {
       // Update existing task
       await taskManagementAPI.updateTask(props.selectedRecord.id, taskData)
       // ElMessage.success('Задача успешно изменена')
-      emit('close')
+      emit('close', true) // true = data was saved, need to reload
     } else if (props.selectedRecord && props.selectedRecord.id) {
       // Clone task
       await taskManagementAPI.cloneTask(props.selectedRecord.id, taskData)
       // ElMessage.success(`Создано ${taskForm.count} задач`)
-      emit('close')
+      emit('close', true) // true = data was saved, need to reload
     } else {
       // Create new task
       await taskManagementAPI.createTask(taskData)
       // ElMessage.success('Задача успешно создана')
-      router.back()
+      
+      // Check if in floating window or standalone
+      if (router.currentRoute.value.name === 'Task') {
+        router.back() // Standalone mode
+      } else {
+        emit('close', true) // Floating window mode - reload data
+      }
     }
   } catch (error) {
     console.error('Error saving task:', error)
@@ -565,24 +553,13 @@ const handleSave = async () => {
 }
 
 const handleCancel = () => {
-  if (props.isEditMode) {
-    // Show confirmation dialog for edit mode
-    ElMessageBox.confirm(
-      'Вы уверены, что хотите закрыть форму? Несохраненные изменения будут потеряны.',
-      'Подтверждение',
-      {
-        confirmButtonText: 'Да, закрыть',
-        cancelButtonText: 'Отмена',
-        type: 'warning',
-      }
-    ).then(() => {
-      emit('close')
-    }).catch(() => {
-      // User cancelled, do nothing
-    })
-  } else {
-    // Navigate back for create mode
+  // Check if opened as standalone route or in floating window
+  if (router.currentRoute.value.name === 'Task') {
+    // Standalone mode (direct route) - navigate back
     router.back()
+  } else {
+    // Floating window mode - emit close event
+    emit('close', false)
   }
 }
 
@@ -651,46 +628,69 @@ onMounted(async () => {
 
 <style scoped>
 .task-container {
-  padding: 20px;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.task-card {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-.card-header {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.card-header h2 {
-  margin: 0;
-  color: #2c3e50;
-}
-
-.close-button {
-  color: #6c757d !important;
-  padding: 4px !important;
-}
-
-.close-button:hover {
-  background-color: #e9ecef !important;
-  color: #495057 !important;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: white;
 }
 
 .task-form {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 20px 8px 20px;
+  
+  /* Smooth scrolling */
+  scroll-behavior: smooth;
+  
+  /* Custom scrollbar */
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+  }
+  
+  &::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+  }
+  
   .form-section {
-    margin-bottom: 24px;
+    margin-bottom: 8px;
   }
   
   .form-row {
-    margin-bottom: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 6px;
+    align-items: start;
+    
+    &.full-width {
+      grid-template-columns: 1fr;
+    }
     
     .form-item {
       width: 100%;
+      min-width: 0;
+      
+      :deep(.el-form-item) {
+        margin-bottom: 6px;
+      }
+      
+      :deep(.el-select),
+      :deep(.el-input),
+      :deep(.el-date-editor) {
+        width: 100%;
+      }
     }
   }
   
@@ -704,42 +704,88 @@ onMounted(async () => {
     }
   }
   
-  .uom-inputs {
-    display: flex;
-    gap: 12px;
-    align-items: center;
+  .quantity-row {
+    grid-template-columns: 1fr 1fr 1fr !important;
     
-    .uom-input {
-      flex: 1;
+    .form-item {
+      :deep(.el-input-number) {
+        width: 100%;
+      }
       
-      label {
-        display: block;
-        margin-bottom: 4px;
-        font-size: 12px;
-        color: #606266;
+      :deep(.el-input-number .el-input__inner) {
+        text-align: left;
       }
     }
   }
 }
 
-.btn-group {
+.task-footer {
+  padding: 12px 20px;
+  border-top: 1px solid #e4e7ed;
+  background: #fafafa;
   display: flex;
-  gap: 12px;
+  gap: 10px;
   justify-content: flex-end;
-  margin-top: 24px;
+  flex-shrink: 0;
 }
 
 :deep(.el-form-item__label) {
   font-weight: 600;
+  font-size: 13px;
+  text-align: right;
+  padding-right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 32px;
 }
 
 :deep(.el-form-item.is-required .el-form-item__label::before) {
   color: #f56c6c;
 }
 
+:deep(.el-form-item) {
+  margin-bottom: 10px;
+  display: flex;
+  align-items: flex-start;
+}
+
+:deep(.el-form-item__content) {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+:deep(.el-input__inner) {
+  height: 32px;
+  line-height: 32px;
+}
+
+:deep(.el-textarea__inner) {
+  min-height: 60px !important;
+}
+
+:deep(.el-select) {
+  width: 100%;
+}
+
+:deep(.el-select .el-input__inner) {
+  height: 32px;
+}
+
+:deep(.el-date-editor) {
+  width: 100%;
+}
+
+:deep(.el-date-editor .el-input__inner) {
+  height: 32px;
+}
+
 @media (max-width: 768px) {
-  .task-container {
-    padding: 10px;
+  .task-form {
+    .form-row {
+      grid-template-columns: 1fr;
+    }
   }
   
   .toggle-group {
@@ -747,12 +793,13 @@ onMounted(async () => {
     align-items: flex-start;
   }
   
-  .uom-inputs {
+  .task-footer {
     flex-direction: column;
   }
   
-  .btn-group {
-    flex-direction: column;
+  :deep(.el-form-item__label) {
+    text-align: left;
+    padding-right: 0;
   }
 }
 </style>

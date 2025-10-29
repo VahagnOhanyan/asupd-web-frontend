@@ -229,11 +229,37 @@
       </div>
     </template>
   </el-dialog>
+
+  <!-- Download Success Dialog -->
+  <el-dialog
+    v-model="showDownloadDialog"
+    title="Файл успешно скачан"
+    width="500px"
+    align-center
+    @close="handleDownloadDialogClose"
+  >
+    <div class="download-dialog-content">
+      <el-icon class="success-icon" :size="48" color="#67c23a">
+        <Check />
+      </el-icon>
+      <div class="download-info-text">
+        <div class="filename-label">Имя файла:</div>
+        <div class="filename-value">{{ lastDownloadedFilename }}</div>
+        <div class="location-label">Место сохранения:</div>
+        <div class="location-value">Папка "Загрузки" на вашем компьютере</div>
+      </div>
+    </div>
+    <template #footer>
+      <el-button type="primary" @click="handleDownloadDialogClose">
+        OK
+      </el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { Close } from '@element-plus/icons-vue'
+import { Close, Check } from '@element-plus/icons-vue'
 import { reportAPI } from '../api'
 import { ElMessage } from 'element-plus'
 
@@ -273,6 +299,12 @@ const isGenerating = ref(false)
 const progress = ref(0)
 const progressStatus = ref('')
 const progressText = ref('Ожидайте')
+
+// Download info
+const lastDownloadUrl = ref('')
+const lastDownloadBlob = ref(null)
+const lastDownloadedFilename = ref('')
+const showDownloadDialog = ref(false)
 
 // Options for dropdowns
 const months = ref([
@@ -338,7 +370,24 @@ const canGenerate = computed(() => {
 })
 
 // Methods
+const handleDownloadDialogClose = () => {
+  // Just close dialog, don't open file automatically
+  // Keep URL alive so user can click the link if dialog is opened again
+  showDownloadDialog.value = false
+}
+
 const handleClose = () => {
+  // Don't automatically open file when closing main dialog
+  showDownloadDialog.value = false
+  
+  // Clean up if URL and blob still exist
+  if (lastDownloadUrl.value) {
+    window.URL.revokeObjectURL(lastDownloadUrl.value)
+    lastDownloadUrl.value = ''
+  }
+  lastDownloadBlob.value = null
+  lastDownloadedFilename.value = ''
+  
   visible.value = false
   resetForm()
 }
@@ -361,10 +410,21 @@ const resetForm = () => {
 const generateReport = async () => {
   if (!canGenerate.value) return
 
+  // Clear previous download info and revoke old URL
+  if (lastDownloadUrl.value) {
+    window.URL.revokeObjectURL(lastDownloadUrl.value)
+  }
+  lastDownloadUrl.value = ''
+  lastDownloadBlob.value = null
+  lastDownloadedFilename.value = ''
+  showDownloadDialog.value = false
+
   isGenerating.value = true
   progress.value = 0
-  progressStatus.value = 'active'
+  progressStatus.value = '' // Empty string for active progress animation
   progressText.value = 'Генерация отчета...'
+
+  let progressInterval = null
 
   try {
     // Prepare report parameters for API (matching Spring Boot controller)
@@ -395,7 +455,7 @@ const generateReport = async () => {
     }
 
     // Simulate progress while API call is in progress
-    const progressInterval = setInterval(() => {
+    progressInterval = setInterval(() => {
       if (progress.value < 90) {
         progress.value += 10
       }
@@ -404,10 +464,88 @@ const generateReport = async () => {
     // Call the API
     const response = await reportAPI.getResourceReport(reportParams)
     
-    clearInterval(progressInterval)
+    if (progressInterval) {
+      clearInterval(progressInterval)
+      progressInterval = null
+    }
     progress.value = 100
     progressStatus.value = 'success'
     progressText.value = 'Отчет готов!'
+
+    // Handle binary file response (Excel .xls file)
+    const blob = new Blob([response.data], { 
+      type: 'application/vnd.ms-excel' // MIME type for .xls files
+    })
+    
+    // Save blob for later opening
+    lastDownloadBlob.value = blob
+    
+    // Create download link
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    
+    // Generate filename based on report type and date
+    const now = new Date()
+    const dateStr = now.toISOString().split('T')[0].replace(/-/g, '')
+    const timeStr = `${now.getHours().toString().padStart(2, '0')}${now.getMinutes().toString().padStart(2, '0')}${now.getSeconds().toString().padStart(2, '0')}`
+
+    const buildDefaultName = () => {
+      const parts = ['resource_report']
+      if (reportType.value) parts.push(reportType.value)
+      if (reportType.value === 'year' && selectedYear.value) parts.push(String(selectedYear.value))
+      parts.push(`${dateStr}_${timeStr}`)
+      return `${parts.join('_')}.xls`
+    }
+
+    let filename = buildDefaultName()
+
+    // Try to get filename from Content-Disposition header if available
+    const contentDisposition = response.headers['content-disposition']
+    if (contentDisposition) {
+      // RFC 5987 filename*
+      const fnStarMatch = contentDisposition.match(/filename\*=(?:UTF-8''|utf-8'')([^;\n]*)/)
+      if (fnStarMatch && fnStarMatch[1]) {
+        try {
+          const decoded = decodeURIComponent(fnStarMatch[1])
+          if (decoded) filename = decoded
+        } catch (_) {
+          // ignore decode errors
+        }
+      } else {
+        // Fallback to filename=
+        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
+        if (filenameMatch && filenameMatch[1]) {
+          let candidate = filenameMatch[1].replace(/['"]/g, '')
+          // Try decode percent-encoding
+          try {
+            if (/%[0-9A-Fa-f]{2}/.test(candidate)) {
+              candidate = decodeURIComponent(candidate)
+            }
+          } catch (_) {
+            // keep as is
+          }
+          filename = candidate || filename
+        }
+      }
+    }
+
+    // If filename looks garbled (many question marks), use default ASCII name
+    if (/\?{3,}/.test(filename)) {
+      filename = buildDefaultName()
+    }
+    
+    link.setAttribute('download', filename)
+    document.body.appendChild(link)
+    link.click()
+    
+    // Remove link but keep URL for opening file later
+    link.remove()
+    
+    // Save URL and filename for opening file after dialog closes
+    lastDownloadUrl.value = url
+    lastDownloadedFilename.value = filename
+    showDownloadDialog.value = true
 
     // Prepare report data for parent component
     const reportData = {
@@ -419,19 +557,18 @@ const generateReport = async () => {
       halfYear: selectedHalfYear.value,
       year: selectedYear.value,
       approvalCheck: approvalCheck.value,
-      apiResponse: response.data
+      filename: filename
     }
 
     emit('generate', reportData)
     
-    ElMessage.success('Ресурсный отчет успешно сгенерирован!')
-    
-    setTimeout(() => {
-      handleClose()
-    }, 1000)
+    // Success notification removed - dialog shows success info
     
   } catch (error) {
-    clearInterval(progressInterval)
+    if (progressInterval) {
+      clearInterval(progressInterval)
+      progressInterval = null
+    }
     progressStatus.value = 'exception'
     progressText.value = 'Ошибка генерации'
     
@@ -439,6 +576,8 @@ const generateReport = async () => {
     
     const errorMessage = error.response?.data?.message || error.message || 'Неизвестная ошибка'
     ElMessage.error(`Ошибка генерации отчета: ${errorMessage}`)
+  } finally {
+    isGenerating.value = false
   }
 }
 
@@ -656,6 +795,50 @@ watch(reportType, (newType, oldType) => {
   margin-top: 8px;
   font-size: 14px;
   color: #606266;
+}
+
+/* Download Success Dialog Styles */
+.download-dialog-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 0;
+}
+
+.success-icon {
+  margin-bottom: 20px;
+}
+
+.download-info-text {
+  width: 100%;
+  text-align: left;
+}
+
+.filename-label,
+.location-label {
+  font-weight: 600;
+  color: #606266;
+  margin-top: 16px;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.filename-value {
+  color: #303133;
+  font-size: 15px;
+  word-break: break-all;
+  padding: 8px 12px;
+  background-color: #f5f7fa;
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+
+.location-value {
+  color: #606266;
+  font-size: 14px;
+  padding: 8px 12px;
+  background-color: #f5f7fa;
+  border-radius: 4px;
 }
 
 .dialog-footer {

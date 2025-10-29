@@ -313,12 +313,17 @@ export const timeSheetAPI = {
 // Report API
 export const reportAPI = {
   getPeriodReport: (params) => api.get('/reports/period', { params }),
-  getResourceReport: (params) => api.get('/reports/resource', { params }),
+  getResourceReport: (params) => api.get('/reports/resource', { 
+    params,
+    timeout: 180000, // 3 minutes timeout for report generation
+    responseType: 'blob' // Expect binary file (Excel) response
+  }),
   getEfficiencyReport: (params) => api.get('/reports/efficiency', { params }),
   getAsupd1cReport: (params) => api.get('/reports/asupd1c', { params }),
   exportToExcel: (params) => api.get('/reports/export', { 
     params, 
-    responseType: 'blob' 
+    responseType: 'blob',
+    timeout: 180000 // 3 minutes timeout for Excel export
   })
 }
 

@@ -381,7 +381,16 @@ class TaskCacheService {
     const cacheUserId = userId || 'guest'
     logger.info(`[TaskCache] Force refresh requested for user ${cacheUserId}`)
     await this.clearCache(cacheUserId)
-    return await this.fullSync(cacheUserId, null, null)
+    const result = await this.fullSync(cacheUserId, null, null)
+    console.log('[TaskCache] Force refresh completed, returned tasks:', result?.length)
+    if (result && result.length > 0) {
+      console.log('[TaskCache] Force refresh - Sample task:', {
+        taskId: result[0].taskId,
+        id: result[0].id,
+        statusName: result[0].statusName
+      })
+    }
+    return result
   }
 
   /**

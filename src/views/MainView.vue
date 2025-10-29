@@ -56,15 +56,57 @@
 
       <!-- Toolbar -->
       <div class="toolbar">
-        <el-button
-            type="primary"
-            @click="handleCreateAction('createTask')"
-        >
-          Создать задачу
-        </el-button>
+        <el-dropdown @command="handleCreateAction">
+          <el-button type="primary">
+            Создать
+            <el-icon>
+              <ArrowDown/>
+            </el-icon>
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item
+                  command="createContract"
+              >
+                Контракт
+              </el-dropdown-item>
+              <el-dropdown-item
+                  command="createRequest"
+              >
+                Заявку
+              </el-dropdown-item>
+              <el-dropdown-item
+                  command="createTechAct"
+              >
+                ТехАкт
+              </el-dropdown-item>
+              <el-dropdown-item
+                  command="createProject"
+              >
+                Проект
+              </el-dropdown-item>
+              <el-dropdown-item
+                  command="createTask"
+              >
+                Задачу
+              </el-dropdown-item>
+              <el-dropdown-item divided/>
+              <el-dropdown-item
+                  command="createCustomer"
+              >
+                Заказчика
+              </el-dropdown-item>
+              <el-dropdown-item
+                  command="createUser"
+              >
+                Сотрудника
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
 
         <el-button
-            disabled
+            :disabled="!selectedItem"
             @click="handleButtonAction('delete')"
         >
           <el-icon>
@@ -73,7 +115,7 @@
         </el-button>
 
         <el-button
-            disabled
+            :disabled="!selectedItem"
             @click="handleButtonAction('view')"
         >
           Вид
@@ -89,7 +131,7 @@
         </el-button>
 
         <el-button
-            disabled
+            :disabled="!selectedItem"
             @click="handleButtonAction('clone')"
         >
           <el-icon>
@@ -98,18 +140,29 @@
         </el-button>
 
         <el-button 
-          disabled
           @click="handleButtonAction('assign')"
+          :disabled="!selectedItem"
         >
           Связи объекта
         </el-button>
 
-        <el-button disabled>
-          Отчеты
-          <el-icon>
-            <ArrowDown/>
-          </el-icon>
-        </el-button>
+        <el-dropdown @command="handleReportAction">
+          <el-button>
+            Отчеты
+            <el-icon>
+              <ArrowDown/>
+            </el-icon>
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item
+                  command="resourceReport"
+              >
+                Ресурсный отчет
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
 
         <el-divider direction="vertical"/>
 
@@ -261,6 +314,71 @@
     <div class="footer">
       <span>Количество записей: {{ tableData.length }}</span>
     </div>
+    
+    <!-- Edit Views - Full Page -->
+    <div v-if="showEditDialog" class="edit-view-container" data-full-page>
+      <!-- Task Edit -->
+      <TaskView 
+        v-if="editDialogComponent === 'TaskEditView'"
+        :is-edit-mode="true"
+        :selected-record="selectedEditRecord"
+        @close="handleEditDialogClose"
+      />
+      
+      <!-- User Edit -->
+      <UserView 
+        v-if="editDialogComponent === 'UserEditView'"
+        :is-edit-mode="true"
+        :selected-record="selectedEditRecord"
+        @close="handleEditDialogClose"
+      />
+      
+      <!-- Request Edit -->
+      <RequestView 
+        v-if="editDialogComponent === 'RequestEditView'"
+        :is-edit-mode="true"
+        :selected-record="selectedEditRecord"
+        @close="handleEditDialogClose"
+      />
+      
+      <!-- Project Edit -->
+      <ProjectView 
+        v-if="editDialogComponent === 'ProjectEditView'"
+        :is-edit-mode="true"
+        :selected-record="selectedEditRecord"
+        @close="handleEditDialogClose"
+      />
+      
+      <!-- Contract Edit -->
+      <ContractView 
+        v-if="editDialogComponent === 'ContractEditView'"
+        :is-edit-mode="true"
+        :selected-record="selectedEditRecord"
+        @close="handleEditDialogClose"
+      />
+      
+      <!-- Customer Edit -->
+      <CustomerView 
+        v-if="editDialogComponent === 'CustomerEditView'"
+        :is-edit-mode="true"
+        :selected-record="selectedEditRecord"
+        @close="handleEditDialogClose"
+      />
+      
+      <!-- TechAct Edit -->
+      <TechActView 
+        v-if="editDialogComponent === 'TechActEditView'"
+        :is-edit-mode="true"
+        :selected-record="selectedEditRecord"
+        @close="handleEditDialogClose"
+      />
+    </div>
+
+    <!-- Resource Report Dialog -->
+    <ResourceReportDialog
+      v-model="showResourceReportDialog"
+      @generate="handleResourceReportGenerate"
+    />
 
     <!-- Edit Views - Multiple Non-Modal Floating Windows (Task Only) -->
     <div class="edit-dialog-backdrop">
@@ -322,7 +440,7 @@
               v-if="dialog.component === 'TaskEditView'"
               :is-edit-mode="!!dialog.record.id"
               :selected-record="dialog.record"
-              @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
+              @close="(shouldReload, updatedTaskData) => handleEditDialogClose(dialog.id, shouldReload, updatedTaskData)"
             />
           </div>
         </div>
@@ -335,7 +453,7 @@
 <script setup>
 import {ref, reactive, computed, onMounted, onUnmounted, watch, nextTick, markRaw} from 'vue'
 import {useRouter} from 'vue-router'
-import {ElMessage} from 'element-plus'
+import {ElMessage, ElMessageBox} from 'element-plus'
 import {
   ArrowDown,
   ArrowUp,
@@ -357,14 +475,28 @@ import {
   customerAPI,
   employeeAPI,
   siteAPI,
-  timeSheetAPI
+  timeSheetAPI,
+  taskManagementAPI,
+  userManagementAPI,
+  contractManagementAPI,
+  customerManagementAPI,
+  projectManagementAPI,
+  requestManagementAPI,
+  techActManagementAPI
 } from '../api'
 import taskCacheService from '../services/taskCacheService'
 import {generateColumns, getColumnSet} from '../constants/columnMapping'
 import DataTable from '../components/DataTable.vue'
+import ResourceReportDialog from '../components/ResourceReportDialog.vue'
 
-// Only Task editing is supported
+// Import all view components
 import TaskView from './TaskView.vue'
+import UserView from './UserView.vue'
+import ProjectView from './ProjectView.vue'
+import ContractView from './ContractView.vue'
+import CustomerView from './CustomerView.vue'
+import TechActView from './TechActView.vue'
+import RequestView from './RequestView.vue'
 
 
 const router = useRouter()
@@ -388,6 +520,14 @@ const error = ref(null)
 // Edit dialogs - Support multiple windows
 const openDialogs = ref([])
 let nextDialogId = 1
+
+// Full-page edit dialog state
+const showEditDialog = ref(false)
+const editDialogComponent = ref('')
+const selectedEditRecord = ref(null)
+
+// Resource report dialog
+const showResourceReportDialog = ref(false)
 
 // Dialog dragging state
 const isDragging = ref(false)
@@ -508,14 +648,14 @@ const isTaskView = (viewId) => {
 }
 
 
-// Edit dialog functions - Only tasks can be edited
+// Edit dialog functions
 const openEditDialog = (viewId) => {
-  // Only allow editing for task views
+  if (!selectedItem.value) {
+    return
+  }
+
+  // Tasks use floating windows (existing behavior)
   if (isTaskView(viewId)) {
-    if (!selectedItem.value) {
-      return
-    }
-    
     // Check if this task is already open
     const existingDialog = openDialogs.value.find(d => d.record.id === selectedItem.value.id)
     if (existingDialog) {
@@ -544,6 +684,26 @@ const openEditDialog = (viewId) => {
     }
     
     openDialogs.value.push(newDialog)
+  } else {
+    // Other entities use full-page edit dialogs
+    const editComponentMap = {
+      'employees': 'UserEditView',
+      'requests': 'RequestEditView',
+      'myProjects': 'ProjectEditView',
+      'contracts': 'ContractEditView',
+      'customers': 'CustomerEditView',
+      'techActs': 'TechActEditView'
+    }
+    
+    const componentName = editComponentMap[viewId]
+    
+    if (componentName) {
+      editDialogComponent.value = componentName
+      selectedEditRecord.value = selectedItem.value
+      showEditDialog.value = true
+    } else {
+      ElMessage.info('Функция редактирования недоступна для данного типа данных')
+    }
   }
 }
 
@@ -551,20 +711,80 @@ const getEditDialogTitle = () => {
   return 'задачи'
 }
 
-const handleEditDialogClose = (dialogId, shouldReload = false) => {
-  const index = openDialogs.value.findIndex(d => d.id === dialogId)
-  if (index !== -1) {
-    openDialogs.value.splice(index, 1)
-  }
-  
-  // Reload data only if changes were saved
-  if (shouldReload) {
-    loadDataForView(appStore.currentView).then(() => {
+const handleEditDialogClose = async (dialogIdOrNothing, shouldReload = false, updatedTaskData = null) => {
+  // Handle floating window dialog close (for tasks)
+  if (dialogIdOrNothing && typeof dialogIdOrNothing === 'number') {
+    const dialogId = dialogIdOrNothing
+    const index = openDialogs.value.findIndex(d => d.id === dialogId)
+    if (index !== -1) {
+      openDialogs.value.splice(index, 1)
+    }
+    
+    // Reload data only if changes were saved
+    if (shouldReload) {
+      console.log('[MainView] handleEditDialogClose - shouldReload is true')
+      console.log('[MainView] Updated task data received:', updatedTaskData)
+      
+      // Force cache refresh for tasks to get latest data from server
+      if (isTaskView(appStore.currentView)) {
+        const currentUserId = authStore.user?.userLogin || authStore.user?.username || authStore.user?.id || 'guest'
+        
+        // If we have the updated task data from the response, update cache directly
+        if (updatedTaskData && updatedTaskData.taskId) {
+          console.log('[MainView] Updating cache with response data for taskId:', updatedTaskData.taskId)
+          console.log('[MainView] Updated statusName:', updatedTaskData.statusName)
+          
+          // Get current cache
+          const cache = await taskCacheService.getCachedTasks(currentUserId)
+          if (cache && cache.data) {
+            // Find and update the task in cache
+            const taskIndex = cache.data.findIndex(t => t.taskId === updatedTaskData.taskId)
+            if (taskIndex >= 0) {
+              // Update the task in cache with the response data
+              cache.data[taskIndex] = { ...cache.data[taskIndex], ...updatedTaskData }
+              console.log('[MainView] Task updated in cache:', cache.data[taskIndex].statusName)
+              
+              // Save updated cache
+              await taskCacheService.store.setItem(taskCacheService._getCacheKey(currentUserId), cache)
+              
+              // Update memory cache too
+              const memoryCacheKey = `${currentUserId}_all`
+              if (taskCacheService.memoryCache && taskCacheService.memoryCache[memoryCacheKey]) {
+                const memCache = taskCacheService.memoryCache[memoryCacheKey]
+                const memTaskIndex = memCache.data.findIndex(t => t.taskId === updatedTaskData.taskId)
+                if (memTaskIndex >= 0) {
+                  memCache.data[memTaskIndex] = { ...memCache.data[memTaskIndex], ...updatedTaskData }
+                }
+              }
+              
+              console.log('[MainView] Cache updated with response data')
+            }
+          }
+        } else {
+          // Fallback: Force full cache refresh if no response data
+          console.log('[MainView] No updated task data, force refreshing cache...')
+          await taskCacheService.forceRefresh(currentUserId)
+        }
+      }
+      
+      // Then reload the view
+      console.log('[MainView] Loading data for view:', appStore.currentView)
+      await loadDataForView(appStore.currentView)
+      console.log('[MainView] Data loaded, tableData.length:', tableData.value.length)
+      
       // Restore selection after data is loaded
       setTimeout(() => {
         restoreTableSelection()
       }, 100)
-    })
+    }
+  } else {
+    // Handle full-page edit dialog close (for other entities)
+    showEditDialog.value = false
+    editDialogComponent.value = ''
+    selectedEditRecord.value = null
+    
+    // Reload data for current view
+    loadDataForView(appStore.currentView)
   }
 }
 
@@ -680,25 +900,32 @@ const restoreTableSelection = () => {
     // Set flag to prevent selection change events during restoration
     isRestoringSelection.value = true
     
-    // Set current row for highlighting (no manual selection needed)
+    // Clear all selections first to ensure single selection
+    // This prevents double-selection when user clicks and restoration happens
+    if (tableRef.value?.clearSelection) {
+      tableRef.value.clearSelection()
+    }
+    
+    // Wait a bit before selecting to ensure clear completes
     setTimeout(() => {
-      if (tableRef.value?.setCurrentRow) {
-        tableRef.value.setCurrentRow(rowToSelect)
-      }
+      // Update selectedItem first
+      selectedItem.value = rowToSelect
       
-      // Emit selection change to sync internal state
+      // Select the target row using toggleRowSelection (which handles single selection)
       if (tableRef.value?.toggleRowSelection) {
         tableRef.value.toggleRowSelection(rowToSelect, true)
       }
       
-      // Update selectedItem to the new row object
-      selectedItem.value = rowToSelect
+      // Set current row for highlighting (after selection)
+      if (tableRef.value?.setCurrentRow) {
+        tableRef.value.setCurrentRow(rowToSelect)
+      }
       
-      // Clear the restoration flag after a short delay
+      // Clear the restoration flag after a delay to allow selection to stabilize
       setTimeout(() => {
         isRestoringSelection.value = false
-      }, 100)
-    }, 50)
+      }, 200)
+    }, 100)
   } else {
     // If tableRef is still not available, try again after a short delay
     if (selectedItem.value && !tableRef.value) {
@@ -755,9 +982,23 @@ const handleMenuAction = async (action) => {
 }
 
 const handleCreateAction = (command) => {
-  if (command === 'createTask') {
-    // Open create task in floating window instead of navigating
-    openCreateDialog()
+  const routes = {
+    createContract: '/contract',
+    createRequest: '/request',
+    createTechAct: '/techact',
+    createProject: '/project',
+    createTask: '/task',
+    createCustomer: '/customer',
+    createUser: '/user'
+  }
+
+  if (routes[command]) {
+    if (command === 'createTask') {
+      // Open create task in floating window instead of navigating
+      openCreateDialog()
+    } else {
+      router.push(routes[command])
+    }
   }
 }
 
@@ -784,25 +1025,179 @@ const openCreateDialog = () => {
   openDialogs.value.push(newDialog)
 }
 
+const handleDelete = async () => {
+  if (!selectedItem.value) {
+    ElMessage.warning('Необходимо выбрать элемент для удаления')
+    return
+  }
+
+  const currentView = appStore.currentView
+  
+  // Map view IDs to entity configuration
+  const entityConfig = {
+    // Task views (feminine - удалена)
+    'myTasks': { api: taskManagementAPI, idField: 'taskId', name: 'задачу', nameField: 'taskName', gender: 'f' },
+    'inWork': { api: taskManagementAPI, idField: 'taskId', name: 'задачу', nameField: 'taskName', gender: 'f' },
+    'done': { api: taskManagementAPI, idField: 'taskId', name: 'задачу', nameField: 'taskName', gender: 'f' },
+    'reviewed': { api: taskManagementAPI, idField: 'taskId', name: 'задачу', nameField: 'taskName', gender: 'f' },
+    'approved': { api: taskManagementAPI, idField: 'taskId', name: 'задачу', nameField: 'taskName', gender: 'f' },
+    'pending': { api: taskManagementAPI, idField: 'taskId', name: 'задачу', nameField: 'taskName', gender: 'f' },
+    
+    // Employee/User views (masculine - удален)
+    'employees': { api: userManagementAPI, idField: 'userIdNumber', name: 'сотрудника', nameField: 'userFullname', gender: 'm' },
+    
+    // Other entity views
+    'contracts': { api: contractManagementAPI, idField: 'contractId', name: 'контракт', nameField: 'contractNumber', gender: 'm' },
+    'customers': { api: customerManagementAPI, idField: 'customerId', name: 'заказчика', nameField: 'customerName', gender: 'm' },
+    'myProjects': { api: projectManagementAPI, idField: 'projectId', name: 'проект', nameField: 'projectName', gender: 'm' },
+    'requests': { api: requestManagementAPI, idField: 'requestId', name: 'заявку', nameField: 'requestNumber', gender: 'f' },
+    'techActs': { api: techActManagementAPI, idField: 'techActId', name: 'техакт', nameField: 'techActNumber', gender: 'm' }
+  }
+  
+  const config = entityConfig[currentView]
+  
+  if (!config) {
+    ElMessage.warning('Удаление недоступно для данного типа данных')
+    return
+  }
+  
+  // Get the ID - try the specific field first, fallback to generic id
+  const entityId = selectedItem.value[config.idField] || selectedItem.value.id
+  
+  if (!entityId) {
+    ElMessage.error('Не удалось определить идентификатор элемента')
+    return
+  }
+  
+  // Get entity name for confirmation message
+  const entityName = selectedItem.value[config.nameField] || selectedItem.value.name || 'элемент'
+  
+  try {
+    // Show confirmation dialog
+    await ElMessageBox.confirm(
+      `Вы действительно хотите удалить ${config.name} "${entityName}"? Это действие нельзя отменить.`,
+      'Подтвердите удаление',
+      {
+        confirmButtonText: 'Да, удалить',
+        cancelButtonText: 'Отмена',
+        type: 'warning',
+        dangerouslyUseHTMLString: false
+      }
+    )
+    
+    isLoading.value = true
+    
+    // Call the appropriate delete API based on the API object
+    let deletePromise = null
+    if (config.api.deleteTask) {
+      deletePromise = config.api.deleteTask(entityId)
+    } else if (config.api.deleteUser) {
+      deletePromise = config.api.deleteUser(entityId)
+    } else if (config.api.deleteContract) {
+      deletePromise = config.api.deleteContract(entityId)
+    } else if (config.api.deleteCustomer) {
+      deletePromise = config.api.deleteCustomer(entityId)
+    } else if (config.api.deleteProject) {
+      deletePromise = config.api.deleteProject(entityId)
+    } else if (config.api.deleteRequest) {
+      deletePromise = config.api.deleteRequest(entityId)
+    } else if (config.api.deleteTechAct) {
+      deletePromise = config.api.deleteTechAct(entityId)
+    }
+    
+    if (!deletePromise) {
+      throw new Error('Delete API method not found')
+    }
+    
+    await deletePromise
+    
+    // For tasks, invalidate cache
+    if (config.api === taskManagementAPI) {
+      const currentUserId = authStore.user?.userLogin || authStore.user?.username || authStore.user?.id || 'guest'
+      await taskCacheService.forceRefresh(currentUserId)
+    }
+    
+    // Proper Russian grammar for success message based on gender
+    const successMessage = config.gender === 'f' 
+      ? `${config.name.charAt(0).toUpperCase() + config.name.slice(1)} успешно удалена`
+      : `${config.name.charAt(0).toUpperCase() + config.name.slice(1)} успешно удален`
+    ElMessage.success(successMessage)
+    
+    // Clear selection
+    selectedItem.value = null
+    if (tableRef.value?.clearSelection) {
+      tableRef.value.clearSelection()
+    }
+    
+    // Reload data
+    await loadDataForView(currentView)
+    
+  } catch (error) {
+    // Handle user cancellation - Element Plus MessageBox throws 'cancel' string
+    if (error === 'cancel' || error === 'close' || (typeof error === 'string' && error.toLowerCase().includes('cancel'))) {
+      // User cancelled, do nothing
+      return
+    }
+    
+    // Handle API errors
+    console.error('Delete error:', error)
+    
+    if (error.response?.status === 404) {
+      ElMessage.error('Элемент не найден')
+    } else if (error.response?.status === 403) {
+      ElMessage.error('У вас нет прав для удаления этого элемента')
+    } else if (error.response?.status === 409) {
+      const message = error.response?.data?.message || 'Невозможно удалить элемент из-за существующих связей'
+      ElMessage.error(message)
+    } else {
+      const errorMessage = error.response?.data?.message || error.message || 'Ошибка при удалении'
+      ElMessage.error(errorMessage)
+    }
+  } finally {
+    isLoading.value = false
+  }
+}
+
 const handleButtonAction = (action) => {
   if (!selectedItem.value) return
 
   switch (action) {
     case 'delete':
+      handleDelete()
       break
     case 'view':
+      ElMessage.info('Функция просмотра в разработке')
       break
     case 'edit':
-      // Only allow editing for tasks
+      // Open appropriate edit dialog based on current view
       openEditDialog(appStore.currentView)
       break
     case 'clone':
+      ElMessage.info('Функция клонирования в разработке')
       break
     case 'assign':
+      ElMessage.info('Функция связей объекта в разработке')
       break
     case 'plan':
+      ElMessage.info('Функция планирования в разработке')
       break
   }
+}
+
+const handleReportAction = (command) => {
+  switch (command) {
+    case 'resourceReport':
+      showResourceReportDialog.value = true
+      break
+    default:
+      ElMessage.info(`Функция отчета ${command} в разработке`)
+  }
+}
+
+const handleResourceReportGenerate = (reportData) => {
+  console.log('Resource report generated:', reportData)
+  ElMessage.success('Ресурсный отчет успешно сгенерирован')
+  // Handle report data display or download here
 }
 
 const handleRefresh = async () => {
@@ -1006,11 +1401,35 @@ const loadDataForView = async (viewId) => {
       // Use cache service for tasks (returns immediately with cached data)
       // Each user has separate cache in IndexedDB
       const tasks = await taskCacheService.syncTasks(currentUserId, statusFilter)
+      console.log('[MainView] LoadDataForView - tasks received:', tasks?.length)
+      
+      // Check for the task that was just edited
+      const selectedTaskId = selectedItem.value?.taskId || selectedItem.value?.id
+      if (selectedTaskId && tasks) {
+        const updatedTask = tasks.find(t => t.taskId === selectedTaskId || t.id === selectedTaskId)
+        console.log('[MainView] LoadDataForView - Looking for task ID:', selectedTaskId)
+        console.log('[MainView] LoadDataForView - Found updated task:', updatedTask ? {
+          taskId: updatedTask.taskId,
+          id: updatedTask.id,
+          statusName: updatedTask.statusName,
+          taskName: updatedTask.taskName,
+          allKeys: Object.keys(updatedTask)
+        } : 'NOT FOUND')
+      }
+      
+      if (tasks && tasks.length > 0) {
+        console.log('[MainView] LoadDataForView - First task sample:', {
+          taskId: tasks[0].taskId,
+          statusName: tasks[0].statusName,
+          taskName: tasks[0].taskName
+        })
+      }
       
       // CRITICAL: Use markRaw to prevent deep reactivity for 7770 objects
       // This prevents Vue from creating Proxy for each task (huge performance gain!)
       const nonReactiveTasks = tasks?.map(task => markRaw(task)) || []
       tableData.value = nonReactiveTasks
+      console.log('[MainView] LoadDataForView - tableData set, length:', tableData.value.length)
       
     } else {
       // Non-task views - use regular API calls
@@ -1059,8 +1478,19 @@ const loadDataForView = async (viewId) => {
       // Handle response data
       const responseData = response.data.data || response.data || []
       
+      // Transform techActs data: map statusName to techActState for table display
+      const transformedData = viewId === 'techActs' 
+        ? responseData.map(item => {
+          // Map statusName to techActState if it exists
+          if (item.statusName && !item.techActState) {
+            return { ...item, techActState: item.statusName }
+          }
+          return item
+        })
+        : responseData
+      
       // Use markRaw to prevent deep reactivity for large datasets (performance boost!)
-      const nonReactiveData = responseData?.map(item => markRaw(item)) || []
+      const nonReactiveData = transformedData?.map(item => markRaw(item)) || []
       tableData.value = nonReactiveData
     }
     
@@ -1157,7 +1587,7 @@ const generateColumnsForView = (viewId) => {
       techActNumber: {width: 140},
       taskName: {minWidth: 250},
       projectName: {width: 180},
-      statusName: {width: 120},
+      techActState: {width: 120},
       taskIncomeDate: {width: 130}
     },
     myProjects: {
@@ -1275,17 +1705,80 @@ onMounted(() => {
       }[appStore.currentView]
       
       // Update table data if the filter matches or if viewing all tasks
-      if (currentStatusFilter === updateInfo.statusFilter || 
-          (appStore.currentView === 'myTasks' && updateInfo.statusFilter === null)) {
+      // For "My Tasks", always refresh regardless of statusFilter
+      if (appStore.currentView === 'myTasks') {
+        // When viewing "My Tasks", reload all tasks from cache to show all updates
+        const currentUserId = authStore.user?.userLogin || authStore.user?.username || authStore.user?.id || 'guest'
         
         // Store current selection
         const currentSelectedId = selectedItem.value?.id
         
+        // Reload data from cache service (will get all tasks regardless of status)
+        taskCacheService.syncTasks(currentUserId, null).then(tasks => {
+          console.log('[MainView] Cache update handler - tasks received:', tasks?.length)
+          
+          // Find the updated task
+          if (currentSelectedId) {
+            const currentTableTask = tableData.value.find(t => t.id === currentSelectedId || t.taskId === currentSelectedId)
+            const taskId = currentTableTask?.taskId || currentSelectedId
+            console.log('[MainView] Cache update handler - Looking for taskId:', taskId, 'currentSelectedId:', currentSelectedId)
+            
+            const updatedTask = tasks?.find(t => t.taskId === taskId || t.id === taskId || t.id === currentSelectedId)
+            console.log('[MainView] Cache update handler - Found updated task:', updatedTask ? {
+              taskId: updatedTask.taskId,
+              id: updatedTask.id,
+              statusName: updatedTask.statusName,
+              taskName: updatedTask.taskName
+            } : 'NOT FOUND')
+            
+            // Check current table data
+            console.log('[MainView] Cache update handler - Current table task:', currentTableTask ? {
+              taskId: currentTableTask.taskId,
+              id: currentTableTask.id,
+              statusName: currentTableTask.statusName,
+              taskName: currentTableTask.taskName
+            } : 'NOT FOUND')
+          }
+          
+          const nonReactiveTasks = tasks?.map(task => markRaw(task)) || []
+          tableData.value = nonReactiveTasks
+          console.log('[MainView] Cache update handler - tableData updated, length:', tableData.value.length)
+          
+          // Check after setting
+          if (currentSelectedId) {
+            const taskId = tableData.value.find(t => t.id === currentSelectedId)?.taskId || currentSelectedId
+            const afterUpdate = tableData.value.find(t => t.taskId === taskId || t.id === taskId || t.id === currentSelectedId)
+            console.log('[MainView] Cache update handler - After update, task:', afterUpdate ? {
+              taskId: afterUpdate.taskId,
+              id: afterUpdate.id,
+              statusName: afterUpdate.statusName
+            } : 'NOT FOUND')
+          }
+          
+          // Restore selection if possible
+          if (currentSelectedId) {
+            nextTick(() => {
+              const selectedRow = tableData.value.find(row => row.id === currentSelectedId)
+              if (selectedRow) {
+                selectedItem.value = selectedRow
+                console.log('[MainView] Cache update handler - Restored selection:', {
+                  taskId: selectedRow.taskId,
+                  id: selectedRow.id,
+                  statusName: selectedRow.statusName
+                })
+                restoreTableSelection()
+              } else {
+                console.log('[MainView] Cache update handler - Could not find row to restore:', currentSelectedId)
+              }
+            })
+          }
+        })
+      } else if (currentStatusFilter === updateInfo.statusFilter) {
+        // For specific status views, update with the provided data
+        const currentSelectedId = selectedItem.value?.id
+        
         // Update table data
         tableData.value = updateInfo.data
-        
-        // Show notification
-        // ElMessage.success(`Обновлено ${updateInfo.changeCount} задач(и)`)
         
         // Restore selection if possible
         if (currentSelectedId) {
@@ -1472,6 +1965,16 @@ onUnmounted(() => {
   perspective: 1000px;
 }
 
+/* Ensure Element Plus dropdowns and poppers appear above task dialogs */
+.edit-view-container :deep(.el-select-dropdown),
+.edit-view-container :deep(.el-popper),
+.edit-view-container :deep(.el-date-picker__popper),
+.edit-view-container :deep(.el-picker__popper),
+.edit-view-container :deep(.el-tooltip__popper),
+.edit-view-container :deep(.el-popover) {
+  z-index: 20000 !important;
+}
+
 .edit-view-container:not(.dragging) {
   transition: 
     height 0.3s ease, 
@@ -1494,6 +1997,23 @@ onUnmounted(() => {
 .edit-view-container.minimized {
   height: 60px !important;
   min-height: 60px;
+}
+
+/* Full-page edit view overlay */
+.edit-view-container[data-full-page] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 0;
+  z-index: 1000;
+  overflow-y: auto;
+  background: white;
 }
 
 /* Title bar (draggable area) */
@@ -1706,3 +2226,4 @@ onUnmounted(() => {
 }
 
 </style>
+

@@ -165,7 +165,7 @@
       :height="height"
       :stripe="stripe"
       :border="border"
-      :default-sort="defaultSort"
+      :default-sort="computedDefaultSort"
       :header-cell-style="headerCellStyle"
       :show-header="true"
       :highlight-current-row="selectable"
@@ -674,6 +674,11 @@ const visibleColumns = computed(() => {
     }))
 })
 
+// Computed property to safely handle defaultSort (Element Plus doesn't accept null)
+const computedDefaultSort = computed(() => {
+  return props.defaultSort || undefined
+})
+
 // Static cell styles for reuse (performance optimization)
 const CELL_STYLE_BASE = {
   padding: '6px 8px',
@@ -720,7 +725,8 @@ const createCellRenderer = (column) => {
     return h('div', { 
       style: cellStyle,
       onClick: (event) => handleVirtualCellClick(rowData, event),
-      class: selected ? 'cell-selected' : ''
+      class: selected ? 'cell-selected' : '',
+      onMousedown: (event) => event.stopPropagation()
     }, String(displayValue))
   }
 }
@@ -768,7 +774,11 @@ const getRowProps = ({ rowData, rowIndex }) => {
       cursor: 'pointer'
     },
     class: selected ? 'is-selected' : '',
-    onClick: (event) => handleVirtualRowClick({ rowData, event })
+    onClick: (event) => {
+      // Only handle row click if no cell was clicked (cell handles its own clicks)
+      // Cell clicks will stopPropagation, so this won't fire for cell clicks
+      handleVirtualRowClick({ rowData, event })
+    }
   }
 }
 
@@ -966,6 +976,7 @@ const handleVirtualSort = (prop) => {
 const handleVirtualCellClick = (rowData, event) => {
   // Stop propagation to prevent row click handler from firing
   event.stopPropagation()
+  event.preventDefault()
   
   const now = Date.now()
   const lastClickTime = lastVirtualClickTime.value
@@ -980,6 +991,8 @@ const handleVirtualCellClick = (rowData, event) => {
   if (isDoubleClick) {
     // Double click detected
     if (props.selectable) {
+      // Clear all first, then select the clicked row
+      selectedRows.value = []
       toggleRowSelection(rowData, true)
     }
     
@@ -989,8 +1002,9 @@ const handleVirtualCellClick = (rowData, event) => {
     lastVirtualClickTime.value = 0
     lastVirtualClickRow.value = null
   } else {
-    // Single click
+    // Single click - clear all selections first for single selection mode
     if (props.selectable) {
+      selectedRows.value = []
       toggleRowSelection(rowData, true)
     }
     
@@ -1018,6 +1032,8 @@ const handleVirtualRowClick = ({ rowData, event }) => {
   if (isDoubleClick) {
     // Double click detected
     if (props.selectable) {
+      // Clear all first, then select the clicked row
+      selectedRows.value = []
       toggleRowSelection(rowData, true)
     }
     
@@ -1027,8 +1043,9 @@ const handleVirtualRowClick = ({ rowData, event }) => {
     lastVirtualClickTime.value = 0
     lastVirtualClickRow.value = null
   } else {
-    // Single click
+    // Single click - clear all selections first for single selection mode
     if (props.selectable) {
+      selectedRows.value = []
       toggleRowSelection(rowData, true)
     }
     
@@ -1452,6 +1469,11 @@ defineExpose({
     emit('selection-change', [])
   },
   toggleRowSelection: (row, selected) => {
+    if (selected) {
+      // For single selection mode, always clear first
+      selectedRows.value = []
+      emit('selection-change', [])
+    }
     toggleRowSelection(row, selected)
     if (selected && tableRef.value?.setCurrentRow) {
       nextTick(() => {

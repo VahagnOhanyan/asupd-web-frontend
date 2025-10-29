@@ -104,6 +104,15 @@ api.interceptors.response.use(
         })
       }
     }
+    
+    // Handle 409 (Conflict) - duplicate resource errors
+    if (error.response?.status === 409) {
+      logger.warn('[API] 409 Conflict: Duplicate resource detected')
+      logger.debug('[API] Request URL that failed:', error.config?.url)
+      logger.debug('[API] Request method:', error.config?.method)
+      // Don't handle it here, let the calling code handle it with custom messages
+    }
+    
     return Promise.reject(error)
   }
 )

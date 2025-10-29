@@ -19,9 +19,45 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/user',
+    name: 'User',
+    component: () => import('../views/UserView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/project',
+    name: 'Project',
+    component: () => import('../views/ProjectView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/task',
     name: 'Task',
     component: () => import('../views/TaskView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/contract',
+    name: 'Contract',
+    component: () => import('../views/ContractView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/customer',
+    name: 'Customer',
+    component: () => import('../views/CustomerView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/techact',
+    name: 'TechAct',
+    component: () => import('../views/TechActView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/request',
+    name: 'Request',
+    component: () => import('../views/RequestView.vue'),
     meta: { requiresAuth: true }
   },
   {

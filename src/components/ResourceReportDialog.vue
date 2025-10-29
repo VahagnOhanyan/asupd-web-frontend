@@ -8,52 +8,43 @@
     align-center
     class="resource-report-dialog"
   >
-    <!-- Custom Header -->
-    <div class="dialog-header">
-      <h3 class="dialog-title">Отчет по ресурсам</h3>
-      <el-button 
-        type="text" 
-        @click="handleClose"
-        class="close-button"
-      >
-        <el-icon size="18"><Close /></el-icon>
-      </el-button>
-    </div>
+    <div class="form-container">
+      <div class="simple-title">Отчет по ресурсам</div>
+      <div class="title-divider"></div>
 
-    <div class="report-dialog">
-      <!-- Report Type Selection -->
-      <div class="report-type-section">
-        <h4 class="section-title">Тип отчета</h4>
-        <div class="radio-group-container">
-          <el-radio-group v-model="reportType" class="report-type-group">
-            <div class="radio-grid">
-              <el-radio value="date" class="radio-item">
-                <span class="radio-label">Дата</span>
-              </el-radio>
-              <el-radio value="month" class="radio-item">
-                <span class="radio-label">Месяц</span>
-              </el-radio>
-              <el-radio value="quarter" class="radio-item">
-                <span class="radio-label">Квартал</span>
-              </el-radio>
-              <el-radio value="halfYear" class="radio-item">
-                <span class="radio-label">Полугодие</span>
-              </el-radio>
-              <el-radio value="year" class="radio-item">
-                <span class="radio-label">Год</span>
-              </el-radio>
-              <el-radio value="period" class="radio-item">
-                <span class="radio-label">Период</span>
-              </el-radio>
-            </div>
-          </el-radio-group>
+      <div class="report-dialog">
+        <!-- Report Type Selection -->
+        <div class="report-type-section">
+          <h4 class="section-title">Тип отчета</h4>
+          <div class="radio-group-container">
+            <el-radio-group v-model="reportType" class="report-type-group">
+              <div class="radio-grid">
+                <el-radio value="date" class="radio-item">
+                  <span class="radio-label">Дата</span>
+                </el-radio>
+                <el-radio value="month" class="radio-item">
+                  <span class="radio-label">Месяц</span>
+                </el-radio>
+                <el-radio value="quarter" class="radio-item">
+                  <span class="radio-label">Квартал</span>
+                </el-radio>
+                <el-radio value="halfYear" class="radio-item">
+                  <span class="radio-label">Полугодие</span>
+                </el-radio>
+                <el-radio value="year" class="radio-item">
+                  <span class="radio-label">Год</span>
+                </el-radio>
+                <el-radio value="period" class="radio-item">
+                  <span class="radio-label">Период</span>
+                </el-radio>
+              </div>
+            </el-radio-group>
+          </div>
         </div>
-      </div>
-
-      <!-- Date/Period Selection -->
-      <div class="date-selection-section">
-        <!-- Date Range -->
-        <div v-if="reportType === 'date'" class="date-inputs">
+        <!-- Date/Period Selection -->
+        <div class="date-selection-section">
+          <!-- Date Range -->
+          <div v-if="reportType === 'date'" class="date-inputs">
           <el-date-picker
             v-model="startDate"
             type="date"
@@ -205,12 +196,11 @@
           :status="progressStatus"
           :stroke-width="8"
         />
-        <div class="progress-text">{{ progressText }}</div>
+          <div class="progress-text">{{ progressText }}</div>
+        </div>
       </div>
-    </div>
 
-    <template #footer>
-      <div class="dialog-footer">
+      <div class="form-actions">
         <el-button 
           @click="handleClose"
           class="cancel-button"
@@ -227,7 +217,7 @@
           Создать отчет
         </el-button>
       </div>
-    </template>
+    </div>
   </el-dialog>
 
   <!-- Download Success Dialog -->
@@ -640,7 +630,9 @@ watch(reportType, (newType, oldType) => {
 }
 
 :deep(.el-dialog__body) {
-  padding: 0;
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
 }
 
 :deep(.el-dialog__footer) {
@@ -648,47 +640,42 @@ watch(reportType, (newType, oldType) => {
   border-top: none;
 }
 
-/* Custom Header */
-.dialog-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px 24px;
-  background-color: #f8f9fa;
-  border-bottom: 1px solid #e9ecef;
-}
-
-.dialog-title {
+/* Form Container - match other dialogs */
+.form-container {
+  padding: 0;
   margin: 0;
-  font-size: 18px;
+  width: 100%;
+  max-width: 100%;
+  background-color: #ffffff;
+}
+
+/* Simple title pattern - match ExecutorDialog and ProjectAccessDialog */
+.simple-title {
+  padding: 10px 16px;
+  font-size: 14px;
   font-weight: 600;
-  color: #495057;
+  color: #212529;
 }
 
-.close-button {
-  color: #6c757d !important;
-  padding: 4px !important;
-}
-
-.close-button:hover {
-  background-color: #e9ecef !important;
-  color: #495057 !important;
+.title-divider {
+  height: 1px;
+  background-color: #e9ecef;
 }
 
 .report-dialog {
-  padding: 24px;
+  padding: 20px 24px;
   background-color: #ffffff;
 }
 
 .report-type-section {
-  margin-bottom: 32px;
+  margin-bottom: 24px;
 }
 
 .section-title {
   margin: 0 0 16px 0;
   font-size: 16px;
   font-weight: 600;
-  color: #2c3e50;
+  color: #495057;
   text-align: center;
 }
 
@@ -841,22 +828,23 @@ watch(reportType, (newType, oldType) => {
   border-radius: 4px;
 }
 
-.dialog-footer {
+.form-actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  padding: 20px 24px;
-  background-color: #f8f9fa;
-  border-top: 1px solid #dee2e6;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 4px;
+  padding: 6px 12px;
+  border-top: 1px solid #e9ecef;
 }
 
 .cancel-button {
-  padding: 8px 20px !important;
+  padding: 8px 24px !important;
   border-radius: 6px !important;
   font-weight: 500 !important;
   border: 1px solid #dee2e6 !important;
   background-color: white !important;
   color: #495057 !important;
+  min-width: 120px;
 }
 
 .cancel-button:hover {
@@ -866,11 +854,12 @@ watch(reportType, (newType, oldType) => {
 }
 
 .generate-button {
-  padding: 8px 20px !important;
+  padding: 8px 24px !important;
   border-radius: 6px !important;
   font-weight: 500 !important;
   background-color: #007bff !important;
   border: 1px solid #007bff !important;
+  min-width: 120px;
 }
 
 .generate-button:hover {

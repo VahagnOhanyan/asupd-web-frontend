@@ -476,6 +476,15 @@
       @save="handleProjectAccessSave"
       @close="handleProjectAccessClose"
     />
+
+    <!-- Request Link Dialog -->
+    <RequestLinkDialog
+      v-model="showRequestLinkDialog"
+      :request-id="requestId"
+      :request-name="requestName"
+      @save="handleRequestLinkSave"
+      @close="handleRequestLinkClose"
+    />
     
   </div>
 </template>
@@ -522,7 +531,8 @@ import ResourceReportDialog from '../components/ResourceReportDialog.vue'
 import ExecutorDialog from '../components/ExecutorDialog.vue'
 import TechActLinkDialog from '../components/TechActLinkDialog.vue'
 import ProjectAccessDialog from '../components/ProjectAccessDialog.vue'
-import { techActLinksAPI, projectAccessAPI } from '../api'
+import RequestLinkDialog from '../components/RequestLinkDialog.vue'
+import { techActLinksAPI, projectAccessAPI, requestLinkAPI } from '../api'
 
 // Import all view components
 import TaskView from './TaskView.vue'
@@ -585,6 +595,11 @@ const projectTitle = ref('')
 const availableProjectUsers = ref([])
 const selectedProjectUsers = ref([])
 const isLoadingProjectAccess = ref(false)
+
+// Request Link Dialog state
+const showRequestLinkDialog = ref(false)
+const requestId = ref(null)
+const requestName = ref('')
 
 // Dialog dragging state
 const isDragging = ref(false)
@@ -892,6 +907,50 @@ const handleProjectAccessClose = () => {
   projectTitle.value = ''
   availableProjectUsers.value = []
   selectedProjectUsers.value = []
+}
+
+// Request Link Dialog handlers
+const openRequestLinkDialog = async (item) => {
+  try {
+    requestId.value = item.requestId || item['ID заявки'] || item.id
+    requestName.value = item.requestNumber || item['Номер заявки'] || item.requestName || `Заявка ${requestId.value}`
+
+    showRequestLinkDialog.value = true
+  } catch (error) {
+    console.error('[MainView] Error opening request link dialog:', error)
+    ElMessage.error('Ошибка при открытии диалога связей заявки')
+  }
+}
+
+const handleRequestLinkSave = async ({ linkedTaskNumbers, linkedTechActNumbers }) => {
+  try {
+    await requestLinkAPI.updateRequestLinks(requestId.value, {
+      linkedTaskNumbers,
+      linkedTechActNumbers
+    })
+
+    ElMessage.success('Связи заявки успешно обновлены')
+    
+    // Refresh data
+    await loadDataForView(appStore.currentView)
+    
+    showRequestLinkDialog.value = false
+  } catch (error) {
+    console.error('[MainView] Error saving request links:', error)
+    if (error.response?.status === 400) {
+      ElMessage.error('Заявка не найдена')
+    } else if (error.response?.status === 404) {
+      ElMessage.error('Заявка не найдена')
+    } else {
+      ElMessage.error('Ошибка при сохранении связей заявки')
+    }
+  }
+}
+
+const handleRequestLinkClose = () => {
+  showRequestLinkDialog.value = false
+  requestId.value = null
+  requestName.value = ''
 }
 
 const getEditDialogTitle = () => {
@@ -1395,6 +1454,16 @@ const handleAssignExecutors = async () => {
     return
   }
 
+  // If request selected (navigation: requests), open Request Link dialog
+  const isRequestView = appStore.currentView === 'requests'
+  if (isRequestView) {
+    const itemRequestId = item.requestId || item['ID заявки'] || item.id
+    if (itemRequestId) {
+      await openRequestLinkDialog(item)
+      return
+    }
+  }
+
   // If techAct selected (navigation: techActs), open TechAct link dialog
   const isTechActView = appStore.currentView === 'techActs'
   const itemTechActId = item.techActId || item['ID техакта']
@@ -1414,7 +1483,7 @@ const handleAssignExecutors = async () => {
   // Otherwise, handle task executors
   const taskNumber = item.taskNumber || item['Номер задачи:']
   if (!taskNumber) {
-    ElMessage.warning('Выбранный элемент не является задачей, техактом или проектом')
+    ElMessage.warning('Выбранный элемент не является задачей, заявкой, техактом или проектом')
     return
   }
 

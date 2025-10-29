@@ -374,4 +374,16 @@ export const projectAccessAPI = {
   checkAccess: (projectId, userId) => api.get(`/project-access/${projectId}/users/${userId}/check`)
 }
 
+// Request Link API
+export const requestLinkAPI = {
+  // Get request link data (tasks and tech acts)
+  // Returns: { requestId, requestNumber, availableTasks, linkedTasks, availableTechActs, linkedTechActs }
+  getRequestLinks: (requestId) => api.get(`/request-link/requests/${requestId}`),
+  
+  // Update request links (tasks and tech acts)
+  // Payload: { linkedTaskNumbers: [...], linkedTechActNumbers: [...] }
+  // Both fields can be arrays (empty to unlink all) or null (to leave unchanged)
+  updateRequestLinks: (requestId, payload) => api.put(`/request-link/requests/${requestId}`, payload)
+}
+
 export default api

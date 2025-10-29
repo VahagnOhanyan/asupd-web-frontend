@@ -446,6 +446,16 @@
         </div>
       </transition-group>
     </div>
+
+    <!-- Executor Dialog -->
+    <ExecutorDialog
+      v-model="showExecutorDialog"
+      :available-executors="availableExecutors"
+      :initial-selected="selectedExecutors"
+      :task-name="selectedItem?.taskName || selectedItem?.['Наименование задачи:'] || `Задача №${currentTaskNumber || ''}`"
+      @save="handleExecutorSave"
+      @close="handleExecutorDialogClose"
+    />
     
   </div>
 </template>
@@ -482,12 +492,14 @@ import {
   customerManagementAPI,
   projectManagementAPI,
   requestManagementAPI,
-  techActManagementAPI
+  techActManagementAPI,
+  taskExecutorsAPI
 } from '../api'
 import taskCacheService from '../services/taskCacheService'
 import {generateColumns, getColumnSet} from '../constants/columnMapping'
 import DataTable from '../components/DataTable.vue'
 import ResourceReportDialog from '../components/ResourceReportDialog.vue'
+import ExecutorDialog from '../components/ExecutorDialog.vue'
 
 // Import all view components
 import TaskView from './TaskView.vue'
@@ -528,6 +540,13 @@ const selectedEditRecord = ref(null)
 
 // Resource report dialog
 const showResourceReportDialog = ref(false)
+
+// Executor Dialog state
+const showExecutorDialog = ref(false)
+const availableExecutors = ref([])
+const selectedExecutors = ref([])
+const isLoadingExecutors = ref(false)
+const currentTaskNumber = ref(null)
 
 // Dialog dragging state
 const isDragging = ref(false)
@@ -1176,7 +1195,7 @@ const handleButtonAction = (action) => {
       ElMessage.info('Функция клонирования в разработке')
       break
     case 'assign':
-      ElMessage.info('Функция связей объекта в разработке')
+      handleAssignExecutors()
       break
     case 'plan':
       ElMessage.info('Функция планирования в разработке')
@@ -1198,6 +1217,137 @@ const handleResourceReportGenerate = (reportData) => {
   console.log('Resource report generated:', reportData)
   ElMessage.success('Ресурсный отчет успешно сгенерирован')
   // Handle report data display or download here
+}
+
+// Handle assign executors
+const handleAssignExecutors = async () => {
+  const item = selectedItem.value
+  if (!item) {
+    ElMessage.warning('Необходимо выбрать элемент')
+    return
+  }
+
+  // Проверяем наличие taskNumber (для задач)
+  const taskNumber = item.taskNumber || item['Номер задачи:']
+  
+  if (!taskNumber) {
+    ElMessage.warning('Выбранный элемент не является задачей или не имеет номера задачи')
+    return
+  }
+
+  try {
+    isLoadingExecutors.value = true
+    currentTaskNumber.value = taskNumber
+    
+    // Получить исполнителей задачи (включая доступных пользователей)
+    const response = await taskExecutorsAPI.getTaskExecutors(taskNumber)
+    const data = response.data
+    
+    // API возвращает executors и availableUsers
+    if (data) {
+      // Объединяем доступных пользователей (включая уже назначенных)
+      // availableUsers содержит всех доступных пользователей
+      availableExecutors.value = data.availableUsers || []
+      
+      // Текущие исполнители задачи (используем поле 'executors')
+      selectedExecutors.value = data.executors || []
+    } else {
+      // Fallback: получить только доступных пользователей
+      const usersResponse = await taskExecutorsAPI.getAvailableUsers()
+      availableExecutors.value = usersResponse.data || []
+      selectedExecutors.value = []
+    }
+    
+    // Показать диалог
+    showExecutorDialog.value = true
+  } catch (error) {
+    console.error('Error loading executors:', error)
+    
+    if (error.response?.status === 404) {
+      ElMessage.error('Задача не найдена')
+    } else {
+      ElMessage.error('Ошибка при загрузке списка исполнителей')
+    }
+  } finally {
+    isLoadingExecutors.value = false
+  }
+}
+
+// Обработчик сохранения исполнителей
+const handleExecutorSave = async (selected) => {
+  console.log('[MainView] handleExecutorSave called with selected:', selected)
+  
+  const taskNumber = currentTaskNumber.value
+  
+  console.log('[MainView] Current taskNumber:', taskNumber)
+  
+  if (!taskNumber) {
+    ElMessage.error('Не удалось определить номер задачи')
+    return
+  }
+
+  try {
+    // Подготовить данные для API: массив объектов с userIdNumber
+    const executorsData = selected.map(executor => {
+      // Если executor уже имеет нужную структуру
+      if (executor.userIdNumber) {
+        console.log('[MainView] Using executor.userIdNumber:', executor.userIdNumber)
+        return { userIdNumber: executor.userIdNumber }
+      }
+      // Если executor имеет key (из transfer компонента), преобразуем его
+      if (executor.key) {
+        console.log('[MainView] Using executor.key:', executor.key)
+        return { userIdNumber: parseInt(executor.key) || executor.key }
+      }
+      // Если это просто строка/число
+      console.log('[MainView] Using executor as-is:', executor)
+      return { userIdNumber: parseInt(executor) || executor }
+    })
+    
+    console.log('[MainView] Prepared executorsData for API:', executorsData)
+    
+    // Вызов API для обновления исполнителей
+    // Backend expects: { userIdNumbers: ["0080", "0319", ...] }
+    const requestBody = {
+      userIdNumbers: executorsData.map(e => e.userIdNumber || e.key || e)
+    }
+    console.log('[MainView] Calling taskExecutorsAPI.updateTaskExecutors with body:', requestBody)
+    await taskExecutorsAPI.updateTaskExecutors(taskNumber, requestBody)
+    
+    console.log('[MainView] API call successful')
+    ElMessage.success('Исполнители успешно назначены')
+    
+    // Обновить кэш задач
+    const currentUserId = authStore.user?.userLogin || authStore.user?.username || authStore.user?.id || 'guest'
+    console.log('[MainView] Refreshing task cache for user:', currentUserId)
+    await taskCacheService.forceRefresh(currentUserId)
+    
+    // Перезагрузить данные текущего представления
+    await loadDataForView(appStore.currentView)
+    
+    // Закрыть диалог
+    showExecutorDialog.value = false
+    console.log('[MainView] Dialog closed after successful save')
+  } catch (error) {
+    console.error('[MainView] Error saving executors:', error)
+    
+    if (error.response?.status === 404) {
+      ElMessage.error('Задача не найдена')
+    } else if (error.response?.status === 400) {
+      const message = error.response?.data?.message || 'Некорректные данные'
+      ElMessage.error(message)
+    } else {
+      ElMessage.error('Ошибка при сохранении исполнителей')
+    }
+  }
+}
+
+// Обработчик закрытия диалога
+const handleExecutorDialogClose = () => {
+  showExecutorDialog.value = false
+  currentTaskNumber.value = null
+  availableExecutors.value = []
+  selectedExecutors.value = []
 }
 
 const handleRefresh = async () => {

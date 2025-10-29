@@ -333,4 +333,26 @@ export const createAPI = {
   createTechAct: (data) => api.post('/techacts', data)
 }
 
+// Task Executors API
+export const taskExecutorsAPI = {
+  // Get executors for a single task (returns current executors and available users)
+  getTaskExecutors: (taskNumber) => api.get(`/task-executors/tasks/${taskNumber}`),
+  
+  // Get common executors across multiple tasks
+  getCommonExecutors: (taskNumbers) => api.get('/task-executors/tasks/common', {
+    params: { taskNumbers: taskNumbers.join(',') }
+  }),
+  
+  // Update executors for a single task
+  updateTaskExecutors: (taskNumber, executors) => api.put(`/task-executors/tasks/${taskNumber}`, executors),
+  
+  // Batch update executors for multiple tasks
+  batchUpdateTaskExecutors: (taskNumbers, executors) => api.put('/task-executors/tasks/batch', executors, {
+    params: { taskNumbers: taskNumbers.join(',') }
+  }),
+  
+  // Get all available users (excludes super_user)
+  getAvailableUsers: () => api.get('/task-executors/users/available')
+}
+
 export default api

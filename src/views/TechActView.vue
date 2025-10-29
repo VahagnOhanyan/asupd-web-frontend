@@ -1,13 +1,6 @@
 <template>
   <div class="techact-container">
-    <el-card class="techact-card">
-      <template #header>
-        <div class="card-header">
-          <h2>{{ isEditMode ? 'Редактирование техакта' : 'ТехАкт' }}</h2>
-        </div>
-      </template>
-      
-      <el-form
+    <el-form
         ref="techActFormRef"
         :model="techActForm"
         :rules="rules"
@@ -141,22 +134,23 @@
           </div>
         </div>
         
-        <!-- Actions -->
-        <div class="btn-group">
-          <el-button @click="handleCancel">
-            Отмена
-          </el-button>
-          <el-button 
-            type="primary" 
-            :loading="isLoading || isDataLoading"
-            :disabled="!canSave || isDataLoading"
-            @click="handleSave"
-          >
-            {{ isEditMode ? 'Изменить' : 'Создать' }}
-          </el-button>
-        </div>
       </el-form>
-    </el-card>
+      
+      <!-- Footer -->
+      <div class="techact-footer">
+        <el-button @click="handleCancel" size="small">
+          Отмена
+        </el-button>
+        <el-button 
+          type="primary"
+          :loading="isLoading || isDataLoading"
+          :disabled="!canSave || isDataLoading"
+          @click="handleSave"
+          size="small"
+        >
+          {{ isEditMode ? 'Изменить' : 'Создать' }}
+        </el-button>
+      </div>
   </div>
 </template>
 
@@ -666,36 +660,67 @@ onMounted(async () => {
 
 <style scoped>
 .techact-container {
-  padding: 20px;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.techact-card {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-.card-header {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.card-header h2 {
-  margin: 0;
-  color: #2c3e50;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: white;
 }
 
 .techact-form {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 20px 8px 20px;
+  
+  scroll-behavior: smooth;
+  
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+  }
+  
+  &::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+  }
+  
   .form-section {
-    margin-bottom: 24px;
+    margin-bottom: 8px;
   }
   
   .form-row {
-    margin-bottom: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 6px;
+    align-items: start;
+    
+    &.full-width {
+      grid-template-columns: 1fr;
+    }
     
     .form-item {
       width: 100%;
+      min-width: 0;
+      
+      :deep(.el-form-item) {
+        margin-bottom: 6px;
+      }
+      
+      :deep(.el-select),
+      :deep(.el-input),
+      :deep(.el-date-editor) {
+        width: 100%;
+      }
     }
   }
   
@@ -706,11 +731,13 @@ onMounted(async () => {
   }
 }
 
-.btn-group {
+.techact-footer {
+  padding: 12px 20px;
+  border-top: 1px solid #e4e7ed;
+  background: #fafafa;
   display: flex;
-  gap: 12px;
+  gap: 10px;
   justify-content: flex-end;
-  margin-top: 24px;
 }
 
 :deep(.el-form-item__label) {
@@ -719,24 +746,5 @@ onMounted(async () => {
 
 :deep(.el-form-item.is-required .el-form-item__label::before) {
   color: #f56c6c;
-}
-
-@media (max-width: 768px) {
-  .techact-container {
-    padding: 10px;
-  }
-  
-  .date-range {
-    flex-direction: column;
-    gap: 16px;
-  }
-  
-  .date-range .el-date-editor {
-    width: 100% !important;
-  }
-  
-  .btn-group {
-    flex-direction: column;
-  }
 }
 </style>

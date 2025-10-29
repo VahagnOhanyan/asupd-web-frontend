@@ -1,21 +1,6 @@
 <template>
   <div class="user-container">
-    <el-card class="user-card">
-      <template #header>
-        <div class="card-header">
-          <h2>{{ isEditMode ? 'Редактирование сотрудника' : 'Пользователь' }}</h2>
-          <el-button 
-            v-if="isEditMode"
-            type="text" 
-            @click="handleCancel"
-            class="close-button"
-          >
-            <el-icon size="18"><Close /></el-icon>
-          </el-button>
-        </div>
-      </template>
-      
-      <el-form
+    <el-form
         ref="userFormRef"
         :model="userForm"
         :rules="rules"
@@ -154,22 +139,23 @@
           </div>
         </div>
         
-        <!-- Actions -->
-        <div class="btn-group">
-          <el-button @click="handleCancel">
-            Отмена
-          </el-button>
-          <el-button 
-            type="primary" 
-            :loading="isLoading || isDataLoading"
-            :disabled="!canSave || isDataLoading"
-            @click="handleSave"
-          >
-            {{ isEditMode ? 'Изменить' : 'Создать' }}
-          </el-button>
-        </div>
       </el-form>
-    </el-card>
+      
+      <!-- Footer -->
+      <div class="user-footer">
+        <el-button @click="handleCancel" size="small">
+          Отмена
+        </el-button>
+        <el-button 
+          type="primary"
+          :loading="isLoading || isDataLoading"
+          :disabled="!canSave || isDataLoading"
+          @click="handleSave"
+          size="small"
+        >
+          {{ isEditMode ? 'Изменить' : 'Создать' }}
+        </el-button>
+      </div>
   </div>
 </template>
 
@@ -452,56 +438,78 @@ onMounted(async () => {
 
 <style scoped>
 .user-container {
-  padding: 20px;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.user-card {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-.card-header {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.card-header h2 {
-  margin: 0;
-  color: #2c3e50;
-}
-
-.close-button {
-  color: #6c757d !important;
-  padding: 4px !important;
-}
-
-.close-button:hover {
-  background-color: #e9ecef !important;
-  color: #495057 !important;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: white;
 }
 
 .user-form {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 20px 8px 20px;
+  
+  scroll-behavior: smooth;
+  
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+  }
+  
+  &::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+  }
+  
   .form-section {
-    margin-bottom: 24px;
+    margin-bottom: 8px;
   }
   
   .form-row {
-    margin-bottom: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 6px;
+    align-items: start;
+    
+    &.full-width {
+      grid-template-columns: 1fr;
+    }
     
     .form-item {
       width: 100%;
+      min-width: 0;
+      
+      :deep(.el-form-item) {
+        margin-bottom: 6px;
+      }
+      
+      :deep(.el-select),
+      :deep(.el-input),
+      :deep(.el-date-editor) {
+        width: 100%;
+      }
     }
   }
-  
 }
 
-.btn-group {
+.user-footer {
+  padding: 12px 20px;
+  border-top: 1px solid #e4e7ed;
+  background: #fafafa;
   display: flex;
-  gap: 12px;
+  gap: 10px;
   justify-content: flex-end;
-  margin-top: 24px;
 }
 
 :deep(.el-form-item__label) {
@@ -510,15 +518,5 @@ onMounted(async () => {
 
 :deep(.el-form-item.is-required .el-form-item__label::before) {
   color: #f56c6c;
-}
-
-@media (max-width: 768px) {
-  .user-container {
-    padding: 10px;
-  }
-  
-  .btn-group {
-    flex-direction: column;
-  }
 }
 </style>

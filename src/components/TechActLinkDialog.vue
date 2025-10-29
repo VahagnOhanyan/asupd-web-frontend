@@ -1,21 +1,14 @@
 <template>
-  <el-dialog
+  <DetachedWindow
     v-model="visible"
-    title=""
+    :title="'Задачи'"
+    :subtitle="`Техакт: ${techActTitle}`"
     width="750px"
-    :before-close="handleClose"
-    :show-close="false"
-    align-center
-    class="executor-dialog"
+    min-width="600px"
+    @close="handleClose"
   >
     <div class="form-container">
-      <div class="simple-title">Задачи</div>
-      <div class="title-divider"></div>
-
       <div class="form-header">
-        <span class="task-label">
-          Техакт: {{ techActTitle }}
-        </span>
         <el-input
           v-model="searchText"
           placeholder="Введите значение"
@@ -53,12 +46,13 @@
         </el-button>
       </div>
     </div>
-  </el-dialog>
+  </DetachedWindow>
 </template>
 
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
+import DetachedWindow from './DetachedWindow.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -150,9 +144,6 @@ watch(() => props.modelValue, (isVisible) => {
 </script>
 
 <style scoped>
-:deep(.el-dialog) { border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1); }
-:deep(.el-dialog__header) { display: none; }
-:deep(.el-dialog__body) { padding: 0 !important; width: 100% !important; max-width: 100% !important; }
 
 .form-container { padding: 0; margin: 0; width: 100%; max-width: 100%; background-color: #ffffff; }
 .simple-title { padding: 10px 16px; font-size: 14px; font-weight: 600; color: #212529; }

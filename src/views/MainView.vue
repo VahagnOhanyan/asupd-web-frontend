@@ -315,64 +315,6 @@
       <span>Количество записей: {{ tableData.length }}</span>
     </div>
     
-    <!-- Edit Views - Full Page -->
-    <div v-if="showEditDialog" class="edit-view-container" data-full-page>
-      <!-- Task Edit -->
-      <TaskView 
-        v-if="editDialogComponent === 'TaskEditView'"
-        :is-edit-mode="true"
-        :selected-record="selectedEditRecord"
-        @close="handleEditDialogClose"
-      />
-      
-      <!-- User Edit -->
-      <UserView 
-        v-if="editDialogComponent === 'UserEditView'"
-        :is-edit-mode="true"
-        :selected-record="selectedEditRecord"
-        @close="handleEditDialogClose"
-      />
-      
-      <!-- Request Edit -->
-      <RequestView 
-        v-if="editDialogComponent === 'RequestEditView'"
-        :is-edit-mode="true"
-        :selected-record="selectedEditRecord"
-        @close="handleEditDialogClose"
-      />
-      
-      <!-- Project Edit -->
-      <ProjectView 
-        v-if="editDialogComponent === 'ProjectEditView'"
-        :is-edit-mode="true"
-        :selected-record="selectedEditRecord"
-        @close="handleEditDialogClose"
-      />
-      
-      <!-- Contract Edit -->
-      <ContractView 
-        v-if="editDialogComponent === 'ContractEditView'"
-        :is-edit-mode="true"
-        :selected-record="selectedEditRecord"
-        @close="handleEditDialogClose"
-      />
-      
-      <!-- Customer Edit -->
-      <CustomerView 
-        v-if="editDialogComponent === 'CustomerEditView'"
-        :is-edit-mode="true"
-        :selected-record="selectedEditRecord"
-        @close="handleEditDialogClose"
-      />
-      
-      <!-- TechAct Edit -->
-      <TechActView 
-        v-if="editDialogComponent === 'TechActEditView'"
-        :is-edit-mode="true"
-        :selected-record="selectedEditRecord"
-        @close="handleEditDialogClose"
-      />
-    </div>
 
     <!-- Resource Report Dialog -->
     <ResourceReportDialog
@@ -402,12 +344,10 @@
             <div class="titlebar-content">
               <div class="titlebar-info">
                 <span class="titlebar-title">
-                  {{ dialog.record?.taskNumber 
-                     ? `Редактирование: Задача №${dialog.record.taskNumber}` 
-                     : (dialog.record?.id ? 'Редактирование: Задача' : 'Создание новой задачи') }}
+                  {{ getDialogTitle(dialog) }}
                 </span>
-                <span v-if="dialog.record?.taskName" class="titlebar-subtitle">
-                  {{ dialog.record.taskName }}
+                <span v-if="getDialogSubtitle(dialog)" class="titlebar-subtitle">
+                  {{ getDialogSubtitle(dialog) }}
                 </span>
               </div>
             </div>
@@ -441,6 +381,42 @@
               :is-edit-mode="!!dialog.record.id"
               :selected-record="dialog.record"
               @close="(shouldReload, updatedTaskData) => handleEditDialogClose(dialog.id, shouldReload, updatedTaskData)"
+            />
+            <UserView 
+              v-else-if="dialog.component === 'UserEditView'"
+              :is-edit-mode="true"
+              :selected-record="dialog.record"
+              @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
+            />
+            <RequestView 
+              v-else-if="dialog.component === 'RequestEditView'"
+              :is-edit-mode="true"
+              :selected-record="dialog.record"
+              @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
+            />
+            <ProjectView 
+              v-else-if="dialog.component === 'ProjectEditView'"
+              :is-edit-mode="true"
+              :selected-record="dialog.record"
+              @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
+            />
+            <ContractView 
+              v-else-if="dialog.component === 'ContractEditView'"
+              :is-edit-mode="true"
+              :selected-record="dialog.record"
+              @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
+            />
+            <CustomerView 
+              v-else-if="dialog.component === 'CustomerEditView'"
+              :is-edit-mode="true"
+              :selected-record="dialog.record"
+              @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
+            />
+            <TechActView 
+              v-else-if="dialog.component === 'TechActEditView'"
+              :is-edit-mode="true"
+              :selected-record="dialog.record"
+              @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
             />
           </div>
         </div>
@@ -532,6 +508,7 @@ import ExecutorDialog from '../components/ExecutorDialog.vue'
 import TechActLinkDialog from '../components/TechActLinkDialog.vue'
 import ProjectAccessDialog from '../components/ProjectAccessDialog.vue'
 import RequestLinkDialog from '../components/RequestLinkDialog.vue'
+import DetachedWindow from '../components/DetachedWindow.vue'
 import { techActLinksAPI, projectAccessAPI, requestLinkAPI } from '../api'
 
 // Import all view components
@@ -562,7 +539,7 @@ const hasChanges = ref(false)
 const error = ref(null)
 
 
-// Edit dialogs - Support multiple windows
+// Edit dialogs - Support multiple windows (unified for all entities)
 const openDialogs = ref([])
 let nextDialogId = 1
 
@@ -726,57 +703,85 @@ const openEditDialog = (viewId) => {
     return
   }
 
-  // Tasks use floating windows (existing behavior)
-  if (isTaskView(viewId)) {
-    // Check if this task is already open
-    const existingDialog = openDialogs.value.find(d => d.record.id === selectedItem.value.id)
-    if (existingDialog) {
-      // Bring to front by updating z-index
-      bringDialogToFront(existingDialog.id)
-      return
-    }
-    
-    // Calculate staggered position for new window
-    const offset = (openDialogs.value.length * 30) % 150
-    
-    const newDialog = {
-      id: nextDialogId++,
-      component: 'TaskEditView',
-      record: { ...selectedItem.value },
-      isMinimized: false,
-      position: {
-        position: 'fixed',
-        top: `calc(50% + ${offset}px)`,
-        left: `calc(50% + ${offset}px)`,
-        transform: 'translate(-50%, -50%)',
-        right: 'auto',
-        bottom: 'auto'
-      },
-      zIndex: 10000 + openDialogs.value.length
-    }
-    
-    openDialogs.value.push(newDialog)
-  } else {
-    // Other entities use full-page edit dialogs
-    const editComponentMap = {
-      'employees': 'UserEditView',
-      'requests': 'RequestEditView',
-      'myProjects': 'ProjectEditView',
-      'contracts': 'ContractEditView',
-      'customers': 'CustomerEditView',
-      'techActs': 'TechActEditView'
-    }
-    
-    const componentName = editComponentMap[viewId]
-    
-    if (componentName) {
-      editDialogComponent.value = componentName
-      selectedEditRecord.value = selectedItem.value
-      showEditDialog.value = true
-    } else {
-      ElMessage.info('Функция редактирования недоступна для данного типа данных')
-    }
+  // Unified floating window system for ALL entities
+  const editComponentMap = {
+    'myTasks': 'TaskEditView',
+    'inWork': 'TaskEditView',
+    'done': 'TaskEditView',
+    'reviewed': 'TaskEditView',
+    'approved': 'TaskEditView',
+    'pending': 'TaskEditView',
+    'employees': 'UserEditView',
+    'requests': 'RequestEditView',
+    'myProjects': 'ProjectEditView',
+    'contracts': 'ContractEditView',
+    'customers': 'CustomerEditView',
+    'techActs': 'TechActEditView'
   }
+  
+  const componentName = editComponentMap[viewId]
+  
+  if (!componentName) {
+    ElMessage.info('Функция редактирования недоступна для данного типа данных')
+    return
+  }
+  
+  // Check if this dialog is already open
+  const existingDialog = openDialogs.value.find(d => d.record.id === selectedItem.value.id)
+  if (existingDialog) {
+    // Bring to front by updating z-index
+    bringDialogToFront(existingDialog.id)
+    return
+  }
+  
+  // Calculate staggered position for new window
+  const offset = (openDialogs.value.length * 30) % 150
+  
+  // Get title based on component and record
+  let title = 'Редактирование'
+  let subtitle = ''
+  
+  if (componentName === 'TaskEditView') {
+    const taskNumber = selectedItem.value.taskNumber || selectedItem.value['Номер задачи:']
+    title = taskNumber ? `Редактирование: Задача №${taskNumber}` : 'Создание новой задачи'
+    subtitle = selectedItem.value.taskName || selectedItem.value['Наименование задачи:'] || ''
+  } else if (componentName === 'UserEditView') {
+    title = 'Редактирование пользователя'
+    subtitle = selectedItem.value.name || selectedItem.value.userFullname || ''
+  } else if (componentName === 'RequestEditView') {
+    title = 'Редактирование заявки'
+    subtitle = selectedItem.value.requestNumber || selectedItem.value['Номер заявки'] || ''
+  } else if (componentName === 'ProjectEditView') {
+    title = 'Редактирование проекта'
+    subtitle = selectedItem.value.projectName || selectedItem.value['Название проекта'] || ''
+  } else if (componentName === 'ContractEditView') {
+    title = 'Редактирование контракта'
+    subtitle = selectedItem.value.contractNumber || selectedItem.value['Номер контракта'] || ''
+  } else if (componentName === 'CustomerEditView') {
+    title = 'Редактирование заказчика'
+    subtitle = selectedItem.value.customerName || selectedItem.value['Название заказчика'] || ''
+  } else if (componentName === 'TechActEditView') {
+    title = 'Редактирование техакта'
+    subtitle = selectedItem.value.techActNumber || selectedItem.value['Номер техакта'] || ''
+  }
+  
+  const newDialog = {
+    id: nextDialogId++,
+    component: componentName,
+    record: { ...selectedItem.value },
+    isMinimized: false,
+    position: {
+      position: 'fixed',
+      top: `calc(50% + ${offset}px)`,
+      left: `calc(50% + ${offset}px)`,
+      transform: 'translate(-50%, -50%)',
+      right: 'auto',
+      bottom: 'auto'
+    },
+    zIndex: 10000 + openDialogs.value.length
+  }
+  
+  openDialogs.value.push(newDialog)
 }
 
 // TechAct links dialog open
@@ -953,8 +958,43 @@ const handleRequestLinkClose = () => {
   requestName.value = ''
 }
 
-const getEditDialogTitle = () => {
-  return 'задачи'
+const getDialogTitle = (dialog) => {
+  if (dialog.component === 'TaskEditView') {
+    const taskNumber = dialog.record.taskNumber || dialog.record['Номер задачи:']
+    return taskNumber ? `Редактирование: Задача №${taskNumber}` : 'Создание новой задачи'
+  } else if (dialog.component === 'UserEditView') {
+    return 'Редактирование пользователя'
+  } else if (dialog.component === 'RequestEditView') {
+    return 'Редактирование заявки'
+  } else if (dialog.component === 'ProjectEditView') {
+    return 'Редактирование проекта'
+  } else if (dialog.component === 'ContractEditView') {
+    return 'Редактирование контракта'
+  } else if (dialog.component === 'CustomerEditView') {
+    return 'Редактирование заказчика'
+  } else if (dialog.component === 'TechActEditView') {
+    return 'Редактирование техакта'
+  }
+  return 'Редактирование'
+}
+
+const getDialogSubtitle = (dialog) => {
+  if (dialog.component === 'TaskEditView') {
+    return dialog.record.taskName || dialog.record['Наименование задачи:'] || ''
+  } else if (dialog.component === 'UserEditView') {
+    return dialog.record.name || dialog.record.userFullname || ''
+  } else if (dialog.component === 'RequestEditView') {
+    return dialog.record.requestNumber || dialog.record['Номер заявки'] || ''
+  } else if (dialog.component === 'ProjectEditView') {
+    return dialog.record.projectName || dialog.record['Название проекта'] || ''
+  } else if (dialog.component === 'ContractEditView') {
+    return dialog.record.contractNumber || dialog.record['Номер контракта'] || ''
+  } else if (dialog.component === 'CustomerEditView') {
+    return dialog.record.customerName || dialog.record['Название заказчика'] || ''
+  } else if (dialog.component === 'TechActEditView') {
+    return dialog.record.techActNumber || dialog.record['Номер техакта'] || ''
+  }
+  return ''
 }
 
 const handleEditDialogClose = async (dialogIdOrNothing, shouldReload = false, updatedTaskData = null) => {
@@ -1228,33 +1268,31 @@ const handleMenuAction = async (action) => {
 }
 
 const handleCreateAction = (command) => {
-  const routes = {
-    createContract: '/contract',
-    createRequest: '/request',
-    createTechAct: '/techact',
-    createProject: '/project',
-    createTask: '/task',
-    createCustomer: '/customer',
-    createUser: '/user'
+  // Map create commands to component names
+  const componentMap = {
+    'createTask': 'TaskEditView',
+    'createUser': 'UserEditView',
+    'createRequest': 'RequestEditView',
+    'createProject': 'ProjectEditView',
+    'createContract': 'ContractEditView',
+    'createCustomer': 'CustomerEditView',
+    'createTechAct': 'TechActEditView'
   }
-
-  if (routes[command]) {
-    if (command === 'createTask') {
-      // Open create task in floating window instead of navigating
-      openCreateDialog()
-    } else {
-      router.push(routes[command])
-    }
+  
+  const componentName = componentMap[command]
+  
+  if (componentName) {
+    openCreateDialog(componentName)
   }
 }
 
-const openCreateDialog = () => {
+const openCreateDialog = (componentName = 'TaskEditView') => {
   // Calculate staggered position for new window
   const offset = (openDialogs.value.length * 30) % 150
   
   const newDialog = {
     id: nextDialogId++,
-    component: 'TaskEditView',
+    component: componentName,
     record: {}, // Empty record for create mode
     isMinimized: false,
     position: {
@@ -1771,9 +1809,9 @@ const loadDataForView = async (viewId) => {
 
   try {
     // Проверяем, является ли узел родительским (не имеет дочерних элементов в treeData)
-    const isParentNode = !isLeafNode(viewId)
+    const isParent = !isLeafNode(viewId)
 
-    if (isParentNode && viewId !== 'myTasks') {
+    if (isParent && viewId !== 'myTasks') {
       // Для родительских узлов (кроме "Мои задачи") ничего не загружаем
       tableData.value = []
       tableColumns.value = []

@@ -1,25 +1,11 @@
 <template>
-  <el-dialog
+  <DetachedWindow
     v-model="visible"
     title="Пользователь"
     width="600px"
-    :before-close="handleClose"
-    :show-close="false"
-    align-center
-    class="user-form-dialog"
+    min-width="500px"
+    @close="handleClose"
   >
-    <!-- Custom Header -->
-    <div class="dialog-header">
-      <h3 class="dialog-title">Пользователь</h3>
-      <el-button 
-        type="text" 
-        @click="handleClose"
-        class="close-button"
-      >
-        <el-icon size="18"><Close /></el-icon>
-      </el-button>
-    </div>
-
     <div class="form-container">
       <!-- Personal Information Section -->
       <div class="form-section">
@@ -184,13 +170,13 @@
         </el-button>
       </div>
     </div>
-  </el-dialog>
+  </DetachedWindow>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { Close } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import DetachedWindow from './DetachedWindow.vue'
 
 const props = defineProps({
   modelValue: {
@@ -310,51 +296,6 @@ watch(() => props.userData, (newData) => {
 </script>
 
 <style scoped>
-/* Dialog Container */
-:deep(.el-dialog) {
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-}
-
-:deep(.el-dialog__header) {
-  display: none;
-}
-
-:deep(.el-dialog__body) {
-  padding: 0;
-}
-
-:deep(.el-dialog__footer) {
-  padding: 0;
-  border-top: none;
-}
-
-/* Custom Header */
-.dialog-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px 24px;
-  background-color: #f8f9fa;
-  border-bottom: 1px solid #e9ecef;
-}
-
-.dialog-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: #495057;
-}
-
-.close-button {
-  color: #6c757d !important;
-  padding: 4px !important;
-}
-
-.close-button:hover {
-  background-color: #e9ecef !important;
-  color: #495057 !important;
-}
 
 /* Form Container */
 .form-container {

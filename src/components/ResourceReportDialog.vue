@@ -1,17 +1,12 @@
 <template>
-  <el-dialog
+  <DetachedWindow
     v-model="visible"
-    title=""
+    title="Отчет по ресурсам"
     width="420px"
-    :before-close="handleClose"
-    :show-close="false"
-    align-center
-    class="resource-report-dialog"
+    min-width="400px"
+    @close="handleClose"
   >
     <div class="form-container">
-      <div class="simple-title">Отчет по ресурсам</div>
-      <div class="title-divider"></div>
-
       <div class="report-dialog">
         <!-- Report Type Selection -->
         <div class="report-type-section">
@@ -218,8 +213,8 @@
         </el-button>
       </div>
     </div>
-  </el-dialog>
-
+  </DetachedWindow>
+ 
   <!-- Download Success Dialog -->
   <el-dialog
     v-model="showDownloadDialog"
@@ -252,6 +247,7 @@ import { ref, computed, watch } from 'vue'
 import { Close, Check } from '@element-plus/icons-vue'
 import { reportAPI } from '../api'
 import { ElMessage } from 'element-plus'
+import DetachedWindow from './DetachedWindow.vue'
 
 const props = defineProps({
   modelValue: {
@@ -619,26 +615,6 @@ watch(reportType, (newType, oldType) => {
 </script>
 
 <style scoped>
-/* Dialog Container */
-:deep(.el-dialog) {
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-}
-
-:deep(.el-dialog__header) {
-  display: none;
-}
-
-:deep(.el-dialog__body) {
-  padding: 0 !important;
-  width: 100% !important;
-  max-width: 100% !important;
-}
-
-:deep(.el-dialog__footer) {
-  padding: 0;
-  border-top: none;
-}
 
 /* Form Container - match other dialogs */
 .form-container {

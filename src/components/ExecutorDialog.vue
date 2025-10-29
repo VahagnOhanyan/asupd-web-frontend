@@ -1,18 +1,14 @@
 <template>
-  <el-dialog
+  <DetachedWindow
     v-model="visible"
-    title=""
+    :title="'Исполнители'"
+    :subtitle="`Задача: ${taskName}`"
     width="750px"
-    :before-close="handleClose"
-    :show-close="false"
-    align-center
-    class="executor-dialog"
+    min-width="600px"
+    @close="handleClose"
   >
     <div class="form-container">
-      <div class="simple-title">Исполнители</div>
-      <div class="title-divider"></div>
       <div class="form-header">
-        <span class="task-label">Задача: {{ taskName }}</span>
         <el-input
           v-model="searchText"
           placeholder="Введите значение"
@@ -50,13 +46,14 @@
         </el-button>
       </div>
     </div>
-  </el-dialog>
+  </DetachedWindow>
 </template>
 
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
 import { Close } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import DetachedWindow from './DetachedWindow.vue'
 
 const props = defineProps({
   modelValue: {
@@ -251,20 +248,6 @@ watch(() => props.modelValue, (isVisible) => {
 </script>
 
 <style scoped>
-:deep(.el-dialog) {
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-}
-
-:deep(.el-dialog__header) {
-  display: none;
-}
-
-:deep(.el-dialog__body) {
-  padding: 0 !important;
-  width: 100% !important;
-  max-width: 100% !important;
-}
 
 .form-container {
   padding: 0;

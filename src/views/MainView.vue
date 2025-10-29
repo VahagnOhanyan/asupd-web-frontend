@@ -466,6 +466,16 @@
       @save="handleTechActLinkSave"
       @close="handleTechActLinkClose"
     />
+
+    <!-- Project Access Dialog -->
+    <ProjectAccessDialog
+      v-model="showProjectAccessDialog"
+      :project-title="projectTitle"
+      :available-users="availableProjectUsers"
+      :initial-selected="selectedProjectUsers"
+      @save="handleProjectAccessSave"
+      @close="handleProjectAccessClose"
+    />
     
   </div>
 </template>
@@ -511,7 +521,8 @@ import DataTable from '../components/DataTable.vue'
 import ResourceReportDialog from '../components/ResourceReportDialog.vue'
 import ExecutorDialog from '../components/ExecutorDialog.vue'
 import TechActLinkDialog from '../components/TechActLinkDialog.vue'
-import { techActLinksAPI } from '../api'
+import ProjectAccessDialog from '../components/ProjectAccessDialog.vue'
+import { techActLinksAPI, projectAccessAPI } from '../api'
 
 // Import all view components
 import TaskView from './TaskView.vue'
@@ -566,6 +577,14 @@ const techActId = ref(null)
 const techActTitle = ref('')
 const freeTasks = ref([])
 const linkedTasks = ref([])
+
+// Project Access Dialog state
+const showProjectAccessDialog = ref(false)
+const projectId = ref(null)
+const projectTitle = ref('')
+const availableProjectUsers = ref([])
+const selectedProjectUsers = ref([])
+const isLoadingProjectAccess = ref(false)
 
 // Dialog dragging state
 const isDragging = ref(false)
@@ -793,6 +812,86 @@ const handleTechActLinkClose = () => {
   techActTitle.value = ''
   freeTasks.value = []
   linkedTasks.value = []
+}
+
+// Project Access Dialog handlers
+const openProjectAccessDialog = async (item) => {
+  try {
+    isLoadingProjectAccess.value = true
+    projectId.value = item.projectId || item['ID проекта'] || item.id
+    projectTitle.value = item.projectName || item['Название проекта'] || item.projectNumber || `Проект ${projectId.value}`
+
+    const response = await projectAccessAPI.getProjectAccess(projectId.value)
+    const data = response.data
+    
+    // API returns: { projectId, projectName, usersWithAccess: [...], usersWithoutAccess: [...] }
+    if (data) {
+      availableProjectUsers.value = data.usersWithoutAccess || []
+      selectedProjectUsers.value = data.usersWithAccess || []
+      
+      // Update title from API response if available
+      if (data.projectName) {
+        projectTitle.value = data.projectName
+      }
+    } else {
+      // Fallback: get available users
+      const usersResponse = await taskExecutorsAPI.getAvailableUsers()
+      availableProjectUsers.value = usersResponse.data || []
+      selectedProjectUsers.value = []
+    }
+    
+    showProjectAccessDialog.value = true
+  } catch (error) {
+    console.error('[MainView] Error loading project access:', error)
+    if (error.response?.status === 404) {
+      ElMessage.error('Проект не найден')
+    } else {
+      ElMessage.error('Ошибка при загрузке доступа к проекту')
+    }
+  } finally {
+    isLoadingProjectAccess.value = false
+  }
+}
+
+const handleProjectAccessSave = async (selected) => {
+  try {
+    // Prepare data for API: { projectId, userIdNumbers: [...] }
+    const requestBody = {
+      projectId: projectId.value,
+      userIdNumbers: selected.map(user => 
+        user.userIdNumber || user.userId || user.key || user
+      )
+    }
+
+    await projectAccessAPI.updateProjectAccess(requestBody)
+    
+    ElMessage.success('Доступ к проекту успешно обновлен')
+    
+    // Refresh cache and reload view
+    const currentUserId = authStore.user?.userLogin || authStore.user?.username || authStore.user?.id || 'guest'
+    await taskCacheService.forceRefresh(currentUserId)
+    await loadDataForView(appStore.currentView)
+    
+    showProjectAccessDialog.value = false
+  } catch (error) {
+    console.error('[MainView] Error saving project access:', error)
+    if (error.response?.status === 404) {
+      ElMessage.error('Проект не найден')
+    } else if (error.response?.status === 400) {
+      const message = error.response?.data?.message || 'Некорректные данные'
+      ElMessage.error(message)
+    } else {
+      ElMessage.error('Ошибка при сохранении доступа к проекту')
+    }
+  }
+}
+
+const handleProjectAccessClose = () => {
+  showProjectAccessDialog.value = false
+  projectId.value = null
+  projectTitle.value = ''
+  availableProjectUsers.value = []
+  selectedProjectUsers.value = []
 }
 
 const getEditDialogTitle = () => {
@@ -1304,10 +1403,18 @@ const handleAssignExecutors = async () => {
     return
   }
 
+  // If project selected (navigation: myProjects or projects), open Project Access dialog
+  const isProjectView = appStore.currentView === 'myProjects' || appStore.currentView === 'projects'
+  const itemProjectId = item.projectId || item['ID проекта']
+  if (isProjectView || itemProjectId) {
+    await openProjectAccessDialog(item)
+    return
+  }
+
   // Otherwise, handle task executors
   const taskNumber = item.taskNumber || item['Номер задачи:']
   if (!taskNumber) {
-    ElMessage.warning('Выбранный элемент не является задачей или не имеет номера задачи')
+    ElMessage.warning('Выбранный элемент не является задачей, техактом или проектом')
     return
   }
 

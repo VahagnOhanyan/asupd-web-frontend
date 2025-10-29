@@ -363,4 +363,15 @@ export const techActLinksAPI = {
   updateLinks: (payload) => api.put('/techact-task-link', payload)
 }
 
+// Project Access API
+export const projectAccessAPI = {
+  // Get users with/without access for a project
+  // Returns: { projectId, projectName, usersWithAccess: [...], usersWithoutAccess: [...] }
+  getProjectAccess: (projectId) => api.get(`/project-access/${projectId}`),
+  // Update project access: { projectId, userIdNumbers: [...] }
+  updateProjectAccess: (payload) => api.put('/project-access', payload),
+  // Check if user has access to project
+  checkAccess: (projectId, userId) => api.get(`/project-access/${projectId}/users/${userId}/check`)
+}
+
 export default api

@@ -456,6 +456,16 @@
       @save="handleExecutorSave"
       @close="handleExecutorDialogClose"
     />
+
+    <!-- TechAct Link Dialog -->
+    <TechActLinkDialog
+      v-model="showTechActLinkDialog"
+      :tech-act-title="techActTitle"
+      :free-tasks="freeTasks"
+      :linked-tasks="linkedTasks"
+      @save="handleTechActLinkSave"
+      @close="handleTechActLinkClose"
+    />
     
   </div>
 </template>
@@ -500,6 +510,8 @@ import {generateColumns, getColumnSet} from '../constants/columnMapping'
 import DataTable from '../components/DataTable.vue'
 import ResourceReportDialog from '../components/ResourceReportDialog.vue'
 import ExecutorDialog from '../components/ExecutorDialog.vue'
+import TechActLinkDialog from '../components/TechActLinkDialog.vue'
+import { techActLinksAPI } from '../api'
 
 // Import all view components
 import TaskView from './TaskView.vue'
@@ -547,6 +559,13 @@ const availableExecutors = ref([])
 const selectedExecutors = ref([])
 const isLoadingExecutors = ref(false)
 const currentTaskNumber = ref(null)
+
+// TechAct Link Dialog state
+const showTechActLinkDialog = ref(false)
+const techActId = ref(null)
+const techActTitle = ref('')
+const freeTasks = ref([])
+const linkedTasks = ref([])
 
 // Dialog dragging state
 const isDragging = ref(false)
@@ -724,6 +743,56 @@ const openEditDialog = (viewId) => {
       ElMessage.info('Функция редактирования недоступна для данного типа данных')
     }
   }
+}
+
+// TechAct links dialog open
+const openTechActLinkDialog = async (item) => {
+  try {
+    techActId.value = item.techActId || item['ID техакта'] || item.id
+    techActTitle.value = item.techActNumber || item['Номер техакта'] || `Техакт ${techActId.value}`
+
+    const { data } = await techActLinksAPI.getLinks(techActId.value)
+    freeTasks.value = data?.freeTasks || []
+    linkedTasks.value = data?.linkedTasks || []
+
+    showTechActLinkDialog.value = true
+  } catch (error) {
+    console.error('[MainView] Error loading techact links:', error)
+    if (error.response?.status === 404) {
+      ElMessage.error('Техакт не найден')
+    } else {
+      ElMessage.error('Ошибка при загрузке связей техакта')
+    }
+  }
+}
+
+const handleTechActLinkSave = async ({ taskNumbersToLink, taskNumbersToUnlink }) => {
+  try {
+    await techActLinksAPI.updateLinks({
+      techActId: techActId.value,
+      taskNumbersToLink,
+      taskNumbersToUnlink
+    })
+
+    ElMessage.success('Связи успешно обновлены')
+
+    const currentUserId = authStore.user?.userLogin || authStore.user?.username || authStore.user?.id || 'guest'
+    await taskCacheService.forceRefresh(currentUserId)
+    await loadDataForView(appStore.currentView)
+
+    showTechActLinkDialog.value = false
+  } catch (error) {
+    console.error('[MainView] Error saving techact links:', error)
+    ElMessage.error('Ошибка при сохранении связей')
+  }
+}
+
+const handleTechActLinkClose = () => {
+  showTechActLinkDialog.value = false
+  techActId.value = null
+  techActTitle.value = ''
+  freeTasks.value = []
+  linkedTasks.value = []
 }
 
 const getEditDialogTitle = () => {
@@ -1227,9 +1296,16 @@ const handleAssignExecutors = async () => {
     return
   }
 
-  // Проверяем наличие taskNumber (для задач)
+  // If techAct selected (navigation: techActs), open TechAct link dialog
+  const isTechActView = appStore.currentView === 'techActs'
+  const itemTechActId = item.techActId || item['ID техакта']
+  if (isTechActView || itemTechActId) {
+    await openTechActLinkDialog(item)
+    return
+  }
+
+  // Otherwise, handle task executors
   const taskNumber = item.taskNumber || item['Номер задачи:']
-  
   if (!taskNumber) {
     ElMessage.warning('Выбранный элемент не является задачей или не имеет номера задачи')
     return

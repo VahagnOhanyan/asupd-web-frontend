@@ -355,4 +355,12 @@ export const taskExecutorsAPI = {
   getAvailableUsers: () => api.get('/task-executors/users/available')
 }
 
+// TechAct Task Links API
+export const techActLinksAPI = {
+  // Get free and linked tasks for a tech act
+  getLinks: (techActId) => api.get(`/techact-task-link/${techActId}`),
+  // Update links: { techActId, taskNumbersToLink?, taskNumbersToUnlink? }
+  updateLinks: (payload) => api.put('/techact-task-link', payload)
+}
+
 export default api

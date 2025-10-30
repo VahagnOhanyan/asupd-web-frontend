@@ -248,12 +248,12 @@
     
     <!-- Actions Footer -->
     <div class="task-footer">
-      <el-button @click="handleCancel" size="large">
+      <el-button @click="handleCancel" size="small">
         Отмена
       </el-button>
       <el-button 
         type="primary" 
-        size="large"
+        size="small"
         :loading="isLoading || isDataLoading"
         :disabled="!canSave || isDataLoading"
         @click="handleSave"

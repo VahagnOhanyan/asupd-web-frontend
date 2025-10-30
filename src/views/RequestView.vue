@@ -321,7 +321,7 @@ const handleSave = async () => {
           const success = await requestManagementAPI.updateRequest(props.selectedRecord.requestId, requestData)
           if (success) {
             ElMessage.success('Заявка успешно изменена')
-            emit('close')
+            emit('close', true)
           } else {
             ElMessage.error('Ошибка изменения заявки')
           }
@@ -377,25 +377,7 @@ const handleSave = async () => {
 }
 
 const handleCancel = () => {
-  if (props.isEditMode) {
-    // Show confirmation dialog for edit mode
-    ElMessageBox.confirm(
-      'Вы уверены, что хотите закрыть форму? Несохраненные изменения будут потеряны.',
-      'Подтверждение',
-      {
-        confirmButtonText: 'Да, закрыть',
-        cancelButtonText: 'Отмена',
-        type: 'warning',
-      }
-    ).then(() => {
-      emit('close')
-    }).catch(() => {
-      // User cancelled, do nothing
-    })
-  } else {
-    // Navigate back for create mode
-    router.back()
-  }
+  emit('close', false)
 }
 
 const loadInitialData = async () => {

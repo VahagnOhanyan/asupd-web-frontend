@@ -331,12 +331,12 @@ const handleSave = async () => {
       // Update existing user
       await userManagementAPI.updateUser(userForm.tabel, userData)
       ElMessage.success('Сотрудник успешно изменен')
-      emit('close')
+      emit('close', true)
     } else {
       // Create new user
       const response = await userManagementAPI.createUser(userData)
       ElMessage.success('Пользователь успешно создан')
-      router.back()
+      emit('close', true)
     }
   } catch (error) {
     console.error('Error saving user:', error)
@@ -355,25 +355,7 @@ const handleSave = async () => {
 }
 
 const handleCancel = () => {
-  if (props.isEditMode) {
-    // Show confirmation dialog for edit mode
-    ElMessageBox.confirm(
-      'Вы уверены, что хотите закрыть форму? Несохраненные изменения будут потеряны.',
-      'Подтверждение',
-      {
-        confirmButtonText: 'Да, закрыть',
-        cancelButtonText: 'Отмена',
-        type: 'warning',
-      }
-    ).then(() => {
-      emit('close')
-    }).catch(() => {
-      // User cancelled, do nothing
-    })
-  } else {
-    // Navigate back for create mode
-    router.back()
-  }
+  emit('close', false)
 }
 
 const loadInitialData = async () => {

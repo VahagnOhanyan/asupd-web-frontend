@@ -278,7 +278,7 @@ const handleSave = async () => {
           const success = await projectManagementAPI.updateProject(props.selectedRecord.projectId, projectData)
           if (success) {
             ElMessage.success('Проект успешно изменен')
-            emit('close')
+            emit('close', true)
           } else {
             ElMessage.error('Ошибка изменения проекта')
           }
@@ -334,25 +334,7 @@ const handleSave = async () => {
 }
 
 const handleCancel = () => {
-  if (props.isEditMode) {
-    // Show confirmation dialog for edit mode
-    ElMessageBox.confirm(
-      'Вы уверены, что хотите закрыть форму? Несохраненные изменения будут потеряны.',
-      'Подтверждение',
-      {
-        confirmButtonText: 'Да, закрыть',
-        cancelButtonText: 'Отмена',
-        type: 'warning',
-      }
-    ).then(() => {
-      emit('close')
-    }).catch(() => {
-      // User cancelled, do nothing
-    })
-  } else {
-    // Navigate back for create mode
-    router.back()
-  }
+  emit('close', false)
 }
 
 const loadInitialData = async () => {

@@ -384,37 +384,37 @@
             />
             <UserView 
               v-else-if="dialog.component === 'UserEditView'"
-              :is-edit-mode="true"
+              :is-edit-mode="!!dialog.record.id"
               :selected-record="dialog.record"
               @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
             />
             <RequestView 
               v-else-if="dialog.component === 'RequestEditView'"
-              :is-edit-mode="true"
+              :is-edit-mode="!!dialog.record.id"
               :selected-record="dialog.record"
               @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
             />
             <ProjectView 
               v-else-if="dialog.component === 'ProjectEditView'"
-              :is-edit-mode="true"
+              :is-edit-mode="!!dialog.record.id"
               :selected-record="dialog.record"
               @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
             />
             <ContractView 
               v-else-if="dialog.component === 'ContractEditView'"
-              :is-edit-mode="true"
+              :is-edit-mode="!!dialog.record.id"
               :selected-record="dialog.record"
               @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
             />
             <CustomerView 
               v-else-if="dialog.component === 'CustomerEditView'"
-              :is-edit-mode="true"
+              :is-edit-mode="!!dialog.record.id"
               :selected-record="dialog.record"
               @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
             />
             <TechActView 
               v-else-if="dialog.component === 'TechActEditView'"
-              :is-edit-mode="true"
+              :is-edit-mode="!!dialog.record.id"
               :selected-record="dialog.record"
               @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
             />
@@ -963,17 +963,17 @@ const getDialogTitle = (dialog) => {
     const taskNumber = dialog.record.taskNumber || dialog.record['Номер задачи:']
     return taskNumber ? `Редактирование: Задача №${taskNumber}` : 'Создание новой задачи'
   } else if (dialog.component === 'UserEditView') {
-    return 'Редактирование пользователя'
+    return dialog.record.id ? 'Редактирование пользователя' : 'Создание пользователя'
   } else if (dialog.component === 'RequestEditView') {
-    return 'Редактирование заявки'
+    return dialog.record.id ? 'Редактирование заявки' : 'Создание заявки'
   } else if (dialog.component === 'ProjectEditView') {
-    return 'Редактирование проекта'
+    return dialog.record.id ? 'Редактирование проекта' : 'Создание проекта'
   } else if (dialog.component === 'ContractEditView') {
-    return 'Редактирование контракта'
+    return dialog.record.id ? 'Редактирование контракта' : 'Создание контракта'
   } else if (dialog.component === 'CustomerEditView') {
-    return 'Редактирование заказчика'
+    return dialog.record.id ? 'Редактирование заказчика' : 'Создание заказчика'
   } else if (dialog.component === 'TechActEditView') {
-    return 'Редактирование техакта'
+    return dialog.record.id ? 'Редактирование техакта' : 'Создание техакта'
   }
   return 'Редактирование'
 }

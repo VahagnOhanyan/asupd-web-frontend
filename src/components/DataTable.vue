@@ -147,9 +147,9 @@
         :data="displayData"
         :width="tableContainerSize.width"
         :height="tableContainerSize.height"
-        :row-height="36"
-        :header-height="44"
-        :estimated-row-height="36"
+        :row-height="28"
+        :header-height="38"
+        :estimated-row-height="28"
         :fixed="true"
         row-key="id"
         :row-props="getRowProps"
@@ -394,9 +394,9 @@
 
 /* Compact table body cells */
 :deep(.el-table__body td) {
-  padding: 6px 0 !important;
+  padding: 4px 0 !important;
   font-size: 13px;
-  height: 36px !important;
+  height: 28px !important;
 }
 
 :deep(.el-table__body td .cell) {

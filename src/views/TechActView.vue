@@ -729,4 +729,14 @@ onMounted(async () => {
 :deep(.el-form-item.is-required .el-form-item__label::before) {
   color: #f56c6c;
 }
+
+/* Z-index for dropdowns and date pickers in techact component */
+.techact-container :deep(.el-select-dropdown),
+.techact-container :deep(.el-popper),
+.techact-container :deep(.el-date-picker__popper),
+.techact-container :deep(.el-picker__popper),
+.techact-container :deep(.el-tooltip__popper),
+.techact-container :deep(.el-popover) {
+  z-index: 20001 !important;
+}
 </style>

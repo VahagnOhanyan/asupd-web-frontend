@@ -21,6 +21,21 @@ body {
   background-color: #f5f5f5;
 }
 
+// Ensure Element Plus poppers (dropdowns, date pickers, tooltips) render above floating windows
+:root {
+  --el-index-popper: 20001; // Default Element Plus popper z-index
+}
+
+// Hard override for any popper instances appended to body
+.el-popper,
+.el-select-dropdown,
+.el-picker__popper,
+.el-date-picker__popper,
+.el-tooltip__popper,
+.el-popover {
+  z-index: 20001 !important;
+}
+
 // Компоненты
 .main-container {
   height: 100vh;

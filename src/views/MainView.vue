@@ -2405,14 +2405,22 @@ onUnmounted(() => {
   perspective: 1000px;
 }
 
-/* Ensure Element Plus dropdowns and poppers appear above task dialogs */
+/* Ensure Element Plus dropdowns and poppers appear above edit dialogs */
 .edit-view-container :deep(.el-select-dropdown),
 .edit-view-container :deep(.el-popper),
 .edit-view-container :deep(.el-date-picker__popper),
 .edit-view-container :deep(.el-picker__popper),
 .edit-view-container :deep(.el-tooltip__popper),
 .edit-view-container :deep(.el-popover) {
-  z-index: 20000 !important;
+  z-index: 20001 !important;
+}
+
+/* Global z-index fix for all calendars and dropdowns in edit views */
+:global(.edit-view-container .el-picker__popper),
+:global(.edit-view-container .el-date-picker__popper),
+:global(.edit-view-container .el-select-dropdown),
+:global(.edit-view-container .el-popper) {
+  z-index: 20001 !important;
 }
 
 .edit-view-container:not(.dragging) {

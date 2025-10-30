@@ -4,6 +4,7 @@
     title="Отчет по ресурсам"
     width="420px"
     min-width="400px"
+    class="resource-report-window"
     @close="handleClose"
   >
     <div class="form-container">
@@ -47,6 +48,7 @@
             style="width: 160px"
             format="DD.MM.YYYY"
             value-format="YYYY-MM-DD"
+            :disabled="reportType === 'date'"
           />
           <el-date-picker
             v-model="endDate"
@@ -267,9 +269,9 @@ const visible = computed({
 // Report type selection
 const reportType = ref('date')
 
-// Date selection
-const startDate = ref('')
-const endDate = ref('')
+// Date selection - initialize with default values for 'date' type
+const startDate = ref('2018-01-01')
+const endDate = ref(new Date().toISOString().split('T')[0])
 
 // Period selections
 const selectedMonth = ref('')
@@ -579,9 +581,15 @@ watch(reportType, (newType, oldType) => {
     
     // Set default dates for date and period types
     if (newType === 'date' || newType === 'period') {
-      const defaultDates = getDefaultDates()
-      startDate.value = defaultDates.startDate
-      endDate.value = defaultDates.endDate
+      if (newType === 'date') {
+        // For date type, set fixed start date to Jan 1, 2018
+        startDate.value = '2018-01-01'
+        endDate.value = new Date().toISOString().split('T')[0]
+      } else {
+        const defaultDates = getDefaultDates()
+        startDate.value = defaultDates.startDate
+        endDate.value = defaultDates.endDate
+      }
     }
     
     // Set current month and year for month type
@@ -885,5 +893,23 @@ watch(reportType, (newType, oldType) => {
 
 :deep(.el-select) {
   width: 160px;
+}
+
+:deep(.el-date-picker__popper),
+:deep(.el-picker__popper),
+:deep(.el-date-editor .el-picker__popper),
+:deep(.el-date-editor .el-date-picker__popper) {
+  z-index: 20001 !important;
+}
+
+.resource-report-window :deep(.el-date-picker__popper),
+.resource-report-window :deep(.el-picker__popper) {
+  z-index: 20001 !important;
+}
+
+/* Global z-index fix for calendar */
+:global(.el-picker__popper),
+:global(.el-date-picker__popper) {
+  z-index: 20001 !important;
 }
 </style>

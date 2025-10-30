@@ -341,4 +341,14 @@ onMounted(async () => {
 :deep(.el-form-item.is-required .el-form-item__label::before) {
   color: #f56c6c;
 }
+
+/* Z-index for dropdowns and date pickers in customer component */
+.customer-container :deep(.el-select-dropdown),
+.customer-container :deep(.el-popper),
+.customer-container :deep(.el-date-picker__popper),
+.customer-container :deep(.el-picker__popper),
+.customer-container :deep(.el-tooltip__popper),
+.customer-container :deep(.el-popover) {
+  z-index: 20001 !important;
+}
 </style>

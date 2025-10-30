@@ -115,7 +115,7 @@
         </el-button>
 
         <el-button
-            :disabled="!selectedItem"
+            :disabled="true"
             @click="handleButtonAction('view')"
         >
           Вид
@@ -131,7 +131,7 @@
         </el-button>
 
         <el-button
-            :disabled="!selectedItem"
+            :disabled="true"
             @click="handleButtonAction('clone')"
         >
           <el-icon>

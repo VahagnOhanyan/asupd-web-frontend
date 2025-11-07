@@ -81,8 +81,8 @@ const props = defineProps({
     default: false
   },
   requestId: {
-    type: [Number, String],
-    required: true
+    type: [Number, String, null],
+    default: null
   },
   requestName: {
     type: String,
@@ -225,6 +225,11 @@ const resetForm = () => {
 }
 
 const saveData = async () => {
+  if (!props.requestId) {
+    ElMessage.error('ID заявки не указан')
+    return
+  }
+
   isSaving.value = true
 
   try {

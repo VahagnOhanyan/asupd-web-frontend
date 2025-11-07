@@ -1,10 +1,11 @@
 <template>
   <DetachedWindow
     v-model="visible"
-    title="Отчет по ресурсам"
+    title="Ресурсный отчет"
     width="420px"
     min-width="400px"
     class="resource-report-window"
+    :before-close="beforeClose"
     @close="handleClose"
   >
     <div class="form-container">
@@ -48,7 +49,7 @@
             style="width: 160px"
             format="DD.MM.YYYY"
             value-format="YYYY-MM-DD"
-            :disabled="reportType === 'date'"
+            :disabled="true"
           />
           <el-date-picker
             v-model="endDate"
@@ -199,10 +200,10 @@
 
       <div class="form-actions">
         <el-button 
-          @click="handleClose"
+          @click="handleCancelClick"
           class="cancel-button"
         >
-          Отмена
+          {{ isGenerating ? 'Отменить генерацию' : 'Отмена' }}
         </el-button>
         <el-button
           type="primary"
@@ -223,6 +224,11 @@
     title="Файл успешно скачан"
     width="500px"
     align-center
+    :close-on-click-modal="false"
+    :append-to-body="true"
+    :z-index="200000"
+    modal-class="download-success-modal-overlay"
+    class="download-success-dialog"
     @close="handleDownloadDialogClose"
   >
     <div class="download-dialog-content">
@@ -288,6 +294,9 @@ const progress = ref(0)
 const progressStatus = ref('')
 const progressText = ref('Ожидайте')
 
+// Abort controller for cancelling requests
+let abortController = null
+
 // Download info
 const lastDownloadUrl = ref('')
 const lastDownloadBlob = ref(null)
@@ -317,10 +326,10 @@ const quarters = ref([
   { label: '4-й квартал', value: 4 }
 ])
 
-const years = ref(() => {
+const years = computed(() => {
   const currentYear = new Date().getFullYear()
   const yearOptions = []
-  for (let i = currentYear - 10; i <= currentYear + 1; i++) {
+  for (let i = 2018; i <= currentYear; i++) {
     yearOptions.push(i)
   }
   return yearOptions
@@ -342,6 +351,8 @@ const getDefaultDates = () => {
 const canGenerate = computed(() => {
   switch (reportType.value) {
     case 'date':
+      // For date type, only end date is required
+      return endDate.value
     case 'period':
       return startDate.value && endDate.value
     case 'month':
@@ -362,6 +373,50 @@ const handleDownloadDialogClose = () => {
   // Just close dialog, don't open file automatically
   // Keep URL alive so user can click the link if dialog is opened again
   showDownloadDialog.value = false
+}
+
+const beforeClose = () => {
+  // Prevent closing if report is being generated
+  if (isGenerating.value) {
+    ElMessage.warning('Дождитесь завершения генерации отчета или нажмите "Отменить генерацию"')
+    return false // Prevent closing
+  }
+  return true // Allow closing
+}
+
+const handleCancelClick = async () => {
+  if (isGenerating.value) {
+    try {
+      // First, tell the server to cancel processing
+      await reportAPI.cancelResourceReport()
+      
+      // Then abort the client-side HTTP request
+      if (abortController) {
+        abortController.abort()
+      }
+      
+      // Update UI state
+      ElMessage.info('Генерация отчета отменена')
+      isGenerating.value = false
+      progress.value = 0
+      progressStatus.value = ''
+      progressText.value = 'Ожидайте'
+    } catch (error) {
+      console.error('Error cancelling report:', error)
+      // Still update UI even if cancel request failed
+      if (abortController) {
+        abortController.abort()
+      }
+      isGenerating.value = false
+      progress.value = 0
+      progressStatus.value = ''
+      progressText.value = 'Ожидайте'
+      ElMessage.warning('Генерация остановлена')
+    }
+  } else {
+    // Close the dialog when not generating
+    handleClose()
+  }
 }
 
 const handleClose = () => {
@@ -412,6 +467,9 @@ const generateReport = async () => {
   progressStatus.value = '' // Empty string for active progress animation
   progressText.value = 'Генерация отчета...'
 
+  // Create new AbortController for this request
+  abortController = new AbortController()
+
   let progressInterval = null
 
   try {
@@ -421,6 +479,10 @@ const generateReport = async () => {
     // Add type-specific parameters to match Spring Boot controller
     switch (reportType.value) {
       case 'date':
+        // For date type, report from 2018-01-01 to chosen date
+        reportParams.startDate = '2018-01-01'
+        reportParams.endDate = endDate.value
+        break
       case 'period':
         reportParams.startDate = startDate.value
         reportParams.endDate = endDate.value
@@ -449,8 +511,8 @@ const generateReport = async () => {
       }
     }, 150)
 
-    // Call the API
-    const response = await reportAPI.getResourceReport(reportParams)
+    // Call the API with abort signal
+    const response = await reportAPI.getResourceReport(reportParams, abortController.signal)
     
     if (progressInterval) {
       clearInterval(progressInterval)
@@ -538,7 +600,7 @@ const generateReport = async () => {
     // Prepare report data for parent component
     const reportData = {
       type: reportType.value,
-      startDate: startDate.value,
+      startDate: reportType.value === 'date' ? '2018-01-01' : startDate.value,
       endDate: endDate.value,
       month: selectedMonth.value,
       quarter: selectedQuarter.value,
@@ -557,6 +619,16 @@ const generateReport = async () => {
       clearInterval(progressInterval)
       progressInterval = null
     }
+    
+    // Check if error was due to user cancellation
+    if (error.name === 'CanceledError' || error.code === 'ERR_CANCELED') {
+      progressStatus.value = 'warning'
+      progressText.value = 'Генерация отменена'
+      console.log('Report generation was cancelled by user')
+      // Don't show error message for user-initiated cancellation
+      return
+    }
+    
     progressStatus.value = 'exception'
     progressText.value = 'Ошибка генерации'
     
@@ -566,6 +638,7 @@ const generateReport = async () => {
     ElMessage.error(`Ошибка генерации отчета: ${errorMessage}`)
   } finally {
     isGenerating.value = false
+    abortController = null
   }
 }
 
@@ -582,7 +655,7 @@ watch(reportType, (newType, oldType) => {
     // Set default dates for date and period types
     if (newType === 'date' || newType === 'period') {
       if (newType === 'date') {
-        // For date type, set fixed start date to Jan 1, 2018
+        // For date type, report from 2018-01-01 to selected date
         startDate.value = '2018-01-01'
         endDate.value = new Date().toISOString().split('T')[0]
       } else {
@@ -609,7 +682,7 @@ watch(reportType, (newType, oldType) => {
     // Set current half year and year for halfYear type
     if (newType === 'halfYear') {
       const today = new Date()
-      selectedHalfYear.value = today.getMonth() < 6 ? 1 : 2
+      selectedHalfYear.value = today.getMonth() < 6 ? '1' : '2'
       selectedYear.value = today.getFullYear()
     }
     
@@ -620,6 +693,7 @@ watch(reportType, (newType, oldType) => {
     }
   }
 })
+
 </script>
 
 <style scoped>
@@ -667,13 +741,12 @@ watch(reportType, (newType, oldType) => {
   display: flex;
   justify-content: center;
   width: 100%;
+  padding: 0 24px;
 }
 
 .report-type-group {
   width: 100%;
   max-width: 360px;
-  display: flex;
-  justify-content: center;
 }
 
 .radio-grid {
@@ -731,6 +804,10 @@ watch(reportType, (newType, oldType) => {
   gap: 16px;
 }
 
+.date-inputs.date-single-centered {
+  justify-content: center !important;
+}
+
 .approval-section {
   display: flex;
   align-items: center;
@@ -769,6 +846,21 @@ watch(reportType, (newType, oldType) => {
 }
 
 /* Download Success Dialog Styles */
+.download-success-dialog {
+  z-index: 200000 !important;
+}
+
+.download-success-dialog :deep(.el-overlay) {
+  z-index: 199999 !important;
+}
+
+/* Global fix for this specific dialog and its modal overlay */
+:global(.download-success-dialog),
+:global(.download-success-modal-overlay),
+:global(.el-overlay.download-success-modal-overlay) {
+  z-index: 200000 !important;
+}
+
 .download-dialog-content {
   display: flex;
   flex-direction: column;

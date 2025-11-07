@@ -36,6 +36,16 @@ body {
   z-index: 20001 !important;
 }
 
+// Ensure download success dialog always appears on top
+.download-success-modal-overlay {
+  z-index: 200000 !important;
+}
+
+.download-success-dialog.el-overlay,
+.el-overlay:has(.download-success-dialog) {
+  z-index: 200000 !important;
+}
+
 // Компоненты
 .main-container {
   height: 100vh;

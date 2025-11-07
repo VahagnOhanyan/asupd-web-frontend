@@ -4,7 +4,7 @@
       <div
         v-if="modelValue"
         class="detached-window"
-        :class="{ 'minimized': isMinimized, 'dragging': isDragging }"
+        :class="[props.class, { 'minimized': isMinimized, 'dragging': isDragging }]"
         :style="windowStyle"
         @mousedown="bringToFront"
       >
@@ -83,6 +83,14 @@ const props = defineProps({
   maxHeight: {
     type: String,
     default: 'calc(100vh - 40px)'
+  },
+  class: {
+    type: String,
+    default: ''
+  },
+  beforeClose: {
+    type: Function,
+    default: null
   }
 })
 
@@ -109,6 +117,14 @@ const windowStyle = computed(() => ({
 }))
 
 const handleClose = () => {
+  // If beforeClose callback is provided, call it first
+  if (props.beforeClose) {
+    const shouldClose = props.beforeClose()
+    if (shouldClose === false) {
+      return // Prevent closing
+    }
+  }
+  
   emit('update:modelValue', false)
   emit('close')
 }

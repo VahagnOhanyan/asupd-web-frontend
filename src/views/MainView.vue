@@ -408,7 +408,7 @@
             />
             <CustomerView 
               v-else-if="dialog.component === 'CustomerEditView'"
-              :is-edit-mode="!!dialog.record.id"
+              :is-edit-mode="!!(dialog.record.customerId || dialog.record.id || dialog.record['ID заказчика:'])"
               :selected-record="dialog.record"
               @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
             />
@@ -971,7 +971,8 @@ const getDialogTitle = (dialog) => {
   } else if (dialog.component === 'ContractEditView') {
     return dialog.record.id ? 'Редактирование контракта' : 'Создание контракта'
   } else if (dialog.component === 'CustomerEditView') {
-    return dialog.record.id ? 'Редактирование заказчика' : 'Создание заказчика'
+    const customerId = dialog.record.customerId || dialog.record.id || dialog.record['ID заказчика:']
+    return customerId ? 'Редактирование заказчика' : 'Создание заказчика'
   } else if (dialog.component === 'TechActEditView') {
     return dialog.record.id ? 'Редактирование техакта' : 'Создание техакта'
   }
@@ -990,7 +991,10 @@ const getDialogSubtitle = (dialog) => {
   } else if (dialog.component === 'ContractEditView') {
     return dialog.record.contractNumber || dialog.record['Номер контракта'] || ''
   } else if (dialog.component === 'CustomerEditView') {
-    return dialog.record.customerName || dialog.record['Название заказчика'] || ''
+    return dialog.record.customerName 
+      || dialog.record['Название заказчика'] 
+      || dialog.record['Краткое наименование:'] 
+      || ''
   } else if (dialog.component === 'TechActEditView') {
     return dialog.record.techActNumber || dialog.record['Номер техакта'] || ''
   }

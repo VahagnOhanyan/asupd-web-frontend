@@ -303,7 +303,8 @@ const handleSave = async () => {
       try {
         const response = await projectManagementAPI.createProject(projectData)
         ElMessage.success('Проект успешно создан')
-        router.back()
+        // Close floating dialog and trigger parent reload
+        emit('close', true)
       } catch (createError) {
         if (createError.response?.status === 404) {
           ElMessage.warning('API endpoint для создания проекта не реализован.')

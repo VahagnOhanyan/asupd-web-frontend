@@ -1303,8 +1303,21 @@ const exportToJSON = (data) => {
 }
 
 const exportToExcel = (data, columns) => {
-  // Simple Excel export using CSV format (can be enhanced with proper Excel library)
-  exportToCSV(data, columns)
+  const headers = columns.map(col => col.label).join(',')
+  const rows = data.map(row => 
+    columns.map(col => {
+      const value = row[col.prop]
+      // Escape commas and quotes in CSV
+      if (typeof value === 'string' && (value.includes(',') || value.includes('"'))) {
+        return `"${value.replace(/"/g, '""')}"`
+      }
+      return value || ''
+    }).join(',')
+  )
+  
+  const csvContent = [headers, ...rows].join('\n')
+  const blob = new Blob(['\uFEFF' + csvContent], { type: 'application/vnd.ms-excel;charset=utf-8;' })
+  downloadFile(blob, 'export.xls')
 }
 
 const printTable = (data, columns) => {

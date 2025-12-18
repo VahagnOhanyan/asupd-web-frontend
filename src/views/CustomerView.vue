@@ -197,7 +197,8 @@ const handleSave = async () => {
       try {
         const response = await customerManagementAPI.createCustomer(customerData)
         ElMessage.success('Заказчик успешно создан')
-        router.back()
+        // Close floating dialog and trigger parent reload
+        emit('close', true)
       } catch (createError) {
         if (createError.response?.status === 404) {
           ElMessage.warning('API endpoint для создания заказчика не реализован.')

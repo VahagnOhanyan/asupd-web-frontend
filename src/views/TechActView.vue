@@ -498,7 +498,8 @@ const handleSave = async () => {
       try {
         const response = await techActManagementAPI.createTechAct(techActData)
         ElMessage.success('ТехАкт успешно создан')
-        router.back()
+        // Close floating edit window and trigger reload in parent
+        emit('close', true)
       } catch (createError) {
         if (createError.response?.status === 404) {
           ElMessage.warning('API endpoint для создания техакта не реализован.')

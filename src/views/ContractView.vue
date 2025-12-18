@@ -252,7 +252,8 @@ const handleSave = async () => {
       try {
         const response = await contractManagementAPI.createContract(contractData)
         ElMessage.success('Контракт успешно создан')
-        router.back()
+        // Close floating dialog and trigger parent reload
+        emit('close', true)
       } catch (createError) {
         if (createError.response?.status === 404) {
           ElMessage.warning('API endpoint для создания контракта не реализован.')

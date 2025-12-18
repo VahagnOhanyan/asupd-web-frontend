@@ -188,6 +188,8 @@ const emit = defineEmits(['close'])
 const userFormRef = ref()
 const isLoading = ref(false)
 const isDataLoading = ref(false)
+// Keep original user ID for updates so табельный номер can be changed
+const originalUserId = ref(null)
 
 // Form data
 const userForm = reactive({
@@ -256,6 +258,7 @@ const loadUserForEdit = async (userIdNumber) => {
     const user = response.data
     
     // Populate form with user data
+    originalUserId.value = user.userIdNumber || userIdNumber || null
     userForm.tabel = user.userIdNumber || ''
     userForm.surname = user.userSurname || ''
     userForm.name = user.userName || ''
@@ -283,6 +286,7 @@ const populateForm = (record) => {
     loadUserForEdit(record.userIdNumber)
   } else {
     // Fallback to direct property mapping
+    originalUserId.value = record.userIdNumber || record['Таб. номер:'] || null
     userForm.tabel = record.userIdNumber || record['Таб. номер:'] || ''
     userForm.surname = record.userSurname || record['Фамилия:'] || ''
     userForm.name = record.userName || record['Имя:'] || ''
@@ -328,8 +332,9 @@ const handleSave = async () => {
     
     // Call API
     if (props.isEditMode) {
-      // Update existing user
-      await userManagementAPI.updateUser(userForm.tabel, userData)
+      // Update existing user; keep original ID in the path even if tab number changed
+      const idForUpdate = originalUserId.value || userForm.tabel
+      await userManagementAPI.updateUser(idForUpdate, userData)
       ElMessage.success('Сотрудник успешно изменен')
       emit('close', true)
     } else {

@@ -33,7 +33,9 @@ async function initApp() {
   
   // Now mount router and app
   app.use(router)
-  app.use(ElementPlus)
+  // Raise base z-index so Element Plus overlays (e.g., confirmation modals)
+  // appear above floating edit windows (z-index 10000+).
+  app.use(ElementPlus, { zIndex: 20050 })
   
   // Make ElMessage available globally for token expiry notifications
   app.config.globalProperties.$message = ElMessage
@@ -49,7 +51,7 @@ initApp().catch(error => {
   console.error('[App] Failed to initialize:', error)
   // Mount anyway to show login screen
   app.use(router)
-  app.use(ElementPlus)
+  app.use(ElementPlus, { zIndex: 20050 })
   
   // Make ElMessage available globally for token expiry notifications
   app.config.globalProperties.$message = ElMessage

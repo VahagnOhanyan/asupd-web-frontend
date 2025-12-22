@@ -61,9 +61,8 @@
           </el-button>
         </div>
       </el-form>
-      
       <div class="version-info">
-        <p>Управление проектами v 2.3.1</p>
+        <p>Управление проектами v 1.0.4</p>
       </div>
     </div>
   </div>

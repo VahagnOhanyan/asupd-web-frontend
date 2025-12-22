@@ -267,7 +267,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { createAPI, taskAPI, taskManagementAPI } from '../api'
 
 const router = useRouter()
@@ -1018,26 +1018,46 @@ const handleSave = async () => {
     
     // Call API
     if (props.isEditMode) {
-      // Get task ID from record - prioritize taskId over id (id might be row ID, taskId is the actual task ID)
-      const taskId = props.selectedRecord?.taskId || props.selectedRecord?.id || props.selectedRecord?.['ID задачи:']
-      
-      if (!taskId) {
-        ElMessage.error('Не удалось определить ID задачи для обновления')
-        isLoading.value = false
+      // Show confirmation dialog for edit mode
+      try {
+        await ElMessageBox.confirm(
+          'Вы действительно хотите изменить параметры задачи? Это приведет к изменениям во всех связанных структурах системы.',
+          'Подтвердите выбор',
+          {
+            confirmButtonText: 'Да, изменить',
+            cancelButtonText: 'Отмена',
+            type: 'warning',
+          }
+        )
+        
+        // Get task ID from record - prioritize taskId over id (id might be row ID, taskId is the actual task ID)
+        const taskId = props.selectedRecord?.taskId || props.selectedRecord?.id || props.selectedRecord?.['ID задачи:']
+        
+        if (!taskId) {
+          ElMessage.error('Не удалось определить ID задачи для обновления')
+          isLoading.value = false
+          return
+        }
+        
+        console.log('[Task Save] Updating task with ID:', taskId)
+        console.log('[Task Save] selectedRecord:', props.selectedRecord)
+        console.log('[Task Save] Full taskData being sent:', taskData)
+        
+        // Update existing task
+        const response = await taskManagementAPI.updateTask(taskId, taskData)
+        console.log('[Task Save] Update response:', response?.data)
+        
+        // Show success message
+        ElMessage.success('Задача успешно изменена')
+        
+        // Emit close with the updated task data for immediate cache update
+        const updatedTask = response?.data
+        emit('close', true, updatedTask) // true = data was saved, updatedTask = response data
+      } catch (confirmError) {
+        // User cancelled confirmation, do nothing
+        console.log('User cancelled task update')
         return
       }
-      
-      console.log('[Task Save] Updating task with ID:', taskId)
-      console.log('[Task Save] selectedRecord:', props.selectedRecord)
-      console.log('[Task Save] Full taskData being sent:', taskData)
-      
-      // Update existing task
-      const response = await taskManagementAPI.updateTask(taskId, taskData)
-      console.log('[Task Save] Update response:', response?.data)
-      
-      // Emit close with the updated task data for immediate cache update
-      const updatedTask = response?.data
-      emit('close', true, updatedTask) // true = data was saved, updatedTask = response data
     } else if (props.selectedRecord && props.selectedRecord.id) {
       // Clone task
       await taskManagementAPI.cloneTask(props.selectedRecord.id, taskData)

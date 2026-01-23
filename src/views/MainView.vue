@@ -1338,7 +1338,7 @@ const handleDelete = async () => {
     'contracts': { api: contractManagementAPI, idField: 'contractId', name: 'контракт', nameField: 'contractNumber', gender: 'm' },
     'customers': { api: customerManagementAPI, idField: 'customerId', name: 'заказчика', nameField: 'customerName', gender: 'm' },
     'myProjects': { api: projectManagementAPI, idField: 'projectId', name: 'проект', nameField: 'projectName', gender: 'm' },
-    'requests': { api: requestManagementAPI, idField: 'requestId', name: 'заявку', nameField: 'requestNumber', gender: 'f' },
+    'requests': { api: requestManagementAPI, idField: 'requestId', name: 'заявка', nameField: 'requestNumber', gender: 'f' },
     'techActs': { api: techActManagementAPI, idField: 'techActId', name: 'техакт', nameField: 'techActNumber', gender: 'm' }
   }
   

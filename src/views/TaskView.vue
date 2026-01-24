@@ -577,17 +577,36 @@ const loadTaskForEdit = async (taskId) => {
     } else if (task.customerName) {
       // Find customer by name to get the ID (dropdown needs ID, not name)
       console.log('[Task Edit DEBUG] Looking for customer by name:', task.customerName)
-      const customer = rawCustomers.value.find(c => c.customerName === task.customerName)
+      console.log('[Task Edit DEBUG] Available customers:', rawCustomers.value.map(c => ({ id: c.customerId, name: c.customerName })))
+      
+      // Use better matching logic with trim and case-insensitive comparison
+      const customer = rawCustomers.value.find(c => 
+        c.customerName && 
+        c.customerName.trim().toLowerCase() === task.customerName.trim().toLowerCase()
+      )
+      
       if (customer) {
         taskForm.customer = customer.customerId  // Set ID, not name
         console.log('[Task Edit DEBUG] Found customer by name:', task.customerName, 'ID:', customer.customerId)
       } else {
         console.warn('[Task Edit DEBUG] Customer not found by name:', task.customerName)
+        // Try partial match as fallback
+        const partialMatch = rawCustomers.value.find(c =>
+          c.customerName && 
+          c.customerName.toLowerCase().includes(task.customerName.toLowerCase()) ||
+          task.customerName.toLowerCase().includes(c.customerName.toLowerCase())
+        )
+        if (partialMatch) {
+          taskForm.customer = partialMatch.customerId
+          console.log('[Task Edit DEBUG] Found customer by partial match:', partialMatch.customerName, 'ID:', partialMatch.customerId)
+        }
       }
     }
     
     console.log('[Task Edit DEBUG] Customer after mapping:', taskForm.customer)
     console.log('[Task Edit DEBUG] Customer in customerOptions?', customerOptions.value.some(opt => String(opt.value) === String(taskForm.customer)))
+    console.log('[Task Edit DEBUG] Available customerOptions:', customerOptions.value.slice(0, 5))
+    console.log('[Task Edit DEBUG] Available rawCustomers:', rawCustomers.value.slice(0, 3))
     
     // Find and set customer and contract based on project
     console.log('[Task Edit DEBUG] Looking for project with ID:', task.projectId)
@@ -602,9 +621,11 @@ const loadTaskForEdit = async (taskId) => {
         contractNumber: project.contractNumber
       })
       
+      // Set contract from project (this should be reliable)
       taskForm.contract = project.contractNumber
+      console.log('[Task Edit DEBUG] Contract set from project:', taskForm.contract)
       
-      // Only set customer from project if not already set from task response
+      // Set customer - prioritize task response, then project, then contract lookup
       if (!taskForm.customer) {
         if (project.customerId) {
           taskForm.customer = project.customerId
@@ -625,6 +646,7 @@ const loadTaskForEdit = async (taskId) => {
       }
       
       console.log('[Task Edit DEBUG] Setting taskForm.customer to:', taskForm.customer, 'Type:', typeof taskForm.customer)
+      
       // Store values before loading (handlers will reset them)
       const savedCustomer = taskForm.customer
       const savedContract = taskForm.contract
@@ -634,15 +656,20 @@ const loadTaskForEdit = async (taskId) => {
       
       // Load dependent options FIRST (handlers will reset fields, that's ok)
       console.log('[Task Edit DEBUG] Loading contracts for customer:', savedCustomer)
+      console.log('[Task Edit DEBUG] Customer options available:', customerOptions.value.length)
+      console.log('[Task Edit DEBUG] Customer in customerOptions:', customerOptions.value.some(opt => String(opt.value) === String(savedCustomer)))
+      
       if (savedCustomer) {
         await loadContractsForCustomer(savedCustomer)
         console.log('[Task Edit DEBUG] Contract options loaded:', contractOptions.value.length)
+        console.log('[Task Edit DEBUG] Contract options:', contractOptions.value)
       }
       
       console.log('[Task Edit DEBUG] Loading projects for contract:', savedContract)
       if (savedContract) {
         await loadProjectsForContract(savedContract)
         console.log('[Task Edit DEBUG] Project options loaded:', projectOptions.value.length)
+        console.log('[Task Edit DEBUG] Project options:', projectOptions.value)
       }
       
       // Wait for handlers to complete
@@ -650,13 +677,47 @@ const loadTaskForEdit = async (taskId) => {
       
       // NOW set the values AFTER options are loaded (handlers won't fire because flag is still true)
       console.log('[Task Edit DEBUG] Setting values after loading options')
+      console.log('[Task Edit DEBUG] Before setting - customer:', taskForm.customer, 'contract:', taskForm.contract, 'project:', taskForm.project)
+      console.log('[Task Edit DEBUG] isPopulatingForm flag:', isPopulatingForm.value)
+      
+      // Ensure flag is still true when setting values
+      isPopulatingForm.value = true
+      
       taskForm.customer = savedCustomer
       taskForm.contract = savedContract
       taskForm.project = savedProject
       
       console.log('[Task Edit DEBUG] Values set - customer:', taskForm.customer, 'contract:', taskForm.contract, 'project:', taskForm.project)
+      console.log('[Task Edit DEBUG] Customer in customerOptions?', customerOptions.value.some(opt => String(opt.value) === String(taskForm.customer)))
       console.log('[Task Edit DEBUG] Contract in options?', contractOptions.value.some(opt => opt.value === taskForm.contract))
       console.log('[Task Edit DEBUG] Project in options?', projectOptions.value.some(opt => opt.value === taskForm.project))
+      
+      // Additional check: if customer is not in options, try to find and set it manually
+      if (taskForm.customer && !customerOptions.value.some(opt => String(opt.value) === String(taskForm.customer))) {
+        console.warn('[Task Edit DEBUG] Customer not found in options, attempting to fix...')
+        const customer = rawCustomers.value.find(c => String(c.customerId) === String(taskForm.customer))
+        if (customer) {
+          // Add customer to options if missing
+          customerOptions.value.push({
+            value: customer.customerId,
+            label: customer.customerName
+          })
+          console.log('[Task Edit DEBUG] Added customer to options:', customer.customerName)
+        }
+      }
+      
+      // Same check for contract
+      if (taskForm.contract && !contractOptions.value.some(opt => opt.value === taskForm.contract)) {
+        console.warn('[Task Edit DEBUG] Contract not found in options, attempting to fix...')
+        const contract = rawContracts.value.find(c => c.contractNumber === taskForm.contract)
+        if (contract) {
+          contractOptions.value.push({
+            value: contract.contractNumber,
+            label: contract.contractNumber
+          })
+          console.log('[Task Edit DEBUG] Added contract to options:', contract.contractNumber)
+        }
+      }
     } else {
       console.warn('[Task Edit DEBUG] Project NOT found with ID:', task.projectId)
       console.warn('[Task Edit DEBUG] Available project IDs:', rawProjects.value.map(p => p.projectId).slice(0, 10))
@@ -746,8 +807,11 @@ const populateFormFallback = async (record) => {
     console.log('[Task Fallback DEBUG] Looking for customer by name:', record.customerName)
     console.log('[Task Fallback DEBUG] Available customer names:', rawCustomers.value.map(c => c.customerName))
     
-    // Find customer by name
-    const customer = rawCustomers.value.find(c => c.customerName === record.customerName)
+    // Use better matching logic with trim and case-insensitive comparison
+    const customer = rawCustomers.value.find(c => 
+      c.customerName && 
+      c.customerName.trim().toLowerCase() === record.customerName.trim().toLowerCase()
+    )
     
     if (customer) {
       taskForm.customer = customer.customerId
@@ -756,11 +820,22 @@ const populateFormFallback = async (record) => {
       console.log('[Task Fallback DEBUG] Setting taskForm.customer to:', taskForm.customer, 'Type:', typeof taskForm.customer)
     } else {
       console.warn('[Task Fallback DEBUG] Customer NOT found by name. Searched for:', record.customerName)
-      console.warn('[Task Fallback DEBUG] Available customers:', rawCustomers.value.map(c => ({
-        id: c.customerId,
-        name: c.customerName,
-        match: c.customerName === record.customerName
-      })))
+      // Try partial match as fallback
+      const partialMatch = rawCustomers.value.find(c =>
+        c.customerName && 
+        c.customerName.toLowerCase().includes(record.customerName.toLowerCase()) ||
+        record.customerName.toLowerCase().includes(c.customerName.toLowerCase())
+      )
+      if (partialMatch) {
+        taskForm.customer = partialMatch.customerId
+        console.log('[Task Fallback DEBUG] Found customer by partial match:', partialMatch.customerName, 'ID:', partialMatch.customerId)
+      } else {
+        console.warn('[Task Fallback DEBUG] Available customers:', rawCustomers.value.map(c => ({
+          id: c.customerId,
+          name: c.customerName,
+          match: c.customerName === record.customerName
+        })))
+      }
     }
   } else {
     console.warn('[Task Fallback DEBUG] No customerId or customerName in record')
@@ -1118,42 +1193,70 @@ const loadInitialData = async () => {
   try {
     isDataLoading.value = true
     
-    // Load all required data in parallel
-    const [customersResponse, contractsResponse, projectsResponse, uomsResponse, contextResponse] = await Promise.all([
-      taskManagementAPI.getCustomers(),
-      taskManagementAPI.getContracts(),
-      taskManagementAPI.getProjects(),
-      taskManagementAPI.getTaskUoms(),
-      taskManagementAPI.getContext()
-    ])
+    // Load all required data with individual error handling
+    try {
+      const customersResponse = await taskManagementAPI.getCustomers()
+      rawCustomers.value = customersResponse.data || []
+      console.log('[Initial Data] Customers loaded:', rawCustomers.value.length)
+    } catch (error) {
+      console.error('[Initial Data] Failed to load customers:', error)
+      rawCustomers.value = []
+    }
     
-    // Store raw data
-    rawCustomers.value = customersResponse.data || []
-    rawContracts.value = contractsResponse.data || []
-    rawProjects.value = projectsResponse.data || []
-    userContext.value = contextResponse.data
+    try {
+      const contractsResponse = await taskManagementAPI.getContracts()
+      rawContracts.value = contractsResponse.data || []
+      console.log('[Initial Data] Contracts loaded:', rawContracts.value.length)
+    } catch (error) {
+      console.error('[Initial Data] Failed to load contracts:', error)
+      rawContracts.value = []
+    }
     
-    // Populate customer options
+    try {
+      const projectsResponse = await taskManagementAPI.getProjects()
+      rawProjects.value = projectsResponse.data || []
+      console.log('[Initial Data] Projects loaded:', rawProjects.value.length)
+    } catch (error) {
+      console.error('[Initial Data] Failed to load projects:', error)
+      rawProjects.value = []
+    }
+    
+    try {
+      const uomsResponse = await taskManagementAPI.getTaskUoms()
+      unitOptions.value = uomsResponse.data.map(uom => ({
+        value: uom.taskUomId,
+        label: uom.taskUomName
+      }))
+      console.log('[Initial Data] UOMs loaded:', unitOptions.value.length)
+    } catch (error) {
+      console.error('[Initial Data] Failed to load UOMs:', error)
+      unitOptions.value = []
+    }
+    
+    try {
+      const contextResponse = await taskManagementAPI.getContext()
+      userContext.value = contextResponse.data
+      console.log('[Initial Data] Context loaded')
+    } catch (error) {
+      console.error('[Initial Data] Failed to load context:', error)
+      userContext.value = null
+    }
+    
+    // Populate customer options after data is loaded
     customerOptions.value = rawCustomers.value.map(customer => ({
       value: customer.customerId,
       label: customer.customerName
     }))
     
-    // Populate unit options
-    unitOptions.value = uomsResponse.data.map(uom => ({
-      value: uom.taskUomId,
-      label: uom.taskUomName
-    }))
-    
-    console.log('Initial data loaded successfully', {
+    console.log('[Initial Data] Customer options populated:', customerOptions.value.length)
+    console.log('[Initial Data] Load completed successfully', {
       customers: rawCustomers.value.length,
       contracts: rawContracts.value.length,
       projects: rawProjects.value.length,
       uoms: unitOptions.value.length
     })
   } catch (error) {
-    console.error('Error loading initial data:', error)
-    // ElMessage.error(`Ошибка загрузки данных: ${error.response?.data?.message || error.message}`)
+    console.error('[Initial Data] Critical error in loadInitialData:', error)
   } finally {
     isDataLoading.value = false
   }

@@ -20,6 +20,7 @@
                 v-model="taskForm.customer"
                 placeholder="выберите заказчика"
                 style="width: 100%"
+                :disabled="isEditMode || !taskForm.customer"
                 @change="handleCustomerChange"
                 @visible-change="handleCustomerDropdownToggle"
                 popper-class="task-select-dropdown"
@@ -41,7 +42,7 @@
                 v-model="taskForm.contract"
                 placeholder="выберите контракт"
                 style="width: 100%"
-                :disabled="!taskForm.customer"
+                :disabled="isEditMode || !taskForm.customer || !taskForm.contract"
                 @change="handleContractChange"
                 popper-class="task-select-dropdown"
                 :popper-options="{ strategy: 'fixed' }"
@@ -62,7 +63,7 @@
                 v-model="taskForm.project"
                 placeholder="выберите проект"
                 style="width: 100%"
-                :disabled="!taskForm.contract"
+                :disabled="isEditMode || !taskForm.contract || !taskForm.project"
                 @change="handleProjectChange"
                 popper-class="task-select-dropdown"
                 :popper-options="{ strategy: 'fixed' }"
@@ -233,7 +234,7 @@
               </el-select>
             </el-form-item>
             
-            <el-form-item label="Количество" prop="count" class="form-item">
+            <el-form-item v-if="!isEditMode && selectedRecord && selectedRecord.id" label="Количество" prop="count" class="form-item">
               <el-input-number
                 v-model="taskForm.count"
                 :min="1"

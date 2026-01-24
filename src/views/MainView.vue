@@ -378,7 +378,7 @@
           <div v-show="!dialog.isMinimized" class="edit-dialog-content">
             <TaskView 
               v-if="dialog.component === 'TaskEditView'"
-              :is-edit-mode="!!dialog.record.id"
+              :is-edit-mode="!!(dialog.record.taskId || dialog.record.id)"
               :selected-record="dialog.record"
               @close="(shouldReload, updatedTaskData) => handleEditDialogClose(dialog.id, shouldReload, updatedTaskData)"
             />

@@ -365,6 +365,10 @@ const rules = {
   ],
   status: [
     { required: true, message: 'Выберите статус', trigger: 'change' }
+  ],
+  count: [
+    { required: true, message: 'Укажите количество', trigger: 'blur' },
+    { type: 'number', min: 1, message: 'Количество должно быть не менее 1', trigger: 'blur' }
   ]
 }
 
@@ -1016,6 +1020,12 @@ const handleSave = async () => {
     console.log('[Task Save] StatusName in taskData:', taskData.statusName)
     console.log('[Task Save] TaskData keys:', Object.keys(taskData))
     
+    // Ensure amount is at least 1 to prevent backend validation error
+    if (taskData.amount < 1) {
+      taskData.amount = 1
+      console.warn('[Task Save] Amount was less than 1, setting to 1')
+    }
+    
     // Call API
     if (props.isEditMode) {
       // Show confirmation dialog for edit mode
@@ -1081,6 +1091,8 @@ const handleSave = async () => {
     if (error.response?.status === 409) {
       const message = error.response?.data?.message || 'Задача с таким номером уже существует'
       ElMessage.error(message)
+    } else if (error.response?.status === 400 && error.response?.data?.message?.includes('Amount must be at least 1')) {
+      ElMessage.error('Количество задач должно быть не менее 1')
     } else {
       const action = props.isEditMode ? 'изменения' : props.selectedRecord && props.selectedRecord.id ? 'клонирования' : 'создания'
       const errorMessage = error.response?.data?.message || error.message || `Ошибка ${action} задачи`

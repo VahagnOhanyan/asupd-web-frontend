@@ -97,6 +97,11 @@
                 Заказчика
               </el-dropdown-item>
               <el-dropdown-item
+                  command="createSite"
+              >
+                Площадку
+              </el-dropdown-item>
+              <el-dropdown-item
                   command="createUser"
               >
                 Сотрудника
@@ -515,7 +520,7 @@ import TechActLinkDialog from '../components/TechActLinkDialog.vue'
 import ProjectAccessDialog from '../components/ProjectAccessDialog.vue'
 import RequestLinkDialog from '../components/RequestLinkDialog.vue'
 import DetachedWindow from '../components/DetachedWindow.vue'
-import { techActLinksAPI, projectAccessAPI, requestLinkAPI } from '../api'
+import { techActLinksAPI, projectAccessAPI, requestLinkAPI, siteManagementAPI } from '../api'
 
 // Import all view components
 import TaskView from './TaskView.vue'
@@ -1358,6 +1363,7 @@ const handleDelete = async () => {
     // Other entity views
     'contracts': { api: contractManagementAPI, idField: 'contractId', name: 'контракт', nameField: 'contractNumber', gender: 'm' },
     'customers': { api: customerManagementAPI, idField: 'customerId', name: 'заказчика', nameField: 'customerName', gender: 'm' },
+    'sites': { api: siteManagementAPI, idField: 'siteId', name: 'площадку', nameField: 'siteName', gender: 'f' },
     'myProjects': { api: projectManagementAPI, idField: 'projectId', name: 'проект', nameField: 'projectName', gender: 'm' },
     'requests': { api: requestManagementAPI, idField: 'requestId', name: 'заявка', nameField: 'requestNumber', gender: 'f' },
     'techActs': { api: techActManagementAPI, idField: 'techActId', name: 'техакт', nameField: 'techActNumber', gender: 'm' }
@@ -1406,6 +1412,8 @@ const handleDelete = async () => {
       deletePromise = config.api.deleteContract(entityId)
     } else if (config.api.deleteCustomer) {
       deletePromise = config.api.deleteCustomer(entityId)
+    } else if (config.api.deleteSite) {
+      deletePromise = config.api.deleteSite(entityId)
     } else if (config.api.deleteProject) {
       deletePromise = config.api.deleteProject(entityId)
     } else if (config.api.deleteRequest) {

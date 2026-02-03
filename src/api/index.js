@@ -208,6 +208,15 @@ export const customerManagementAPI = {
   deleteCustomer: (customerId) => api.delete(`/customer-management/customers/${customerId}`)
 }
 
+// Site Management API (new REST controller endpoints)
+export const siteManagementAPI = {
+  // Site CRUD operations
+  createSite: (data) => api.post('/site-management/sites', data),
+  updateSite: (siteId, data) => api.put(`/site-management/sites/${siteId}`, data),
+  getSite: (siteId) => api.get(`/site-management/sites/${siteId}`),
+  deleteSite: (siteId) => api.delete(`/site-management/sites/${siteId}`)
+}
+
 // Project Management API (new REST controller endpoints)
 export const projectManagementAPI = {
   // Project CRUD operations

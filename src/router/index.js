@@ -49,6 +49,12 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/site',
+    name: 'Site',
+    component: () => import('../views/SiteView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/techact',
     name: 'TechAct',
     component: () => import('../views/TechActView.vue'),

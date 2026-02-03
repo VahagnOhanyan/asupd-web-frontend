@@ -412,6 +412,12 @@
               :selected-record="dialog.record"
               @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
             />
+            <SiteView 
+              v-else-if="dialog.component === 'SiteEditView'"
+              :is-edit-mode="!!(dialog.record.siteId || dialog.record.id || dialog.record['ID площадки:'])"
+              :selected-record="dialog.record"
+              @close="(shouldReload) => handleEditDialogClose(dialog.id, shouldReload)"
+            />
             <TechActView 
               v-else-if="dialog.component === 'TechActEditView'"
               :is-edit-mode="!!dialog.record.id"
@@ -517,6 +523,7 @@ import UserView from './UserView.vue'
 import ProjectView from './ProjectView.vue'
 import ContractView from './ContractView.vue'
 import CustomerView from './CustomerView.vue'
+import SiteView from './SiteView.vue'
 import TechActView from './TechActView.vue'
 import RequestView from './RequestView.vue'
 
@@ -699,7 +706,11 @@ const isTaskView = (viewId) => {
 
 // Edit dialog functions
 const openEditDialog = (viewId) => {
+  console.log('[MainView] openEditDialog called with viewId:', viewId)
+  console.log('[MainView] selectedItem.value:', selectedItem.value)
+  
   if (!selectedItem.value) {
+    ElMessage.warning('Пожалуйста, выберите запись для редактирования')
     return
   }
 
@@ -716,6 +727,7 @@ const openEditDialog = (viewId) => {
     'myProjects': 'ProjectEditView',
     'contracts': 'ContractEditView',
     'customers': 'CustomerEditView',
+    'sites': 'SiteEditView',
     'techActs': 'TechActEditView'
   }
   
@@ -973,6 +985,9 @@ const getDialogTitle = (dialog) => {
   } else if (dialog.component === 'CustomerEditView') {
     const customerId = dialog.record.customerId || dialog.record.id || dialog.record['ID заказчика:']
     return customerId ? 'Редактирование заказчика' : 'Создание заказчика'
+  } else if (dialog.component === 'SiteEditView') {
+    const siteId = dialog.record.siteId || dialog.record.id || dialog.record['ID площадки:']
+    return siteId ? 'Редактирование площадки' : 'Создание площадки'
   } else if (dialog.component === 'TechActEditView') {
     return dialog.record.id ? 'Редактирование техакта' : 'Создание техакта'
   }
@@ -993,6 +1008,11 @@ const getDialogSubtitle = (dialog) => {
   } else if (dialog.component === 'CustomerEditView') {
     return dialog.record.customerName 
       || dialog.record['Название заказчика'] 
+      || dialog.record['Краткое наименование:'] 
+      || ''
+  } else if (dialog.component === 'SiteEditView') {
+    return dialog.record.siteName 
+      || dialog.record['Название площадки'] 
       || dialog.record['Краткое наименование:'] 
       || ''
   } else if (dialog.component === 'TechActEditView') {
@@ -1280,6 +1300,7 @@ const handleCreateAction = (command) => {
     'createProject': 'ProjectEditView',
     'createContract': 'ContractEditView',
     'createCustomer': 'CustomerEditView',
+    'createSite': 'SiteEditView',
     'createTechAct': 'TechActEditView'
   }
   

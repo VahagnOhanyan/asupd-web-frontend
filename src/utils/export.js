@@ -74,6 +74,31 @@ export function exportToExcel(data, columns, filename = 'export.xlsx') {
   
   // Create workbook and worksheet
   const ws = XLSX.utils.json_to_sheet(exportData)
+  
+  // Set column widths for better readability
+  const colWidths = visibleColumns.map(col => {
+    // Calculate width based on header length and data content
+    const headerWidth = (col.label || '').length + 2 // Add padding
+    
+    // Sample some data rows to determine optimal width
+    let maxDataWidth = 0
+    const sampleSize = Math.min(10, data.length) // Sample first 10 rows
+    
+    for (let i = 0; i < sampleSize; i++) {
+      const value = String(data[i]?.[col.prop] || '')
+      maxDataWidth = Math.max(maxDataWidth, value.length)
+    }
+    
+    // Set width: max of header, data, and minimum width
+    const width = Math.max(headerWidth, maxDataWidth, 15) // Minimum 15 characters
+    
+    // Convert to Excel width units (approximately 8 pixels per character)
+    return { width: Math.min(width * 1.2, 50) } // Cap at 50 to prevent overly wide columns
+  })
+  
+  ws['!cols'] = colWidths
+  
+  // Create workbook and add worksheet
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, ws, "Data")
   

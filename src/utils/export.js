@@ -1,6 +1,7 @@
 /**
  * Export utilities for table data
  */
+import * as XLSX from 'xlsx'
 
 /**
  * Export table data to CSV format
@@ -54,11 +55,30 @@ export function exportToCSV(data, columns, filename = 'export.csv') {
  * @param {string} filename - Export filename
  */
 export function exportToExcel(data, columns, filename = 'export.xlsx') {
-  // This would require a library like xlsx
-  console.log('Excel export not implemented. Install xlsx library for this functionality.')
-  console.log('Data:', data)
-  console.log('Columns:', columns)
-  console.log('Filename:', filename)
+  if (!data || data.length === 0) {
+    console.warn('No data to export')
+    return
+  }
+
+  // Get visible columns
+  const visibleColumns = columns.filter(col => col.prop)
+  
+  // Transform data to include only visible columns with proper headers
+  const exportData = data.map(row => {
+    const exportRow = {}
+    visibleColumns.forEach(col => {
+      exportRow[col.label] = row[col.prop] || ''
+    })
+    return exportRow
+  })
+  
+  // Create workbook and worksheet
+  const ws = XLSX.utils.json_to_sheet(exportData)
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, ws, "Data")
+  
+  // Generate Excel file and download
+  XLSX.writeFile(wb, filename)
 }
 
 /**

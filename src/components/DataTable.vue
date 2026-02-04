@@ -724,6 +724,12 @@ import {
   saveColumnWidth, 
   calculateDefaultWidth 
 } from '../utils/columnWidthMemory'
+import { 
+  exportToCSV, 
+  exportToExcel, 
+  exportToJSON, 
+  printTable 
+} from '../utils/export'
 
 const props = defineProps({
   data: {
@@ -1871,7 +1877,7 @@ const handleExportCommand = (command) => {
       exportToCSV(data, columns)
       break
     case 'json':
-      exportToJSON(data)
+      exportToJSON(data, columns)
       break
     case 'excel':
       exportToExcel(data, columns)
@@ -1886,98 +1892,6 @@ const handleExportCommand = (command) => {
     data: data,
     columns: columns
   })
-}
-
-const exportToCSV = (data, columns) => {
-  const headers = columns.map(col => col.label).join(',')
-  const rows = data.map(row => 
-    columns.map(col => {
-      const value = row[col.prop]
-      // Escape commas and quotes in CSV
-      if (typeof value === 'string' && (value.includes(',') || value.includes('"'))) {
-        return `"${value.replace(/"/g, '""')}"`
-      }
-      return value || ''
-    }).join(',')
-  )
-  
-  const csvContent = [headers, ...rows].join('\n')
-  const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' })
-  downloadFile(blob, 'export.csv')
-}
-
-const exportToJSON = (data) => {
-  const jsonContent = JSON.stringify(data, null, 2)
-  const blob = new Blob([jsonContent], { type: 'application/json' })
-  downloadFile(blob, 'export.json')
-}
-
-const exportToExcel = (data, columns) => {
-  const headers = columns.map(col => col.label).join(',')
-  const rows = data.map(row => 
-    columns.map(col => {
-      const value = row[col.prop]
-      // Escape commas and quotes in CSV
-      if (typeof value === 'string' && (value.includes(',') || value.includes('"'))) {
-        return `"${value.replace(/"/g, '""')}"`
-      }
-      return value || ''
-    }).join(',')
-  )
-  
-  const csvContent = [headers, ...rows].join('\n')
-  const blob = new Blob(['\uFEFF' + csvContent], { type: 'application/vnd.ms-excel;charset=utf-8;' })
-  downloadFile(blob, 'export.xls')
-}
-
-const printTable = (data, columns) => {
-  const printWindow = window.open('', '_blank')
-  
-  let html = `
-    <html>
-      <head>
-        <title>Таблица</title>
-        <style>
-          body { font-family: Arial, sans-serif; margin: 20px; }
-          table { border-collapse: collapse; width: 100%; }
-          th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-          th { background-color: #f5f5f5; font-weight: bold; }
-        </style>
-      </head>
-      <body>
-        <h2>Экспорт таблицы</h2>
-        <table>
-          <thead>
-            <tr>
-              ${columns.map(col => `<th>${col.label}</th>`).join('')}
-            </tr>
-          </thead>
-          <tbody>
-            ${data.map(row => `
-              <tr>
-                ${columns.map(col => `<td>${row[col.prop] || ''}</td>`).join('')}
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </body>
-    </html>
-  `
-  
-  printWindow.document.write(html)
-  printWindow.document.close()
-  printWindow.print()
-}
-
-const downloadFile = (blob, filename) => {
-  const link = document.createElement('a')
-  const url = URL.createObjectURL(blob)
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  URL.revokeObjectURL(url)
 }
 
 // Setup synchronized scrolling after component mounts

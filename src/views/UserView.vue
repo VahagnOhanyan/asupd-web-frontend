@@ -307,6 +307,25 @@ const handleSave = async () => {
   
   try {
     await userFormRef.value.validate()
+    
+    // Show confirmation dialog
+    try {
+      await ElMessageBox.confirm(
+        props.isEditMode 
+          ? 'Вы действительно хотите изменить данные сотрудника? Это приведет к изменениям во всех связанных структурах системы.'
+          : 'Вы действительно хотите создать нового сотрудника?',
+        'Подтвердите действие',
+        {
+          confirmButtonText: props.isEditMode ? 'Да, изменить' : 'Да, создать',
+          cancelButtonText: 'Отмена',
+          type: 'warning',
+        }
+      )
+    } catch (confirmError) {
+      // User cancelled confirmation, do nothing
+      return
+    }
+    
     isLoading.value = true
     
     // Set default values for empty fields (based on JavaFX controller logic)

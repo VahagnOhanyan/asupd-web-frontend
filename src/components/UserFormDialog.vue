@@ -175,7 +175,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import DetachedWindow from './DetachedWindow.vue'
 
 const props = defineProps({
@@ -254,11 +254,34 @@ const resetForm = () => {
 }
 
 const saveData = async () => {
+  console.log('[UserFormDialog] saveData called')
+  
   // Validate required fields
   if (!formData.value.tabel || !formData.value.surname || 
       !formData.value.login || !formData.value.password || 
       !formData.value.site || !formData.value.status) {
+    console.log('[UserFormDialog] Validation failed - missing required fields')
     ElMessage.error('Пожалуйста, заполните все обязательные поля')
+    return
+  }
+
+  console.log('[UserFormDialog] Validation passed, showing confirmation dialog')
+
+  // Show confirmation dialog
+  try {
+    await ElMessageBox.confirm(
+      'Вы действительно хотите сохранить изменения в данных пользователя?',
+      'Подтвердите сохранение',
+      {
+        confirmButtonText: 'Да, сохранить',
+        cancelButtonText: 'Отмена',
+        type: 'warning',
+      }
+    )
+    console.log('[UserFormDialog] User confirmed dialog')
+  } catch (confirmError) {
+    console.log('[UserFormDialog] User cancelled confirmation dialog:', confirmError)
+    // User cancelled confirmation, do nothing
     return
   }
 

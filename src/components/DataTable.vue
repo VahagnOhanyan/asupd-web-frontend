@@ -174,6 +174,7 @@
       @row-dblclick="handleRowDoubleClick"
       @sort-change="handleSortChange"
       @current-change="handleRowCurrentChange"
+      @header-dragend="handleColumnResize"
     >
       <el-table-column
         v-for="column in visibleColumns"
@@ -554,9 +555,14 @@
 </style>
 
 <script setup>
-import { ref, computed, onMounted, nextTick, watch, h } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick, watch, h } from 'vue'
 import { Download, ArrowDown, View, Check, Close, Refresh } from '@element-plus/icons-vue'
 import { ElAutoResizer, ElTableV2 } from 'element-plus'
+import { 
+  getColumnWidthWithFallback, 
+  saveColumnWidth, 
+  calculateDefaultWidth 
+} from '../utils/columnWidthMemory'
 
 const props = defineProps({
   data: {
@@ -622,6 +628,10 @@ const props = defineProps({
   externalSort: {
     type: Object,
     default: null
+  },
+  viewId: {
+    type: String,
+    default: 'default'
   }
 })
 
@@ -633,6 +643,7 @@ const emit = defineEmits([
   'action',
   'export',
   'column-visibility-change',
+  'column-resize',
   'filter-change',
   'clear-sort'
 ])
@@ -666,12 +677,14 @@ const useVirtualScroll = computed(() => {
 const virtualTableKey = ref('virtual-table-static')
 
 const visibleColumns = computed(() => {
-  return props.columns
+  const result = props.columns
     .filter(column => columnVisibility.value[column.prop] !== false)
     .map(column => ({
       ...column,
-      width: calculateColumnWidth(column.label)
+      width: getColumnWidthWithFallback(props.viewId, column.prop, column.label, column.width || 150)
     }))
+  
+  return result
 })
 
 // Computed property to safely handle defaultSort (Element Plus doesn't accept null)
@@ -760,7 +773,8 @@ const virtualColumns = computed(() => {
     width: column.width || 150,
     sortable: column.sortable !== false,
     cellRenderer: createCellRenderer(column),
-    headerCellRenderer: createHeaderRenderer(column.prop, column.label)
+    headerCellRenderer: createHeaderRenderer(column.prop, column.label),
+    resizable: true // Enable resize for virtual table
   }))
 })
 
@@ -782,35 +796,9 @@ const getRowProps = ({ rowData, rowIndex }) => {
   }
 }
 
-// Calculate column width based on title length
+// Calculate column width based on title length (kept for compatibility)
 const calculateColumnWidth = (title) => {
-  if (!title) return 120
-  
-  // Base width for padding, icons, and filters
-  const baseWidth = 80
-  
-  // More accurate character width calculation
-  let totalCharWidth = 0
-  for (const char of title) {
-    // Different widths for different character types
-    if (/[A-Za-z0-9]/.test(char)) {
-      totalCharWidth += 7 // Narrow characters
-    } else if (/[А-Яа-я]/.test(char)) {
-      totalCharWidth += 9 // Cyrillic characters are wider
-    } else if (/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(char)) {
-      totalCharWidth += 6 // Special characters
-    } else {
-      totalCharWidth += 8 // Default width
-    }
-  }
-  
-  const calculatedWidth = baseWidth + totalCharWidth
-  
-  // Set reasonable limits
-  const minWidth = 80
-  const maxWidth = 350
-  
-  return Math.max(minWidth, Math.min(maxWidth, calculatedWidth))
+  return calculateDefaultWidth(title, 150)
 }
 
 // Optimize filteredData with minimal recalculation
@@ -948,6 +936,166 @@ const handleRowCurrentChange = (currentRow, oldCurrentRow) => {
 const handleSortChange = ({ column, prop, order }) => {
   currentSort.value = { prop, order, column }
   emit('sort-change', { column, prop, order })
+}
+
+// Track column widths using MutationObserver and ResizeObserver
+const columnWidthObserver = ref(null)
+const columnResizeObserver = ref(null)
+const lastKnownWidths = ref(new Map())
+
+// Setup column width observer
+const setupColumnWidthObserver = () => {
+  if (columnWidthObserver.value) {
+    columnWidthObserver.value.disconnect()
+  }
+  if (columnResizeObserver.value) {
+    columnResizeObserver.value.disconnect()
+  }
+  
+  // Wait for next tick to ensure table is rendered
+  nextTick(() => {
+    const tableElement = tableRef.value?.$el
+    if (!tableElement) {
+      console.warn('Table element not found for observer setup')
+      return
+    }
+    
+    const headerWrapper = tableElement.querySelector('.el-table__header-wrapper')
+    if (!headerWrapper) {
+      console.warn('Header wrapper not found')
+      return
+    }
+    
+    // Initialize last known widths and map columns
+    const headerCells = headerWrapper.querySelectorAll('.el-table__header th')
+    const columnMap = new Map()
+    
+    headerCells.forEach((th, index) => {
+      // Try multiple methods to identify the column
+      let columnProp = null
+      
+      // Method 1: Check data-column-key attribute
+      const cellElement = th.querySelector('.cell')
+      if (cellElement) {
+        columnProp = cellElement.getAttribute('data-column-key')
+      }
+      
+      // Method 2: Check aria-label
+      if (!columnProp) {
+        columnProp = th.getAttribute('aria-label')
+      }
+      
+      // Method 3: Use column index to match with visibleColumns
+      if (!columnProp && visibleColumns.value[index]) {
+        columnProp = visibleColumns.value[index].prop
+      }
+      
+      // Method 4: Use text content as fallback
+      if (!columnProp) {
+        const textContent = cellElement?.textContent?.trim()
+        if (textContent) {
+          // Find matching column by label
+          const matchingColumn = visibleColumns.value.find(col => col.label === textContent)
+          if (matchingColumn) {
+            columnProp = matchingColumn.prop
+          }
+        }
+      }
+      
+      if (columnProp) {
+        lastKnownWidths.value.set(columnProp, th.offsetWidth)
+        columnMap.set(th, columnProp)
+        console.log('🔍 Mapped column:', { columnProp, width: th.offsetWidth, index })
+      } else {
+        console.warn('Could not identify column for header cell:', th, index)
+      }
+    })
+    
+    // Setup MutationObserver
+    columnWidthObserver.value = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.type === 'attributes' && (mutation.attributeName === 'style' || mutation.attributeName === 'width')) {
+          const target = mutation.target
+          if (target.tagName === 'TH' && columnMap.has(target)) {
+            handleHeaderWidthChange(target, columnMap.get(target))
+          }
+        }
+      })
+    })
+    
+    // Setup ResizeObserver as backup
+    columnResizeObserver.value = new ResizeObserver((entries) => {
+      entries.forEach((entry) => {
+        const target = entry.target
+        if (target.tagName === 'TH' && columnMap.has(target)) {
+          const columnProp = columnMap.get(target)
+          const currentWidth = Math.floor(entry.contentRect.width)
+          const lastWidth = lastKnownWidths.value.get(columnProp)
+          
+          if (lastWidth && currentWidth !== lastWidth && currentWidth > 0) {
+            console.log('📏 Column width changed (ResizeObserver):', { columnProp, lastWidth, currentWidth })
+            
+            // Save the new width
+            saveColumnWidth(props.viewId, columnProp, currentWidth)
+            
+            // Update last known width
+            lastKnownWidths.value.set(columnProp, currentWidth)
+            
+            // Emit event for parent component
+            emit('column-resize', { prop: columnProp, newWidth: currentWidth, oldWidth: lastWidth, viewId: props.viewId })
+          }
+        }
+      })
+    })
+    
+    // Observe header cells with both observers
+    headerCells.forEach(th => {
+      columnWidthObserver.value.observe(th, {
+        attributes: true,
+        attributeFilter: ['style', 'width']
+      })
+      
+      columnResizeObserver.value.observe(th)
+    })
+    
+    console.log('🔍 Column width observer setup complete with', columnMap.size, 'columns')
+  })
+}
+
+// Handle header width change
+const handleHeaderWidthChange = (headerCell, columnProp) => {
+  if (!columnProp) return
+  
+  const currentWidth = headerCell.offsetWidth
+  const lastWidth = lastKnownWidths.value.get(columnProp)
+  
+  if (lastWidth && currentWidth !== lastWidth && currentWidth > 0) {
+    console.log('📏 Column width changed:', { columnProp, lastWidth, currentWidth })
+    
+    // Save the new width
+    saveColumnWidth(props.viewId, columnProp, currentWidth)
+    
+    // Update last known width
+    lastKnownWidths.value.set(columnProp, currentWidth)
+    
+    // Emit event for parent component
+    emit('column-resize', { prop: columnProp, newWidth: currentWidth, oldWidth: lastWidth, viewId: props.viewId })
+  }
+}
+
+// Handle column resize for regular table (fallback)
+const handleColumnResize = (event) => {
+  console.log('🔧 Resize event received:', event)
+  // This is now handled by the MutationObserver
+}
+
+// Handle column resize for virtual table
+const handleVirtualColumnResize = (columnProp, newWidth) => {
+  // Save width to memory
+  saveColumnWidth(props.viewId, columnProp, newWidth)
+  
+  // Emit event for parent component
+  emit('column-resize', { prop: columnProp, newWidth, oldWidth: null, viewId: props.viewId })
 }
 
 // Handle sorting for virtual table
@@ -1374,6 +1522,11 @@ const downloadFile = (blob, filename) => {
 onMounted(async () => {
   await nextTick()
   
+  // Setup column width observer for regular table
+  if (!useVirtualScroll.value) {
+    setupColumnWidthObserver()
+  }
+  
   // Measure container size for el-table-v2 (only once to avoid loops)
   const measureContainer = () => {
     if (virtualTableContainerRef.value) {
@@ -1442,6 +1595,38 @@ onMounted(async () => {
       subtree: true
     })
   }
+})
+
+// Clean up observer on unmount
+onUnmounted(() => {
+  if (columnWidthObserver.value) {
+    columnWidthObserver.value.disconnect()
+    columnWidthObserver.value = null
+  }
+  if (columnResizeObserver.value) {
+    columnResizeObserver.value.disconnect()
+    columnResizeObserver.value = null
+  }
+})
+
+// Watch for table type changes (virtual vs regular)
+watch(() => useVirtualScroll.value, (isVirtual) => {
+  nextTick(() => {
+    if (!isVirtual) {
+      // Setup observer for regular table
+      setupColumnWidthObserver()
+    } else {
+      // Clean up observers for virtual table
+      if (columnWidthObserver.value) {
+        columnWidthObserver.value.disconnect()
+        columnWidthObserver.value = null
+      }
+      if (columnResizeObserver.value) {
+        columnResizeObserver.value.disconnect()
+        columnResizeObserver.value = null
+      }
+    }
+  })
 })
 
 // Watch for data changes and re-setup scroll sync

@@ -303,6 +303,7 @@
               :show-clear-sort="false"
               height="100%"
               stripe
+              :view-id="appStore.currentView"
               @selection-change="handleSelectionChange"
               @row-click="handleRowClick"
               @row-dblclick="handleRowDoubleClick"
@@ -1914,11 +1915,11 @@ const handleSortChange = ({column, prop, order}) => {
 }
 
 
-const handleColumnResize = ({prop, newWidth, oldWidth}) => {
-  // Save column width preferences to localStorage
-  const savedWidths = JSON.parse(localStorage.getItem('columnWidths') || '{}')
-  savedWidths[prop] = newWidth
-  localStorage.setItem('columnWidths', JSON.stringify(savedWidths))
+const handleColumnResize = ({prop, newWidth, oldWidth, viewId}) => {
+  // Width is now automatically saved by DataTable component
+  // This handler can be used for additional logic if needed
+  console.log(`🔧 Column ${prop} resized to ${newWidth}px for view ${viewId}`)
+  console.log('📊 Current view:', appStore.currentView)
 }
 
 const handleColumnVisibilityChange = ({prop, visible}) => {

@@ -63,6 +63,8 @@
             @command="handleColumnVisibilityCommand"
             :teleported="true"
             :popper-options="{ strategy: 'fixed' }"
+            :popper-class="'columns-dropdown-menu'"
+            class="columns-dropdown"
           >
             <el-button size="small">
               <el-icon><View /></el-icon>
@@ -459,6 +461,60 @@
 
 :deep(.el-dropdown-menu__item .el-checkbox .el-checkbox__input) {
   margin-right: 0;
+}
+
+/* Add scrolling to columns dropdown menu */
+.columns-dropdown :deep(.el-dropdown-menu) {
+  max-height: 400px !important;
+  overflow-y: auto !important;
+}
+
+/* Target the popper container for teleported dropdowns */
+.columns-dropdown :deep(.el-popper) {
+  max-height: 400px !important;
+  overflow-y: auto !important;
+}
+
+/* Global styles for columns dropdown using popper-class */
+:global(.columns-dropdown-menu) {
+  max-height: 400px !important;
+  overflow-y: auto !important;
+}
+
+:global(.columns-dropdown-menu .el-dropdown-menu) {
+  max-height: 400px !important;
+  overflow-y: auto !important;
+}
+
+/* Ensure smooth scrolling for dropdown */
+.columns-dropdown :deep(.el-dropdown-menu::-webkit-scrollbar),
+.columns-dropdown :deep(.el-popper::-webkit-scrollbar),
+:global(.columns-dropdown-menu::-webkit-scrollbar),
+:global(.columns-dropdown-menu .el-dropdown-menu::-webkit-scrollbar) {
+  width: 6px;
+}
+
+.columns-dropdown :deep(.el-dropdown-menu::-webkit-scrollbar-track),
+.columns-dropdown :deep(.el-popper::-webkit-scrollbar-track),
+:global(.columns-dropdown-menu::-webkit-scrollbar-track),
+:global(.columns-dropdown-menu .el-dropdown-menu::-webkit-scrollbar-track) {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.columns-dropdown :deep(.el-dropdown-menu::-webkit-scrollbar-thumb),
+.columns-dropdown :deep(.el-popper::-webkit-scrollbar-thumb),
+:global(.columns-dropdown-menu::-webkit-scrollbar-thumb),
+:global(.columns-dropdown-menu .el-dropdown-menu::-webkit-scrollbar-thumb) {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+.columns-dropdown :deep(.el-dropdown-menu::-webkit-scrollbar-thumb:hover),
+.columns-dropdown :deep(.el-popper::-webkit-scrollbar-thumb:hover),
+:global(.columns-dropdown-menu::-webkit-scrollbar-thumb:hover),
+:global(.columns-dropdown-menu .el-dropdown-menu::-webkit-scrollbar-thumb:hover) {
+  background: #a8a8a8;
 }
 
 /* Virtual table container - must have explicit height for el-table-v2 */

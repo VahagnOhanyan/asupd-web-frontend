@@ -146,11 +146,7 @@
         v-if="isResizing" 
         class="resize-indicator"
         :style="{ left: resizeIndicatorPosition + 'px' }"
-      >
-        <div class="resize-tooltip">
-          {{ currentResizeWidth }}px
-        </div>
-      </div>
+      />
       
       <el-table-v2
         v-if="tableContainerSize.width > 0 && tableContainerSize.height > 0"

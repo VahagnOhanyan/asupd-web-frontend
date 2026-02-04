@@ -1138,6 +1138,12 @@ const handleSave = async () => {
         
         // Emit close with the updated task data for immediate cache update
         const updatedTask = response?.data
+        console.log('[Task Save] About to emit close event with:', {
+          shouldReload: true,
+          updatedTask: updatedTask,
+          taskId: updatedTask?.taskId,
+          statusName: updatedTask?.statusName
+        })
         emit('close', true, updatedTask) // true = data was saved, updatedTask = response data
       } catch (confirmError) {
         // User cancelled confirmation, do nothing

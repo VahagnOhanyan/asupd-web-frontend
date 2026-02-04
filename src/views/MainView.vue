@@ -385,7 +385,16 @@
               v-if="dialog.component === 'TaskEditView'"
               :is-edit-mode="!!(dialog.record.taskId || dialog.record.id)"
               :selected-record="dialog.record"
-              @close="(shouldReload, updatedTaskData) => handleEditDialogClose(dialog.id, shouldReload, updatedTaskData)"
+              @close="(shouldReload, updatedTaskData) => {
+                console.log('[MainView] TaskView close event received:', {
+                  dialogId: dialog.id,
+                  shouldReload,
+                  updatedTaskData,
+                  taskId: updatedTaskData?.taskId,
+                  statusName: updatedTaskData?.statusName
+                })
+                handleEditDialogClose(dialog.id, shouldReload, updatedTaskData)
+              }"
             />
             <UserView 
               v-else-if="dialog.component === 'UserEditView'"
@@ -1150,6 +1159,7 @@ const handleEditDialogClose = async (dialogIdOrNothing, shouldReload = false, up
     if (shouldReload) {
       console.log('[MainView] handleEditDialogClose - shouldReload is true')
       console.log('[MainView] Updated task data received:', updatedTaskData)
+      console.log('[MainView] Current view:', appStore.currentView)
       
       // Force cache refresh for tasks to get latest data from server
       if (isTaskView(appStore.currentView)) {
@@ -1160,32 +1170,51 @@ const handleEditDialogClose = async (dialogIdOrNothing, shouldReload = false, up
           console.log('[MainView] Updating cache with response data for taskId:', updatedTaskData.taskId)
           console.log('[MainView] Updated statusName:', updatedTaskData.statusName)
           
-          // Get current cache
-          const cache = await taskCacheService.getCachedTasks(currentUserId)
-          if (cache && cache.data) {
-            // Find and update the task in cache
-            const taskIndex = cache.data.findIndex(t => t.taskId === updatedTaskData.taskId)
-            if (taskIndex >= 0) {
-              // Update the task in cache with the response data
-              cache.data[taskIndex] = { ...cache.data[taskIndex], ...updatedTaskData }
-              console.log('[MainView] Task updated in cache:', cache.data[taskIndex].statusName)
-              
-              // Save updated cache
-              await taskCacheService.store.setItem(taskCacheService._getCacheKey(currentUserId), cache)
-              
-              // Update memory cache too
-              const memoryCacheKey = `${currentUserId}_all`
-              if (taskCacheService.memoryCache && taskCacheService.memoryCache[memoryCacheKey]) {
-                const memCache = taskCacheService.memoryCache[memoryCacheKey]
-                const memTaskIndex = memCache.data.findIndex(t => t.taskId === updatedTaskData.taskId)
-                if (memTaskIndex >= 0) {
-                  memCache.data[memTaskIndex] = { ...memCache.data[memTaskIndex], ...updatedTaskData }
-                }
+          // Get ALL relevant cache keys for this user (main cache + all filtered caches)
+          const cacheKeys = [
+            `${currentUserId}_all`,           // Main cache (myTasks)
+            `${currentUserId}_in_work`,       // In work cache
+            `${currentUserId}_done`,          // Done cache
+            `${currentUserId}_reviewed`,      // Reviewed cache
+            `${currentUserId}_approved`,      // Approved cache
+            `${currentUserId}_pending`        // Pending cache
+          ]
+          
+          console.log('[MainView] Updating caches for keys:', cacheKeys)
+          
+          // Update each relevant cache
+          for (const cacheKey of cacheKeys) {
+            console.log(`[MainView] Processing cache key: ${cacheKey}`)
+            
+            // Update IndexedDB cache
+            const dbCacheKey = cacheKey.replace(/_.*$/, '_all').replace(`${currentUserId}_`, 'tasks_')
+            const cache = await taskCacheService.getCachedTasks(currentUserId)
+            
+            if (cache && cache.data) {
+              // Find and update the task in cache
+              const taskIndex = cache.data.findIndex(t => t.taskId === updatedTaskData.taskId)
+              if (taskIndex >= 0) {
+                // Update the task in cache with the response data
+                cache.data[taskIndex] = { ...cache.data[taskIndex], ...updatedTaskData }
+                console.log(`[MainView] Task updated in IndexedDB cache (${cacheKey}):`, cache.data[taskIndex].statusName)
+                
+                // Save updated cache
+                await taskCacheService.store.setItem(taskCacheService._getCacheKey(currentUserId), cache)
               }
-              
-              console.log('[MainView] Cache updated with response data')
+            }
+            
+            // Update memory cache too
+            if (taskCacheService.memoryCache && taskCacheService.memoryCache[cacheKey]) {
+              const memCache = taskCacheService.memoryCache[cacheKey]
+              const memTaskIndex = memCache.data.findIndex(t => t.taskId === updatedTaskData.taskId)
+              if (memTaskIndex >= 0) {
+                memCache.data[memTaskIndex] = { ...memCache.data[memTaskIndex], ...updatedTaskData }
+                console.log(`[MainView] Task updated in memory cache (${cacheKey}):`, memCache.data[memTaskIndex].statusName)
+              }
             }
           }
+          
+          console.log('[MainView] All relevant caches updated with response data')
         } else {
           // Fallback: Force full cache refresh if no response data
           console.log('[MainView] No updated task data, force refreshing cache...')

@@ -540,10 +540,9 @@
   top: 0;
   bottom: 0;
   width: 1px;
-  background-color: #409eff;
+  background-color: #ebeef5;
   z-index: 1000;
   pointer-events: none;
-  box-shadow: 0 0 4px rgba(64, 158, 255, 0.5);
 }
 
 .resize-tooltip {
@@ -612,19 +611,18 @@
   right: 0;
   top: 0;
   bottom: 0;
-  width: 4px;
-  background: transparent;
+  width: 1px;
+  background-color: #ebeef5;
   cursor: col-resize;
   z-index: 5;
-  transition: background-color 0.2s ease;
 }
 
 :deep(.el-table-v2__header-cell:hover::after) {
-  background-color: rgba(192, 196, 204, 0.5);
+  background-color: #c0c4cc;
 }
 
 :deep(.el-table-v2__header-cell:active::after) {
-  background-color: rgba(64, 158, 255, 0.7);
+  background-color: #a8a8a8;
 }
 
 :deep(.el-table-v2__header-row) {
@@ -637,11 +635,24 @@
   cursor: pointer;
 }
 
+/* Add vertical dividers for body cells */
+:deep(.el-table-v2__row-cell::after) {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: #ebeef5;
+  z-index: 1;
+}
+
 /* Remove gaps between cells */
 :deep(.el-table-v2__row-cell) {
   padding: 0 !important;
   border: none !important;
   background-color: transparent !important;
+  position: relative !important;
 }
 
 /* Ensure virtual table cells don't wrap text */
@@ -1421,7 +1432,7 @@ const handleMouseMove = (event) => {
   // Update visual indicator
   currentResizeWidth.value = newWidth
   
-  // Position the indicator at the current mouse position
+  // Position the indicator at the current mouse position (where cursor appears)
   const containerRect = virtualTableContainerRef.value.getBoundingClientRect()
   resizeIndicatorPosition.value = event.clientX - containerRect.left
   

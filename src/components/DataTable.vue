@@ -80,8 +80,8 @@
                 >
                   <div style="display: flex; align-items: center; gap: 8px; width: 100%;" @click.stop>
                     <el-checkbox
-                      :checked="isColumnVisible(column.prop)"
-                      @change="(checked) => handleColumnToggle(column.prop, checked)"
+                      :model-value="isColumnVisible(column.prop)"
+                      @update:model-value="(checked) => handleColumnToggle(column.prop, checked)"
                       @click.stop
                     />
                     <span>{{ column.label }}</span>
@@ -1280,13 +1280,23 @@ const handleColumnVisibilityCommand = (command) => {
   if (typeof command === 'object' && command.action === 'toggle') {
     handleColumnToggle(command.prop, !isColumnVisible(command.prop))
   } else if (command === 'show-all') {
+    // Force reactivity by creating a new object
+    const newVisibility = {}
     props.columns.forEach(column => {
-      columnVisibility.value[column.prop] = true
+      newVisibility[column.prop] = true
     })
+    columnVisibility.value = { ...columnVisibility.value, ...newVisibility }
+    // Emit change event for parent component
+    emit('column-visibility-change', { action: 'show-all' })
   } else if (command === 'hide-all') {
+    // Force reactivity by creating a new object
+    const newVisibility = {}
     props.columns.forEach(column => {
-      columnVisibility.value[column.prop] = false
+      newVisibility[column.prop] = false
     })
+    columnVisibility.value = { ...columnVisibility.value, ...newVisibility }
+    // Emit change event for parent component
+    emit('column-visibility-change', { action: 'hide-all' })
   }
 }
 

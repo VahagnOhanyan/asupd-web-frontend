@@ -17,17 +17,19 @@
         />
       </div>
 
-      <el-transfer
-        v-model="selectedItems"
-        :data="filteredAvailableItems"
-        :titles="['Доступные', 'Выбранные']"
-        :button-texts="['<', '>']"
-        :format="{
-          noChecked: '0/${total}',
-          hasChecked: '${checked}/${total}'
-        }"
-        class="executor-transfer"
-      />
+      <div class="transfer-container">
+        <el-transfer
+          v-model="selectedItems"
+          :data="filteredAvailableItems"
+          :titles="['Доступные', 'Выбранные']"
+          :button-texts="['<', '>']"
+          :format="{
+            noChecked: '0/${total}',
+            hasChecked: '${checked}/${total}'
+          }"
+          class="executor-transfer"
+        />
+      </div>
 
       <div class="form-actions">
         <el-button
@@ -254,6 +256,9 @@ watch(() => props.modelValue, (isVisible) => {
   width: 100%;
   max-width: 100%;
   background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .simple-title {
@@ -274,6 +279,7 @@ watch(() => props.modelValue, (isVisible) => {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .task-label {
@@ -305,6 +311,13 @@ watch(() => props.modelValue, (isVisible) => {
   padding: 0 8px;
 }
 
+.transfer-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 :deep(.executor-transfer) {
   width: 100%;
   display: flex;
@@ -313,12 +326,13 @@ watch(() => props.modelValue, (isVisible) => {
   max-width: 100%;
   margin: 0;
   padding: 0;
-  min-height: 620px;
+  flex: 1;
+  min-height: 500px;
 }
 
 :deep(.el-transfer-panel) {
   width: calc(50% - 15px);
-  height: 620px;
+  height: 500px;
   margin: 0;
   padding: 0;
   flex: 1;
@@ -369,9 +383,13 @@ watch(() => props.modelValue, (isVisible) => {
   display: flex;
   justify-content: center;
   gap: 16px;
-  margin-top: 4px;
-  padding: 6px 12px;
+  padding: 16px 20px;
   border-top: 1px solid #e9ecef;
+  background-color: #fafafa;
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
 }
 
 .cancel-button {

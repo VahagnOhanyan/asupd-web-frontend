@@ -464,6 +464,16 @@
       @close="handleProjectAccessClose"
     />
 
+    <!-- User Subordination Dialog -->
+    <UserSubordinationDialog
+      v-model="showUserSubordinationDialog"
+      :user-tabel-number="userTabelNumber"
+      :available-users="availableUsers"
+      :subordinate-users="subordinateUsers"
+      @save="handleUserSubordinationSave"
+      @close="handleUserSubordinationClose"
+    />
+
     <!-- Request Link Dialog -->
     <RequestLinkDialog
       v-model="showRequestLinkDialog"
@@ -519,8 +529,9 @@ import ExecutorDialog from '../components/ExecutorDialog.vue'
 import TechActLinkDialog from '../components/TechActLinkDialog.vue'
 import ProjectAccessDialog from '../components/ProjectAccessDialog.vue'
 import RequestLinkDialog from '../components/RequestLinkDialog.vue'
+import UserSubordinationDialog from '../components/UserSubordinationDialog.vue'
 import DetachedWindow from '../components/DetachedWindow.vue'
-import { techActLinksAPI, projectAccessAPI, requestLinkAPI, siteManagementAPI } from '../api'
+import { techActLinksAPI, projectAccessAPI, requestLinkAPI, userSubordinationAPI, siteManagementAPI } from '../api'
 
 // Import all view components
 import TaskView from './TaskView.vue'
@@ -589,6 +600,14 @@ const isLoadingProjectAccess = ref(false)
 const showRequestLinkDialog = ref(false)
 const requestId = ref(null)
 const requestName = ref('')
+
+// User Subordination Dialog state
+const showUserSubordinationDialog = ref(false)
+const userIdNumber = ref(null)
+const userTabelNumber = ref('')
+const availableUsers = ref([])
+const subordinateUsers = ref([])
+const isLoadingUserSubordination = ref(false)
 
 // Dialog dragging state
 const isDragging = ref(false)
@@ -929,6 +948,98 @@ const handleProjectAccessClose = () => {
   projectTitle.value = ''
   availableProjectUsers.value = []
   selectedProjectUsers.value = []
+}
+
+// User Subordination Dialog handlers
+const openUserSubordinationDialog = async (item) => {
+  try {
+    isLoadingUserSubordination.value = true
+    userIdNumber.value = item.userIdNumber || item['Таб. номер:'] || item['ID сотрудника'] || item.id
+    userTabelNumber.value = item.userIdNumber || item['Таб. номер:'] || `T${userIdNumber.value}`
+
+    // Real API call to backend
+    const response = await userSubordinationAPI.getUserSubordination(userIdNumber.value)
+    const data = response.data
+
+    // API returns: { userIdNumber, userTabelNumber, availableUsers, subordinateUsers }
+    if (data) {
+      availableUsers.value = data.availableUsers || []
+      subordinateUsers.value = data.subordinateUsers || []
+
+      // Update title from API response if available
+      if (data.userTabelNumber) {
+        userTabelNumber.value = data.userTabelNumber
+      }
+    } else {
+      // Fallback: get available users
+      const usersResponse = await taskExecutorsAPI.getAvailableUsers()
+      availableUsers.value = usersResponse.data || []
+      subordinateUsers.value = []
+    }
+
+    showUserSubordinationDialog.value = true
+  } catch (error) {
+    console.error('[MainView] Error loading user subordination:', error)
+    if (error.response?.status === 404) {
+      ElMessage.error('Сотрудник не найден')
+    } else if (error.response?.status === 401) {
+      ElMessage.error('Нет доступа для просмотра подчиненности')
+    } else if (error.response?.status === 403) {
+      ElMessage.error('Недостаточно прав для просмотра подчиненности')
+    } else {
+      ElMessage.error('Ошибка при загрузке подчиненности')
+    }
+  } finally {
+    isLoadingUserSubordination.value = false
+  }
+}
+
+const handleUserSubordinationSave = async ({ usersToAdd, usersToRemove }) => {
+  try {
+    // Prepare data for API: { userIdNumber, usersToAdd?, usersToRemove? }
+    const requestBody = {
+      userIdNumber: userIdNumber.value,
+      usersToAdd,
+      usersToRemove
+    }
+    
+    // Real API call to backend
+    await userSubordinationAPI.updateUserSubordination(requestBody)
+    
+    ElMessage.success('Подчиненность сотрудников успешно обновлена')
+
+    // Refresh cache and reload view
+    const currentUserId = authStore.user?.userLogin || authStore.user?.username || authStore.user?.id || 'guest'
+    await taskCacheService.forceRefresh(currentUserId)
+    await loadDataForView(appStore.currentView)
+
+    showUserSubordinationDialog.value = false
+  } catch (error) {
+    console.error('[MainView] Error saving user subordination:', error)
+    if (error.response?.status === 404) {
+      ElMessage.error('Сотрудник не найден')
+    } else if (error.response?.status === 400) {
+      const message = error.response?.data?.message || 'Некорректные данные'
+      ElMessage.error(message)
+    } else if (error.response?.status === 401) {
+      ElMessage.error('Нет доступа для изменения подчиненности')
+    } else if (error.response?.status === 403) {
+      ElMessage.error('Недостаточно прав для изменения подчиненности')
+    } else if (error.response?.status === 409) {
+      const message = error.response?.data?.message || 'Обнаружена циклическая зависимость в подчиненности'
+      ElMessage.error(message)
+    } else {
+      ElMessage.error('Ошибка при сохранении подчиненности')
+    }
+  }
+}
+
+const handleUserSubordinationClose = () => {
+  showUserSubordinationDialog.value = false
+  userIdNumber.value = null
+  userTabelNumber.value = ''
+  availableUsers.value = []
+  subordinateUsers.value = []
 }
 
 // Request Link Dialog handlers
@@ -1551,10 +1662,18 @@ const handleAssignExecutors = async () => {
     return
   }
 
+  // Check if user view for subordination management
+  const isUserView = appStore.currentView === 'users'
+  const itemUserIdNumber = item.userIdNumber || item['Таб. номер:'] || item['ID сотрудника']
+  if (isUserView || itemUserIdNumber) {
+    await openUserSubordinationDialog(item)
+    return
+  }
+
   // Otherwise, handle task executors
   const taskNumber = item.taskNumber || item['Номер задачи:']
   if (!taskNumber) {
-    ElMessage.warning('Выбранный элемент не является задачей, заявкой, техактом или проектом')
+    ElMessage.warning('Данный функционал не доступен для выбранного элемента')
     return
   }
 

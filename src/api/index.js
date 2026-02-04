@@ -402,4 +402,14 @@ export const requestLinkAPI = {
   updateRequestLinks: (requestId, payload) => api.put(`/request-link/requests/${requestId}`, payload)
 }
 
+// User Subordination API
+export const userSubordinationAPI = {
+  // Get users with/without subordination for a user
+  // Returns: { userIdNumber, userTabelNumber, availableUsers, subordinateUsers }
+  getUserSubordination: (userIdNumber) => api.get(`/user-subordination/${userIdNumber}`),
+  
+  // Update user subordination: { userIdNumber, usersToAdd?, usersToRemove? }
+  updateUserSubordination: (payload) => api.put('/user-subordination', payload)
+}
+
 export default api

@@ -17,17 +17,19 @@
         />
       </div>
 
-      <el-transfer
-        v-model="selectedItems"
-        :data="filteredAvailableItems"
-        :titles="['Доступные задачи', 'Связанные задачи']"
-        :button-texts="['<', '>']"
-        :format="{
-          noChecked: '0/${total}',
-          hasChecked: '${checked}/${total}'
-        }"
-        class="executor-transfer"
-      />
+      <div class="transfer-container">
+        <el-transfer
+          v-model="selectedItems"
+          :data="filteredAvailableItems"
+          :titles="['Доступные задачи', 'Связанные задачи']"
+          :button-texts="['<', '>']"
+          :format="{
+            noChecked: '0/${total}',
+            hasChecked: '${checked}/${total}'
+          }"
+          class="executor-transfer"
+        />
+      </div>
 
       <div class="form-actions">
         <el-button
@@ -144,12 +146,29 @@ watch(() => props.modelValue, (isVisible) => {
 </script>
 
 <style scoped>
+.form-container { 
+  padding: 0; 
+  margin: 0; 
+  width: 100%; 
+  max-width: 100%; 
+  background-color: #ffffff; 
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
 
-.form-container { padding: 0; margin: 0; width: 100%; max-width: 100%; background-color: #ffffff; }
 .simple-title { padding: 10px 16px; font-size: 14px; font-weight: 600; color: #212529; }
 .title-divider { height: 1px; background-color: #e9ecef; }
 
-.form-header { padding: 12px 20px; padding-bottom: 16px; display: flex; flex-direction: column; gap: 12px; }
+.form-header { 
+  padding: 12px 20px; 
+  padding-bottom: 16px; 
+  display: flex; 
+  flex-direction: column; 
+  gap: 12px; 
+  flex-shrink: 0;
+}
+
 .task-label { font-size: 14px; font-weight: 500; color: #495057; line-height: 1.4; margin-bottom: 8px; }
 
 .search-input { width: 100%; max-width: 200px; }
@@ -157,20 +176,101 @@ watch(() => props.modelValue, (isVisible) => {
 .search-input :deep(.el-input__inner:focus) { border-color: #ced4da !important; box-shadow: none !important; outline: none !important; }
 .search-input :deep(.el-input__wrapper) { padding: 0 8px; }
 
-:deep(.executor-transfer) { width: 100%; display: flex; justify-content: center; align-items: center; max-width: 100%; margin: 0; padding: 0; min-height: 620px; }
-:deep(.el-transfer-panel) { width: calc(50% - 15px); height: 620px; margin: 0; padding: 0; flex: 1; max-width: calc(50% - 15px); }
-:deep(.el-transfer__buttons) { display: flex; flex-direction: column-reverse; justify-content: center; align-items: center; padding: 0; gap: 8px; margin: 0 10px; height: 100%; flex-shrink: 0; }
-:deep(.el-transfer__button) { margin: 0; min-width: 40px; height: 32px; padding: 0; border-radius: 4px; }
+.transfer-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:deep(.executor-transfer) { 
+  width: 100%; 
+  display: flex; 
+  justify-content: center; 
+  align-items: center; 
+  max-width: 100%; 
+  margin: 0; 
+  padding: 0; 
+  flex: 1;
+  min-height: 500px;
+}
+
+:deep(.el-transfer-panel) { 
+  width: calc(50% - 15px); 
+  height: 500px; 
+  margin: 0; 
+  padding: 0; 
+  flex: 1; 
+  max-width: calc(50% - 15px); 
+}
+
+:deep(.el-transfer__buttons) { 
+  display: flex; 
+  flex-direction: column-reverse; 
+  justify-content: center; 
+  align-items: center; 
+  padding: 0; 
+  gap: 8px; 
+  margin: 0 10px; 
+  height: 100%; 
+  flex-shrink: 0; 
+}
+
+:deep(.el-transfer__button) { 
+  margin: 0; 
+  min-width: 40px; 
+  height: 32px; 
+  padding: 0; 
+  border-radius: 4px; 
+}
+
 :deep(.el-transfer__button .el-icon) { display: none; }
 :deep(.el-transfer-panel__list) { height: calc(100% - 75px); overflow-y: auto; }
 :deep(.el-transfer-panel__header) { height: 30px; line-height: 30px; min-height: 30px; }
 :deep(.el-transfer-panel__body) { height: 100% !important; flex: 1; }
 
-.form-actions { display: flex; justify-content: center; gap: 16px; margin-top: 4px; padding: 6px 12px; border-top: 1px solid #e9ecef; }
-.cancel-button { padding: 8px 24px !important; border-radius: 6px !important; font-weight: 500 !important; border: 1px solid #dee2e6 !important; background-color: white !important; color: #495057 !important; min-width: 120px; }
-.cancel-button:hover { border-color: #007bff !important; color: #007bff !important; background-color: #f8f9fa !important; }
-.save-button { padding: 8px 24px !important; border-radius: 6px !important; font-weight: 500 !important; background-color: #007bff !important; border: 1px solid #007bff !important; min-width: 120px; }
-.save-button:hover { background-color: #0056b3 !important; border-color: #0056b3 !important; }
+.form-actions { 
+  display: flex; 
+  justify-content: center; 
+  gap: 16px; 
+  padding: 16px 20px; 
+  border-top: 1px solid #e9ecef; 
+  background-color: #fafafa;
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+}
+
+.cancel-button { 
+  padding: 8px 24px !important; 
+  border-radius: 6px !important; 
+  font-weight: 500 !important; 
+  border: 1px solid #dee2e6 !important; 
+  background-color: white !important; 
+  color: #495057 !important; 
+  min-width: 120px; 
+}
+
+.cancel-button:hover { 
+  border-color: #007bff !important; 
+  color: #007bff !important; 
+  background-color: #f8f9fa !important; 
+}
+
+.save-button { 
+  padding: 8px 24px !important; 
+  border-radius: 6px !important; 
+  font-weight: 500 !important; 
+  background-color: #007bff !important; 
+  border: 1px solid #007bff !important; 
+  min-width: 120px; 
+}
+
+.save-button:hover { 
+  background-color: #0056b3 !important; 
+  border-color: #0056b3 !important; 
+}
 
 /* Input styling */
 :deep(.el-input__inner) { height: 40px; border-radius: 6px; border: 1px solid #ced4da; font-size: 14px; }

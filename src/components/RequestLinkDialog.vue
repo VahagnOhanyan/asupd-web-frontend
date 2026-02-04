@@ -17,36 +17,38 @@
         />
       </div>
 
-      <!-- Tasks Transfer -->
-      <div class="transfer-section">
-        <div class="transfer-header">Задачи</div>
-        <el-transfer
-          v-model="selectedTasks"
-          :data="filteredTaskItems"
-          :titles="['Доступные', 'Выбранные']"
-          :button-texts="['<', '>']"
-          :format="{
-            noChecked: '0/${total}',
-            hasChecked: '${checked}/${total}'
-          }"
-          class="task-transfer"
-        />
-      </div>
+      <div class="transfers-container">
+        <!-- Tasks Transfer -->
+        <div class="transfer-section">
+          <div class="transfer-header">Задачи</div>
+          <el-transfer
+            v-model="selectedTasks"
+            :data="filteredTaskItems"
+            :titles="['Доступные', 'Выбранные']"
+            :button-texts="['<', '>']"
+            :format="{
+              noChecked: '0/${total}',
+              hasChecked: '${checked}/${total}'
+            }"
+            class="task-transfer"
+          />
+        </div>
 
-      <!-- Tech Acts Transfer -->
-      <div class="transfer-section">
-        <div class="transfer-header">Технические акты</div>
-        <el-transfer
-          v-model="selectedTechActs"
-          :data="filteredTechActItems"
-          :titles="['Доступные', 'Выбранные']"
-          :button-texts="['<', '>']"
-          :format="{
-            noChecked: '0/${total}',
-            hasChecked: '${checked}/${total}'
-          }"
-          class="techact-transfer"
-        />
+        <!-- Tech Acts Transfer -->
+        <div class="transfer-section">
+          <div class="transfer-header">Технические акты</div>
+          <el-transfer
+            v-model="selectedTechActs"
+            :data="filteredTechActItems"
+            :titles="['Доступные', 'Выбранные']"
+            :button-texts="['<', '>']"
+            :format="{
+              noChecked: '0/${total}',
+              hasChecked: '${checked}/${total}'
+            }"
+            class="techact-transfer"
+          />
+        </div>
       </div>
 
       <div class="form-actions">
@@ -291,6 +293,9 @@ watch(() => props.requestId, (newRequestId) => {
   width: 100%;
   max-width: 100%;
   background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .simple-title {
@@ -311,6 +316,7 @@ watch(() => props.requestId, (newRequestId) => {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .request-label {
@@ -342,6 +348,14 @@ watch(() => props.requestId, (newRequestId) => {
   padding: 0 8px;
 }
 
+.transfers-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .transfer-section {
   padding: 12px 20px;
   padding-bottom: 16px;
@@ -363,12 +377,12 @@ watch(() => props.requestId, (newRequestId) => {
   max-width: 100%;
   margin: 0;
   padding: 0;
-  min-height: 300px;
+  min-height: 250px;
 }
 
 :deep(.el-transfer-panel) {
   width: calc(50% - 15px);
-  height: 300px;
+  height: 250px;
   margin: 0;
   padding: 0;
   flex: 1;
@@ -420,9 +434,13 @@ watch(() => props.requestId, (newRequestId) => {
   display: flex;
   justify-content: center;
   gap: 16px;
-  margin-top: 4px;
-  padding: 6px 12px;
+  padding: 16px 20px;
   border-top: 1px solid #e9ecef;
+  background-color: #fafafa;
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
 }
 
 .cancel-button {

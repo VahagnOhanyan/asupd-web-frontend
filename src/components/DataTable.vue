@@ -141,6 +141,17 @@
     <!-- Table with Virtual Scrolling for large datasets -->
     <!-- Renders only ~20-30 visible rows for instant performance with 7700+ rows -->
     <div v-if="useVirtualScroll" ref="virtualTableContainerRef" class="virtual-table-container">
+      <!-- Resize Indicator -->
+      <div 
+        v-if="isResizing" 
+        class="resize-indicator"
+        :style="{ left: resizeIndicatorPosition + 'px' }"
+      >
+        <div class="resize-tooltip">
+          {{ currentResizeWidth }}px
+        </div>
+      </div>
+      
       <el-table-v2
         v-if="tableContainerSize.width > 0 && tableContainerSize.height > 0"
         ref="tableRef"
@@ -155,6 +166,7 @@
         :fixed="true"
         row-key="id"
         :row-props="getRowProps"
+        @column-resize="handleVirtualColumnResize"
       />
     </div>
 
@@ -526,11 +538,97 @@
   position: relative;
 }
 
+/* Resize Indicator */
+.resize-indicator {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: #409eff;
+  z-index: 1000;
+  pointer-events: none;
+  box-shadow: 0 0 4px rgba(64, 158, 255, 0.5);
+}
+
+.resize-tooltip {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background-color: #409eff;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+  transform: translateX(100%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
 /* Virtual scrolling table styles */
 :deep(.el-table-v2) {
   border: 1px solid #e4e7ed;
   width: 100% !important;
   height: 100% !important;
+}
+
+/* Virtual table resize handles */
+.virtual-table-header {
+  position: relative !important;
+  padding-right: 8px !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+.resize-handle {
+  position: absolute !important;
+  right: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  width: 8px !important;
+  cursor: col-resize !important;
+  background: transparent !important;
+  z-index: 10 !important;
+  transition: background-color 0.2s ease !important;
+}
+
+.resize-handle:hover {
+  background-color: rgba(192, 196, 204, 0.5) !important;
+}
+
+.resize-handle:active {
+  background-color: rgba(64, 158, 255, 0.7) !important;
+}
+
+/* Make sure header cells have proper positioning */
+:deep(.el-table-v2__header-cell) {
+  position: relative !important;
+  overflow: visible !important;
+}
+
+/* Alternative resize handle using CSS pseudo-element */
+:deep(.el-table-v2__header-cell::after) {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: transparent;
+  cursor: col-resize;
+  z-index: 5;
+  transition: background-color 0.2s ease;
+}
+
+:deep(.el-table-v2__header-cell:hover::after) {
+  background-color: rgba(192, 196, 204, 0.5);
+}
+
+:deep(.el-table-v2__header-cell:active::after) {
+  background-color: rgba(64, 158, 255, 0.7);
 }
 
 :deep(.el-table-v2__header-row) {
@@ -728,11 +826,13 @@ const useVirtualScroll = computed(() => {
   return rowCount > 100
 })
 
-// Key for virtual table - use static key to avoid re-creating entire table
-// Selection highlighting is handled by cellRenderer, not by re-rendering table
+// Key for virtual table - use dynamic key during resize for real-time updates
 const virtualTableKey = ref('virtual-table-static')
 
 const visibleColumns = computed(() => {
+  // Include columnUpdateTrigger to force reactivity after resize
+  const trigger = columnUpdateTrigger.value
+  
   const result = props.columns
     .filter(column => columnVisibility.value[column.prop] !== false)
     .map(column => ({
@@ -802,18 +902,58 @@ const createCellRenderer = (column) => {
 
 // Stable header renderer factory
 const createHeaderRenderer = (columnProp, columnTitle) => {
-  return () => {
+  return ({ column }) => {
     const isSorted = currentSort.value.prop === columnProp
     const sortOrder = isSorted ? currentSort.value.order : null
     
     return h('div', { 
       class: 'virtual-table-header',
-      onClick: () => handleVirtualSort(columnProp)
+      onClick: () => handleVirtualSort(columnProp),
+      style: {
+        position: 'relative',
+        paddingRight: '8px',
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between'
+      }
     }, [
-      h('span', columnTitle),
-      isSorted && h('span', { class: `sort-indicator ${sortOrder}` }, 
+      h('span', {
+        style: {
+          flex: 1,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap'
+        }
+      }, columnTitle),
+      isSorted && h('span', { 
+        class: `sort-indicator ${sortOrder}`,
+        style: {
+          marginLeft: '4px'
+        }
+      }, 
         sortOrder === 'ascending' ? ' ↑' : ' ↓'
-      )
+      ),
+      // Add resize handle
+      h('div', {
+        class: 'resize-handle',
+        onMousedown: (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          handleMouseDown(event, columnProp)
+        },
+        style: {
+          position: 'absolute',
+          right: '0',
+          top: '0',
+          bottom: '0',
+          width: '8px',
+          cursor: 'col-resize',
+          background: 'transparent',
+          zIndex: 10
+        }
+      })
     ])
   }
 }
@@ -822,6 +962,9 @@ const createHeaderRenderer = (columnProp, columnTitle) => {
 // OPTIMIZED: Minimal recreation, stable function references
 // DO NOT depend on selection - cellRenderer handles selection highlighting
 const virtualColumns = computed(() => {
+  // Include resizeCounter to force reactivity during resize
+  const resizeTrigger = resizeCounter.value
+  
   return visibleColumns.value.map((column) => ({
     key: column.prop,  // Static key - don't change on selection
     dataKey: column.prop,
@@ -994,9 +1137,20 @@ const handleSortChange = ({ column, prop, order }) => {
   emit('sort-change', { column, prop, order })
 }
 
-// Track column widths using MutationObserver and ResizeObserver
+// Virtual table resize state
+const isResizing = ref(false)
+const resizingColumn = ref(null)
+const startX = ref(0)
+const startWidth = ref(0)
+const resizeHandleElement = ref(null)
+const resizeCounter = ref(0) // Used to force reactivity updates
+const lastResizeTime = ref(0) // For throttling
+const currentResizeWidth = ref(0) // Current width during resize
+const resizeIndicatorPosition = ref(0) // Position of resize indicator
+const columnUpdateTrigger = ref(0) // Forces visibleColumns to update
 const columnWidthObserver = ref(null)
 const columnResizeObserver = ref(null)
+const virtualTableResizeObserver = ref(null)
 const lastKnownWidths = ref(new Map())
 
 // Setup column width observer
@@ -1118,6 +1272,214 @@ const setupColumnWidthObserver = () => {
   })
 }
 
+// Setup virtual table resize observer
+const setupVirtualTableResizeObserver = () => {
+  if (virtualTableResizeObserver.value) {
+    virtualTableResizeObserver.value.disconnect()
+  }
+  
+  nextTick(() => {
+    const tableElement = tableRef.value?.$el
+    if (!tableElement) {
+      console.warn('Virtual table element not found for resize observer setup')
+      return
+    }
+    
+    // For el-table-v2, the header structure is different
+    const headerContainer = tableElement.querySelector('.el-table-v2__header') || 
+                           tableElement.querySelector('.el-virtual-scrollbar') ||
+                           tableElement
+    
+    if (!headerContainer) {
+      console.warn('Virtual table header container not found')
+      return
+    }
+    
+    // Find all header cells in the virtual table
+    const headerCells = tableElement.querySelectorAll('.el-table-v2__header-cell') ||
+                       tableElement.querySelectorAll('[data-v2-header]') ||
+                       tableElement.querySelectorAll('.header-cell')
+    
+    if (!headerCells || headerCells.length === 0) {
+      console.warn('No virtual table header cells found')
+      return
+    }
+    
+    // Create column map for virtual table
+    const columnMap = new Map()
+    
+    headerCells.forEach((cell, index) => {
+      if (visibleColumns.value[index]) {
+        const columnProp = visibleColumns.value[index].prop
+        lastKnownWidths.value.set(columnProp, cell.offsetWidth)
+        columnMap.set(cell, columnProp)
+        console.log('🔍 Virtual table column mapped:', { columnProp, width: cell.offsetWidth, index })
+      }
+    })
+    
+    // Setup ResizeObserver for virtual table headers
+    virtualTableResizeObserver.value = new ResizeObserver((entries) => {
+      entries.forEach((entry) => {
+        const target = entry.target
+        if (columnMap.has(target)) {
+          const columnProp = columnMap.get(target)
+          const currentWidth = Math.floor(entry.contentRect.width)
+          const lastWidth = lastKnownWidths.value.get(columnProp)
+          
+          if (lastWidth && currentWidth !== lastWidth && currentWidth > 0) {
+            console.log('📏 Virtual table column width changed (ResizeObserver):', { columnProp, lastWidth, currentWidth })
+            
+            // Save the new width
+            saveColumnWidth(props.viewId, columnProp, currentWidth)
+            
+            // Update last known width
+            lastKnownWidths.value.set(columnProp, currentWidth)
+            
+            // Update virtual columns
+            const columnToUpdate = virtualColumns.value.find(col => col.dataKey === columnProp || col.key === columnProp)
+            if (columnToUpdate) {
+              columnToUpdate.width = currentWidth
+            }
+            
+            // Emit event for parent component
+            emit('column-resize', { prop: columnProp, newWidth: currentWidth, oldWidth: lastWidth, viewId: props.viewId })
+          }
+        }
+      })
+    })
+    
+    // Observe all header cells
+    headerCells.forEach(cell => {
+      virtualTableResizeObserver.value.observe(cell)
+    })
+    
+    // Add global mouse event listener for resize handles
+    const handleGlobalMouseDown = (event) => {
+      // Check if mouse is over a resize handle
+      const target = event.target
+      const headerCell = target.closest('.el-table-v2__header-cell')
+      
+      if (headerCell && columnMap.has(headerCell)) {
+        // Check if mouse is near the right edge (within 8px)
+        const rect = headerCell.getBoundingClientRect()
+        const distanceFromRight = rect.right - event.clientX
+        
+        if (distanceFromRight <= 8) {
+          const columnProp = columnMap.get(headerCell)
+          console.log('🖱️ Resize handle clicked for column:', columnProp)
+          handleMouseDown(event, columnProp)
+        }
+      }
+    }
+    
+    // Add the global listener
+    document.addEventListener('mousedown', handleGlobalMouseDown, true)
+    
+    // Store the listener for cleanup
+    virtualTableResizeObserver.value._globalMouseDownHandler = handleGlobalMouseDown
+    
+    console.log('🔍 Virtual table resize observer setup complete with', columnMap.size, 'columns')
+  })
+}
+
+// Custom resize handlers for virtual table
+const handleMouseDown = (event, columnProp) => {
+  // Prevent default drag behavior
+  event.preventDefault()
+  event.stopPropagation()
+  
+  isResizing.value = true
+  resizingColumn.value = columnProp
+  startX.value = event.clientX
+  
+  // Get current column width
+  const column = virtualColumns.value.find(col => col.dataKey === columnProp || col.key === columnProp)
+  startWidth.value = column ? column.width : 150
+  
+  // Add global mouse event listeners
+  document.addEventListener('mousemove', handleMouseMove)
+  document.addEventListener('mouseup', handleMouseUp)
+  
+  // Add cursor style to body
+  document.body.style.cursor = 'col-resize'
+  document.body.style.userSelect = 'none'
+  
+  console.log('🖱️ Started resizing column:', columnProp, 'at width:', startWidth.value)
+}
+
+const handleMouseMove = (event) => {
+  if (!isResizing.value || !resizingColumn.value) return
+  
+  const deltaX = event.clientX - startX.value
+  const newWidth = Math.max(80, startWidth.value + deltaX) // Minimum width of 80px
+  
+  // Update the column width in real-time
+  const columnToUpdate = virtualColumns.value.find(col => col.dataKey === resizingColumn.value || col.key === resizingColumn.value)
+  if (columnToUpdate) {
+    columnToUpdate.width = newWidth
+  }
+  
+  // Increment resize counter to force virtualColumns to recompute
+  resizeCounter.value++
+  
+  // Update visual indicator
+  currentResizeWidth.value = newWidth
+  
+  // Position the indicator at the current mouse position
+  const containerRect = virtualTableContainerRef.value.getBoundingClientRect()
+  resizeIndicatorPosition.value = event.clientX - containerRect.left
+  
+  console.log('🖱️ Resizing column:', resizingColumn.value, 'to width:', newWidth, 'indicator position:', resizeIndicatorPosition.value)
+}
+
+const handleMouseUp = (event) => {
+  if (!isResizing.value || !resizingColumn.value) return
+  
+  const deltaX = event.clientX - startX.value
+  const finalWidth = Math.max(80, startWidth.value + deltaX)
+  
+  // Save the final width
+  saveColumnWidth(props.viewId, resizingColumn.value, finalWidth)
+  
+  // Update last known width
+  lastKnownWidths.value.set(resizingColumn.value, finalWidth)
+  
+  // Emit resize event
+  emit('column-resize', { prop: resizingColumn.value, newWidth: finalWidth, oldWidth: startWidth.value, viewId: props.viewId })
+  
+  console.log('🖱️ Finished resizing column:', resizingColumn.value, 'final width:', finalWidth)
+  
+  // Clean up visual state
+  isResizing.value = false
+  resizingColumn.value = null
+  startX.value = 0
+  startWidth.value = 0
+  lastResizeTime.value = 0
+  currentResizeWidth.value = 0
+  resizeIndicatorPosition.value = 0
+  
+  // Force visibleColumns to update by incrementing the trigger
+  columnUpdateTrigger.value++
+  
+  // Force table re-render to apply the new width
+  virtualTableKey.value = `virtual-table-updated-${Date.now()}-${finalWidth}`
+  
+  // Remove global event listeners
+  document.removeEventListener('mousemove', handleMouseMove)
+  document.removeEventListener('mouseup', handleMouseUp)
+  
+  // Reset cursor style
+  document.body.style.cursor = ''
+  document.body.style.userSelect = ''
+  
+  // After a short delay, reset to static key to prevent unnecessary re-renders
+  setTimeout(() => {
+    if (!isResizing.value) {
+      virtualTableKey.value = 'virtual-table-static'
+    }
+  }, 100)
+}
+
 // Handle header width change
 const handleHeaderWidthChange = (headerCell, columnProp) => {
   if (!columnProp) return
@@ -1146,12 +1508,39 @@ const handleColumnResize = (event) => {
 }
 
 // Handle column resize for virtual table
-const handleVirtualColumnResize = (columnProp, newWidth) => {
-  // Save width to memory
+const handleVirtualColumnResize = (event) => {
+  console.log('🔧 Virtual table column resize event:', event)
+  
+  // Extract column information from the resize event
+  const { column, width } = event
+  
+  if (!column || !width) {
+    console.warn('Invalid resize event data:', event)
+    return
+  }
+  
+  // Get column property from the column data
+  const columnProp = column.dataKey || column.key || column.prop
+  
+  if (!columnProp) {
+    console.warn('Could not determine column property from resize event:', event)
+    return
+  }
+  
+  // Save the new width
+  const newWidth = Math.floor(width)
   saveColumnWidth(props.viewId, columnProp, newWidth)
+  
+  // Update the virtual columns to reflect the new width
+  const columnToUpdate = virtualColumns.value.find(col => col.dataKey === columnProp || col.key === columnProp)
+  if (columnToUpdate) {
+    columnToUpdate.width = newWidth
+  }
   
   // Emit event for parent component
   emit('column-resize', { prop: columnProp, newWidth, oldWidth: null, viewId: props.viewId })
+  
+  console.log('📏 Virtual table column resized:', { columnProp, newWidth })
 }
 
 // Handle sorting for virtual table
@@ -1591,6 +1980,9 @@ onMounted(async () => {
   // Setup column width observer for regular table
   if (!useVirtualScroll.value) {
     setupColumnWidthObserver()
+  } else {
+    // Setup resize observer for virtual table
+    setupVirtualTableResizeObserver()
   }
   
   // Measure container size for el-table-v2 (only once to avoid loops)
@@ -1673,6 +2065,22 @@ onUnmounted(() => {
     columnResizeObserver.value.disconnect()
     columnResizeObserver.value = null
   }
+  if (virtualTableResizeObserver.value) {
+    // Remove global mouse event listener if it exists
+    if (virtualTableResizeObserver.value._globalMouseDownHandler) {
+      document.removeEventListener('mousedown', virtualTableResizeObserver.value._globalMouseDownHandler, true)
+    }
+    virtualTableResizeObserver.value.disconnect()
+    virtualTableResizeObserver.value = null
+  }
+  
+  // Clean up resize event listeners
+  document.removeEventListener('mousemove', handleMouseMove)
+  document.removeEventListener('mouseup', handleMouseUp)
+  
+  // Reset cursor style
+  document.body.style.cursor = ''
+  document.body.style.userSelect = ''
 })
 
 // Watch for table type changes (virtual vs regular)
@@ -1681,8 +2089,15 @@ watch(() => useVirtualScroll.value, (isVirtual) => {
     if (!isVirtual) {
       // Setup observer for regular table
       setupColumnWidthObserver()
+      // Clean up virtual table observer
+      if (virtualTableResizeObserver.value) {
+        virtualTableResizeObserver.value.disconnect()
+        virtualTableResizeObserver.value = null
+      }
     } else {
-      // Clean up observers for virtual table
+      // Setup observer for virtual table
+      setupVirtualTableResizeObserver()
+      // Clean up regular table observers
       if (columnWidthObserver.value) {
         columnWidthObserver.value.disconnect()
         columnWidthObserver.value = null

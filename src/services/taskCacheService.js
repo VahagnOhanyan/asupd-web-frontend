@@ -330,8 +330,12 @@ class TaskCacheService {
     }
 
     const russianStatus = statusMap[statusFilter] || statusFilter
+    const normalizedFilter = String(russianStatus).trim().toLowerCase()
     
-    return tasks.filter(task => task.statusName === russianStatus)
+    return tasks.filter(task => {
+      const taskStatus = String(task.statusName || '').trim().toLowerCase()
+      return taskStatus === normalizedFilter
+    })
   }
 
   /**
@@ -414,4 +418,3 @@ class TaskCacheService {
 
 // Export singleton instance
 export default new TaskCacheService()
-

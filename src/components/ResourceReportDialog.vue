@@ -41,25 +41,16 @@
         <!-- Date/Period Selection -->
         <div class="date-selection-section">
           <!-- Date Range -->
-          <div v-if="reportType === 'date'" class="date-inputs">
-          <el-date-picker
-            v-model="startDate"
-            type="date"
-            placeholder="с"
-            style="width: 160px"
-            format="DD.MM.YYYY"
-            value-format="YYYY-MM-DD"
-            :disabled="true"
-          />
-          <el-date-picker
-            v-model="endDate"
-            type="date"
-            placeholder="по"
-            style="width: 160px"
-            format="DD.MM.YYYY"
-            value-format="YYYY-MM-DD"
-          />
-        </div>
+          <div v-if="reportType === 'date'" class="date-inputs date-single-centered">
+            <el-date-picker
+              v-model="endDate"
+              type="date"
+              placeholder="Выберите дату"
+              style="width: 160px"
+              format="DD.MM.YYYY"
+              value-format="YYYY-MM-DD"
+            />
+          </div>
 
         <!-- Month Selection -->
         <div v-if="reportType === 'month'" class="period-inputs">
@@ -276,7 +267,7 @@ const visible = computed({
 const reportType = ref('date')
 
 // Date selection - initialize with default values for 'date' type
-const startDate = ref('2018-01-01')
+const startDate = ref('')
 const endDate = ref(new Date().toISOString().split('T')[0])
 
 // Period selections
@@ -479,8 +470,8 @@ const generateReport = async () => {
     // Add type-specific parameters to match Spring Boot controller
     switch (reportType.value) {
       case 'date':
-        // For date type, report from 2018-01-01 to chosen date
-        reportParams.startDate = '2018-01-01'
+        // For date type, report for the selected day only
+        reportParams.startDate = endDate.value
         reportParams.endDate = endDate.value
         break
       case 'period':
@@ -600,7 +591,7 @@ const generateReport = async () => {
     // Prepare report data for parent component
     const reportData = {
       type: reportType.value,
-      startDate: reportType.value === 'date' ? '2018-01-01' : startDate.value,
+      startDate: reportType.value === 'date' ? endDate.value : startDate.value,
       endDate: endDate.value,
       month: selectedMonth.value,
       quarter: selectedQuarter.value,
@@ -655,9 +646,10 @@ watch(reportType, (newType, oldType) => {
     // Set default dates for date and period types
     if (newType === 'date' || newType === 'period') {
       if (newType === 'date') {
-        // For date type, report from 2018-01-01 to selected date
-        startDate.value = '2018-01-01'
-        endDate.value = new Date().toISOString().split('T')[0]
+        // For date type, use current date for both start and end (single day)
+        const today = new Date().toISOString().split('T')[0]
+        startDate.value = today
+        endDate.value = today
       } else {
         const defaultDates = getDefaultDates()
         startDate.value = defaultDates.startDate

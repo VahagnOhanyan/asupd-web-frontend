@@ -1575,10 +1575,8 @@ const handleDelete = async () => {
       await taskCacheService.forceRefresh(currentUserId)
     }
     
-    // Proper Russian grammar for success message based on gender
-    const successMessage = config.gender === 'f' 
-      ? `${config.name.charAt(0).toUpperCase() + config.name.slice(1)} успешно удалена`
-      : `${config.name.charAt(0).toUpperCase() + config.name.slice(1)} успешно удален`
+    // Success message
+    const successMessage = 'Площадка успешно удалена'
     ElMessage.success(successMessage)
     
     // Clear selection

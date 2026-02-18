@@ -1867,6 +1867,9 @@ const handleTreeNodeClick = (data) => {
   // Обновляем текущий вид в store
   appStore.setCurrentView(data.id)
 
+  // Очищаем поисковый запрос при смене узла
+  appStore.searchQuery = ''
+
   // Очищаем выбранный элемент при смене вида
   selectedItem.value = null
   

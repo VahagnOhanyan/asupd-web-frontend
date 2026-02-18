@@ -3,7 +3,7 @@
     <!-- Table Controls -->
     <div v-if="showExport || showColumnControls || showFilters" class="table-controls">
       <!-- Filter Controls -->
-      <div v-if="showFilters && props.data.length < 2000" class="filter-controls">
+      <div v-if="showFilters && filtersVisible && props.data.length < 2000" class="filter-controls">
         <div 
           v-for="column in visibleColumns" 
           :key="column.prop" 
@@ -98,6 +98,17 @@
               </el-dropdown-menu>
             </template>
           </el-dropdown>
+
+          <el-button 
+            v-if="showFilters"
+            @click="toggleFilters"
+            size="small"
+            :type="filtersVisible ? 'primary' : 'default'"
+            plain
+          >
+            <el-icon><Filter /></el-icon>
+            {{ filtersVisible ? 'Скрыть фильтры' : 'Показать фильтры' }}
+          </el-button>
 
           <el-button 
             v-if="showClearSort"
@@ -718,7 +729,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, nextTick, watch, h } from 'vue'
-import { Download, ArrowDown, View, Check, Close, Refresh } from '@element-plus/icons-vue'
+import { Download, ArrowDown, View, Check, Close, Refresh, Filter } from '@element-plus/icons-vue'
 import { ElAutoResizer, ElTableV2 } from 'element-plus'
 import { 
   getColumnWidthWithFallback, 
@@ -828,6 +839,9 @@ const columnVisibility = ref({})
 
 // Column filters state
 const columnFilters = ref({})
+
+// Filter visibility toggle
+const filtersVisible = ref(false)
 
 // Synchronized scrolling
 const isScrolling = ref(false)
@@ -1796,6 +1810,10 @@ const handleFilterClear = (prop) => {
 const clearAllFilters = () => {
   columnFilters.value = {}
   emit('filter-change', {})
+}
+
+const toggleFilters = () => {
+  filtersVisible.value = !filtersVisible.value
 }
 
 // Custom selection methods

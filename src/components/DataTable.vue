@@ -260,10 +260,11 @@
 }
 
 .filter-controls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 16px;
-  align-items: end;
+  align-items: flex-start;
+  padding: 8px 0;
   margin-bottom: 8px;
 }
 

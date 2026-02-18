@@ -62,7 +62,7 @@
         </div>
       </el-form>
       <div class="version-info">
-        <p>Управление проектами v 1.0.4</p>
+        <p>Управление проектами v 1.0.6</p>
       </div>
     </div>
   </div>

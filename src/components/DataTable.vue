@@ -135,7 +135,6 @@
             </el-button>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="csv">CSV файл</el-dropdown-item>
                 <el-dropdown-item command="json">JSON файл</el-dropdown-item>
                 <el-dropdown-item command="excel">Excel файл</el-dropdown-item>
                 <el-dropdown-item divided />

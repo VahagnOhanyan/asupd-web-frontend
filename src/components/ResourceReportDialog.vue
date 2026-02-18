@@ -133,7 +133,7 @@
         </div>
 
         <!-- Year Selection -->
-        <div v-if="reportType === 'year'" class="period-inputs">
+        <div v-if="reportType === 'year'" class="date-inputs date-single-centered">
           <el-select
             v-model="selectedYear"
             placeholder="Год"
@@ -146,7 +146,6 @@
               :value="year"
             />
           </el-select>
-          <div style="width: 160px"></div>
         </div>
 
         <!-- Period Selection -->
@@ -794,6 +793,9 @@ watch(reportType, (newType, oldType) => {
   display: flex;
   justify-content: space-between;
   gap: 16px;
+  padding: 0 19px;
+  max-width: 360px;
+  margin: 0 auto;
 }
 
 .date-inputs.date-single-centered {

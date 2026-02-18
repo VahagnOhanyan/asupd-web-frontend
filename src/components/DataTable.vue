@@ -449,7 +449,7 @@
 
 .resize-handle {
   position: absolute !important;
-  right: 0 !important;
+  right: -4px !important;
   top: 0 !important;
   bottom: 0 !important;
   width: 8px !important;
@@ -556,6 +556,11 @@
 .sort-indicator {
   font-weight: bold;
   color: #409eff;
+}
+
+/* Hide Element Plus built-in sort icon (we use custom sort indicator) */
+:deep(.el-table-v2__sort-icon) {
+  display: none !important;
 }
 
 
@@ -806,7 +811,7 @@ const createHeaderRenderer = (columnProp, columnTitle) => {
         },
         style: {
           position: 'absolute',
-          right: '0',
+          right: '-4px',
           top: '0',
           bottom: '0',
           width: '8px',
@@ -814,7 +819,22 @@ const createHeaderRenderer = (columnProp, columnTitle) => {
           background: 'transparent',
           zIndex: 10
         }
-      })
+      }, [
+        h('span', {
+          style: {
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
+            width: '6px',
+            height: '6px',
+            borderRadius: '50%',
+            background: '#a8abb2',
+            transform: 'translate(-50%, -50%)',
+            boxShadow: '0 0 0 1px rgba(255, 255, 255, 0.6)',
+            pointerEvents: 'none'
+          }
+        })
+      ])
     ])
   }
 }
@@ -1100,7 +1120,7 @@ const setupVirtualTableResizeObserver = () => {
         const rect = headerCell.getBoundingClientRect()
         const distanceFromRight = rect.right - event.clientX
         
-        if (distanceFromRight <= 8) {
+        if (distanceFromRight <= 4) {
           const columnProp = columnMap.get(headerCell)
           console.log('🖱️ Resize handle clicked for column:', columnProp)
           handleMouseDown(event, columnProp)

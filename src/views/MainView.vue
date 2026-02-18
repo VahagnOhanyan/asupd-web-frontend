@@ -197,6 +197,7 @@
             :props="treeProps"
             node-key="id"
             :default-expanded-keys="expandedKeys"
+            :current-node-key="appStore.currentView"
             :expand-on-click-node="false"
             @node-click="handleTreeNodeClick"
             class="navigation-tree"
@@ -2480,6 +2481,17 @@ onUnmounted(() => {
 
 .navigation-tree {
   padding: 16px;
+}
+
+/* Keep selected node highlighted even when tree loses focus */
+:deep(.el-tree-node.is-current > .el-tree-node__content) {
+  background-color: #e6f7ff !important;
+  color: #1890ff !important;
+  font-weight: 600 !important;
+}
+
+:deep(.el-tree-node.is-current > .el-tree-node__content:hover) {
+  background-color: #bae7ff !important;
 }
 
 /* Hide expand/collapse arrows but keep hierarchical structure */

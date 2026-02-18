@@ -273,7 +273,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  min-width: 140px;
+  min-width: 200px;
 }
 
 .filter-label {
@@ -288,8 +288,8 @@
 .filter-item .el-select,
 .filter-item .el-input-number {
   width: 100%;
-  min-width: 120px;
-  max-width: 200px;
+  min-width: 180px;
+  max-width: 280px;
 }
 
 /* Ensure consistent height for all filter inputs */

@@ -197,6 +197,7 @@
             :props="treeProps"
             node-key="id"
             :default-expanded-keys="expandedKeys"
+            :current-node-key="appStore.currentView"
             :expand-on-click-node="false"
             @node-click="handleTreeNodeClick"
             class="navigation-tree"
@@ -1167,8 +1168,9 @@ const handleEditDialogClose = async (dialogIdOrNothing, shouldReload = false, up
         const currentUserId = authStore.user?.userLogin || authStore.user?.username || authStore.user?.id || 'guest'
         
         // If we have the updated task data from the response, update cache directly
-        if (updatedTaskData && updatedTaskData.taskId) {
-          console.log('[MainView] Updating cache with response data for taskId:', updatedTaskData.taskId)
+        if (updatedTaskData && (updatedTaskData.taskId || updatedTaskData.id)) {
+          const updatedTaskId = updatedTaskData.taskId || updatedTaskData.id
+          console.log('[MainView] Updating cache with response data for taskId:', updatedTaskId)
           console.log('[MainView] Updated statusName:', updatedTaskData.statusName)
           
           // Get ALL relevant cache keys for this user (main cache + all filtered caches)
@@ -1192,30 +1194,48 @@ const handleEditDialogClose = async (dialogIdOrNothing, shouldReload = false, up
             const cache = await taskCacheService.getCachedTasks(currentUserId)
             
             if (cache && cache.data) {
-              // Find and update the task in cache
-              const taskIndex = cache.data.findIndex(t => t.taskId === updatedTaskData.taskId)
+              // Find and update the task in cache (or insert if missing)
+              const taskIndex = cache.data.findIndex(t => 
+                t.taskId === updatedTaskId || t.id === updatedTaskId
+              )
+              
               if (taskIndex >= 0) {
                 // Update the task in cache with the response data
                 cache.data[taskIndex] = { ...cache.data[taskIndex], ...updatedTaskData }
                 console.log(`[MainView] Task updated in IndexedDB cache (${cacheKey}):`, cache.data[taskIndex].statusName)
-                
-                // Save updated cache
-                await taskCacheService.store.setItem(taskCacheService._getCacheKey(currentUserId), cache)
+              } else {
+                // Insert new task (created task)
+                cache.data.unshift(updatedTaskData)
+                console.log(`[MainView] Task inserted into IndexedDB cache (${cacheKey}):`, updatedTaskData.statusName)
               }
+              
+              // Save updated cache
+              await taskCacheService.store.setItem(taskCacheService._getCacheKey(currentUserId), cache)
             }
             
             // Update memory cache too
             if (taskCacheService.memoryCache && taskCacheService.memoryCache[cacheKey]) {
               const memCache = taskCacheService.memoryCache[cacheKey]
-              const memTaskIndex = memCache.data.findIndex(t => t.taskId === updatedTaskData.taskId)
+              const memTaskIndex = memCache.data.findIndex(t => 
+                t.taskId === updatedTaskId || t.id === updatedTaskId
+              )
+              
               if (memTaskIndex >= 0) {
                 memCache.data[memTaskIndex] = { ...memCache.data[memTaskIndex], ...updatedTaskData }
                 console.log(`[MainView] Task updated in memory cache (${cacheKey}):`, memCache.data[memTaskIndex].statusName)
+              } else {
+                memCache.data.unshift(updatedTaskData)
+                console.log(`[MainView] Task inserted into memory cache (${cacheKey}):`, updatedTaskData.statusName)
               }
             }
           }
           
           console.log('[MainView] All relevant caches updated with response data')
+          
+          // For newly created tasks, avoid forced refresh if backend list doesn't include it yet
+          if (updatedTaskData.__isCreated) {
+            console.log('[MainView] Created task detected - skipping forced refresh to preserve inserted task')
+          }
         } else {
           // Fallback: Force full cache refresh if no response data
           console.log('[MainView] No updated task data, force refreshing cache...')
@@ -1575,10 +1595,8 @@ const handleDelete = async () => {
       await taskCacheService.forceRefresh(currentUserId)
     }
     
-    // Proper Russian grammar for success message based on gender
-    const successMessage = config.gender === 'f' 
-      ? `${config.name.charAt(0).toUpperCase() + config.name.slice(1)} успешно удалена`
-      : `${config.name.charAt(0).toUpperCase() + config.name.slice(1)} успешно удален`
+    // Success message
+    const successMessage = 'Площадка успешно удалена'
     ElMessage.success(successMessage)
     
     // Clear selection
@@ -1868,6 +1886,9 @@ const handleSearchClear = () => {
 const handleTreeNodeClick = (data) => {
   // Обновляем текущий вид в store
   appStore.setCurrentView(data.id)
+
+  // Очищаем поисковый запрос при смене узла
+  appStore.searchQuery = ''
 
   // Очищаем выбранный элемент при смене вида
   selectedItem.value = null
@@ -2481,6 +2502,17 @@ onUnmounted(() => {
   padding: 16px;
 }
 
+/* Keep selected node highlighted even when tree loses focus */
+:deep(.el-tree-node.is-current > .el-tree-node__content) {
+  background-color: #e6f7ff !important;
+  color: #1890ff !important;
+  font-weight: 600 !important;
+}
+
+:deep(.el-tree-node.is-current > .el-tree-node__content:hover) {
+  background-color: #bae7ff !important;
+}
+
 /* Hide expand/collapse arrows but keep hierarchical structure */
 :deep(.el-tree-node__expand-icon) {
   display: none !important;
@@ -2856,4 +2888,3 @@ onUnmounted(() => {
 }
 
 </style>
-

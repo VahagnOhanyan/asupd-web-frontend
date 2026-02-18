@@ -3,7 +3,7 @@
     <!-- Table Controls -->
     <div v-if="showExport || showColumnControls || showFilters" class="table-controls">
       <!-- Filter Controls -->
-      <div v-if="showFilters && props.data.length < 2000" class="filter-controls">
+      <div v-if="showFilters && filtersVisible && props.data.length < 2000" class="filter-controls">
         <div 
           v-for="column in visibleColumns" 
           :key="column.prop" 
@@ -100,6 +100,17 @@
           </el-dropdown>
 
           <el-button 
+            v-if="showFilters"
+            @click="toggleFilters"
+            size="small"
+            :type="filtersVisible ? 'primary' : 'default'"
+            plain
+          >
+            <el-icon><Filter /></el-icon>
+            {{ filtersVisible ? 'Скрыть фильтры' : 'Показать фильтры' }}
+          </el-button>
+
+          <el-button 
             v-if="showClearSort"
             @click="clearSorting"
             :disabled="!(props.externalSort?.prop || currentSort.value.prop)"
@@ -124,7 +135,6 @@
             </el-button>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="csv">CSV файл</el-dropdown-item>
                 <el-dropdown-item command="json">JSON файл</el-dropdown-item>
                 <el-dropdown-item command="excel">Excel файл</el-dropdown-item>
                 <el-dropdown-item divided />
@@ -138,9 +148,9 @@
     </div>
 
     
-    <!-- Table with Virtual Scrolling for large datasets -->
-    <!-- Renders only ~20-30 visible rows for instant performance with 7700+ rows -->
-    <div v-if="useVirtualScroll" ref="virtualTableContainerRef" class="virtual-table-container">
+    <!-- Table with Virtual Scrolling for all datasets -->
+    <!-- Renders only ~20-30 visible rows for instant performance with any number of rows -->
+    <div ref="virtualTableContainerRef" class="virtual-table-container">
       <!-- Resize Indicator -->
       <div 
         v-if="isResizing" 
@@ -148,92 +158,27 @@
         :style="{ left: resizeIndicatorPosition + 'px' }"
       />
       
-      <el-table-v2
-        v-if="tableContainerSize.width > 0 && tableContainerSize.height > 0"
-        ref="tableRef"
-        :key="virtualTableKey"
-        :columns="virtualColumns"
-        :data="displayData"
-        :width="tableContainerSize.width"
-        :height="tableContainerSize.height"
-        :row-height="28"
-        :header-height="38"
-        :estimated-row-height="28"
-        :fixed="true"
-        row-key="id"
-        :row-props="getRowProps"
-        @column-resize="handleVirtualColumnResize"
-      />
-    </div>
-
-    <!-- Regular Table for small datasets -->
-    <el-table
-      v-else
-      ref="tableRef"
-      :data="displayData"
-      :loading="loading"
-      :height="height"
-      :stripe="stripe"
-      :border="border"
-      :default-sort="computedDefaultSort"
-      :header-cell-style="headerCellStyle"
-      :show-header="true"
-      :highlight-current-row="selectable"
-      :row-key="getRowKey"
-      @row-click="handleRowClick"
-      @row-dblclick="handleRowDoubleClick"
-      @sort-change="handleSortChange"
-      @current-change="handleRowCurrentChange"
-      @header-dragend="handleColumnResize"
-    >
-      <el-table-column
-        v-for="column in visibleColumns"
-        :key="column.prop"
-        :prop="column.prop"
-        :label="column.label"
-        :width="column.width"
-        :min-width="Math.min(column.width, column.minWidth || 80)"
-        :fixed="column.fixed"
-        :sortable="column.sortable !== false ? 'custom' : false"
-        :resizable="column.resizable !== false"
-        :show-overflow-tooltip="column.showOverflowTooltip !== false"
-        :formatter="column.formatter || ((row, column, cellValue) => cellValue)"
-        :column-key="column.prop"
-      >
-        <template #default="{ row, column: col, $index }" v-if="column.slot">
-          <slot 
-            :name="column.slot" 
-            :row="row" 
-            :column="col" 
-            :index="$index"
+      <el-auto-resizer>
+        <template #default="{ height, width }">
+          <el-table-v2
+            v-if="width > 0 && height > 0"
+            ref="tableRef"
+            :key="virtualTableKey"
+            :columns="virtualColumns"
+            :data="displayData"
+            :width="width"
+            :height="height"
+            :row-height="28"
+            :header-height="38"
+            :estimated-row-height="28"
+            :fixed="true"
+            row-key="id"
+            :row-props="getRowProps"
+            @column-resize="handleVirtualColumnResize"
           />
         </template>
-      </el-table-column>
-      
-      <!-- Actions Column -->
-      <el-table-column
-        v-if="actions && actions.length > 0"
-        label="Действия"
-        :width="actionsWidth"
-        fixed="right"
-      >
-        <template #default="{ row, $index }">
-          <div class="action-buttons">
-          <el-button
-            v-for="action in actions"
-            :key="action.key"
-              :type="action.type || 'default'"
-            :size="action.size || 'small'"
-              :disabled="action.disabled && action.disabled(row)"
-            @click="handleAction(action.key, row, $index)"
-          >
-            {{ action.label }}
-          </el-button>
-          </div>
-        </template>
-      </el-table-column>
-    </el-table>
-    
+      </el-auto-resizer>
+    </div>
     
   </div>
 </template>
@@ -260,10 +205,11 @@
 }
 
 .filter-controls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 16px;
-  align-items: end;
+  align-items: flex-start;
+  padding: 8px 0;
   margin-bottom: 8px;
 }
 
@@ -272,7 +218,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  min-width: 140px;
+  min-width: 200px;
 }
 
 .filter-label {
@@ -287,8 +233,8 @@
 .filter-item .el-select,
 .filter-item .el-input-number {
   width: 100%;
-  min-width: 120px;
-  max-width: 200px;
+  min-width: 180px;
+  max-width: 280px;
 }
 
 /* Ensure consistent height for all filter inputs */
@@ -340,83 +286,6 @@
   white-space: nowrap;
 }
 
-
-:deep(.el-table) {
-  flex: 1;
-  overflow-x: auto;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-}
-
-:deep(.el-table__body-wrapper) {
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: #c1c1c1 #f1f1f1;
-}
-
-:deep(.el-table__header-wrapper) {
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-}
-
-:deep(.el-table__body-wrapper::-webkit-scrollbar) {
-  height: 8px;
-}
-
-:deep(.el-table__body-wrapper::-webkit-scrollbar-track) {
-  background: #f1f1f1;
-  border-radius: 4px;
-}
-
-:deep(.el-table__body-wrapper::-webkit-scrollbar-thumb) {
-  background: #c1c1c1;
-  border-radius: 4px;
-}
-
-:deep(.el-table__body-wrapper::-webkit-scrollbar-thumb:hover) {
-  background: #a8a8a8;
-}
-
-:deep(.el-table__header) {
-  background-color: #fafafa;
-}
-
-:deep(.el-table__header th) {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  background-color: #fafafa;
-  color: #606266;
-  font-weight: 600;
-  font-size: 13px;
-  padding: 8px 0 !important;
-}
-
-:deep(.el-table__header th .cell) {
-  padding: 0 8px;
-}
-
-:deep(.el-table__header .cell) {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Compact table body cells */
-:deep(.el-table__body td) {
-  padding: 4px 0 !important;
-  font-size: 13px;
-  height: 28px !important;
-}
-
-:deep(.el-table__body td .cell) {
-  padding: 0 8px;
-  line-height: 1.4;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-}
 
 .action-buttons {
   display: flex;
@@ -580,7 +449,7 @@
 
 .resize-handle {
   position: absolute !important;
-  right: 0 !important;
+  right: -4px !important;
   top: 0 !important;
   bottom: 0 !important;
   width: 8px !important;
@@ -671,19 +540,6 @@
   background-color: #f5f7fa !important;
 }
 
-/* Highlight selected row */
-:deep(.el-table__body tr.current-row > td) {
-  background-color: #ecf5ff !important;
-}
-
-:deep(.el-table__body tr:hover > td) {
-  background-color: #f5f7fa !important;
-}
-
-:deep(.el-table__body tr.current-row:hover > td) {
-  background-color: #d9ecff !important;
-}
-
 /* Virtual table header styles */
 .virtual-table-header {
   cursor: pointer;
@@ -702,6 +558,11 @@
   color: #409eff;
 }
 
+/* Hide Element Plus built-in sort icon (we use custom sort indicator) */
+:deep(.el-table-v2__sort-icon) {
+  display: none !important;
+}
+
 
 /* Smooth transitions for virtual scroll */
 :deep(.el-table-v2__row) {
@@ -717,7 +578,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, nextTick, watch, h } from 'vue'
-import { Download, ArrowDown, View, Check, Close, Refresh } from '@element-plus/icons-vue'
+import { Download, ArrowDown, View, Check, Close, Refresh, Filter } from '@element-plus/icons-vue'
 import { ElAutoResizer, ElTableV2 } from 'element-plus'
 import { 
   getColumnWidthWithFallback, 
@@ -819,25 +680,20 @@ const tableRef = ref()
 const virtualTableContainerRef = ref()
 const currentSort = ref({ prop: null, order: null, column: null })
 
-// Track container size for el-table-v2 (requires number in pixels, not percentages)
-const tableContainerSize = ref({ width: 0, height: 0 })
-
 // Column visibility state
 const columnVisibility = ref({})
 
 // Column filters state
 const columnFilters = ref({})
 
+// Filter visibility toggle
+const filtersVisible = ref(false)
+
 // Synchronized scrolling
 const isScrolling = ref(false)
 
-// Use virtual scrolling for large datasets
-const useVirtualScroll = computed(() => {
-  const rowCount = props.data?.length || 0
-  
-  // Use virtual scroll for datasets larger than 100 rows
-  return rowCount > 100
-})
+// Always use virtual scrolling for consistency and performance
+const useVirtualScroll = computed(() => true)
 
 // Key for virtual table - use dynamic key during resize for real-time updates
 const virtualTableKey = ref('virtual-table-static')
@@ -856,10 +712,7 @@ const visibleColumns = computed(() => {
   return result
 })
 
-// Computed property to safely handle defaultSort (Element Plus doesn't accept null)
-const computedDefaultSort = computed(() => {
-  return props.defaultSort || undefined
-})
+// Display data - show all filtered data
 
 // Static cell styles for reuse (performance optimization)
 const CELL_STYLE_BASE = {
@@ -958,7 +811,7 @@ const createHeaderRenderer = (columnProp, columnTitle) => {
         },
         style: {
           position: 'absolute',
-          right: '0',
+          right: '-4px',
           top: '0',
           bottom: '0',
           width: '8px',
@@ -966,8 +819,50 @@ const createHeaderRenderer = (columnProp, columnTitle) => {
           background: 'transparent',
           zIndex: 10
         }
-      })
+      }, [
+        h('span', {
+          style: {
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
+            width: '4px',
+            height: '4px',
+            borderRadius: '50%',
+            background: '#a8abb2',
+            transform: 'translate(-50%, -50%)',
+            boxShadow: '0 0 0 1px rgba(255, 255, 255, 0.6)',
+            pointerEvents: 'none'
+          }
+        })
+      ])
     ])
+  }
+}
+
+// Actions cell renderer factory
+const createActionsCellRenderer = () => {
+  return ({ rowData, rowIndex }) => {
+    return h('div', {
+      style: {
+        padding: '4px 8px',
+        display: 'flex',
+        gap: '4px',
+        alignItems: 'center',
+        height: '100%',
+        flexWrap: 'wrap'
+      }
+    }, props.actions.map(action => {
+      return h('el-button', {
+        key: action.key,
+        type: action.type || 'default',
+        size: action.size || 'small',
+        disabled: action.disabled && action.disabled(rowData),
+        onClick: (event) => {
+          event.stopPropagation()
+          handleAction(action.key, rowData, rowIndex)
+        }
+      }, action.label)
+    }))
   }
 }
 
@@ -978,7 +873,7 @@ const virtualColumns = computed(() => {
   // Include resizeCounter to force reactivity during resize
   const resizeTrigger = resizeCounter.value
   
-  return visibleColumns.value.map((column) => ({
+  const columns = visibleColumns.value.map((column) => ({
     key: column.prop,  // Static key - don't change on selection
     dataKey: column.prop,
     title: column.label,
@@ -988,6 +883,30 @@ const virtualColumns = computed(() => {
     headerCellRenderer: createHeaderRenderer(column.prop, column.label),
     resizable: true // Enable resize for virtual table
   }))
+  
+  // Add actions column if actions are provided
+  if (props.actions && props.actions.length > 0) {
+    columns.push({
+      key: 'actions',
+      dataKey: 'actions',
+      title: 'Действия',
+      width: props.actionsWidth || 150,
+      sortable: false,
+      resizable: false,
+      cellRenderer: createActionsCellRenderer(),
+      headerCellRenderer: () => h('div', { 
+        style: {
+          padding: '0 8px',
+          fontWeight: 'bold',
+          display: 'flex',
+          alignItems: 'center',
+          height: '100%'
+        }
+      }, 'Действия')
+    })
+  }
+  
+  return columns
 })
 
 // Row props for virtual table
@@ -1084,12 +1003,6 @@ const filteredData = computed(() => {
   return result
 })
 
-const headerCellStyle = computed(() => ({
-  backgroundColor: '#f5f7fa',
-  color: '#606266',
-  fontWeight: 'bold'
-}))
-
 const hasActiveFilters = computed(() => {
   return Object.values(columnFilters.value).some(value => 
     value !== null && value !== undefined && value !== ''
@@ -1100,55 +1013,6 @@ const hasActiveFilters = computed(() => {
 const displayData = computed(() => {
   return filteredData.value
 })
-
-// Row key getter for proper row identification
-const getRowKey = (row) => {
-  return row.id !== undefined ? row.id : row
-}
-
-const handleRowClick = (row, column, event) => {
-  // Select row on click (single selection)
-  if (props.selectable) {
-    toggleRowSelection(row, true)
-    
-    // Set current row for highlighting
-    if (tableRef.value?.setCurrentRow) {
-      nextTick(() => {
-        tableRef.value.setCurrentRow(row)
-      })
-    }
-  }
-  
-  emit('row-click', row, column, event)
-}
-
-const handleRowDoubleClick = (row, column, event) => {
-  // Select row on double click
-  if (props.selectable) {
-    toggleRowSelection(row, true)
-    
-    // Set current row for highlighting
-    if (tableRef.value?.setCurrentRow) {
-      nextTick(() => {
-        tableRef.value.setCurrentRow(row)
-      })
-    }
-  }
-  
-  emit('row-dblclick', row, column, event)
-}
-
-const handleRowCurrentChange = (currentRow, oldCurrentRow) => {
-  // Sync selection with current row when user clicks
-  if (props.selectable && currentRow) {
-    toggleRowSelection(currentRow, true)
-  }
-}
-
-const handleSortChange = ({ column, prop, order }) => {
-  currentSort.value = { prop, order, column }
-  emit('sort-change', { column, prop, order })
-}
 
 // Virtual table resize state
 const isResizing = ref(false)
@@ -1161,129 +1025,8 @@ const lastResizeTime = ref(0) // For throttling
 const currentResizeWidth = ref(0) // Current width during resize
 const resizeIndicatorPosition = ref(0) // Position of resize indicator
 const columnUpdateTrigger = ref(0) // Forces visibleColumns to update
-const columnWidthObserver = ref(null)
-const columnResizeObserver = ref(null)
 const virtualTableResizeObserver = ref(null)
 const lastKnownWidths = ref(new Map())
-
-// Setup column width observer
-const setupColumnWidthObserver = () => {
-  if (columnWidthObserver.value) {
-    columnWidthObserver.value.disconnect()
-  }
-  if (columnResizeObserver.value) {
-    columnResizeObserver.value.disconnect()
-  }
-  
-  // Wait for next tick to ensure table is rendered
-  nextTick(() => {
-    const tableElement = tableRef.value?.$el
-    if (!tableElement) {
-      console.warn('Table element not found for observer setup')
-      return
-    }
-    
-    const headerWrapper = tableElement.querySelector('.el-table__header-wrapper')
-    if (!headerWrapper) {
-      console.warn('Header wrapper not found')
-      return
-    }
-    
-    // Initialize last known widths and map columns
-    const headerCells = headerWrapper.querySelectorAll('.el-table__header th')
-    const columnMap = new Map()
-    
-    headerCells.forEach((th, index) => {
-      // Try multiple methods to identify the column
-      let columnProp = null
-      
-      // Method 1: Check data-column-key attribute
-      const cellElement = th.querySelector('.cell')
-      if (cellElement) {
-        columnProp = cellElement.getAttribute('data-column-key')
-      }
-      
-      // Method 2: Check aria-label
-      if (!columnProp) {
-        columnProp = th.getAttribute('aria-label')
-      }
-      
-      // Method 3: Use column index to match with visibleColumns
-      if (!columnProp && visibleColumns.value[index]) {
-        columnProp = visibleColumns.value[index].prop
-      }
-      
-      // Method 4: Use text content as fallback
-      if (!columnProp) {
-        const textContent = cellElement?.textContent?.trim()
-        if (textContent) {
-          // Find matching column by label
-          const matchingColumn = visibleColumns.value.find(col => col.label === textContent)
-          if (matchingColumn) {
-            columnProp = matchingColumn.prop
-          }
-        }
-      }
-      
-      if (columnProp) {
-        lastKnownWidths.value.set(columnProp, th.offsetWidth)
-        columnMap.set(th, columnProp)
-        console.log('🔍 Mapped column:', { columnProp, width: th.offsetWidth, index })
-      } else {
-        console.warn('Could not identify column for header cell:', th, index)
-      }
-    })
-    
-    // Setup MutationObserver
-    columnWidthObserver.value = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.type === 'attributes' && (mutation.attributeName === 'style' || mutation.attributeName === 'width')) {
-          const target = mutation.target
-          if (target.tagName === 'TH' && columnMap.has(target)) {
-            handleHeaderWidthChange(target, columnMap.get(target))
-          }
-        }
-      })
-    })
-    
-    // Setup ResizeObserver as backup
-    columnResizeObserver.value = new ResizeObserver((entries) => {
-      entries.forEach((entry) => {
-        const target = entry.target
-        if (target.tagName === 'TH' && columnMap.has(target)) {
-          const columnProp = columnMap.get(target)
-          const currentWidth = Math.floor(entry.contentRect.width)
-          const lastWidth = lastKnownWidths.value.get(columnProp)
-          
-          if (lastWidth && currentWidth !== lastWidth && currentWidth > 0) {
-            console.log('📏 Column width changed (ResizeObserver):', { columnProp, lastWidth, currentWidth })
-            
-            // Save the new width
-            saveColumnWidth(props.viewId, columnProp, currentWidth)
-            
-            // Update last known width
-            lastKnownWidths.value.set(columnProp, currentWidth)
-            
-            // Emit event for parent component
-            emit('column-resize', { prop: columnProp, newWidth: currentWidth, oldWidth: lastWidth, viewId: props.viewId })
-          }
-        }
-      })
-    })
-    
-    // Observe header cells with both observers
-    headerCells.forEach(th => {
-      columnWidthObserver.value.observe(th, {
-        attributes: true,
-        attributeFilter: ['style', 'width']
-      })
-      
-      columnResizeObserver.value.observe(th)
-    })
-    
-    console.log('🔍 Column width observer setup complete with', columnMap.size, 'columns')
-  })
-}
 
 // Setup virtual table resize observer
 const setupVirtualTableResizeObserver = () => {
@@ -1377,7 +1120,7 @@ const setupVirtualTableResizeObserver = () => {
         const rect = headerCell.getBoundingClientRect()
         const distanceFromRight = rect.right - event.clientX
         
-        if (distanceFromRight <= 8) {
+        if (distanceFromRight <= 4) {
           const columnProp = columnMap.get(headerCell)
           console.log('🖱️ Resize handle clicked for column:', columnProp)
           handleMouseDown(event, columnProp)
@@ -1797,6 +1540,10 @@ const clearAllFilters = () => {
   emit('filter-change', {})
 }
 
+const toggleFilters = () => {
+  filtersVisible.value = !filtersVisible.value
+}
+
 // Custom selection methods
 const selectedRows = ref([])
 
@@ -1838,35 +1585,6 @@ const toggleRowSelection = (row, checked) => {
   emit('selection-change', selectedRows.value)
 }
 
-// Synchronized scrolling methods
-const handleBodyScroll = (event) => {
-  if (isScrolling.value) return
-  
-  isScrolling.value = true
-  const headerWrapper = tableRef.value?.$el?.querySelector('.el-table__header-wrapper')
-  if (headerWrapper) {
-    headerWrapper.scrollLeft = event.target.scrollLeft
-  }
-  
-  setTimeout(() => {
-    isScrolling.value = false
-  }, 10)
-}
-
-const handleHeaderScroll = (event) => {
-  if (isScrolling.value) return
-  
-  isScrolling.value = true
-  const bodyWrapper = tableRef.value?.$el?.querySelector('.el-table__body-wrapper')
-  if (bodyWrapper) {
-    bodyWrapper.scrollLeft = event.target.scrollLeft
-  }
-  
-  setTimeout(() => {
-    isScrolling.value = false
-  }, 10)
-}
-
 // Export functionality
 const handleExportCommand = (command) => {
   const data = filteredData.value
@@ -1898,94 +1616,12 @@ const handleExportCommand = (command) => {
 onMounted(async () => {
   await nextTick()
   
-  // Setup column width observer for regular table
-  if (!useVirtualScroll.value) {
-    setupColumnWidthObserver()
-  } else {
-    // Setup resize observer for virtual table
-    setupVirtualTableResizeObserver()
-  }
-  
-  // Measure container size for el-table-v2 (only once to avoid loops)
-  const measureContainer = () => {
-    if (virtualTableContainerRef.value) {
-      const rect = virtualTableContainerRef.value.getBoundingClientRect()
-      const newWidth = Math.floor(rect.width)
-      const newHeight = Math.floor(rect.height)
-      
-      if (newWidth > 0 && newHeight > 0) {
-        // Only update if size actually changed (prevent loops)
-        if (tableContainerSize.value.width !== newWidth || tableContainerSize.value.height !== newHeight) {
-          tableContainerSize.value = { width: newWidth, height: newHeight }
-        }
-      } else {
-        // Fallback if measurement fails
-        if (tableContainerSize.value.width === 0) {
-          tableContainerSize.value = { width: 1200, height: 600 }
-        }
-      }
-    }
-  }
-  
-  // Measure initially with delay to ensure DOM is ready
-  setTimeout(() => {
-    measureContainer()
-  }, 50)
-  
-  // Re-measure on window resize only (not on container resize to avoid loops)
-  let resizeTimeout
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimeout)
-    resizeTimeout = setTimeout(() => {
-      measureContainer()
-    }, 200)
-  })
-  
-  const setupScrollSync = () => {
-    const tableElement = tableRef.value?.$el
-    if (!tableElement) return
-    
-    const headerWrapper = tableElement.querySelector('.el-table__header-wrapper')
-    const bodyWrapper = tableElement.querySelector('.el-table__body-wrapper')
-    
-    if (headerWrapper && bodyWrapper) {
-      // Remove existing listeners to avoid duplicates
-      headerWrapper.removeEventListener('scroll', handleHeaderScroll)
-      bodyWrapper.removeEventListener('scroll', handleBodyScroll)
-      
-      // Add synchronized scroll listeners
-      headerWrapper.addEventListener('scroll', handleHeaderScroll)
-      bodyWrapper.addEventListener('scroll', handleBodyScroll)
-    }
-  }
-  
-  // Setup immediately and also when data changes
-  setupScrollSync()
-  
-  // Also setup when table is re-rendered (e.g., when data changes)
-  const observer = new MutationObserver(() => {
-    setupScrollSync()
-  })
-  
-  const tableElement = tableRef.value?.$el
-  if (tableElement) {
-    observer.observe(tableElement, {
-      childList: true,
-      subtree: true
-    })
-  }
+  // Setup resize observer for virtual table
+  setupVirtualTableResizeObserver()
 })
 
 // Clean up observer on unmount
 onUnmounted(() => {
-  if (columnWidthObserver.value) {
-    columnWidthObserver.value.disconnect()
-    columnWidthObserver.value = null
-  }
-  if (columnResizeObserver.value) {
-    columnResizeObserver.value.disconnect()
-    columnResizeObserver.value = null
-  }
   if (virtualTableResizeObserver.value) {
     // Remove global mouse event listener if it exists
     if (virtualTableResizeObserver.value._globalMouseDownHandler) {

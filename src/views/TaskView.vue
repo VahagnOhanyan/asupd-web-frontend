@@ -20,7 +20,7 @@
                 v-model="taskForm.customer"
                 placeholder="выберите заказчика"
                 style="width: 100%"
-                :disabled="isEditMode || !taskForm.customer"
+                :disabled="isEditMode"
                 @change="handleCustomerChange"
                 @visible-change="handleCustomerDropdownToggle"
                 popper-class="task-select-dropdown"
@@ -42,7 +42,7 @@
                 v-model="taskForm.contract"
                 placeholder="выберите контракт"
                 style="width: 100%"
-                :disabled="isEditMode || !taskForm.customer || !taskForm.contract"
+                :disabled="isEditMode || !taskForm.customer"
                 @change="handleContractChange"
                 popper-class="task-select-dropdown"
                 :popper-options="{ strategy: 'fixed' }"
@@ -63,7 +63,7 @@
                 v-model="taskForm.project"
                 placeholder="выберите проект"
                 style="width: 100%"
-                :disabled="isEditMode || !taskForm.contract || !taskForm.project"
+                :disabled="isEditMode || !taskForm.contract"
                 @change="handleProjectChange"
                 popper-class="task-select-dropdown"
                 :popper-options="{ strategy: 'fixed' }"
@@ -991,11 +991,92 @@ const populateForm = async (record) => {
 const loadContractsForCustomer = async (customerId) => {
   try {
     isDataLoading.value = true
-    const contracts = rawContracts.value.filter(contract => contract.customerId === customerId)
-    contractOptions.value = contracts.map(contract => ({
-      value: contract.contractNumber, // Use contractNumber as value instead of contractId
-      label: contract.contractNumber
-    }))
+    const getContractCustomerId = (contract) => (
+      contract.customerId ??
+      contract.customer?.customerId ??
+      contract.customer?.id ??
+      contract.customer_id ??
+      contract.customerIdNumber ??
+      contract.clientId ??
+      contract.client_id
+    )
+    const getContractNumber = (contract) => (
+      contract.contractNumber ??
+      contract.number ??
+      contract.contractNo ??
+      contract.contractNum ??
+      contract.contract_number ??
+      contract.num
+    )
+    const getProjectCustomerId = (project) => (
+      project.customerId ??
+      project.customer?.customerId ??
+      project.customer?.id ??
+      project.customer_id ??
+      project.clientId ??
+      project.client_id
+    )
+    const getProjectCustomerName = (project) => (
+      project.customerName ??
+      project.customer?.customerName ??
+      project.customer?.name ??
+      project.clientName ??
+      project.client?.name
+    )
+    const getProjectContractNumber = (project) => (
+      project.contractNumber ??
+      project.contract?.contractNumber ??
+      project.contract?.number ??
+      project.contract_number ??
+      project.contractNum ??
+      project.contractNo
+    )
+    
+    const contracts = rawContracts.value.filter(contract => 
+      String(getContractCustomerId(contract)) === String(customerId)
+    )
+    
+    const mappedContracts = contracts
+      .map(contract => {
+        const contractNumber = getContractNumber(contract)
+        if (!contractNumber) return null
+        return {
+          value: contractNumber, // Use contractNumber as value instead of contractId
+          label: contractNumber
+        }
+      })
+      .filter(Boolean)
+    
+    // Fallback: derive contract numbers from projects if contracts lack customer linkage
+    if (mappedContracts.length === 0 && rawProjects.value.length > 0) {
+      const selectedCustomer = rawCustomers.value.find(c => 
+        String(c.customerId ?? c.id ?? c.customer_id) === String(customerId)
+      )
+      const selectedCustomerName = selectedCustomer?.customerName || selectedCustomer?.name || ''
+      const selectedCustomerNameLower = selectedCustomerName.toLowerCase()
+      
+      const contractNumbersFromProjects = new Set(
+        rawProjects.value
+          .filter(project => {
+            const projectCustomerId = getProjectCustomerId(project)
+            if (projectCustomerId != null && String(projectCustomerId) === String(customerId)) {
+              return true
+            }
+            const projectCustomerName = getProjectCustomerName(project)
+            return selectedCustomerName && projectCustomerName &&
+              projectCustomerName.toLowerCase() === selectedCustomerNameLower
+          })
+          .map(project => getProjectContractNumber(project))
+          .filter(Boolean)
+      )
+      
+      contractOptions.value = Array.from(contractNumbersFromProjects).map(contractNumber => ({
+        value: contractNumber,
+        label: contractNumber
+      }))
+    } else {
+      contractOptions.value = mappedContracts
+    }
   } catch (error) {
     console.error('Error loading contracts:', error)
     // ElMessage.error('Ошибка загрузки контрактов')
@@ -1008,10 +1089,21 @@ const loadProjectsForContract = async (contractNumber) => {
   try {
     isDataLoading.value = true
     // Filter projects by contract number - comparing contractNumber to contractNumber
-    const projects = rawProjects.value.filter(project => project.contractNumber === contractNumber)
+    const getProjectContractNumber = (project) => (
+      project.contractNumber ??
+      project.contract?.contractNumber ??
+      project.contract?.number ??
+      project.contract_number ??
+      project.contractNum ??
+      project.contractNo
+    )
+    
+    const projects = rawProjects.value.filter(project => 
+      String(getProjectContractNumber(project)) === String(contractNumber)
+    )
     projectOptions.value = projects.map(project => ({
       value: project.projectId,
-      label: `${project.customerName} / ${project.contractNumber} / ${project.projectName}`
+      label: `${project.customerName} / ${getProjectContractNumber(project) || ''} / ${project.projectName}`
     }))
   } catch (error) {
     console.error('Error loading projects:', error)
@@ -1157,14 +1249,15 @@ const handleSave = async () => {
       emit('close', true) // true = data was saved, need to reload
     } else {
       // Create new task
-      await taskManagementAPI.createTask(taskData)
+      const response = await taskManagementAPI.createTask(taskData)
+      const createdTask = response?.data ? { ...response.data, __isCreated: true } : null
       // ElMessage.success('Задача успешно создана')
       
       // Check if in floating window or standalone
       if (router.currentRoute.value.name === 'Task') {
         router.back() // Standalone mode
       } else {
-        emit('close', true) // Floating window mode - reload data
+        emit('close', true, createdTask) // Floating window mode - reload data
       }
     }
   } catch (error) {

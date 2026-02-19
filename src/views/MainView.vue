@@ -308,10 +308,11 @@
               @selection-change="handleSelectionChange"
               @row-click="handleRowClick"
               @row-dblclick="handleRowDoubleClick"
-              @sort-change="handleSortChange"
-              @column-resize="handleColumnResize"
-              @column-visibility-change="handleColumnVisibilityChange"
-              @export="handleTableExport"
+          @sort-change="handleSortChange"
+          @column-resize="handleColumnResize"
+          @column-visibility-change="handleColumnVisibilityChange"
+          @export="handleTableExport"
+          @data-count="handleDataCount"
           />
         </div>
       </div>
@@ -319,7 +320,7 @@
 
     <!-- Footer -->
     <div class="footer">
-      <span>Количество записей: {{ tableData.length }}</span>
+      <span>Количество записей: {{ filteredRowCount !== null ? filteredRowCount : tableData.length }}</span>
     </div>
     
 
@@ -688,6 +689,7 @@ const expandedKeys = ref(['management', 'myTasks', 'references', 'contracts', 'r
 // Table data
 const tableData = ref([])
 const tableColumns = ref([])
+const filteredRowCount = ref(null)
 
 // Cache generated columns to avoid regeneration
 const columnCache = ref(new Map())
@@ -1749,6 +1751,10 @@ const handleResourceReportGenerate = (reportData) => {
   console.log('Resource report generated:', reportData)
   ElMessage.success('Ресурсный отчет успешно сгенерирован')
   // Handle report data display or download here
+}
+
+const handleDataCount = (count) => {
+  filteredRowCount.value = typeof count === 'number' ? count : 0
 }
 
 // Handle assign executors

@@ -716,7 +716,8 @@ const emit = defineEmits([
   'column-visibility-change',
   'column-resize',
   'filter-change',
-  'clear-sort'
+  'clear-sort',
+  'data-count'
 ])
 
 const tableRef = ref()
@@ -1056,6 +1057,11 @@ const hasActiveFilters = computed(() => {
 const displayData = computed(() => {
   return filteredData.value
 })
+
+// Emit visible (filtered) row count for parent footer
+watch(displayData, (val) => {
+  emit('data-count', Array.isArray(val) ? val.length : 0)
+}, { immediate: true })
 
 // Virtual table resize state
 const isResizing = ref(false)

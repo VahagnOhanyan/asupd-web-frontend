@@ -5,7 +5,7 @@
       <!-- Filter Controls -->
       <div v-if="showFilters && filtersVisible" class="filter-controls">
         <div 
-          v-for="column in visibleColumns" 
+          v-for="column in filterableColumns" 
           :key="column.prop" 
           class="filter-item"
         >
@@ -25,6 +25,7 @@
             size="small"
             placeholder="Все"
             clearable
+            filterable
             :popper-class="'table-filter-dropdown'"
             @change="handleFilterChange"
             @clear="handleFilterClear(column.prop)"
@@ -1517,7 +1518,7 @@ const handleColumnVisibilityCommand = (command) => {
 
 // Filter methods - with caching to avoid recalculation
 const filterTypeCache = new Map()
-const UNIQUE_SELECT_THRESHOLD = 50
+const UNIQUE_SELECT_THRESHOLD = 100
 
 const getUniqueValueCount = (prop, cap = UNIQUE_SELECT_THRESHOLD + 1) => {
   const unique = new Set()
@@ -1584,34 +1585,34 @@ const getFilterType = (prop) => {
   const sampleData = props.data.slice(0, 10)
   const values = sampleData.map(row => row[prop]).filter(v => v !== null && v !== undefined)
   
-  if (values.length === 0) {
-    filterTypeCache.set(prop, 'text')
-    return 'text'
-  }
-  
-  // Detect date columns by name or values
   const lowerProp = prop.toLowerCase()
   const isDateColumnName = lowerProp.includes('date') || lowerProp.includes('time') || lowerProp.includes('period')
-  const dateLikeCount = values.filter(v => isDateLikeValue(v)).length
-  if (isDateColumnName || (dateLikeCount > 0 && dateLikeCount === values.length)) {
+  
+  // Detect date columns by name or values
+  if (isDateColumnName) {
     filterTypeCache.set(prop, 'date')
     return 'date'
   }
   
+  const dateLikeCount = values.filter(v => isDateLikeValue(v)).length
+  if (dateLikeCount > 0 && dateLikeCount === values.length) {
+    filterTypeCache.set(prop, 'date')
+    return 'date'
+  }
+
+  if (values.length === 0) {
+    filterTypeCache.set(prop, 'text')
+    return 'text'
+  }
+
   // Decide filter type based on actual cardinality (capped) to avoid huge selects
-  const isIdColumn = prop.toLowerCase() === 'id' || prop.toLowerCase().endsWith('id')
   const uniqueCount = getUniqueValueCount(prop)
-  const isNumericColumn = values.every(v => typeof v === 'number' || !isNaN(Number(v)))
-  
+
   let type
-  if (uniqueCount <= UNIQUE_SELECT_THRESHOLD) {
-    type = 'select'
-  } else if (isIdColumn) {
+  if (uniqueCount > UNIQUE_SELECT_THRESHOLD) {
     type = 'text'
-  } else if (isNumericColumn) {
-    type = 'number'
   } else {
-    type = 'text'
+    type = 'select'
   }
   
   filterTypeCache.set(prop, type)
@@ -1656,6 +1657,16 @@ const getFilterOptions = (prop) => {
   
   return result
 }
+
+const isIdColumn = (prop) => {
+  if (!prop) return false
+  const lower = String(prop).toLowerCase()
+  return lower === 'id' || lower.endsWith('id')
+}
+
+const filterableColumns = computed(() => {
+  return visibleColumns.value.filter(column => !isIdColumn(column.prop))
+})
 
 // Clear filter cache when data changes
 watch(() => props.data, () => {

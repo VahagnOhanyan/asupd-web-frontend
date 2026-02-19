@@ -36,6 +36,16 @@
               :value="option.value"
             />
           </el-select>
+          <el-date-picker
+            v-else-if="getFilterType(column.prop) === 'date'"
+            v-model="columnFilters[column.prop]"
+            type="date"
+            size="small"
+            placeholder="Дата"
+            clearable
+            @change="handleFilterChange"
+            @clear="handleFilterClear(column.prop)"
+          />
           <el-input-number
             v-else-if="getFilterType(column.prop) === 'number'"
             v-model="columnFilters[column.prop]"
@@ -1026,6 +1036,11 @@ const filteredData = computed(() => {
             return String(cellValue).toLowerCase().includes(String(filterValue).toLowerCase())
           } else if (filterType === 'select') {
             return String(cellValue) === String(filterValue)
+          } else if (filterType === 'date') {
+            const cellKey = toDateKey(cellValue)
+            const filterKey = toDateKey(filterValue)
+            if (!filterKey) return true
+            return cellKey === filterKey
           } else if (filterType === 'number') {
             return Number(cellValue) === Number(filterValue)
           }
@@ -1503,6 +1518,50 @@ const handleColumnVisibilityCommand = (command) => {
 // Filter methods - with caching to avoid recalculation
 const filterTypeCache = new Map()
 
+const isDateLikeValue = (value) => {
+  if (value instanceof Date) {
+    return !isNaN(value.getTime())
+  }
+  if (typeof value !== 'string') {
+    return false
+  }
+  const v = value.trim()
+  if (!v) return false
+  // Common date formats: YYYY-MM-DD, YYYY-MM-DDTHH:mm, DD.MM.YYYY, DD/MM/YYYY
+  const isoLike = /^\d{4}-\d{2}-\d{2}/.test(v)
+  const dotLike = /^\d{2}\.\d{2}\.\d{4}$/.test(v)
+  const slashLike = /^\d{2}\/\d{2}\/\d{4}$/.test(v)
+  if (isoLike || dotLike || slashLike) return true
+  const parsed = Date.parse(v)
+  return !isNaN(parsed)
+}
+
+const toDateKey = (value) => {
+  if (value instanceof Date) {
+    return value.toISOString().slice(0, 10)
+  }
+  if (typeof value === 'string') {
+    const v = value.trim()
+    if (!v) return ''
+    if (/^\d{4}-\d{2}-\d{2}/.test(v)) {
+      return v.slice(0, 10)
+    }
+    const dotMatch = v.match(/^(\d{2})\.(\d{2})\.(\d{4})$/)
+    if (dotMatch) {
+      return `${dotMatch[3]}-${dotMatch[2]}-${dotMatch[1]}`
+    }
+    const slashMatch = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/)
+    if (slashMatch) {
+      return `${slashMatch[3]}-${slashMatch[2]}-${slashMatch[1]}`
+    }
+    const parsed = new Date(v)
+    if (!isNaN(parsed.getTime())) {
+      return parsed.toISOString().slice(0, 10)
+    }
+  }
+  return ''
+}
+
 const getFilterType = (prop) => {
   // Use cache to avoid recalculating on every render
   if (filterTypeCache.has(prop)) {
@@ -1519,6 +1578,15 @@ const getFilterType = (prop) => {
   }
   
   const uniqueValues = [...new Set(values)]
+  
+  // Detect date columns by name or values
+  const lowerProp = prop.toLowerCase()
+  const isDateColumnName = lowerProp.includes('date') || lowerProp.includes('time') || lowerProp.includes('period')
+  const dateLikeCount = values.filter(v => isDateLikeValue(v)).length
+  if (isDateColumnName || (dateLikeCount > 0 && dateLikeCount === values.length)) {
+    filterTypeCache.set(prop, 'date')
+    return 'date'
+  }
   
   // For ID columns or columns with unique values ≤ 50, use select dropdown
   const isIdColumn = prop.toLowerCase() === 'id' || prop.toLowerCase().endsWith('id')

@@ -1579,6 +1579,22 @@ const handleDelete = async () => {
     'techActs': { api: techActManagementAPI, idField: 'techActId', name: 'техакт', nameField: 'techActNumber', gender: 'm' }
   }
   
+  const entityDisplay = {
+    'myTasks': { singular: 'Задача', gender: 'f' },
+    'inWork': { singular: 'Задача', gender: 'f' },
+    'done': { singular: 'Задача', gender: 'f' },
+    'reviewed': { singular: 'Задача', gender: 'f' },
+    'approved': { singular: 'Задача', gender: 'f' },
+    'pending': { singular: 'Задача', gender: 'f' },
+    'employees': { singular: 'Сотрудник', gender: 'm' },
+    'contracts': { singular: 'Контракт', gender: 'm' },
+    'customers': { singular: 'Заказчик', gender: 'm' },
+    'sites': { singular: 'Площадка', gender: 'f' },
+    'myProjects': { singular: 'Проект', gender: 'm' },
+    'requests': { singular: 'Заявка', gender: 'f' },
+    'techActs': { singular: 'Техакт', gender: 'm' }
+  }
+  
   const config = entityConfig[currentView]
   
   if (!config) {
@@ -1645,8 +1661,10 @@ const handleDelete = async () => {
     }
     
     // Success message
-    const successMessage = 'Площадка успешно удалена'
-    ElMessage.success(successMessage)
+    const display = entityDisplay[currentView]
+    const baseName = display?.singular || 'Элемент'
+    const suffix = display?.gender === 'f' ? 'а' : ''
+    ElMessage.success(`${baseName} успешно удален${suffix}`)
     
     // Clear selection
     selectedItem.value = null
@@ -1667,15 +1685,23 @@ const handleDelete = async () => {
     // Handle API errors
     console.error('Delete error:', error)
     
+    const apiMessage = (error.response?.data?.message || '').toString()
+    const apiMessageLower = apiMessage.toLowerCase()
+    const isConstraintError = apiMessageLower.includes('constraint') ||
+      apiMessageLower.includes('foreign key') ||
+      apiMessageLower.includes('violat')
+
     if (error.response?.status === 404) {
-      ElMessage.error('Элемент не найден')
+      const display = entityDisplay[currentView]
+      const baseName = display?.singular || 'Элемент'
+      const suffix = display?.gender === 'f' ? 'а' : ''
+      ElMessage.error(`${baseName} не найден${suffix}`)
     } else if (error.response?.status === 403) {
       ElMessage.error('У вас нет прав для удаления этого элемента')
-    } else if (error.response?.status === 409) {
-      const message = error.response?.data?.message || 'Невозможно удалить элемент из-за существующих связей'
-      ElMessage.error(message)
+    } else if (error.response?.status === 409 || isConstraintError) {
+      ElMessage.error('Невозможно удалить элемент: существуют связанные записи. Сначала удалите или отвяжите связи.')
     } else {
-      const errorMessage = error.response?.data?.message || error.message || 'Ошибка при удалении'
+      const errorMessage = apiMessage || error.message || 'Ошибка при удалении'
       ElMessage.error(errorMessage)
     }
   } finally {

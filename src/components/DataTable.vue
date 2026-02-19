@@ -46,14 +46,6 @@
           />
         </div>
         
-        <el-button 
-          v-if="hasActiveFilters" 
-          size="small" 
-          @click="clearAllFilters"
-        >
-          <el-icon><Close /></el-icon>
-          Очистить фильтры
-        </el-button>
       </div>
 
       <!-- Action Buttons -->
@@ -101,17 +93,6 @@
           </el-dropdown>
 
           <el-button 
-            v-if="showFilters"
-            @click="toggleFilters"
-            size="small"
-            :type="filtersVisible ? 'primary' : 'default'"
-            plain
-          >
-            <el-icon><Filter /></el-icon>
-            {{ filtersVisible ? 'Скрыть фильтры' : 'Показать фильтры' }}
-          </el-button>
-
-          <el-button 
             v-if="showClearSort"
             @click="clearSorting"
             :disabled="!(props.externalSort?.prop || currentSort.value.prop)"
@@ -143,6 +124,27 @@
               </el-dropdown-menu>
             </template>
           </el-dropdown>
+
+          <el-button 
+            v-if="showFilters"
+            @click="toggleFilters"
+            size="small"
+            :type="filtersVisible ? 'primary' : 'default'"
+            plain
+          >
+            <el-icon><Filter /></el-icon>
+            {{ filtersVisible ? 'Скрыть фильтры' : 'Показать фильтры' }}
+          </el-button>
+
+          <el-button 
+            v-if="hasActiveFilters" 
+            size="small" 
+            @click="clearAllFilters"
+            class="clear-filters-btn"
+          >
+            <el-icon><Close /></el-icon>
+            Очистить фильтры
+          </el-button>
         </div>
         <div></div>
       </div>
@@ -286,6 +288,10 @@
   flex-wrap: nowrap;
 }
 
+.controls-row .clear-filters-btn {
+  margin-left: 0;
+}
+
 .display-mode-selector {
   display: flex;
   align-items: center;
@@ -309,8 +315,8 @@
 
 .action-buttons {
   display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
 }
 
 /* Column header styles */

@@ -3,7 +3,7 @@
     <!-- Table Controls -->
     <div v-if="showExport || showColumnControls || showFilters" class="table-controls">
       <!-- Filter Controls -->
-      <div v-if="showFilters && filtersVisible && props.data.length < 2000" class="filter-controls">
+      <div v-if="showFilters && filtersVisible" class="filter-controls">
         <div 
           v-for="column in visibleColumns" 
           :key="column.prop" 
@@ -1517,6 +1517,18 @@ const handleColumnVisibilityCommand = (command) => {
 
 // Filter methods - with caching to avoid recalculation
 const filterTypeCache = new Map()
+const UNIQUE_SELECT_THRESHOLD = 50
+
+const getUniqueValueCount = (prop, cap = UNIQUE_SELECT_THRESHOLD + 1) => {
+  const unique = new Set()
+  for (const row of props.data) {
+    const value = row?.[prop]
+    if (value === null || value === undefined) continue
+    unique.add(value)
+    if (unique.size >= cap) break
+  }
+  return unique.size
+}
 
 const isDateLikeValue = (value) => {
   if (value instanceof Date) {
@@ -1577,8 +1589,6 @@ const getFilterType = (prop) => {
     return 'text'
   }
   
-  const uniqueValues = [...new Set(values)]
-  
   // Detect date columns by name or values
   const lowerProp = prop.toLowerCase()
   const isDateColumnName = lowerProp.includes('date') || lowerProp.includes('time') || lowerProp.includes('period')
@@ -1588,16 +1598,19 @@ const getFilterType = (prop) => {
     return 'date'
   }
   
-  // For ID columns or columns with unique values ≤ 50, use select dropdown
+  // Decide filter type based on actual cardinality (capped) to avoid huge selects
   const isIdColumn = prop.toLowerCase() === 'id' || prop.toLowerCase().endsWith('id')
+  const uniqueCount = getUniqueValueCount(prop)
+  const isNumericColumn = values.every(v => typeof v === 'number' || !isNaN(Number(v)))
+  
   let type
-  if (isIdColumn || (uniqueValues.length <= 50)) {
+  if (uniqueCount <= UNIQUE_SELECT_THRESHOLD) {
     type = 'select'
-  } else if (uniqueValues.every(v => typeof v === 'number' || !isNaN(Number(v)))) {
-    // If all values are numbers, use number input
+  } else if (isIdColumn) {
+    type = 'text'
+  } else if (isNumericColumn) {
     type = 'number'
   } else {
-    // Default to text input
     type = 'text'
   }
   
@@ -1647,6 +1660,7 @@ const getFilterOptions = (prop) => {
 // Clear filter cache when data changes
 watch(() => props.data, () => {
   filterOptionsCache.clear()
+  filterTypeCache.clear()
 })
 
 const handleFilterChange = () => {

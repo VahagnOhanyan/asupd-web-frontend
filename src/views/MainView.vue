@@ -1007,12 +1007,59 @@ const openUserSubordinationDialog = async (item) => {
 
 const handleUserSubordinationSave = async ({ usersToAdd, usersToRemove }) => {
   try {
+    if (isLoadingUserSubordination.value) {
+      return
+    }
+    isLoadingUserSubordination.value = true
+    
+    const buildUserIdMap = () => {
+      const map = new Map()
+      const users = [
+        ...(availableUsers.value || []),
+        ...(subordinateUsers.value || [])
+      ]
+      
+      for (const u of users) {
+        const canonical = u?.userIdNumber ?? u?.userTabelNumber ?? u?.userId ?? u?.id ?? u?.key
+        if (canonical === undefined || canonical === null || canonical === '') continue
+        const canonicalStr = canonical.toString()
+        
+        const candidates = [u?.userIdNumber, u?.userTabelNumber, u?.userId, u?.id, u?.key]
+          .filter(v => v !== undefined && v !== null && v !== '')
+          .map(v => v.toString())
+        
+        for (const c of candidates) {
+          if (!map.has(c)) {
+            map.set(c, canonicalStr)
+          }
+        }
+      }
+      
+      return map
+    }
+    
+    const idMap = buildUserIdMap()
+    const normalizeIds = (arr) => (arr || [])
+      .map(v => v?.toString()?.trim())
+      .filter(v => v && v !== 'undefined' && v !== 'null')
+      .map(v => idMap.get(v) || v)
+    
+    const addIds = normalizeIds(usersToAdd)
+    const removeIds = normalizeIds(usersToRemove)
+    
+    if (addIds.length === 0 && removeIds.length === 0) {
+      ElMessage.info('Изменений нет')
+      showUserSubordinationDialog.value = false
+      return
+    }
+    
     // Prepare data for API: { userIdNumber, usersToAdd?, usersToRemove? }
     const requestBody = {
-      userIdNumber: userIdNumber.value,
-      usersToAdd,
-      usersToRemove
+      userIdNumber: (userIdNumber.value ?? '').toString(),
+      usersToAdd: addIds,
+      usersToRemove: removeIds
     }
+    console.log('[UserSubordination] requestBody:', requestBody)
     
     // Real API call to backend
     await userSubordinationAPI.updateUserSubordination(requestBody)
@@ -1042,6 +1089,8 @@ const handleUserSubordinationSave = async ({ usersToAdd, usersToRemove }) => {
     } else {
       ElMessage.error('Ошибка при сохранении подчиненности')
     }
+  } finally {
+    isLoadingUserSubordination.value = false
   }
 }
 

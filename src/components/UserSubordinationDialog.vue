@@ -75,16 +75,40 @@ const selectedItems = ref([]) // userIdNumber[]
 const originalSubordinateKeys = ref([])
 const isSaving = ref(false)
 
+const getUserKey = (u) => (
+  u?.userIdNumber ??
+  u?.userId ??
+  u?.id ??
+  u?.key
+)
+
+const getUserLabel = (u) => {
+  const idPart = u?.userIdNumber ?? u?.userId ?? u?.id ?? u?.key ?? ''
+  const namePart = u?.userFullname || u?.userName || u?.name || ''
+  return `${idPart} — ${namePart}`.trim()
+}
+
 const allUsers = computed(() => {
-  const mapUser = (u) => ({
-    key: u.userIdNumber?.toString() || u.id?.toString(),
-    label: `${u.userIdNumber || u.id} — ${u.userFullname || u.userName || ''}`.trim(),
-    disabled: false
-  })
-  return [
-    ...(props.availableUsers || []).map(mapUser),
-    ...(props.subordinateUsers || []).map(mapUser)
+  const items = [
+    ...(props.availableUsers || []),
+    ...(props.subordinateUsers || [])
   ]
+  
+  const byKey = new Map()
+  for (const u of items) {
+    const key = getUserKey(u)
+    if (key === undefined || key === null || key === '') continue
+    const keyStr = key.toString()
+    if (!byKey.has(keyStr)) {
+      byKey.set(keyStr, {
+        key: keyStr,
+        label: getUserLabel(u),
+        disabled: false
+      })
+    }
+  }
+  
+  return Array.from(byKey.values())
 })
 
 const filteredAvailableItems = computed(() => {
@@ -116,6 +140,11 @@ const saveData = async () => {
 
     const usersToAdd = [...current].filter(k => !original.has(k))
     const usersToRemove = [...original].filter(k => !current.has(k))
+    
+    if (usersToAdd.length === 0 && usersToRemove.length === 0) {
+      ElMessage.info('Изменений нет')
+      return
+    }
 
     emit('save', { usersToAdd, usersToRemove })
   } catch (e) {
@@ -127,14 +156,20 @@ const saveData = async () => {
 }
 
 watch(() => props.subordinateUsers, (val) => {
-  const keys = (val || []).map(u => (u.userIdNumber || u.id)?.toString()).filter(Boolean)
+  const keys = (val || [])
+    .map(u => getUserKey(u))
+    .filter(k => k !== undefined && k !== null && k !== '')
+    .map(k => k.toString())
   originalSubordinateKeys.value = keys
   selectedItems.value = keys
 }, { immediate: true })
 
 watch(() => props.modelValue, (isVisible) => {
   if (isVisible) {
-    const keys = (props.subordinateUsers || []).map(u => (u.userIdNumber || u.id)?.toString()).filter(Boolean)
+    const keys = (props.subordinateUsers || [])
+      .map(u => getUserKey(u))
+      .filter(k => k !== undefined && k !== null && k !== '')
+      .map(k => k.toString())
     originalSubordinateKeys.value = keys
     selectedItems.value = keys
     searchText.value = ''

@@ -24,6 +24,8 @@ body {
 // Ensure Element Plus poppers (dropdowns, date pickers, tooltips) render above floating windows
 :root {
   --el-index-popper: 20001; // Default Element Plus popper z-index
+  --table-filter-width: 220px;
+  --table-filter-dropdown-width: 220px;
 }
 
 // Hard override for any popper instances appended to body
@@ -94,6 +96,29 @@ body {
 .data-table {
   flex: 1;
   overflow: auto;
+}
+
+/* Fixed-width table filters above DataTable */
+.data-table-container {
+  .filter-controls {
+    --table-filter-width: var(--table-filter-width);
+  }
+
+  .filter-controls .filter-item {
+    width: var(--table-filter-width);
+    min-width: var(--table-filter-width);
+    max-width: var(--table-filter-width);
+    flex: 0 0 var(--table-filter-width);
+    overflow: hidden;
+  }
+
+  .filter-controls .filter-item .el-input,
+  .filter-controls .filter-item .el-select,
+  .filter-controls .filter-item .el-input-number {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
 }
 
 .footer {

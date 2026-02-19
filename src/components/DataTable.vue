@@ -25,6 +25,7 @@
             size="small"
             placeholder="Все"
             clearable
+            :popper-class="'table-filter-dropdown'"
             @change="handleFilterChange"
             @clear="handleFilterClear(column.prop)"
           >
@@ -211,6 +212,7 @@
   align-items: flex-start;
   padding: 8px 0;
   margin-bottom: 8px;
+  --table-filter-width: 220px;
 }
 
 .filter-item {
@@ -218,7 +220,11 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  min-width: 200px;
+  width: var(--table-filter-width);
+  min-width: var(--table-filter-width);
+  flex: 0 0 var(--table-filter-width);
+  max-width: var(--table-filter-width);
+  overflow: hidden;
 }
 
 .filter-label {
@@ -233,8 +239,22 @@
 .filter-item .el-select,
 .filter-item .el-input-number {
   width: 100%;
-  min-width: 180px;
-  max-width: 280px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+:deep(.filter-item .el-select__wrapper),
+:deep(.filter-item .el-input__wrapper) {
+  width: 100%;
+  min-width: 0;
+}
+
+:deep(.filter-item .el-select__selected-item),
+:deep(.filter-item .el-select__input) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Ensure consistent height for all filter inputs */
@@ -392,6 +412,29 @@
 :global(.columns-dropdown-menu::-webkit-scrollbar-thumb:hover),
 :global(.columns-dropdown-menu .el-dropdown-menu::-webkit-scrollbar-thumb:hover) {
   background: #a8a8a8;
+}
+
+/* Table filter dropdown: fixed width with horizontal scroll for long values */
+:global(.table-filter-dropdown) {
+  width: var(--table-filter-dropdown-width, 220px) !important;
+  min-width: var(--table-filter-dropdown-width, 220px) !important;
+  max-width: var(--table-filter-dropdown-width, 220px) !important;
+  box-sizing: border-box;
+}
+
+:global(.table-filter-dropdown .el-select-dropdown__wrap),
+:global(.table-filter-dropdown .el-scrollbar__wrap) {
+  overflow-x: auto;
+}
+
+:global(.table-filter-dropdown .el-select-dropdown__list) {
+  display: inline-block;
+  min-width: 100%;
+  width: max-content;
+}
+
+:global(.table-filter-dropdown .el-select-dropdown__item) {
+  white-space: nowrap;
 }
 
 /* Virtual table container - must have explicit height for el-table-v2 */

@@ -3,9 +3,9 @@
     <!-- Table Controls -->
     <div v-if="showExport || showColumnControls || showFilters" class="table-controls">
       <!-- Filter Controls -->
-      <div v-if="showFilters && filtersVisible && props.data.length < 2000" class="filter-controls">
+      <div v-if="showFilters && filtersVisible" class="filter-controls">
         <div 
-          v-for="column in visibleColumns" 
+          v-for="column in filterableColumns" 
           :key="column.prop" 
           class="filter-item"
         >
@@ -25,6 +25,8 @@
             size="small"
             placeholder="Все"
             clearable
+            filterable
+            :popper-class="'table-filter-dropdown'"
             @change="handleFilterChange"
             @clear="handleFilterClear(column.prop)"
           >
@@ -35,6 +37,16 @@
               :value="option.value"
             />
           </el-select>
+          <el-date-picker
+            v-else-if="getFilterType(column.prop) === 'date'"
+            v-model="columnFilters[column.prop]"
+            type="date"
+            size="small"
+            placeholder="Дата"
+            clearable
+            @change="handleFilterChange"
+            @clear="handleFilterClear(column.prop)"
+          />
           <el-input-number
             v-else-if="getFilterType(column.prop) === 'number'"
             v-model="columnFilters[column.prop]"
@@ -45,14 +57,6 @@
           />
         </div>
         
-        <el-button 
-          v-if="hasActiveFilters" 
-          size="small" 
-          @click="clearAllFilters"
-        >
-          <el-icon><Close /></el-icon>
-          Очистить фильтры
-        </el-button>
       </div>
 
       <!-- Action Buttons -->
@@ -100,17 +104,6 @@
           </el-dropdown>
 
           <el-button 
-            v-if="showFilters"
-            @click="toggleFilters"
-            size="small"
-            :type="filtersVisible ? 'primary' : 'default'"
-            plain
-          >
-            <el-icon><Filter /></el-icon>
-            {{ filtersVisible ? 'Скрыть фильтры' : 'Показать фильтры' }}
-          </el-button>
-
-          <el-button 
             v-if="showClearSort"
             @click="clearSorting"
             :disabled="!(props.externalSort?.prop || currentSort.value.prop)"
@@ -142,6 +135,27 @@
               </el-dropdown-menu>
             </template>
           </el-dropdown>
+
+          <el-button 
+            v-if="showFilters"
+            @click="toggleFilters"
+            size="small"
+            :type="filtersVisible ? 'primary' : 'default'"
+            plain
+          >
+            <el-icon><Filter /></el-icon>
+            {{ filtersVisible ? 'Скрыть фильтры' : 'Показать фильтры' }}
+          </el-button>
+
+          <el-button 
+            v-if="hasActiveFilters" 
+            size="small" 
+            @click="clearAllFilters"
+            class="clear-filters-btn"
+          >
+            <el-icon><Close /></el-icon>
+            Очистить фильтры
+          </el-button>
         </div>
         <div></div>
       </div>
@@ -211,6 +225,7 @@
   align-items: flex-start;
   padding: 8px 0;
   margin-bottom: 8px;
+  --table-filter-width: 220px;
 }
 
 .filter-item {
@@ -218,7 +233,11 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  min-width: 200px;
+  width: var(--table-filter-width);
+  min-width: var(--table-filter-width);
+  flex: 0 0 var(--table-filter-width);
+  max-width: var(--table-filter-width);
+  overflow: hidden;
 }
 
 .filter-label {
@@ -233,8 +252,22 @@
 .filter-item .el-select,
 .filter-item .el-input-number {
   width: 100%;
-  min-width: 180px;
-  max-width: 280px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+:deep(.filter-item .el-select__wrapper),
+:deep(.filter-item .el-input__wrapper) {
+  width: 100%;
+  min-width: 0;
+}
+
+:deep(.filter-item .el-select__selected-item),
+:deep(.filter-item .el-select__input) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Ensure consistent height for all filter inputs */
@@ -266,6 +299,10 @@
   flex-wrap: nowrap;
 }
 
+.controls-row .clear-filters-btn {
+  margin-left: 0;
+}
+
 .display-mode-selector {
   display: flex;
   align-items: center;
@@ -289,8 +326,8 @@
 
 .action-buttons {
   display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
 }
 
 /* Column header styles */
@@ -392,6 +429,29 @@
 :global(.columns-dropdown-menu::-webkit-scrollbar-thumb:hover),
 :global(.columns-dropdown-menu .el-dropdown-menu::-webkit-scrollbar-thumb:hover) {
   background: #a8a8a8;
+}
+
+/* Table filter dropdown: fixed width with horizontal scroll for long values */
+:global(.table-filter-dropdown) {
+  width: var(--table-filter-dropdown-width, 220px) !important;
+  min-width: var(--table-filter-dropdown-width, 220px) !important;
+  max-width: var(--table-filter-dropdown-width, 220px) !important;
+  box-sizing: border-box;
+}
+
+:global(.table-filter-dropdown .el-select-dropdown__wrap),
+:global(.table-filter-dropdown .el-scrollbar__wrap) {
+  overflow-x: auto;
+}
+
+:global(.table-filter-dropdown .el-select-dropdown__list) {
+  display: inline-block;
+  min-width: 100%;
+  width: max-content;
+}
+
+:global(.table-filter-dropdown .el-select-dropdown__item) {
+  white-space: nowrap;
 }
 
 /* Virtual table container - must have explicit height for el-table-v2 */
@@ -673,7 +733,8 @@ const emit = defineEmits([
   'column-visibility-change',
   'column-resize',
   'filter-change',
-  'clear-sort'
+  'clear-sort',
+  'data-count'
 ])
 
 const tableRef = ref()
@@ -976,6 +1037,11 @@ const filteredData = computed(() => {
             return String(cellValue).toLowerCase().includes(String(filterValue).toLowerCase())
           } else if (filterType === 'select') {
             return String(cellValue) === String(filterValue)
+          } else if (filterType === 'date') {
+            const cellKey = toDateKey(cellValue)
+            const filterKey = toDateKey(filterValue)
+            if (!filterKey) return true
+            return cellKey === filterKey
           } else if (filterType === 'number') {
             return Number(cellValue) === Number(filterValue)
           }
@@ -1013,6 +1079,11 @@ const hasActiveFilters = computed(() => {
 const displayData = computed(() => {
   return filteredData.value
 })
+
+// Emit visible (filtered) row count for parent footer
+watch(displayData, (val) => {
+  emit('data-count', Array.isArray(val) ? val.length : 0)
+}, { immediate: true })
 
 // Virtual table resize state
 const isResizing = ref(false)
@@ -1447,6 +1518,62 @@ const handleColumnVisibilityCommand = (command) => {
 
 // Filter methods - with caching to avoid recalculation
 const filterTypeCache = new Map()
+const UNIQUE_SELECT_THRESHOLD = 100
+
+const getUniqueValueCount = (prop, cap = UNIQUE_SELECT_THRESHOLD + 1) => {
+  const unique = new Set()
+  for (const row of props.data) {
+    const value = row?.[prop]
+    if (value === null || value === undefined) continue
+    unique.add(value)
+    if (unique.size >= cap) break
+  }
+  return unique.size
+}
+
+const isDateLikeValue = (value) => {
+  if (value instanceof Date) {
+    return !isNaN(value.getTime())
+  }
+  if (typeof value !== 'string') {
+    return false
+  }
+  const v = value.trim()
+  if (!v) return false
+  // Common date formats: YYYY-MM-DD, YYYY-MM-DDTHH:mm, DD.MM.YYYY, DD/MM/YYYY
+  const isoLike = /^\d{4}-\d{2}-\d{2}/.test(v)
+  const dotLike = /^\d{2}\.\d{2}\.\d{4}$/.test(v)
+  const slashLike = /^\d{2}\/\d{2}\/\d{4}$/.test(v)
+  if (isoLike || dotLike || slashLike) return true
+  const parsed = Date.parse(v)
+  return !isNaN(parsed)
+}
+
+const toDateKey = (value) => {
+  if (value instanceof Date) {
+    return value.toISOString().slice(0, 10)
+  }
+  if (typeof value === 'string') {
+    const v = value.trim()
+    if (!v) return ''
+    if (/^\d{4}-\d{2}-\d{2}/.test(v)) {
+      return v.slice(0, 10)
+    }
+    const dotMatch = v.match(/^(\d{2})\.(\d{2})\.(\d{4})$/)
+    if (dotMatch) {
+      return `${dotMatch[3]}-${dotMatch[2]}-${dotMatch[1]}`
+    }
+    const slashMatch = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/)
+    if (slashMatch) {
+      return `${slashMatch[3]}-${slashMatch[2]}-${slashMatch[1]}`
+    }
+    const parsed = new Date(v)
+    if (!isNaN(parsed.getTime())) {
+      return parsed.toISOString().slice(0, 10)
+    }
+  }
+  return ''
+}
 
 const getFilterType = (prop) => {
   // Use cache to avoid recalculating on every render
@@ -1458,24 +1585,34 @@ const getFilterType = (prop) => {
   const sampleData = props.data.slice(0, 10)
   const values = sampleData.map(row => row[prop]).filter(v => v !== null && v !== undefined)
   
+  const lowerProp = prop.toLowerCase()
+  const isDateColumnName = lowerProp.includes('date') || lowerProp.includes('time') || lowerProp.includes('period')
+  
+  // Detect date columns by name or values
+  if (isDateColumnName) {
+    filterTypeCache.set(prop, 'date')
+    return 'date'
+  }
+  
+  const dateLikeCount = values.filter(v => isDateLikeValue(v)).length
+  if (dateLikeCount > 0 && dateLikeCount === values.length) {
+    filterTypeCache.set(prop, 'date')
+    return 'date'
+  }
+
   if (values.length === 0) {
     filterTypeCache.set(prop, 'text')
     return 'text'
   }
-  
-  const uniqueValues = [...new Set(values)]
-  
-  // For ID columns or columns with unique values ≤ 50, use select dropdown
-  const isIdColumn = prop.toLowerCase() === 'id' || prop.toLowerCase().endsWith('id')
+
+  // Decide filter type based on actual cardinality (capped) to avoid huge selects
+  const uniqueCount = getUniqueValueCount(prop)
+
   let type
-  if (isIdColumn || (uniqueValues.length <= 50)) {
-    type = 'select'
-  } else if (uniqueValues.every(v => typeof v === 'number' || !isNaN(Number(v)))) {
-    // If all values are numbers, use number input
-    type = 'number'
-  } else {
-    // Default to text input
+  if (uniqueCount > UNIQUE_SELECT_THRESHOLD) {
     type = 'text'
+  } else {
+    type = 'select'
   }
   
   filterTypeCache.set(prop, type)
@@ -1521,9 +1658,20 @@ const getFilterOptions = (prop) => {
   return result
 }
 
+const isIdColumn = (prop) => {
+  if (!prop) return false
+  const lower = String(prop).toLowerCase()
+  return lower === 'id' || lower.endsWith('id')
+}
+
+const filterableColumns = computed(() => {
+  return visibleColumns.value.filter(column => !isIdColumn(column.prop))
+})
+
 // Clear filter cache when data changes
 watch(() => props.data, () => {
   filterOptionsCache.clear()
+  filterTypeCache.clear()
 })
 
 const handleFilterChange = () => {

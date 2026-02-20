@@ -308,10 +308,11 @@
               @selection-change="handleSelectionChange"
               @row-click="handleRowClick"
               @row-dblclick="handleRowDoubleClick"
-              @sort-change="handleSortChange"
-              @column-resize="handleColumnResize"
-              @column-visibility-change="handleColumnVisibilityChange"
-              @export="handleTableExport"
+          @sort-change="handleSortChange"
+          @column-resize="handleColumnResize"
+          @column-visibility-change="handleColumnVisibilityChange"
+          @export="handleTableExport"
+          @data-count="handleDataCount"
           />
         </div>
       </div>
@@ -319,7 +320,7 @@
 
     <!-- Footer -->
     <div class="footer">
-      <span>Количество записей: {{ tableData.length }}</span>
+      <span>Количество записей: {{ filteredRowCount !== null ? filteredRowCount : tableData.length }}</span>
     </div>
     
 
@@ -688,6 +689,7 @@ const expandedKeys = ref(['management', 'myTasks', 'references', 'contracts', 'r
 // Table data
 const tableData = ref([])
 const tableColumns = ref([])
+const filteredRowCount = ref(null)
 
 // Cache generated columns to avoid regeneration
 const columnCache = ref(new Map())
@@ -1007,12 +1009,59 @@ const openUserSubordinationDialog = async (item) => {
 
 const handleUserSubordinationSave = async ({ usersToAdd, usersToRemove }) => {
   try {
+    if (isLoadingUserSubordination.value) {
+      return
+    }
+    isLoadingUserSubordination.value = true
+    
+    const buildUserIdMap = () => {
+      const map = new Map()
+      const users = [
+        ...(availableUsers.value || []),
+        ...(subordinateUsers.value || [])
+      ]
+      
+      for (const u of users) {
+        const canonical = u?.userIdNumber ?? u?.userTabelNumber ?? u?.userId ?? u?.id ?? u?.key
+        if (canonical === undefined || canonical === null || canonical === '') continue
+        const canonicalStr = canonical.toString()
+        
+        const candidates = [u?.userIdNumber, u?.userTabelNumber, u?.userId, u?.id, u?.key]
+          .filter(v => v !== undefined && v !== null && v !== '')
+          .map(v => v.toString())
+        
+        for (const c of candidates) {
+          if (!map.has(c)) {
+            map.set(c, canonicalStr)
+          }
+        }
+      }
+      
+      return map
+    }
+    
+    const idMap = buildUserIdMap()
+    const normalizeIds = (arr) => (arr || [])
+      .map(v => v?.toString()?.trim())
+      .filter(v => v && v !== 'undefined' && v !== 'null')
+      .map(v => idMap.get(v) || v)
+    
+    const addIds = normalizeIds(usersToAdd)
+    const removeIds = normalizeIds(usersToRemove)
+    
+    if (addIds.length === 0 && removeIds.length === 0) {
+      ElMessage.info('Изменений нет')
+      showUserSubordinationDialog.value = false
+      return
+    }
+    
     // Prepare data for API: { userIdNumber, usersToAdd?, usersToRemove? }
     const requestBody = {
-      userIdNumber: userIdNumber.value,
-      usersToAdd,
-      usersToRemove
+      userIdNumber: (userIdNumber.value ?? '').toString(),
+      usersToAdd: addIds,
+      usersToRemove: removeIds
     }
+    console.log('[UserSubordination] requestBody:', requestBody)
     
     // Real API call to backend
     await userSubordinationAPI.updateUserSubordination(requestBody)
@@ -1042,6 +1091,8 @@ const handleUserSubordinationSave = async ({ usersToAdd, usersToRemove }) => {
     } else {
       ElMessage.error('Ошибка при сохранении подчиненности')
     }
+  } finally {
+    isLoadingUserSubordination.value = false
   }
 }
 
@@ -1530,6 +1581,22 @@ const handleDelete = async () => {
     'techActs': { api: techActManagementAPI, idField: 'techActId', name: 'техакт', nameField: 'techActNumber', gender: 'm' }
   }
   
+  const entityDisplay = {
+    'myTasks': { singular: 'Задача', gender: 'f' },
+    'inWork': { singular: 'Задача', gender: 'f' },
+    'done': { singular: 'Задача', gender: 'f' },
+    'reviewed': { singular: 'Задача', gender: 'f' },
+    'approved': { singular: 'Задача', gender: 'f' },
+    'pending': { singular: 'Задача', gender: 'f' },
+    'employees': { singular: 'Сотрудник', gender: 'm' },
+    'contracts': { singular: 'Контракт', gender: 'm' },
+    'customers': { singular: 'Заказчик', gender: 'm' },
+    'sites': { singular: 'Площадка', gender: 'f' },
+    'myProjects': { singular: 'Проект', gender: 'm' },
+    'requests': { singular: 'Заявка', gender: 'f' },
+    'techActs': { singular: 'Техакт', gender: 'm' }
+  }
+  
   const config = entityConfig[currentView]
   
   if (!config) {
@@ -1596,8 +1663,10 @@ const handleDelete = async () => {
     }
     
     // Success message
-    const successMessage = 'Площадка успешно удалена'
-    ElMessage.success(successMessage)
+    const display = entityDisplay[currentView]
+    const baseName = display?.singular || 'Элемент'
+    const suffix = display?.gender === 'f' ? 'а' : ''
+    ElMessage.success(`${baseName} успешно удален${suffix}`)
     
     // Clear selection
     selectedItem.value = null
@@ -1618,15 +1687,23 @@ const handleDelete = async () => {
     // Handle API errors
     console.error('Delete error:', error)
     
+    const apiMessage = (error.response?.data?.message || '').toString()
+    const apiMessageLower = apiMessage.toLowerCase()
+    const isConstraintError = apiMessageLower.includes('constraint') ||
+      apiMessageLower.includes('foreign key') ||
+      apiMessageLower.includes('violat')
+
     if (error.response?.status === 404) {
-      ElMessage.error('Элемент не найден')
+      const display = entityDisplay[currentView]
+      const baseName = display?.singular || 'Элемент'
+      const suffix = display?.gender === 'f' ? 'а' : ''
+      ElMessage.error(`${baseName} не найден${suffix}`)
     } else if (error.response?.status === 403) {
       ElMessage.error('У вас нет прав для удаления этого элемента')
-    } else if (error.response?.status === 409) {
-      const message = error.response?.data?.message || 'Невозможно удалить элемент из-за существующих связей'
-      ElMessage.error(message)
+    } else if (error.response?.status === 409 || isConstraintError) {
+      ElMessage.error('Невозможно удалить элемент: существуют связанные записи. Сначала удалите или отвяжите связи.')
     } else {
-      const errorMessage = error.response?.data?.message || error.message || 'Ошибка при удалении'
+      const errorMessage = apiMessage || error.message || 'Ошибка при удалении'
       ElMessage.error(errorMessage)
     }
   } finally {
@@ -1674,6 +1751,10 @@ const handleResourceReportGenerate = (reportData) => {
   console.log('Resource report generated:', reportData)
   ElMessage.success('Ресурсный отчет успешно сгенерирован')
   // Handle report data display or download here
+}
+
+const handleDataCount = (count) => {
+  filteredRowCount.value = typeof count === 'number' ? count : 0
 }
 
 // Handle assign executors

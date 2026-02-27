@@ -1098,10 +1098,14 @@ const resizeIndicatorPosition = ref(0) // Position of resize indicator
 const columnUpdateTrigger = ref(0) // Forces visibleColumns to update
 const virtualTableResizeObserver = ref(null)
 const lastKnownWidths = ref(new Map())
+const RESIZE_OBSERVER_WIDTH_EPSILON = 2
 
 // Setup virtual table resize observer
 const setupVirtualTableResizeObserver = () => {
   if (virtualTableResizeObserver.value) {
+    if (virtualTableResizeObserver.value._globalMouseDownHandler) {
+      document.removeEventListener('mousedown', virtualTableResizeObserver.value._globalMouseDownHandler, true)
+    }
     virtualTableResizeObserver.value.disconnect()
   }
   
@@ -1150,27 +1154,25 @@ const setupVirtualTableResizeObserver = () => {
         const target = entry.target
         if (columnMap.has(target)) {
           const columnProp = columnMap.get(target)
-          const currentWidth = Math.floor(entry.contentRect.width)
+          const currentWidth = Math.round(entry.contentRect.width)
           const lastWidth = lastKnownWidths.value.get(columnProp)
           
-          if (lastWidth && currentWidth !== lastWidth && currentWidth > 0) {
-            console.log('📏 Virtual table column width changed (ResizeObserver):', { columnProp, lastWidth, currentWidth })
-            
-            // Save the new width
-            saveColumnWidth(props.viewId, columnProp, currentWidth)
-            
-            // Update last known width
-            lastKnownWidths.value.set(columnProp, currentWidth)
-            
-            // Update virtual columns
-            const columnToUpdate = virtualColumns.value.find(col => col.dataKey === columnProp || col.key === columnProp)
-            if (columnToUpdate) {
-              columnToUpdate.width = currentWidth
-            }
-            
-            // Emit event for parent component
-            emit('column-resize', { prop: columnProp, newWidth: currentWidth, oldWidth: lastWidth, viewId: props.viewId })
+          if (currentWidth <= 0) {
+            return
           }
+
+          if (!lastWidth) {
+            lastKnownWidths.value.set(columnProp, currentWidth)
+            return
+          }
+
+          // Prevent width feedback loops: observer updates should not persist widths
+          // because that re-triggers table layout, especially visible on large screens.
+          if (Math.abs(currentWidth - lastWidth) <= RESIZE_OBSERVER_WIDTH_EPSILON) {
+            return
+          }
+
+          lastKnownWidths.value.set(columnProp, currentWidth)
         }
       })
     })
@@ -1810,6 +1812,9 @@ watch(() => useVirtualScroll.value, (isVirtual) => {
       setupColumnWidthObserver()
       // Clean up virtual table observer
       if (virtualTableResizeObserver.value) {
+        if (virtualTableResizeObserver.value._globalMouseDownHandler) {
+          document.removeEventListener('mousedown', virtualTableResizeObserver.value._globalMouseDownHandler, true)
+        }
         virtualTableResizeObserver.value.disconnect()
         virtualTableResizeObserver.value = null
       }

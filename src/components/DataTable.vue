@@ -3,7 +3,7 @@
     <!-- Table Controls -->
     <div v-if="showExport || showColumnControls || showFilters" class="table-controls">
       <!-- Filter Controls -->
-      <div v-if="showFilters && filtersVisible" class="filter-controls">
+      <div v-if="showFilters && filtersVisible && filterableColumns.length > 0" class="filter-controls">
         <div 
           v-for="column in filterableColumns" 
           :key="column.prop" 
@@ -137,7 +137,7 @@
           </el-dropdown>
 
           <el-button 
-            v-if="showFilters"
+            v-if="showFilters && filterableColumns.length > 0"
             @click="toggleFilters"
             size="small"
             :type="filtersVisible ? 'primary' : 'default'"
@@ -1671,7 +1671,13 @@ const isIdColumn = (prop) => {
 }
 
 const filterableColumns = computed(() => {
-  return visibleColumns.value.filter(column => !isIdColumn(column.prop))
+  return visibleColumns.value.filter((column) => {
+    const prop = column?.prop
+    if (!prop || isIdColumn(prop)) {
+      return false
+    }
+    return getUniqueValueCount(prop, 1) > 0
+  })
 })
 
 // Clear filter cache when data changes

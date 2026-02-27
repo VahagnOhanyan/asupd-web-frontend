@@ -1520,11 +1520,17 @@ const handleColumnVisibilityCommand = (command) => {
 const filterTypeCache = new Map()
 const UNIQUE_SELECT_THRESHOLD = 100
 
+const hasNonEmptyFilterValue = (value) => {
+  if (value === null || value === undefined) return false
+  if (typeof value === 'string') return value.trim() !== ''
+  return true
+}
+
 const getUniqueValueCount = (prop, cap = UNIQUE_SELECT_THRESHOLD + 1) => {
   const unique = new Set()
   for (const row of props.data) {
     const value = row?.[prop]
-    if (value === null || value === undefined) continue
+    if (!hasNonEmptyFilterValue(value)) continue
     unique.add(value)
     if (unique.size >= cap) break
   }
@@ -1583,7 +1589,7 @@ const getFilterType = (prop) => {
   
   // Auto-detect filter type based on data
   const sampleData = props.data.slice(0, 10)
-  const values = sampleData.map(row => row[prop]).filter(v => v !== null && v !== undefined)
+  const values = sampleData.map(row => row[prop]).filter(hasNonEmptyFilterValue)
   
   const lowerProp = prop.toLowerCase()
   const isDateColumnName = lowerProp.includes('date') || lowerProp.includes('time') || lowerProp.includes('period')
@@ -1629,7 +1635,7 @@ const getFilterOptions = (prop) => {
     return filterOptionsCache.get(cacheKey)
   }
   
-  const uniqueValues = [...new Set(props.data.map(row => row[prop]).filter(v => v !== null && v !== undefined))]
+  const uniqueValues = [...new Set(props.data.map(row => row[prop]).filter(hasNonEmptyFilterValue))]
   
   // Sort values for better UX
   const sortedValues = uniqueValues.sort((a, b) => {

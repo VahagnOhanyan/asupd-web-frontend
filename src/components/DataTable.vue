@@ -1546,6 +1546,8 @@ const isDateLikeValue = (value) => {
   }
   const v = value.trim()
   if (!v) return false
+  // Avoid treating numeric identifiers (e.g. tab numbers like "001") as dates.
+  if (/^\d+$/.test(v)) return false
   // Common date formats: YYYY-MM-DD, YYYY-MM-DDTHH:mm, DD.MM.YYYY, DD/MM/YYYY
   const isoLike = /^\d{4}-\d{2}-\d{2}/.test(v)
   const dotLike = /^\d{2}\.\d{2}\.\d{4}$/.test(v)

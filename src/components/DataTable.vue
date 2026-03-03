@@ -171,27 +171,23 @@
         class="resize-indicator"
         :style="{ left: resizeIndicatorPosition + 'px' }"
       />
-      
-      <el-auto-resizer>
-        <template #default="{ height, width }">
-          <el-table-v2
-            v-if="width > 0 && height > 0"
-            ref="tableRef"
-            :key="virtualTableKey"
-            :columns="virtualColumns"
-            :data="displayData"
-            :width="width"
-            :height="height"
-            :row-height="28"
-            :header-height="38"
-            :estimated-row-height="28"
-            :fixed="true"
-            row-key="id"
-            :row-props="getRowProps"
-            @column-resize="handleVirtualColumnResize"
-          />
-        </template>
-      </el-auto-resizer>
+
+      <el-table-v2
+        v-if="tableWidth > 0 && tableHeight > 0"
+        ref="tableRef"
+        :key="virtualTableKey"
+        :columns="virtualColumns"
+        :data="displayData"
+        :width="tableWidth"
+        :height="tableHeight"
+        :row-height="28"
+        :header-height="38"
+        :estimated-row-height="28"
+        :fixed="true"
+        row-key="id"
+        :row-props="getRowProps"
+        @column-resize="handleVirtualColumnResize"
+      />
     </div>
     
   </div>
@@ -203,8 +199,6 @@
   display: flex;
   flex-direction: column;
   overflow-x: auto;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
 }
 
 .table-controls {
@@ -459,7 +453,6 @@
   flex: 1;
   height: 100%;
   width: 100%;
-  min-height: 400px;
   position: relative;
 }
 
@@ -639,7 +632,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, nextTick, watch, h } from 'vue'
 import { Download, ArrowDown, View, Check, Close, Refresh, Filter } from '@element-plus/icons-vue'
-import { ElAutoResizer, ElTableV2 } from 'element-plus'
+import { ElTableV2 } from 'element-plus'
 import { 
   getColumnWidthWithFallback, 
   saveColumnWidth, 
@@ -739,6 +732,8 @@ const emit = defineEmits([
 
 const tableRef = ref()
 const virtualTableContainerRef = ref()
+const tableWidth = ref(0)
+const tableHeight = ref(0)
 const currentSort = ref({ prop: null, order: null, column: null })
 
 // Column visibility state
@@ -1209,6 +1204,14 @@ const setupVirtualTableResizeObserver = () => {
     
     console.log('🔍 Virtual table resize observer setup complete with', columnMap.size, 'columns')
   })
+}
+
+// Compute fixed virtual table size based on container
+const updateTableSize = () => {
+  if (!virtualTableContainerRef.value) return
+  const rect = virtualTableContainerRef.value.getBoundingClientRect()
+  tableWidth.value = Math.max(0, Math.floor(rect.width))
+  tableHeight.value = Math.max(200, Math.floor(rect.height))
 }
 
 // Custom resize handlers for virtual table
@@ -1779,7 +1782,8 @@ const handleExportCommand = (command) => {
 // Setup synchronized scrolling after component mounts
 onMounted(async () => {
   await nextTick()
-  
+  updateTableSize()
+  window.addEventListener('resize', updateTableSize)
   // Setup resize observer for virtual table
   setupVirtualTableResizeObserver()
 })
@@ -1794,6 +1798,7 @@ onUnmounted(() => {
     virtualTableResizeObserver.value.disconnect()
     virtualTableResizeObserver.value = null
   }
+  window.removeEventListener('resize', updateTableSize)
   
   // Clean up resize event listeners
   document.removeEventListener('mousemove', handleMouseMove)

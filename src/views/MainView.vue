@@ -1765,6 +1765,12 @@ const handleAssignExecutors = async () => {
     return
   }
 
+  // Timesheet doesn't support object links
+  if (appStore.currentView === 'timeSheet') {
+    ElMessage.warning('Данный функционал недоступен для выбранного элемента')
+    return
+  }
+
   // If request selected (navigation: requests), open Request Link dialog
   const isRequestView = appStore.currentView === 'requests'
   if (isRequestView) {
@@ -1802,7 +1808,7 @@ const handleAssignExecutors = async () => {
   // Otherwise, handle task executors
   const taskNumber = item.taskNumber || item['Номер задачи:']
   if (!taskNumber) {
-    ElMessage.warning('Данный функционал не доступен для выбранного элемента')
+    ElMessage.warning('Данный функционал недоступен для выбранного элемента')
     return
   }
 

@@ -141,7 +141,7 @@ const filterValueTo = ref(null)
 const availableOptions = computed(() => {
   const values = props.data
     .map(row => row[props.columnProp])
-    .filter(value => value !== null && value !== undefined && value !== '')
+    .filter(value => value !== null && value !== undefined && (typeof value !== 'string' || value.trim() !== ''))
     .map(value => String(value))
   
   return [...new Set(values)].sort()

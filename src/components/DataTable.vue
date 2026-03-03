@@ -3,7 +3,7 @@
     <!-- Table Controls -->
     <div v-if="showExport || showColumnControls || showFilters" class="table-controls">
       <!-- Filter Controls -->
-      <div v-if="showFilters && filtersVisible" class="filter-controls">
+      <div v-if="showFilters && filtersVisible && filterableColumns.length > 0" class="filter-controls">
         <div 
           v-for="column in filterableColumns" 
           :key="column.prop" 
@@ -137,7 +137,7 @@
           </el-dropdown>
 
           <el-button 
-            v-if="showFilters"
+            v-if="showFilters && filterableColumns.length > 0"
             @click="toggleFilters"
             size="small"
             :type="filtersVisible ? 'primary' : 'default'"
@@ -1098,10 +1098,14 @@ const resizeIndicatorPosition = ref(0) // Position of resize indicator
 const columnUpdateTrigger = ref(0) // Forces visibleColumns to update
 const virtualTableResizeObserver = ref(null)
 const lastKnownWidths = ref(new Map())
+const RESIZE_OBSERVER_WIDTH_EPSILON = 2
 
 // Setup virtual table resize observer
 const setupVirtualTableResizeObserver = () => {
   if (virtualTableResizeObserver.value) {
+    if (virtualTableResizeObserver.value._globalMouseDownHandler) {
+      document.removeEventListener('mousedown', virtualTableResizeObserver.value._globalMouseDownHandler, true)
+    }
     virtualTableResizeObserver.value.disconnect()
   }
   
@@ -1150,27 +1154,25 @@ const setupVirtualTableResizeObserver = () => {
         const target = entry.target
         if (columnMap.has(target)) {
           const columnProp = columnMap.get(target)
-          const currentWidth = Math.floor(entry.contentRect.width)
+          const currentWidth = Math.round(entry.contentRect.width)
           const lastWidth = lastKnownWidths.value.get(columnProp)
           
-          if (lastWidth && currentWidth !== lastWidth && currentWidth > 0) {
-            console.log('📏 Virtual table column width changed (ResizeObserver):', { columnProp, lastWidth, currentWidth })
-            
-            // Save the new width
-            saveColumnWidth(props.viewId, columnProp, currentWidth)
-            
-            // Update last known width
-            lastKnownWidths.value.set(columnProp, currentWidth)
-            
-            // Update virtual columns
-            const columnToUpdate = virtualColumns.value.find(col => col.dataKey === columnProp || col.key === columnProp)
-            if (columnToUpdate) {
-              columnToUpdate.width = currentWidth
-            }
-            
-            // Emit event for parent component
-            emit('column-resize', { prop: columnProp, newWidth: currentWidth, oldWidth: lastWidth, viewId: props.viewId })
+          if (currentWidth <= 0) {
+            return
           }
+
+          if (!lastWidth) {
+            lastKnownWidths.value.set(columnProp, currentWidth)
+            return
+          }
+
+          // Prevent width feedback loops: observer updates should not persist widths
+          // because that re-triggers table layout, especially visible on large screens.
+          if (Math.abs(currentWidth - lastWidth) <= RESIZE_OBSERVER_WIDTH_EPSILON) {
+            return
+          }
+
+          lastKnownWidths.value.set(columnProp, currentWidth)
         }
       })
     })
@@ -1520,11 +1522,17 @@ const handleColumnVisibilityCommand = (command) => {
 const filterTypeCache = new Map()
 const UNIQUE_SELECT_THRESHOLD = 100
 
+const hasNonEmptyFilterValue = (value) => {
+  if (value === null || value === undefined) return false
+  if (typeof value === 'string') return value.trim() !== ''
+  return true
+}
+
 const getUniqueValueCount = (prop, cap = UNIQUE_SELECT_THRESHOLD + 1) => {
   const unique = new Set()
   for (const row of props.data) {
     const value = row?.[prop]
-    if (value === null || value === undefined) continue
+    if (!hasNonEmptyFilterValue(value)) continue
     unique.add(value)
     if (unique.size >= cap) break
   }
@@ -1540,6 +1548,8 @@ const isDateLikeValue = (value) => {
   }
   const v = value.trim()
   if (!v) return false
+  // Avoid treating numeric identifiers (e.g. tab numbers like "001") as dates.
+  if (/^\d+$/.test(v)) return false
   // Common date formats: YYYY-MM-DD, YYYY-MM-DDTHH:mm, DD.MM.YYYY, DD/MM/YYYY
   const isoLike = /^\d{4}-\d{2}-\d{2}/.test(v)
   const dotLike = /^\d{2}\.\d{2}\.\d{4}$/.test(v)
@@ -1583,7 +1593,7 @@ const getFilterType = (prop) => {
   
   // Auto-detect filter type based on data
   const sampleData = props.data.slice(0, 10)
-  const values = sampleData.map(row => row[prop]).filter(v => v !== null && v !== undefined)
+  const values = sampleData.map(row => row[prop]).filter(hasNonEmptyFilterValue)
   
   const lowerProp = prop.toLowerCase()
   const isDateColumnName = lowerProp.includes('date') || lowerProp.includes('time') || lowerProp.includes('period')
@@ -1629,7 +1639,7 @@ const getFilterOptions = (prop) => {
     return filterOptionsCache.get(cacheKey)
   }
   
-  const uniqueValues = [...new Set(props.data.map(row => row[prop]).filter(v => v !== null && v !== undefined))]
+  const uniqueValues = [...new Set(props.data.map(row => row[prop]).filter(hasNonEmptyFilterValue))]
   
   // Sort values for better UX
   const sortedValues = uniqueValues.sort((a, b) => {
@@ -1665,7 +1675,13 @@ const isIdColumn = (prop) => {
 }
 
 const filterableColumns = computed(() => {
-  return visibleColumns.value.filter(column => !isIdColumn(column.prop))
+  return visibleColumns.value.filter((column) => {
+    const prop = column?.prop
+    if (!prop || isIdColumn(prop)) {
+      return false
+    }
+    return getUniqueValueCount(prop, 1) > 0
+  })
 })
 
 // Clear filter cache when data changes
@@ -1796,6 +1812,9 @@ watch(() => useVirtualScroll.value, (isVirtual) => {
       setupColumnWidthObserver()
       // Clean up virtual table observer
       if (virtualTableResizeObserver.value) {
+        if (virtualTableResizeObserver.value._globalMouseDownHandler) {
+          document.removeEventListener('mousedown', virtualTableResizeObserver.value._globalMouseDownHandler, true)
+        }
         virtualTableResizeObserver.value.disconnect()
         virtualTableResizeObserver.value = null
       }

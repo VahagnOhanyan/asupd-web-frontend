@@ -178,7 +178,7 @@
         :key="virtualTableKey"
         :columns="virtualColumns"
         :data="displayData"
-        :width="tableWidth"
+        :width="virtualTableWidth"
         :height="tableHeight"
         :row-height="28"
         :header-height="38"
@@ -454,6 +454,8 @@
   height: 100%;
   width: 100%;
   position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 /* Resize Indicator */
@@ -485,7 +487,6 @@
 /* Virtual scrolling table styles */
 :deep(.el-table-v2) {
   border: 1px solid #e4e7ed;
-  width: 100% !important;
   height: 100% !important;
 }
 
@@ -963,6 +964,20 @@ const virtualColumns = computed(() => {
   }
   
   return columns
+})
+
+// Total width for horizontal scrolling when columns are resized wider than viewport
+const virtualTableTotalWidth = computed(() => {
+  const cols = virtualColumns.value
+  if (!Array.isArray(cols) || cols.length === 0) return tableWidth.value || 0
+  const sum = cols.reduce((acc, col) => acc + (Number(col?.width) || 0), 0)
+  return Math.max(0, Math.floor(sum))
+})
+
+// The table component should render at least as wide as the sum of columns,
+// otherwise horizontal scrolling won't expose resized/overflow columns.
+const virtualTableWidth = computed(() => {
+  return Math.max(tableWidth.value || 0, virtualTableTotalWidth.value || 0)
 })
 
 // Row props for virtual table

@@ -207,7 +207,7 @@ watch(() => props.modelValue, (isVisible) => {
 .task-label { font-size: 14px; font-weight: 500; color: #495057; line-height: 1.4; margin-bottom: 8px; }
 
 .search-input { width: 100%; max-width: 200px; }
-.search-input :deep(.el-input__inner) { height: 28px !important; line-height: 28px; font-size: 13px; }
+.search-input :deep(.el-input__inner) { height: 28px !important; line-height: 28px; font-size: 13px; border: 0 !important; box-shadow: none !important; }
 .search-input :deep(.el-input__inner:focus) { border-color: #ced4da !important; box-shadow: none !important; outline: none !important; }
 .search-input :deep(.el-input__wrapper) { padding: 0 8px; }
 
@@ -308,8 +308,8 @@ watch(() => props.modelValue, (isVisible) => {
 }
 
 /* Input styling */
-:deep(.el-input__inner) { height: 40px; border-radius: 6px; border: 1px solid #ced4da; font-size: 14px; }
-:deep(.el-input__inner:focus) { border-color: #007bff; box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25); }
+:deep(.el-input__inner) { height: 40px; border-radius: 6px; border: none; box-shadow: none; font-size: 14px; }
+:deep(.el-input__inner:focus) { box-shadow: none; outline: none; }
 
 /* Transfer Panel Styling */
 :deep(.el-transfer-panel__header) { background-color: #f8f9fa; border-bottom: 1px solid #e9ecef; height: 40px; line-height: 40px; padding: 0 15px; }

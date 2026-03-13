@@ -350,9 +350,14 @@ export const createAPI = {
 }
 
 // Task Executors API
+const encodeTaskNumberPath = (taskNumber) => String(taskNumber || '')
+  .split('/')
+  .map(segment => encodeURIComponent(segment))
+  .join('/')
+
 export const taskExecutorsAPI = {
   // Get executors for a single task (returns current executors and available users)
-  getTaskExecutors: (taskNumber) => api.get(`/task-executors/tasks/${taskNumber}`),
+  getTaskExecutors: (taskNumber) => api.get(`/task-executors/tasks/${encodeTaskNumberPath(taskNumber)}`),
   
   // Get common executors across multiple tasks
   getCommonExecutors: (taskNumbers) => api.get('/task-executors/tasks/common', {
@@ -360,7 +365,7 @@ export const taskExecutorsAPI = {
   }),
   
   // Update executors for a single task
-  updateTaskExecutors: (taskNumber, executors) => api.put(`/task-executors/tasks/${taskNumber}`, executors),
+  updateTaskExecutors: (taskNumber, executors) => api.put(`/task-executors/tasks/${encodeTaskNumberPath(taskNumber)}`, executors),
   
   // Batch update executors for multiple tasks
   batchUpdateTaskExecutors: (taskNumbers, executors) => api.put('/task-executors/tasks/batch', executors, {

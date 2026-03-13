@@ -336,6 +336,8 @@ watch(() => props.requestId, (newRequestId) => {
   height: 28px !important;
   line-height: 28px;
   font-size: 13px;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 
 .search-input :deep(.el-input__inner:focus) {
@@ -477,13 +479,14 @@ watch(() => props.requestId, (newRequestId) => {
 :deep(.el-input__inner) {
   height: 40px;
   border-radius: 6px;
-  border: 1px solid #ced4da;
+  border: none;
+  box-shadow: none;
   font-size: 14px;
 }
 
 :deep(.el-input__inner:focus) {
-  border-color: #007bff;
-  box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+  box-shadow: none;
+  outline: none;
 }
 
 /* Transfer Panel Styling */
@@ -552,4 +555,3 @@ watch(() => props.requestId, (newRequestId) => {
   }
 }
 </style>
-

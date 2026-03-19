@@ -1224,9 +1224,13 @@ const setupVirtualTableResizeObserver = () => {
 // Compute fixed virtual table size based on container
 const updateTableSize = () => {
   if (!virtualTableContainerRef.value) return
-  const rect = virtualTableContainerRef.value.getBoundingClientRect()
-  tableWidth.value = Math.max(0, Math.floor(rect.width))
-  tableHeight.value = Math.max(200, Math.floor(rect.height))
+  const container = virtualTableContainerRef.value
+  const rect = container.getBoundingClientRect()
+  // client* excludes scrollbar thickness, so rows are not hidden under horizontal scrollbar
+  const availableWidth = container.clientWidth || rect.width
+  const availableHeight = container.clientHeight || rect.height
+  tableWidth.value = Math.max(0, Math.floor(availableWidth))
+  tableHeight.value = Math.max(200, Math.floor(availableHeight))
 }
 
 // Custom resize handlers for virtual table
@@ -1310,6 +1314,11 @@ const handleMouseUp = (event) => {
   
   // Force table re-render to apply the new width
   virtualTableKey.value = `virtual-table-updated-${Date.now()}-${finalWidth}`
+
+  // Recalculate available height because horizontal scrollbar visibility may change
+  nextTick(() => {
+    updateTableSize()
+  })
   
   // Remove global event listeners
   document.removeEventListener('mousemove', handleMouseMove)
@@ -1806,6 +1815,10 @@ const handleExportCommand = (command) => {
 onMounted(async () => {
   await nextTick()
   updateTableSize()
+  // Run a second measurement after first paint to account for scrollbar appearance
+  requestAnimationFrame(() => {
+    updateTableSize()
+  })
   window.addEventListener('resize', updateTableSize)
   // Setup resize observer for virtual table
   setupVirtualTableResizeObserver()

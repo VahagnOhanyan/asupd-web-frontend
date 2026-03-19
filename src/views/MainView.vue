@@ -740,6 +740,58 @@ const isTaskView = (viewId) => {
   return ['myTasks', 'inWork', 'done', 'reviewed', 'approved', 'pending'].includes(viewId)
 }
 
+const viewIdFieldMap = Object.freeze({
+  myTasks: 'taskId',
+  inWork: 'taskId',
+  done: 'taskId',
+  reviewed: 'taskId',
+  approved: 'taskId',
+  pending: 'taskId',
+  employees: 'userIdNumber',
+  customers: 'customerId',
+  sites: 'siteId',
+  contracts: 'contractId',
+  requests: 'requestId',
+  techActs: 'techActId',
+  myProjects: 'projectId',
+  timeSheet: 'userIdNumber'
+})
+
+const hasValidIdValue = (value) => {
+  return value !== undefined && value !== null && value !== ''
+}
+
+const normalizeRowId = (row, viewId) => {
+  if (!row || typeof row !== 'object') {
+    return row
+  }
+
+  if (hasValidIdValue(row.id)) {
+    return row
+  }
+
+  const preferredIdField = viewIdFieldMap[viewId]
+  if (preferredIdField && hasValidIdValue(row[preferredIdField])) {
+    return { ...row, id: row[preferredIdField] }
+  }
+
+  const fallbackIdFields = ['taskId', 'customerId', 'siteId', 'userIdNumber', 'contractId', 'requestId', 'techActId', 'projectId']
+  for (const field of fallbackIdFields) {
+    if (hasValidIdValue(row[field])) {
+      return { ...row, id: row[field] }
+    }
+  }
+
+  return row
+}
+
+const normalizeRowsId = (rows, viewId) => {
+  if (!Array.isArray(rows)) {
+    return []
+  }
+  return rows.map(row => normalizeRowId(row, viewId))
+}
+
 
 // Edit dialog functions
 const openEditDialog = (viewId) => {
@@ -2083,7 +2135,8 @@ const loadDataForView = async (viewId) => {
     try {
       const existingResponse = await getActiveRequest(requestKey)
       // Use the existing response
-      tableData.value = existingResponse.data.data || existingResponse.data || []
+      const existingData = existingResponse.data.data || existingResponse.data || []
+      tableData.value = normalizeRowsId(existingData, viewId)
       tableColumns.value = generateColumnsForView(viewId)
       return
     } catch (err) {
@@ -2157,7 +2210,8 @@ const loadDataForView = async (viewId) => {
       
       // CRITICAL: Use markRaw to prevent deep reactivity for 7770 objects
       // This prevents Vue from creating Proxy for each task (huge performance gain!)
-      const nonReactiveTasks = tasks?.map(task => markRaw(task)) || []
+      const normalizedTasks = normalizeRowsId(tasks, viewId)
+      const nonReactiveTasks = normalizedTasks.map(task => markRaw(task))
       tableData.value = nonReactiveTasks
       console.log('[MainView] LoadDataForView - tableData set, length:', tableData.value.length)
       
@@ -2220,7 +2274,8 @@ const loadDataForView = async (viewId) => {
         : responseData
       
       // Use markRaw to prevent deep reactivity for large datasets (performance boost!)
-      const nonReactiveData = transformedData?.map(item => markRaw(item)) || []
+      const normalizedData = normalizeRowsId(transformedData, viewId)
+      const nonReactiveData = normalizedData.map(item => markRaw(item))
       tableData.value = nonReactiveData
     }
     

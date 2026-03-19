@@ -169,7 +169,7 @@ export const taskManagementAPI = {
   getCustomers: () => api.get('/task-management/customers'),
   getContracts: () => api.get('/task-management/contracts'),
   getProjects: () => api.get('/task-management/projects'),
-  getTaskUoms: () => api.get('/task-management/task-uoms'),
+  getTaskUoms: () => api.get('/task-management/uoms'),
   getContext: () => api.get('/task-management/context')
 }
 

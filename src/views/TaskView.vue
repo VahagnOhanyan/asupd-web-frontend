@@ -1251,7 +1251,7 @@ const handleSave = async () => {
       // Create new task
       const response = await taskManagementAPI.createTask(taskData)
       const createdTask = response?.data ? { ...response.data, __isCreated: true } : null
-      // ElMessage.success('Задача успешно создана')
+      ElMessage.success('Задача успешно создана')
       
       // Check if in floating window or standalone
       if (router.currentRoute.value.name === 'Task') {

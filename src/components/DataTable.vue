@@ -164,7 +164,12 @@
     
     <!-- Table with Virtual Scrolling for all datasets -->
     <!-- Renders only ~20-30 visible rows for instant performance with any number of rows -->
-    <div ref="virtualTableContainerRef" class="virtual-table-container">
+    <div
+      ref="virtualTableContainerRef"
+      class="virtual-table-container"
+      :class="{ 'has-horizontal-overflow': hasHorizontalOverflow }"
+      :style="{ '--horizontal-scroll-safe-padding': `${horizontalScrollSafePadding}px` }"
+    >
       <!-- Resize Indicator -->
       <div 
         v-if="isResizing" 
@@ -198,7 +203,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  overflow-x: auto;
+  overflow-x: hidden;
 }
 
 .table-controls {
@@ -454,8 +459,10 @@
   height: 100%;
   width: 100%;
   position: relative;
-  overflow-x: auto;
+  overflow-x: hidden;
   overflow-y: hidden;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
 }
 
 /* Resize Indicator */
@@ -488,6 +495,23 @@
 :deep(.el-table-v2) {
   border: 1px solid #e4e7ed;
   height: 100% !important;
+}
+
+/* Keep horizontal swipe responsive on touch devices */
+:deep(.el-table-v2 .el-vl__window) {
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Keep only horizontal scrollbar permanently visible when horizontal overflow exists */
+.virtual-table-container.has-horizontal-overflow :deep(.el-table-v2__main .el-virtual-scrollbar.el-vl__horizontal) {
+  opacity: 1 !important;
+}
+
+/* Reserve space so horizontal scrollbar never covers last visible row */
+:deep(.el-table-v2__main .el-vl__window > div) {
+  box-sizing: border-box;
+  padding-bottom: var(--horizontal-scroll-safe-padding, 0px);
 }
 
 /* Virtual table resize handles */
@@ -966,18 +990,28 @@ const virtualColumns = computed(() => {
   return columns
 })
 
-// Total width for horizontal scrolling when columns are resized wider than viewport
-const virtualTableTotalWidth = computed(() => {
-  const cols = virtualColumns.value
-  if (!Array.isArray(cols) || cols.length === 0) return tableWidth.value || 0
-  const sum = cols.reduce((acc, col) => acc + (Number(col?.width) || 0), 0)
-  return Math.max(0, Math.floor(sum))
+// Table viewport width matches container width;
+// overflow is handled by ElTableV2 internal scrollbar.
+const virtualTableWidth = computed(() => {
+  return Math.max(tableWidth.value || 0, 0)
 })
 
-// The table component should render at least as wide as the sum of columns,
-// otherwise horizontal scrolling won't expose resized/overflow columns.
-const virtualTableWidth = computed(() => {
-  return Math.max(tableWidth.value || 0, virtualTableTotalWidth.value || 0)
+const HORIZONTAL_SCROLL_SAFE_PADDING = 10
+
+const virtualTableTotalWidth = computed(() => {
+  const cols = virtualColumns.value
+  if (!Array.isArray(cols) || cols.length === 0) return 0
+  return cols.reduce((acc, col) => acc + (Number(col?.width) || 0), 0)
+})
+
+const hasHorizontalOverflow = computed(() => {
+  const viewportWidth = tableWidth.value || 0
+  if (viewportWidth <= 0) return false
+  return virtualTableTotalWidth.value > viewportWidth + 1
+})
+
+const horizontalScrollSafePadding = computed(() => {
+  return hasHorizontalOverflow.value ? HORIZONTAL_SCROLL_SAFE_PADDING : 0
 })
 
 // Row props for virtual table

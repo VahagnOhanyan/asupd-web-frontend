@@ -15,7 +15,8 @@ body {
   height: 100%;
   margin: 0;
   padding: 0;
-  overflow-y: scroll; /* always show vertical scrollbar to avoid layout jump */
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 #app {
